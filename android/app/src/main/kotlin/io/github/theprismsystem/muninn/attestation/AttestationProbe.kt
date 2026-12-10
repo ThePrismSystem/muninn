@@ -13,28 +13,46 @@ data class ProbeReport(
 )
 
 /**
- * Finds out what key attestation a device gives: with the device's brand and model
- * included if it allows that, then without them. If both fail, it creates a key with no
- * attestation, to tell a missing attestation key apart from a keystore that doesn't work.
+ * Finds out what key attestation a device gives: in the trusted environment with the
+ * device's brand and model included if it allows that, then without them, then in
+ * StrongBox. If every attempt fails, it creates a key with no attestation, to tell missing
+ * attestation keys apart from a keystore that doesn't work.
  */
 class AttestationProbe(
     private val attester: KeyAttester,
 ) {
     fun run(challenge: ByteArray): ProbeReport {
         val failures = mutableListOf<String>()
-        for ((label, includeProperties) in ATTEMPTS) {
-            when (val result = attester.attest(challenge, includeProperties)) {
+        for (attempt in ATTEMPTS) {
+            when (val result = attester.attest(challenge, attempt.includeDeviceProperties, attempt.strongBox)) {
                 is AttestationResult.Success ->
-                    return ProbeReport(result.securityLevel, includeProperties, result.chain, failures, null)
-                is AttestationResult.Failure -> failures += "$label: ${result.reason}"
+                    return ProbeReport(
+                        result.securityLevel,
+                        attempt.includeDeviceProperties,
+                        result.chain,
+                        failures,
+                        null,
+                    )
+                is AttestationResult.Failure -> failures += "${attempt.label}: ${result.reason}"
             }
         }
         val plainKey = attester.attest(null, includeDeviceProperties = false)
         return ProbeReport(null, false, emptyList(), failures, plainKey)
     }
 
+    private class Attempt(
+        val label: String,
+        val includeDeviceProperties: Boolean,
+        val strongBox: Boolean,
+    )
+
     private companion object {
-        val ATTEMPTS = listOf("With device properties" to true, "Without device properties" to false)
+        val ATTEMPTS =
+            listOf(
+                Attempt("With device properties", includeDeviceProperties = true, strongBox = false),
+                Attempt("Without device properties", includeDeviceProperties = false, strongBox = false),
+                Attempt("StrongBox", includeDeviceProperties = false, strongBox = true),
+            )
     }
 }
 

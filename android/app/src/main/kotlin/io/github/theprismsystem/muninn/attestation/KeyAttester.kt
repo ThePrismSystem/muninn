@@ -29,11 +29,13 @@ sealed interface AttestationResult {
 /**
  * Creates a hardware-backed key and returns its attestation chain. A null challenge
  * creates a plain key with no attestation, which shows whether the keystore works at all.
+ * With [strongBox], the key lives in the device's separate security chip.
  */
 interface KeyAttester {
     fun attest(
         challenge: ByteArray?,
         includeDeviceProperties: Boolean,
+        strongBox: Boolean = false,
     ): AttestationResult
 }
 

@@ -11,17 +11,24 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AttestationProbeTest {
+    private class Call(
+        val challenge: ByteArray?,
+        val includeDeviceProperties: Boolean,
+        val strongBox: Boolean,
+    )
+
     private class FakeKeyAttester(
         results: List<AttestationResult>,
     ) : KeyAttester {
         private val queue = ArrayDeque(results)
-        val calls = mutableListOf<Pair<ByteArray?, Boolean>>()
+        val calls = mutableListOf<Call>()
 
         override fun attest(
             challenge: ByteArray?,
             includeDeviceProperties: Boolean,
+            strongBox: Boolean,
         ): AttestationResult {
-            calls += challenge to includeDeviceProperties
+            calls += Call(challenge, includeDeviceProperties, strongBox)
             return queue.removeFirst()
         }
     }
@@ -49,7 +56,7 @@ class AttestationProbeTest {
         assertTrue(report.devicePropertiesIncluded)
         assertEquals(SecurityLevel.TRUSTED_ENVIRONMENT, report.securityLevel)
         assertEquals(3, report.chain.size)
-        assertEquals(listOf(true), fake.calls.map { it.second })
+        assertEquals(listOf(true), fake.calls.map { it.includeDeviceProperties })
     }
 
     @Test
@@ -62,7 +69,7 @@ class AttestationProbeTest {
         assertFalse(report.devicePropertiesIncluded)
         assertEquals(listOf("With device properties: device ids not supported"), report.failures)
         assertNull(report.keyWithoutAttestation)
-        assertEquals(listOf(true, false), fake.calls.map { it.second })
+        assertEquals(listOf(true, false), fake.calls.map { it.includeDeviceProperties })
     }
 
     @Test
@@ -71,10 +78,15 @@ class AttestationProbeTest {
             probe(
                 failure("first"),
                 failure("no attestation keys"),
+                failure("no strongbox keys"),
                 success(emptyList(), SecurityLevel.TRUSTED_ENVIRONMENT),
             ).run(challenge)
         assertEquals(
-            listOf("With device properties: first", "Without device properties: no attestation keys"),
+            listOf(
+                "With device properties: first",
+                "Without device properties: no attestation keys",
+                "StrongBox: no strongbox keys",
+            ),
             report.failures,
         )
         assertTrue(report.chain.isEmpty())
@@ -87,20 +99,37 @@ class AttestationProbeTest {
             probe(
                 failure("first"),
                 failure("second"),
+                failure("third"),
                 success(emptyList(), SecurityLevel.TRUSTED_ENVIRONMENT),
             ).run(challenge)
         assertEquals(
             AttestationResult.Success(emptyList(), SecurityLevel.TRUSTED_ENVIRONMENT),
             report.keyWithoutAttestation,
         )
-        assertNull(fake.calls.last().first)
-        assertEquals(3, fake.calls.size)
+        assertNull(fake.calls.last().challenge)
+        assertEquals(4, fake.calls.size)
+        assertFalse(fake.calls.last().strongBox)
+    }
+
+    @Test
+    fun triesStrongBoxWhenTheTrustedEnvironmentFails() {
+        val report =
+            probe(
+                failure("first"),
+                failure("second"),
+                success(chainOf(3), SecurityLevel.STRONGBOX),
+            ).run(challenge)
+        assertEquals(SecurityLevel.STRONGBOX, report.securityLevel)
+        assertEquals(3, report.chain.size)
+        assertEquals(listOf(false, false, true), fake.calls.map { it.strongBox })
+        assertFalse(fake.calls.last().includeDeviceProperties)
+        assertNull(report.keyWithoutAttestation)
     }
 
     @Test
     fun passesTheChallengeThrough() {
         probe(success(chainOf(1), SecurityLevel.SOFTWARE)).run(challenge)
-        assertContentEquals(challenge, fake.calls.single().first)
+        assertContentEquals(challenge, fake.calls.single().challenge)
     }
 
     @Test

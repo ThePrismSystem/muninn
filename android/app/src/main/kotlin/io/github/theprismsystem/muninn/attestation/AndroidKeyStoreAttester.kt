@@ -22,6 +22,7 @@ class AndroidKeyStoreAttester(
     override fun attest(
         challenge: ByteArray?,
         includeDeviceProperties: Boolean,
+        strongBox: Boolean,
     ): AttestationResult =
         try {
             val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
@@ -31,6 +32,7 @@ class AndroidKeyStoreAttester(
                     .Builder(alias, KeyProperties.PURPOSE_SIGN)
                     .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                     .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setIsStrongBoxBacked(strongBox)
                     .apply {
                         if (challenge != null) {
                             setAttestationChallenge(challenge)
