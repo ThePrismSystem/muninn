@@ -82,11 +82,11 @@ The project has failed, even if everything runs, if:
 
 ### Backend
 
-| Option                                                                                                                          | Trade-off                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site runs on Cloudflare Pages | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which attestation checks should fit. The paid plan is $5 a month if they don't. |
-| Supabase: an Edge Function into Postgres                                                                                        | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                          |
-| GitHub only: submissions saved as files in a data repo                                                                          | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                              |
+| Option                                                                                                                          | Trade-off                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site runs on Cloudflare Pages | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which signature checks should fit. The paid plan is $5 a month if they don't. |
+| Supabase: an Edge Function into Postgres                                                                                        | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                        |
+| GitHub only: submissions saved as files in a data repo                                                                          | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                            |
 
 The maintainer chose Cloudflare.
 
@@ -144,8 +144,8 @@ cancel out.
 ### Typed entry
 
 Typed sessions follow the same steps, except that the user types the average FPS, and
-optionally the 1% low, for each driver instead of recording. They are attested the same
-way as recorded sessions, labeled unverified, and count half as much in scoring.
+optionally the 1% low, for each driver instead of recording. They are signed with the same
+device key as recorded sessions, labeled unverified, and count half as much in scoring.
 
 ### What a run stores
 
@@ -175,24 +175,27 @@ mistakes before submitting.
 ## Identity and abuse
 
 - The device key is a keyed hash (HMAC with a server-side secret) of the Android ID our
-  app sees. That ID is unique to the app and device, survives reinstalls, and resets on a
-  factory reset. The raw ID is never stored, logged or published.
-- At first launch the app creates a hardware-backed key and requests an attestation for
-  it, including the device properties Android 12 and later can add. The server checks
-  the chain against Google's roots and the revocation list. It also checks that the app
-  identity in the attestation is Muninn's package and release signing certificate, then
-  binds the public key to the device key. Every later submission is signed with that
-  key.
-- Rooted Thors and Thors with an unlocked bootloader can submit. Their results count
-  normally, and the dataset records the boot state from the attestation so anyone can
-  filter them out.
-- Builds signed with any other key, such as forks or local debug builds, are rejected by
-  production. A staging Worker and database accept the debug certificate for
-  development.
-- The first task of the build is a test on the maintainer's Thor to see what attestation
-  it actually returns. If it offers only software-level attestation, production accepts
-  that: attestation then proves the submission came from Muninn's signed app, and the
-  per-device limits and medians handle the rest.
+  app sees. That ID is unique to the app's signing key and the device, survives
+  reinstalls, and resets on a factory reset. The raw ID is never stored, logged or
+  published.
+- At first launch the app creates an EC P-256 signing key in the Thor's hardware keystore
+  and registers its public key with the device key. Every later submission is signed
+  with that key, and the server rejects a submission whose signature doesn't match the
+  key registered for its device. The private key never leaves the Thor.
+- The Thor can't attest keys. On the maintainer's Thor (Android 13, security patch
+  2024-01-01), attestation failed in the trusted environment with KeyMint error -67 and
+  in StrongBox with vendor error -10003, while plain hardware keys worked. So the server
+  can't prove a submission came from Muninn's own app, and a modified app or a script
+  could submit. The limits below and the scoring rules (three devices per result,
+  per-device medians, held outliers) carry the defense instead.
+- Each IP address can register at most 3 new devices a day. The Worker counts
+  registrations under a keyed hash of the IP and keeps the count for 24 hours only.
+- Rooted Thors and Thors with an unlocked bootloader can submit, and their results count
+  normally. Without attestation there's no reliable boot state to read, so the dataset
+  doesn't mark them.
+- Debug builds submit to a staging Worker and database, set by build configuration.
+  Production can't tell a fork or a debug build from a release, so this keeps test data
+  apart and isn't a security boundary.
 - The maintainer can hide a device or a single session with a script in the repo. Hidden
   data is left out of scoring and the dataset.
 
@@ -261,9 +264,9 @@ impeccable skill and all copy through the humanizer skill.
 ## Names and addresses
 
 - Repository: `ThePrismSystem/muninn`, public. The local folder keeps its current name.
-- Android application ID: `io.github.theprismsystem.muninn`. It and the release signing
-  key are tied to attestation and to each device key, so neither changes after the first
-  release.
+- Android application ID: `io.github.theprismsystem.muninn`. The release signing key
+  scopes the Android ID the app sees, so a new key would give every device a new device
+  key. Neither the application ID nor the signing key changes after the first release.
 - Website: `muninn.pages.dev`. API: the Worker's `workers.dev` address, with a separate
   staging Worker. A custom domain can be added later, with the `pages.dev` address
   redirected to it.

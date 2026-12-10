@@ -17,7 +17,7 @@ changes.
 | Path       | What                                                              | Stack                            |
 | ---------- | ----------------------------------------------------------------- | -------------------------------- |
 | `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
-| `api/`     | Takes submissions, checks attestation and data                    | Cloudflare Worker, D1            |
+| `api/`     | Takes submissions, checks signatures and data                     | Cloudflare Worker, D1            |
 | `scoring/` | Nightly scoring and the published dataset                         | TypeScript, GitHub Actions       |
 | `site/`    | Read-only results website                                         | Astro, Cloudflare Pages          |
 | `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |

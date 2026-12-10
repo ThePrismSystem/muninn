@@ -70,7 +70,8 @@ and the full dataset is published every night, so anyone can check the math.
   mode, then for each driver a 30-second warm-up, a 60-second capture, a glitch question,
   and a cooldown wait.
 - Typed entry follows the same steps, with numbers typed instead of captured.
-- No sign-in. Each device is identified by a hashed key and hardware attestation.
+- No sign-in. Each device is identified by a hashed Android ID and a signing key that
+  stays in the Thor's hardware keystore.
 - Terms: "stock" is the Thor's built-in driver. A "driver" is a GitHub repository plus
   a release. A "session" is one head-to-head comparison. A "player" is anything that
   runs a game: an emulator (Eden Duo, NetherSX2) or a native port (Peanuts Native,
