@@ -6,27 +6,35 @@ data class ProbeReport(
     val securityLevel: SecurityLevel?,
     val devicePropertiesIncluded: Boolean,
     val chain: List<ByteArray>,
-    val failure: String?,
+    /** Each failed attempt, labeled, in the order tried. */
+    val failures: List<String>,
+    /** A plain key's result, tried only when every attestation attempt failed. */
+    val keyWithoutAttestation: AttestationResult?,
 )
 
 /**
  * Finds out what key attestation a device gives: with the device's brand and model
- * included if it allows that, and without them if it refuses.
+ * included if it allows that, then without them. If both fail, it creates a key with no
+ * attestation, to tell a missing attestation key apart from a keystore that doesn't work.
  */
 class AttestationProbe(
     private val attester: KeyAttester,
 ) {
     fun run(challenge: ByteArray): ProbeReport {
-        val withProperties = attester.attest(challenge, includeDeviceProperties = true)
-        if (withProperties is AttestationResult.Success) {
-            return ProbeReport(withProperties.securityLevel, true, withProperties.chain, null)
+        val failures = mutableListOf<String>()
+        for ((label, includeProperties) in ATTEMPTS) {
+            when (val result = attester.attest(challenge, includeProperties)) {
+                is AttestationResult.Success ->
+                    return ProbeReport(result.securityLevel, includeProperties, result.chain, failures, null)
+                is AttestationResult.Failure -> failures += "$label: ${result.reason}"
+            }
         }
-        return when (val withoutProperties = attester.attest(challenge, includeDeviceProperties = false)) {
-            is AttestationResult.Success ->
-                ProbeReport(withoutProperties.securityLevel, false, withoutProperties.chain, null)
-            is AttestationResult.Failure ->
-                ProbeReport(null, false, emptyList(), withoutProperties.reason)
-        }
+        val plainKey = attester.attest(null, includeDeviceProperties = false)
+        return ProbeReport(null, false, emptyList(), failures, plainKey)
+    }
+
+    private companion object {
+        val ATTEMPTS = listOf("With device properties" to true, "Without device properties" to false)
     }
 }
 
@@ -40,7 +48,12 @@ fun ProbeReport.toText(): String =
         appendLine("Security level: ${securityLevel ?: "none"}")
         appendLine("Device properties: ${if (devicePropertiesIncluded) "included" else "not included"}")
         appendLine("Certificates: ${chain.size}")
-        failure?.let { appendLine("Failed: $it") }
+        failures.forEach { appendLine("Failed: $it") }
+        when (val plainKey = keyWithoutAttestation) {
+            is AttestationResult.Success -> appendLine("Key without attestation: ${plainKey.securityLevel}")
+            is AttestationResult.Failure -> appendLine("Key without attestation failed: ${plainKey.reason}")
+            null -> Unit
+        }
         chain.forEach { der ->
             appendLine()
             appendLine("-----BEGIN CERTIFICATE-----")

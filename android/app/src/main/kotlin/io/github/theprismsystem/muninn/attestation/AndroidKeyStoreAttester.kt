@@ -11,13 +11,16 @@ import java.security.KeyStore
 import java.security.ProviderException
 import java.security.spec.ECGenParameterSpec
 
-/** Generates an EC P-256 signing key in the Android keystore with an attestation challenge. */
+/**
+ * Generates an EC P-256 signing key in the Android keystore, with an attestation challenge
+ * unless the challenge is null.
+ */
 @DeviceOnly
 class AndroidKeyStoreAttester(
     private val alias: String,
 ) : KeyAttester {
     override fun attest(
-        challenge: ByteArray,
+        challenge: ByteArray?,
         includeDeviceProperties: Boolean,
     ): AttestationResult =
         try {
@@ -28,9 +31,12 @@ class AndroidKeyStoreAttester(
                     .Builder(alias, KeyProperties.PURPOSE_SIGN)
                     .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                     .setDigests(KeyProperties.DIGEST_SHA256)
-                    .setAttestationChallenge(challenge)
-                    .setDevicePropertiesAttestationIncluded(includeDeviceProperties)
-                    .build()
+                    .apply {
+                        if (challenge != null) {
+                            setAttestationChallenge(challenge)
+                            setDevicePropertiesAttestationIncluded(includeDeviceProperties)
+                        }
+                    }.build()
             val keyPair =
                 KeyPairGenerator
                     .getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEY_STORE)
@@ -43,9 +49,9 @@ class AndroidKeyStoreAttester(
             val chain = keyStore.getCertificateChain(alias)?.map { it.encoded }.orEmpty()
             AttestationResult.Success(chain, securityLevelOf(keyInfo.securityLevel))
         } catch (e: GeneralSecurityException) {
-            AttestationResult.Failure(e.message ?: e.javaClass.simpleName)
+            AttestationResult.Failure(describeFailure(e))
         } catch (e: ProviderException) {
-            AttestationResult.Failure(e.message ?: e.javaClass.simpleName)
+            AttestationResult.Failure(describeFailure(e))
         }
 
     private companion object {

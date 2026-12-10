@@ -26,10 +26,27 @@ sealed interface AttestationResult {
     ) : AttestationResult
 }
 
-/** Creates a hardware-backed key and returns its attestation chain. */
+/**
+ * Creates a hardware-backed key and returns its attestation chain. A null challenge
+ * creates a plain key with no attestation, which shows whether the keystore works at all.
+ */
 interface KeyAttester {
     fun attest(
-        challenge: ByteArray,
+        challenge: ByteArray?,
         includeDeviceProperties: Boolean,
     ): AttestationResult
 }
+
+private const val MAX_CAUSES = 8
+
+/**
+ * Names each exception in the cause chain with its message. The keystore's real reason,
+ * often with its internal error code, sits in a cause under a generic top-level message.
+ */
+fun describeFailure(error: Throwable): String =
+    generateSequence(error) { it.cause }
+        .take(MAX_CAUSES)
+        .joinToString(" <- ") { cause ->
+            val name = cause.javaClass.simpleName
+            cause.message?.let { "$name: $it" } ?: name
+        }

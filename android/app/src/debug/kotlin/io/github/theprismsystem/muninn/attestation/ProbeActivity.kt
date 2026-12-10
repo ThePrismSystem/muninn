@@ -3,6 +3,8 @@ package io.github.theprismsystem.muninn.attestation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,7 +37,8 @@ class ProbeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val challenge = ByteArray(CHALLENGE_BYTES).also { SecureRandom().nextBytes(it) }
-        val text = AttestationProbe(AndroidKeyStoreAttester(PROBE_ALIAS)).run(challenge).toText()
+        val report = AttestationProbe(AndroidKeyStoreAttester(PROBE_ALIAS)).run(challenge).toText()
+        val text = deviceLines().joinToString("\n", postfix = "\n\n") + report
         File(filesDir, "attestation-probe.txt").writeText(text)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
@@ -54,6 +57,19 @@ class ProbeActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun deviceLines(): List<String> {
+        fun feature(name: String) = if (packageManager.hasSystemFeature(name)) "yes" else "no"
+        return listOf(
+            "Device: ${Build.MANUFACTURER} ${Build.MODEL}",
+            "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), patch ${Build.VERSION.SECURITY_PATCH}",
+            "Hardware keystore feature: ${feature(PackageManager.FEATURE_HARDWARE_KEYSTORE)}",
+            "StrongBox feature: ${feature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)}",
+            "App attest key feature: ${feature(PackageManager.FEATURE_KEYSTORE_APP_ATTEST_KEY)}",
+            // The constant for this feature is public from API 37; the feature itself is older.
+            "Device ID attestation feature: ${feature("android.software.device_id_attestation")}",
+        )
     }
 
     private fun copy(text: String) {
