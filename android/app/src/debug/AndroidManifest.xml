@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <!-- Repeats the main manifest's setting so a scanner reading this file alone sees it. -->
+    <application android:allowBackup="false">
         <!-- Debug builds only: checks what key attestation the device returns. It has its
              own launcher icon so it runs from a sideloaded APK without adb. -->
         <activity
