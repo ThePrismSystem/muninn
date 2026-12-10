@@ -15,3 +15,7 @@ trim_trailing_whitespace = false
 
 [Makefile]
 indent_style = tab
+
+[*.{kt,kts}]
+# Compose functions are named like types.
+ktlint_function_naming_ignore_when_annotated_with = Composable

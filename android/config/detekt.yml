@@ -1,0 +1,8 @@
+# Built on detekt's defaults (buildUponDefaultConfig); only differences are here.
+build:
+  maxIssues: 0
+
+naming:
+  FunctionNaming:
+    # Compose functions are named like types.
+    ignoreAnnotated: ["Composable"]

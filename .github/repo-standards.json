@@ -55,6 +55,22 @@
     {
       "context": "codecov/patch",
       "integration_id": 15368
+    },
+    {
+      "context": "android-lint",
+      "integration_id": 15368
+    },
+    {
+      "context": "android-test",
+      "integration_id": 15368
+    },
+    {
+      "context": "android-build",
+      "integration_id": 15368
+    },
+    {
+      "context": "analyze (java-kotlin)",
+      "integration_id": 15368
     }
   ],
   "repoSettings": {

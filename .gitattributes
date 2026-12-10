@@ -1,3 +1,8 @@
 # Every text file is checked out with LF endings on every platform, so tools
 # and hashes see the same bytes on Windows runners as on Linux.
 * text=auto eol=lf
+
+# Windows batch files need CRLF to run.
+*.bat text eol=crlf
+# The Gradle wrapper jar is binary.
+*.jar binary

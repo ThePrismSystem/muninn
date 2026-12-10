@@ -28,11 +28,13 @@ The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` 
 
 Each part has a check script with one step per CI job; `all` runs every step:
 
-| Part      | Script                    | Steps (CI job is `<part>-<step>`)      |
-| --------- | ------------------------- | -------------------------------------- |
-| `shared/` | `scripts/check-shared.sh` | `lint`, `typecheck`, `test`, `quality` |
+| Part       | Script                     | Steps (CI job is `<part>-<step>`)      |
+| ---------- | -------------------------- | -------------------------------------- |
+| `shared/`  | `scripts/check-shared.sh`  | `lint`, `typecheck`, `test`, `quality` |
+| `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
 
-The TypeScript steps live in `scripts/lib/typescript-steps.sh`. A new part adds its
+The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android steps need
+JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its
 jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
 ## Writing and design
