@@ -5,3 +5,5 @@ extend-exclude = ["pnpm-lock.yaml", "package-lock.json", "*.lock", ".impeccable/
 [default.extend-words]
 # The OpenType width axis tag, used in font settings.
 wdth = "wdth"
+# Part of the K11MCH1 GitHub username, a driver source.
+mch = "mch"

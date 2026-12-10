@@ -1,0 +1,50 @@
+[
+  {
+    "id": "eden-duo",
+    "name": "Eden Duo",
+    "kind": "emulator",
+    "consoles": ["switch"],
+    "packages": ["dev.igawa6.edenduo"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Eden Duo's settings, then GPU driver manager.",
+        "Install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.4.1"
+    }
+  },
+  {
+    "id": "azahar",
+    "name": "Azahar",
+    "kind": "emulator",
+    "consoles": ["3ds"],
+    "packages": ["org.azahar_emu.azahar", "io.github.lime3ds.android"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In Azahar's graphics settings, set the graphics API to Vulkan.",
+        "Open GPU Driver Manager, install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "2127.1"
+    }
+  },
+  {
+    "id": "peanuts-native",
+    "name": "Peanuts Native",
+    "kind": "native-port",
+    "consoles": ["switch"],
+    "packages": ["dev.nxnative.android.peanuts"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Peanuts Native's settings, then Driver, picture and speed.",
+        "Pick the driver under Driver.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.2.0"
+    }
+  }
+]
