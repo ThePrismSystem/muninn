@@ -1,0 +1,135 @@
+import { type Catalog, rawCatalogSchema } from "./schema.js";
+
+export interface CatalogIssue {
+  readonly path: string;
+  readonly message: string;
+}
+
+/** Thrown with every problem found, so one run reports them all. */
+export class CatalogError extends Error {
+  readonly issues: readonly CatalogIssue[];
+
+  constructor(issues: readonly CatalogIssue[]) {
+    const lines = issues.map((issue) => `${issue.path}: ${issue.message}`);
+    super(`The catalog has problems:\n${lines.join("\n")}`);
+    this.name = "CatalogError";
+    this.issues = issues;
+  }
+}
+
+const LISTS = ["consoles", "players", "driverSources", "thorModels"] as const;
+
+function formatPath(path: readonly PropertyKey[]): string {
+  if (path.length === 0) {
+    return "catalog";
+  }
+  return path
+    .map((key, index) => {
+      if (typeof key === "number") {
+        return `[${String(key)}]`;
+      }
+      return index === 0 ? String(key) : `.${String(key)}`;
+    })
+    .join("");
+}
+
+function duplicateIds(catalog: Catalog): CatalogIssue[] {
+  return LISTS.flatMap((list) => {
+    const seen = new Set<string>();
+    return catalog[list].flatMap((entry, index) => {
+      if (seen.has(entry.id)) {
+        return [{ path: `${list}[${String(index)}].id`, message: `duplicate id "${entry.id}"` }];
+      }
+      seen.add(entry.id);
+      return [];
+    });
+  });
+}
+
+function duplicateRepositories(catalog: Catalog): CatalogIssue[] {
+  const seen = new Set<string>();
+  return catalog.driverSources.flatMap((source, index) => {
+    if (seen.has(source.repository)) {
+      return [
+        {
+          path: `driverSources[${String(index)}].repository`,
+          message: `duplicate repository "${source.repository}"`,
+        },
+      ];
+    }
+    seen.add(source.repository);
+    return [];
+  });
+}
+
+function sharedPackages(catalog: Catalog): CatalogIssue[] {
+  const seen = new Set<string>();
+  return catalog.players.flatMap((player, playerIndex) =>
+    player.packages.flatMap((packageName, packageIndex) => {
+      if (seen.has(packageName)) {
+        return [
+          {
+            path: `players[${String(playerIndex)}].packages[${String(packageIndex)}]`,
+            message: `package "${packageName}" is listed by more than one player`,
+          },
+        ];
+      }
+      seen.add(packageName);
+      return [];
+    }),
+  );
+}
+
+function unknownConsoles(catalog: Catalog): CatalogIssue[] {
+  const known = new Set(catalog.consoles.map((entry) => entry.id));
+  return catalog.players.flatMap((player, playerIndex) =>
+    player.consoles.flatMap((consoleId, consoleIndex) =>
+      known.has(consoleId)
+        ? []
+        : [
+            {
+              path: `players[${String(playerIndex)}].consoles[${String(consoleIndex)}]`,
+              message: `unknown console "${consoleId}"`,
+            },
+          ],
+    ),
+  );
+}
+
+function customDriversWithoutVulkan(catalog: Catalog): CatalogIssue[] {
+  return catalog.players.flatMap((player, index) =>
+    player.customDrivers !== null && !player.renderers.includes("vulkan")
+      ? [
+          {
+            path: `players[${String(index)}].customDrivers`,
+            message: "custom drivers need the vulkan renderer",
+          },
+        ]
+      : [],
+  );
+}
+
+/** Parses raw catalog data and checks the references between its files. */
+export function validateCatalog(raw: unknown): Catalog {
+  const parsed = rawCatalogSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new CatalogError(
+      parsed.error.issues.map((issue) => ({
+        path: formatPath(issue.path),
+        message: issue.message,
+      })),
+    );
+  }
+  const catalog = parsed.data;
+  const issues = [
+    ...duplicateIds(catalog),
+    ...duplicateRepositories(catalog),
+    ...sharedPackages(catalog),
+    ...unknownConsoles(catalog),
+    ...customDriversWithoutVulkan(catalog),
+  ];
+  if (issues.length > 0) {
+    throw new CatalogError(issues);
+  }
+  return catalog;
+}

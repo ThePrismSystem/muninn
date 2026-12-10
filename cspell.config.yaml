@@ -1,6 +1,13 @@
 version: "0.2"
 language: en
 words:
+  # Muninn's own terms.
+  - muninn
+  - adreno
+  - snapdragon
+  - turnip
+  - shizuku
+  - azahar
   - vitest
   - pnpm
   - tsconfig

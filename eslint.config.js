@@ -17,13 +17,11 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        // The project service only auto-discovers `tsconfig.json`, which scopes
-        // itself to `src`. Root-level tooling files live in tsconfig.node.json,
-        // so point the service at it explicitly or they lint without type info.
-        projectService: {
-          allowDefaultProject: ["vitest.config.ts"],
-          defaultProject: "tsconfig.node.json",
-        },
+        // Each workspace package's tsconfig.json covers its source and its
+        // tooling files, so the project service finds a project for every
+        // TypeScript file.
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
       },
     },
   },

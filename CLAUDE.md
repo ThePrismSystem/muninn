@@ -26,6 +26,15 @@ changes.
 The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` first.
 `scripts/check-base.sh all` runs the checks every part shares.
 
+Each part has a check script with one step per CI job; `all` runs every step:
+
+| Part      | Script                    | Steps (CI job is `<part>-<step>`)      |
+| --------- | ------------------------- | -------------------------------------- |
+| `shared/` | `scripts/check-shared.sh` | `lint`, `typecheck`, `test`, `quality` |
+
+The TypeScript steps live in `scripts/lib/typescript-steps.sh`. A new part adds its
+jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
+
 ## Writing and design
 
 - Run all prose through the humanizer skill before it lands: README, docs, specs, app
