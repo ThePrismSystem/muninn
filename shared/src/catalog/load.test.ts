@@ -1,0 +1,72 @@
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterEach, describe, expect, test } from "vitest";
+
+import { loadCatalog } from "./load.js";
+import { CatalogError, type CatalogIssue } from "./validate.js";
+
+const committedCatalog = fileURLToPath(new URL("../../../catalog", import.meta.url));
+
+const tempDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** A copy of the committed catalog that a test can break. */
+function catalogCopy(): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "muninn-catalog-"));
+  tempDirs.push(dir);
+  cpSync(committedCatalog, dir, { recursive: true });
+  return dir;
+}
+
+function dirWithout(fileName: string): string {
+  const dir = catalogCopy();
+  rmSync(path.join(dir, fileName));
+  return dir;
+}
+
+function issuesFrom(load: () => unknown): readonly CatalogIssue[] {
+  try {
+    load();
+  } catch (error) {
+    if (error instanceof CatalogError) {
+      return error.issues;
+    }
+    throw error;
+  }
+  throw new Error("expected a CatalogError");
+}
+
+describe("loadCatalog", () => {
+  test("loads the committed catalog", () => {
+    const catalog = loadCatalog(committedCatalog);
+    expect(catalog.thorModels.map((model) => [model.id, model.gpuGroup])).toEqual([
+      ["thor-base", "adreno-740"],
+      ["thor-pro", "adreno-740"],
+      ["thor-max", "adreno-740"],
+      ["thor-lite", "adreno-650"],
+    ]);
+    expect(catalog.driverSources).toHaveLength(7);
+  });
+
+  test("names the file that isn't valid JSON", () => {
+    const dir = catalogCopy();
+    writeFileSync(path.join(dir, "players.json"), "{");
+    expect(issuesFrom(() => loadCatalog(dir))).toEqual([
+      { path: "players.json", message: expect.stringContaining("not valid JSON") },
+    ]);
+  });
+
+  test("names a missing file", () => {
+    expect(issuesFrom(() => loadCatalog(dirWithout("consoles.json")))[0]?.path).toBe(
+      "consoles.json",
+    );
+  });
+});

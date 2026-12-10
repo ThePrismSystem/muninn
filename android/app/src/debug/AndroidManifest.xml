@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Repeats the main manifest's setting so a scanner reading this file alone sees it. -->
+    <application android:allowBackup="false">
+        <!-- Debug builds only: checks what key attestation the device returns. It has its
+             own launcher icon so it runs from a sideloaded APK without adb. -->
+        <activity
+            android:name=".attestation.ProbeActivity"
+            android:exported="true"
+            android:label="Muninn probe">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

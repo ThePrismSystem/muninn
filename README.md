@@ -1,5 +1,7 @@
 # Muninn
 
+[![codecov](https://codecov.io/gh/ThePrismSystem/muninn/graph/badge.svg?token=JGMOOFD1QY)](https://codecov.io/gh/ThePrismSystem/muninn)
+
 The AYN Thor can load about eight community GPU drivers, but nobody publishes numbers
 on which one works best in which emulator or native port. Muninn collects head-to-head
 driver comparisons from Thor owners, scores each driver against the stock driver, and

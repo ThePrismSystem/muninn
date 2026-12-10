@@ -1,0 +1,34 @@
+[
+  {
+    "id": "thor-base",
+    "name": "Thor Base",
+    "soc": "Snapdragon 8 Gen 2",
+    "gpu": "Adreno 740",
+    "gpuGroup": "adreno-740",
+    "ramGb": 8
+  },
+  {
+    "id": "thor-pro",
+    "name": "Thor Pro",
+    "soc": "Snapdragon 8 Gen 2",
+    "gpu": "Adreno 740",
+    "gpuGroup": "adreno-740",
+    "ramGb": 12
+  },
+  {
+    "id": "thor-max",
+    "name": "Thor Max",
+    "soc": "Snapdragon 8 Gen 2",
+    "gpu": "Adreno 740",
+    "gpuGroup": "adreno-740",
+    "ramGb": 16
+  },
+  {
+    "id": "thor-lite",
+    "name": "Thor Lite",
+    "soc": "Snapdragon 865",
+    "gpu": "Adreno 650",
+    "gpuGroup": "adreno-650",
+    "ramGb": 8
+  }
+]

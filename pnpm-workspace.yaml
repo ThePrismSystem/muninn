@@ -1,3 +1,6 @@
+packages:
+  - shared
+
 # pnpm settings. pnpm 11 and later read these here and ignore them in .npmrc.
 
 autoInstallPeers: true

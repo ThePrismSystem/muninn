@@ -48,6 +48,11 @@
       "description": "typescript-eslint peers typescript <6.1.0. Without this cap Renovate opens a TypeScript 7 PR that CI correctly rejects.",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "CodeQL can only analyze Kotlin below 2.4.30. Remove this rule once CodeQL supports the next Kotlin release.",
+      "matchPackageNames": ["/^org\\.jetbrains\\.kotlin/"],
+      "allowedVersions": "<2.4.30"
     }
   ],
   "customManagers": [

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "purple-turnip",
+    "name": "Mr. Purple Turnip",
+    "repository": "MrPurple666/purple-turnip",
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+  },
+  {
+    "id": "k11mch1",
+    "name": "K11MCH1 AdrenoTools drivers",
+    "repository": "K11MCH1/AdrenoToolsDrivers",
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+  },
+  {
+    "id": "whitebelyash-turnip-ci",
+    "name": "whitebelyash Turnip CI",
+    "repository": "whitebelyash/freedreno_turnip-CI",
+    "gpuFamilies": ["adreno-8xx"]
+  },
+  {
+    "id": "weab-chan-turnip-ci",
+    "name": "Weab-chan Turnip CI",
+    "repository": "Weab-chan/freedreno_turnip-CI",
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+  },
+  {
+    "id": "gamehub-8-elite",
+    "name": "GameHub 8 Elite drivers",
+    "repository": "crueter/GameHub-8Elite-Drivers",
+    "gpuFamilies": ["adreno-8xx"]
+  },
+  {
+    "id": "stevenmxz-turnip",
+    "name": "StevenMXZ Turnip",
+    "repository": "StevenMXZ/Adreno-Tools-Drivers",
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+  },
+  {
+    "id": "balemuni-aurora",
+    "name": "Balemuni Aurora",
+    "repository": "Balemuni/Balemunis-Aurora",
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+  }
+]

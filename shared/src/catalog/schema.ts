@@ -1,0 +1,72 @@
+import { z } from "zod";
+
+/** The Thor GPU groups results are pooled by. */
+export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
+export type GpuGroupId = (typeof GPU_GROUPS)[number];
+
+/** The GPU families a driver source can target. */
+export const GPU_FAMILIES = ["adreno-6xx", "adreno-7xx", "adreno-8xx"] as const;
+export type GpuFamily = (typeof GPU_FAMILIES)[number];
+
+const slug = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be lowercase letters and digits joined by hyphens");
+const text = z.string().min(1);
+const androidPackage = z
+  .string()
+  .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");
+const repository = z.string().regex(/^[\dA-Za-z-]+\/[\w.-]+$/, 'must be "owner/name"');
+
+export const consoleSchema = z.strictObject({
+  id: slug,
+  name: text,
+});
+
+export const playerSchema = z.strictObject({
+  id: slug,
+  name: text,
+  kind: z.enum(["emulator", "native-port"]),
+  consoles: z.array(slug).min(1),
+  packages: z.array(androidPackage).min(1),
+  renderers: z
+    .array(z.enum(["vulkan", "opengl"]))
+    .min(1)
+    .refine((renderers) => new Set(renderers).size === renderers.length, {
+      error: "renderers must not repeat",
+    }),
+  customDrivers: z
+    .strictObject({
+      steps: z.array(text).min(1),
+      writtenFor: text,
+    })
+    .nullable(),
+});
+
+export const driverSourceSchema = z.strictObject({
+  id: slug,
+  name: text,
+  repository,
+  gpuFamilies: z.array(z.enum(GPU_FAMILIES)).min(1),
+});
+
+export const thorModelSchema = z.strictObject({
+  id: slug,
+  name: text,
+  soc: text,
+  gpu: text,
+  gpuGroup: z.enum(GPU_GROUPS),
+  ramGb: z.int().positive(),
+});
+
+export const rawCatalogSchema = z.strictObject({
+  consoles: z.array(consoleSchema),
+  players: z.array(playerSchema),
+  driverSources: z.array(driverSourceSchema),
+  thorModels: z.array(thorModelSchema),
+});
+
+export type Console = z.infer<typeof consoleSchema>;
+export type Player = z.infer<typeof playerSchema>;
+export type DriverSource = z.infer<typeof driverSourceSchema>;
+export type ThorModel = z.infer<typeof thorModelSchema>;
+export type Catalog = z.infer<typeof rawCatalogSchema>;

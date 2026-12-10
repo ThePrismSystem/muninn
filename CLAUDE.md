@@ -17,7 +17,7 @@ changes.
 | Path       | What                                                              | Stack                            |
 | ---------- | ----------------------------------------------------------------- | -------------------------------- |
 | `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
-| `api/`     | Takes submissions, checks attestation and data                    | Cloudflare Worker, D1            |
+| `api/`     | Takes submissions, checks signatures and data                     | Cloudflare Worker, D1            |
 | `scoring/` | Nightly scoring and the published dataset                         | TypeScript, GitHub Actions       |
 | `site/`    | Read-only results website                                         | Astro, Cloudflare Pages          |
 | `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
@@ -25,6 +25,17 @@ changes.
 
 The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` first.
 `scripts/check-base.sh all` runs the checks every part shares.
+
+Each part has a check script with one step per CI job; `all` runs every step:
+
+| Part       | Script                     | Steps (CI job is `<part>-<step>`)      |
+| ---------- | -------------------------- | -------------------------------------- |
+| `shared/`  | `scripts/check-shared.sh`  | `lint`, `typecheck`, `test`, `quality` |
+| `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
+
+The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android steps need
+JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its
+jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
 ## Writing and design
 
