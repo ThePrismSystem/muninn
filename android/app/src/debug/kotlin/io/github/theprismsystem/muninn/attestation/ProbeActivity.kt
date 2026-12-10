@@ -1,13 +1,21 @@
 package io.github.theprismsystem.muninn.attestation
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -18,7 +26,10 @@ import io.github.theprismsystem.muninn.DeviceOnly
 import java.io.File
 import java.security.SecureRandom
 
-/** Debug builds only. Runs the attestation probe and writes files/attestation-probe.txt. */
+/**
+ * Debug builds only. Runs the attestation probe, writes files/attestation-probe.txt and
+ * shows the report with buttons to copy or share it.
+ */
 @DeviceOnly
 class ProbeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,14 +40,33 @@ class ProbeActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = text,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                    )
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { copy(text) }) { Text("Copy report") }
+                            OutlinedButton(onClick = { share(text) }) { Text("Share") }
+                        }
+                        Text(
+                            text = text,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun copy(text: String) {
+        getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("Muninn attestation probe", text))
+    }
+
+    private fun share(text: String) {
+        val send =
+            Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, null))
     }
 
     private companion object {

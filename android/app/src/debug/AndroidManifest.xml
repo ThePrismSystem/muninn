@@ -2,10 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <!-- Debug builds only: adb starts it to check what key attestation the device returns. -->
+        <!-- Debug builds only: checks what key attestation the device returns. It has its
+             own launcher icon so it runs from a sideloaded APK without adb. -->
         <activity
             android:name=".attestation.ProbeActivity"
-            android:exported="true" />
+            android:exported="true"
+            android:label="Muninn probe">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
