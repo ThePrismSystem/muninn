@@ -1,0 +1,43 @@
+{
+  "name": "muninn",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pick a GPU driver for each emulator and native port on the AYN Thor",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.1",
+    "@commitlint/config-conventional": "^21.2.0",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.7.2",
+    "@eslint/compat": "^2.1.1",
+    "@types/node": "^24.13.3",
+    "cspell": "^10.0.1",
+    "@vitest/coverage-v8": "^4.1.10",
+    "eslint": "^10.8.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-unicorn": "^79.0.0",
+    "husky": "^9.1.7",
+    "knip": "^6.32.0",
+    "lint-staged": "^17.3.0",
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.66.0",
+    "vitest": "^4.1.10"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix --max-warnings 0 --no-warn-ignored"
+    ],
+    "*.{json,md,yaml,yml}": [
+      "prettier --write"
+    ]
+  },
+  "prettier": "./.prettierrc.js"
+}

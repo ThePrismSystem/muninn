@@ -1,0 +1,346 @@
+# Muninn design
+
+## Why
+
+The AYN Thor can load about eight community-built GPU drivers, and more keep appearing,
+but nobody publishes numbers on which driver works best in which emulator or native
+port. Owners pick by rumor. Muninn collects driver comparisons from Thor owners, scores
+each driver against the stock driver, and shows which one to use for each player and
+game.
+
+Muninn is an Android app plus a read-only website. The app records comparisons and
+shows results. The website shows the same results to anyone with a link, so a driver
+question on Reddit or Discord can be answered with a URL.
+
+## Terms
+
+- **Player:** anything that runs a game. It's either an emulator (Eden Duo, NetherSX2,
+  Dolphin) or a native port (Peanuts Native, Banana Native, Pocket Native), and the app
+  tags each one with which it is.
+- **Console:** the system a game was made for. Browsing goes console first, then the
+  players for that console. A player that runs several consoles, such as Dolphin for
+  GameCube and Wii, is listed under each one and shows results for that console's games.
+- **Stock:** the Thor's built-in driver. Every score is relative to it.
+- **Driver:** a GitHub repository plus one of its releases.
+- **Session:** one head-to-head comparison of two or more drivers.
+
+## Goals
+
+- Record head-to-head driver comparisons in any player, with the app measuring frame
+  times through Shizuku.
+- Accept typed-in results too, marked unverified and weighted lower than recorded runs.
+- For each Thor GPU group, console and player, rank the drivers against stock and
+  recommend one. Let people pick a single game to see the same comparison for that
+  game.
+- Publish the full dataset every night under CC BY 4.0. The code is MIT.
+- Launch with the maintainer's own results for the combinations they have tested.
+- Hold the repository to the standard in `~/git/new-repo-templating` from the first
+  commit. The repo is public.
+
+## Non-goals for v1
+
+- The built-in benchmark. It gets its own design after v1 ships (see the last section).
+- Devices other than the Thor. The schema stores the device model and GPU, so the Odin 2,
+  which has the same chip, can be added later.
+- Accounts or sign-in.
+- Hosting drivers or game files. Muninn links to a driver's GitHub release page.
+- The Play Store. v1 ships signed APKs on GitHub Releases, which Obtainium can track.
+
+## Anti-goals
+
+The project has failed, even if everything runs, if:
+
+- a few bad submissions can move a recommendation,
+- it recommends a driver that breaks the game,
+- people can't see how a score was calculated or check it against the raw data,
+- it collects anything that identifies a person.
+
+## Constraints
+
+- Without root, an app can't change another app's driver or read its settings. The user
+  switches drivers inside each player, and the app tells them how.
+- Reading another app's frame timings needs shell-level access, which Shizuku provides.
+  Android's SurfaceFlinger reports the frame timestamps for each on-screen layer.
+- Players load custom drivers through libadrenotools. A driver is a zip
+  with the driver library and a `meta.json` that names it. Eden Duo, Azahar and
+  Peanuts Native all load drivers this way.
+- Drivers change how a player behaves, not only how fast it runs. Eden Duo picks
+  different code paths for Turnip and for Qualcomm's own driver. Peanuts Native keeps a
+  list of builds known to draw broken, such as Turnip 27.0.0-R3 on Adreno 7xx.
+- Custom drivers only apply to Vulkan. Azahar, PPSSPP, NetherSX2 and others can also
+  render with OpenGL, where the driver choice does nothing.
+- Thor models: Base, Pro and Max use the Snapdragon 8 Gen 2 (Adreno 740) with 8, 12 and
+  16 GB of RAM. The Lite uses the Snapdragon 865 (Adreno 650) with 8 GB. The top screen
+  runs at up to 120 Hz and the bottom screen at 60 Hz.
+- Peanuts Native and Eden Duo fetch drivers from the same GitHub release repositories:
+  MrPurple666/purple-turnip, K11MCH1/AdrenoToolsDrivers,
+  whitebelyash/freedreno_turnip-CI, Weab-chan/freedreno_turnip-CI,
+  crueter/GameHub-8Elite-Drivers, StevenMXZ/Adreno-Tools-Drivers and
+  Balemuni/Balemunis-Aurora. Recompa lists the same set.
+
+## Approaches considered
+
+### Backend
+
+| Option                                                                                                                          | Trade-off                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site runs on Cloudflare Pages | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which attestation checks should fit. The paid plan is $5 a month if they don't. |
+| Supabase: an Edge Function into Postgres                                                                                        | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                          |
+| GitHub only: submissions saved as files in a data repo                                                                          | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                              |
+
+The maintainer chose Cloudflare.
+
+### Website
+
+| Option                                            | Trade-off                                                                                                                  |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Astro, static pages with React islands for charts | Each player and game page is real HTML with its own link preview. Most of the template's TypeScript tooling carries over.  |
+| Vite + React from the template as is              | No scaffolding work. A single-page app gives every shared link the same generic preview unless a pre-render step is added. |
+| Rust + WebAssembly                                | No gain. The site shows precomputed numbers, and the template has no Rust tooling.                                         |
+
+The maintainer chose Astro.
+
+### Who can submit
+
+Sign-in was considered and dropped. Submissions are tied to a device instead (see
+"Identity and abuse").
+
+### Where runs are recorded
+
+Runs recorded anywhere in a game are too noisy, because a menu and a boss fight differ
+by more than drivers do. Curated spots for each game would need constant upkeep. The
+maintainer chose head-to-head sessions: one person, one spot of their choosing, two or
+more drivers back to back.
+
+## The recording session
+
+1. Pick the console, the player and the game. The app detects the Thor model from the
+   GPU and RAM it reports.
+2. Pick the renderer. If it's OpenGL, the app explains that custom drivers don't apply
+   and stops there.
+3. Pick two or more drivers from the catalog. Stock doesn't have to be one of them.
+4. Set the target frame rate: 30, 60 or another value, defaulting to the game's catalog
+   entry if it has one.
+5. Confirm the Thor's performance mode and fan setting. Both stay fixed for the session,
+   and the app records them.
+6. The app shuffles the driver order. For each driver:
+   - The app shows how to switch to it in that player. The user switches, relaunches
+     the game and returns to their spot.
+   - The user starts the run from a floating overlay. A 30-second warm-up comes first,
+     because switching drivers clears the shader cache, and the first pass would
+     otherwise penalize whichever driver came second.
+   - The app captures 60 seconds of frame timings while the user keeps playing in the
+     same area.
+   - The user answers one question: no problems, minor glitches, major glitches, or
+     crashed.
+   - Before the next driver, the app waits until the device has cooled to within 1 °C of
+     its temperature at the start of the session.
+7. The app signs the session and submits it.
+
+Settings such as resolution scale aren't recorded. Every driver in a session runs with
+the same settings, and the score compares drivers inside a session, so the settings
+cancel out.
+
+### Typed entry
+
+Typed sessions follow the same steps, except that the user types the average FPS, and
+optionally the 1% low, for each driver instead of recording. They are attested the same
+way as recorded sessions, labeled unverified, and count half as much in scoring.
+
+### What a run stores
+
+Device key, Thor model, GPU, Android build, console, player and version, renderer, game,
+driver (repository and release, or stock with its reported driver version), target
+frame rate, performance mode, fan setting, start and end temperature, the raw frame
+timestamps for recorded runs, the derived metrics, the glitch answer, and whether the
+run was recorded or typed.
+
+## Validation
+
+The server is the authority. The app checks the same rules early so people can fix
+mistakes before submitting.
+
+- No frame rate above the panel's refresh rate (120 Hz on the top screen).
+- The 1% low can't exceed the average.
+- Zero FPS is rejected unless the run is marked crashed.
+- A recorded run must cover 60 seconds, and its frame count must match its duration.
+- A session needs at least two drivers on the same game, device and renderer.
+- A session is held for review, not rejected, when its ratio between two drivers is more
+  than three times, or less than a third of, the current median ratio for that game and
+  driver pair. Absolute FPS isn't compared, because settings aren't recorded. Held
+  sessions stay out of scoring until the maintainer approves them with the same script
+  that hides data.
+- Each device can submit at most 20 sessions a day.
+
+## Identity and abuse
+
+- The device key is a keyed hash (HMAC with a server-side secret) of the Android ID our
+  app sees. That ID is unique to the app and device, survives reinstalls, and resets on a
+  factory reset. The raw ID is never stored, logged or published.
+- At first launch the app creates a hardware-backed key and requests an attestation for
+  it, including the device properties Android 12 and later can add. The server checks
+  the chain against Google's roots and the revocation list. It also checks that the app
+  identity in the attestation is Muninn's package and release signing certificate, then
+  binds the public key to the device key. Every later submission is signed with that
+  key.
+- Rooted Thors and Thors with an unlocked bootloader can submit. Their results count
+  normally, and the dataset records the boot state from the attestation so anyone can
+  filter them out.
+- Builds signed with any other key, such as forks or local debug builds, are rejected by
+  production. A staging Worker and database accept the debug certificate for
+  development.
+- The first task of the build is a test on the maintainer's Thor to see what attestation
+  it actually returns. If it offers only software-level attestation, production accepts
+  that: attestation then proves the submission came from Muninn's signed app, and the
+  per-device limits and medians handle the rest.
+- The maintainer can hide a device or a single session with a script in the repo. Hidden
+  data is left out of scoring and the dataset.
+
+## Scoring
+
+The nightly job recalculates everything from the raw runs.
+
+1. **Run metrics.** From the frame timestamps, compute average FPS and the 1% low.
+   Compute the 1% low over fixed slices of time, not over raw frames, so fast stretches
+   aren't over-counted. Also count stutters: frames that take more than twice the target
+   frame time.
+2. **Run score.** Divide both the average and the 1% low by the target frame rate and cap
+   each at 1, since running faster than full speed doesn't help. Combine the two with a
+   weighted harmonic mean, so a driver with a high average and bad lows scores lower
+   than a smooth one. The weights start at 0.5 each and live in the scoring config.
+3. **Within a session.** For each pair of drivers, take the log of the ratio of their run
+   scores.
+4. **Across devices.** For each Thor GPU group, player, game and driver pair, take each
+   device's median log ratio, then the weighted median across devices. Each device gets
+   one vote, so a busy device counts no more than a quiet one. A device's weight is the
+   average weight of its runs for that combination: 1 for recorded, 0.5 for typed,
+   halving every 90 days.
+5. **Against stock.** Fit each driver's log score relative to stock with a weighted
+   least-squares fit over all the pair medians for that game. This connects drivers that
+   were never tested directly against stock.
+6. **General score.** For a player on one console, take the geometric mean of a
+   driver's per-game scores across the games that have enough data.
+7. **Glitch flags.** A driver is flagged for a game when two devices, or the maintainer,
+   report major glitches or a crash with it. A flag counts against a driver no matter how
+   fast it is. Minor glitches show as a note.
+8. **Recommendation.** The recommended driver for a player is the one with the highest
+   general score that isn't flagged in any game with enough data, as long as it beats
+   stock by at least 3%. Below that margin the answer is "Stock is fine here". The margin
+   lives in the scoring config. Flagged drivers are still listed, with their flags.
+
+Base, Pro and Max share a GPU, so their data is pooled into one group (Adreno 740). The
+Lite (Adreno 650) is a separate group. People still pick their model, which maps to its
+group, and each result lists the models that contributed.
+
+**Enough data.** A combination shows a result once three devices have reported it. The
+maintainer's runs are the exception: a combination the maintainer has tested shows
+right away, labeled "maintainer-tested". The maintainer's device keys are listed in the
+scoring config. Combinations with only typed data are labeled unverified.
+
+## What people see
+
+The app and the site show the same views from the same dataset.
+
+- **Consoles:** the Results home lists consoles. Choosing one lists its players, each
+  with its best driver, or "Stock is fine here" when nothing beats stock.
+- **By player:** drivers ranked by score against stock, shown as a percentage (+12%).
+  Each row has the number of devices, recorded or unverified status, the
+  maintainer-tested label where it applies, glitch flags, and a link to the driver's
+  release page. The recommended driver leads. Drivers built for another GPU, and drivers
+  still short of three devices, are listed but not ranked.
+- **By game:** the same comparison for one game, with average FPS, 1% low and stutters
+  per minute.
+- The website opens on results. Each player and game has its own page with a link
+  preview that names the leading driver.
+
+The visual design is recorded in `PRODUCT.md`, `DESIGN.md` and the surface briefs in
+`.impeccable/surfaces/`. The mockups live outside the repository; `DESIGN.md` and the
+briefs carry what a builder needs from them. All visual design goes through the
+impeccable skill and all copy through the humanizer skill.
+
+## Names and addresses
+
+- Repository: `ThePrismSystem/muninn`, public. The local folder keeps its current name.
+- Android application ID: `io.github.theprismsystem.muninn`. It and the release signing
+  key are tied to attestation and to each device key, so neither changes after the first
+  release.
+- Website: `muninn.pages.dev`. API: the Worker's `workers.dev` address, with a separate
+  staging Worker. A custom domain can be added later, with the `pages.dev` address
+  redirected to it.
+
+## Architecture
+
+```text
+android/   Kotlin, Jetpack Compose, min SDK 33, Shizuku
+api/       Cloudflare Worker (TypeScript), D1
+scoring/   TypeScript, run nightly by GitHub Actions
+site/      Astro static site with React islands, Cloudflare Pages
+catalog/   Consoles, players, drivers, games and Thor models, as reviewed JSON
+shared/    Submission and dataset schemas used by api, scoring and site
+```
+
+- **Data flow:** the app submits to the Worker, which validates and writes to D1. A
+  nightly Action exports D1, runs the scoring, publishes the dataset (JSON and CSV) to a
+  public R2 bucket, and rebuilds the site. The app reads the same published dataset and
+  caches it for offline use. Nothing reads D1 directly except the Worker and the nightly
+  job.
+- **Catalog:** consoles, players (name, kind, package names, the consoles they run,
+  renderers, whether they load custom drivers, how to switch drivers), drivers, games and
+  Thor models are JSON files in `catalog/`. Players and consoles are many to many.
+  Adding a player is a pull request. Each driver repository's entry lists the GPUs it
+  targets, and its releases inherit that; a release built for another GPU is listed but
+  not ranked. The nightly job never commits to `main`. It finds new releases in the
+  driver repositories and adds them to the catalog it publishes with the dataset, so the
+  app picks them up without a new release.
+- **Games:** console games come from 1G1R lists built from No-Intro and Redump DATs,
+  stored as titles only. A native port is its own game entry. PC games for GameNative
+  and similar apps come from a separate list. Games are always picked from a list,
+  never typed.
+- **Frame capture:** a Shizuku user service reads SurfaceFlinger's frame timestamps for
+  the player's layer during the 60 seconds. It sits behind an interface, so tests use a
+  fake.
+- **Releases:** tagged `v*` releases build a signed APK in CI and attach it to a GitHub
+  Release. The signing key lives in repository secrets.
+
+## Repository standards
+
+- The base from `~/git/new-repo-templating`: `lint.yml` (gitleaks, zizmor, actionlint,
+  typos, markdownlint, link check), CodeQL for `java-kotlin`, `javascript-typescript` and
+  `actions`, Scorecard, Renovate, the `main` and `release tags` rulesets through
+  `apply-settings.sh`, and Codecov.
+- The TypeScript parts use the template's TypeScript tooling: strict type-checked
+  ESLint, Prettier, tsc, knip, cspell, and Vitest at 80% coverage. The Worker is tested
+  with Cloudflare's Vitest pool.
+- The template's Node addons each assume they own the root `package.json`, so the
+  TypeScript parts become a pnpm workspace with the same checks in each package.
+- The template has no Android addon. Android gets ktlint, detekt, Android Lint and JVM
+  unit tests with Kover at 80% coverage, in `scripts/check-android.sh` and its own
+  workflow, written in the template's style.
+- Each part has its own CI job and Codecov flag, and every job is a required check.
+- `setup.sh` refuses a target folder that already exists. This folder already has
+  `CLAUDE.md` and the docs, so scaffold into a temporary folder and move the files in.
+- `CLAUDE.md` is committed and kept up to date as the build goes on.
+
+## Left to the builder
+
+- How the frame timestamps are polled and turned into metrics, within the rules above.
+- Which sensor the cooldown wait reads.
+- Where game titles come from for Switch, PC and each native port.
+- Endpoint shapes, the D1 schema and the dataset format.
+- The chart library.
+- How Kotlin code reads the shared schema.
+
+## Later: the built-in benchmark
+
+Because players load drivers through libadrenotools, Muninn can load them the same
+way. That means a benchmark inside the app could run against every installed driver in
+one session with no manual switching. Candidate tests cover what drivers differ on:
+shader compile time, draw-call overhead, heavy pixel shading, render target switches,
+texture uploads and compute. Weighting the results for each player would give a
+driver profile.
+
+It can't reproduce each player's own driver-specific code paths, so it's an estimate.
+The real runs from v1 can show which tests actually predict each player's results.
+Its score would appear next to the real results and fill in where real data is thin.
+Recorded traces of real games would be more faithful, but they contain the game's own
+files and can't be published. This gets its own design once v1 is collecting data.

@@ -1,0 +1,50 @@
+# base
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Testing
+coverage/
+test-results/
+
+# Agent config (per-contributor). CLAUDE.md is shared and committed.
+.claude/
+
+# Temporary files
+.tmp/
+*.log
+*.patch
+
+# typescript-node
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.next/
+out/
+.nyc_output/
+
+# muninn
+.gradle/
+.kotlin/
+android/**/build/
+local.properties
+*.jks
+*.keystore
+.wrangler/
+.astro/
+.superpowers/

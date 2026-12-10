@@ -1,0 +1,35 @@
+version: "0.2"
+language: en
+words:
+  - vitest
+  - pnpm
+  - tsconfig
+  - commitlint
+  - cspell
+  - knip
+  - eslint
+  - prettier
+  - husky
+  - lcov
+  - nocheck
+  - noEmit
+  - jsdom
+  - typeof
+  - devcontainer
+  - automerge
+  - renovatebot
+  - codecov
+  - dependabot
+  - typecheck
+  # In renovate.json's custom manager for command-line installs.
+  - luarocks
+  # In the javascript addon's ESLint preset for JXA.
+  - osascript
+ignorePaths:
+  - node_modules
+  - dist
+  - build
+  - coverage
+  - pnpm-lock.yaml
+  - "*.min.js"
+  - "*.min.css"

@@ -1,0 +1,812 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T22:33:29+00:00",
+  "title": "Design System: Muninn",
+  "extensions": {
+    "colorMeta": {
+      "timer-black": {
+        "role": "neutral",
+        "displayName": "Timer Black",
+        "canonical": "#0A0C0F",
+        "oklch": "oklch(15.3% 0.007 258.4)",
+        "tonalRamp": [
+          "#0A0B0C",
+          "#232426",
+          "#3E4043",
+          "#5B5E62",
+          "#7B7D82",
+          "#9C9FA3",
+          "#C2C4C7",
+          "#EDEEF0"
+        ]
+      },
+      "rail-black": {
+        "role": "neutral",
+        "displayName": "Rail Black",
+        "canonical": "#07080A",
+        "oklch": "oklch(13.4% 0.005 262.3)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#232426",
+          "#3E4042",
+          "#5C5E61",
+          "#7B7D80",
+          "#9D9EA2",
+          "#C3C4C6",
+          "#EEEEF0"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#12151A",
+        "oklch": "oklch(19.5% 0.011 260.7)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#222428",
+          "#3D4045",
+          "#5A5E64",
+          "#797D84",
+          "#9A9FA6",
+          "#C1C4C9",
+          "#EDEEF1"
+        ]
+      },
+      "chip-fill": {
+        "role": "neutral",
+        "displayName": "Chip Fill",
+        "canonical": "#181C22",
+        "oklch": "oklch(22.5% 0.013 258.4)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#212428",
+          "#3C4046",
+          "#595E65",
+          "#797E85",
+          "#999FA7",
+          "#C0C4CA",
+          "#ECEFF2"
+        ]
+      },
+      "seam": {
+        "role": "neutral",
+        "displayName": "Seam",
+        "canonical": "#1C2129",
+        "oklch": "oklch(24.6% 0.017 259.8)",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#21242A",
+          "#3B4048",
+          "#585E67",
+          "#777E88",
+          "#989FA9",
+          "#C0C4CC",
+          "#ECEFF3"
+        ]
+      },
+      "seam-strong": {
+        "role": "neutral",
+        "displayName": "Strong Seam",
+        "canonical": "#2A313C",
+        "oklch": "oklch(31.1% 0.022 259.4)",
+        "tonalRamp": [
+          "#090B0F",
+          "#20242B",
+          "#39404B",
+          "#565E6A",
+          "#767E8B",
+          "#969FAD",
+          "#BEC5CF",
+          "#EBEFF4"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Outline",
+        "canonical": "#3A414C",
+        "oklch": "oklch(37.3% 0.021 259.4)",
+        "tonalRamp": [
+          "#090B0F",
+          "#20242B",
+          "#3A404A",
+          "#575E6A",
+          "#767E8A",
+          "#979FAC",
+          "#BEC4CE",
+          "#EBEFF4"
+        ]
+      },
+      "chalk": {
+        "role": "primary",
+        "displayName": "Chalk",
+        "canonical": "#E8ECF0",
+        "oklch": "oklch(94.1% 0.007 247.9)",
+        "tonalRamp": [
+          "#0A0B0C",
+          "#222426",
+          "#3D4043",
+          "#5B5E61",
+          "#7A7E81",
+          "#9B9FA3",
+          "#C2C4C7",
+          "#EDEFF0"
+        ]
+      },
+      "text-soft": {
+        "role": "neutral",
+        "displayName": "Soft Text",
+        "canonical": "#C3CAD2",
+        "oklch": "oklch(83.6% 0.014 251.6)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#212428",
+          "#3B4046",
+          "#585E65",
+          "#787E85",
+          "#989FA7",
+          "#C0C5CA",
+          "#ECEFF2"
+        ]
+      },
+      "text-on-focus": {
+        "role": "neutral",
+        "displayName": "Text on Focus",
+        "canonical": "#A7B0BA",
+        "oklch": "oklch(75.3% 0.018 250.9)",
+        "tonalRamp": [
+          "#090B0E",
+          "#20252A",
+          "#394148",
+          "#565F67",
+          "#767E88",
+          "#979FA9",
+          "#BEC5CC",
+          "#EBEFF3"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#8A939D",
+        "oklch": "oklch(65.9% 0.018 250.9)",
+        "tonalRamp": [
+          "#090B0E",
+          "#20252A",
+          "#394149",
+          "#565F68",
+          "#767E88",
+          "#969FAA",
+          "#BEC5CC",
+          "#EBEFF3"
+        ]
+      },
+      "disabled-text": {
+        "role": "neutral",
+        "displayName": "Disabled Text",
+        "canonical": "#6B7682",
+        "oklch": "oklch(56.1% 0.023 250.5)",
+        "tonalRamp": [
+          "#090B0F",
+          "#1F252B",
+          "#37414B",
+          "#545F6A",
+          "#737F8B",
+          "#94A0AD",
+          "#BDC5CF",
+          "#EAEFF4"
+        ]
+      },
+      "focus-blue": {
+        "role": "secondary",
+        "displayName": "Focus Blue",
+        "canonical": "#2FA8FF",
+        "oklch": "oklch(70.8% 0.163 245.6)",
+        "tonalRamp": [
+          "#000B23",
+          "#002454",
+          "#00408A",
+          "#0061B2",
+          "#0083D7",
+          "#2BA6FC",
+          "#82CCFF",
+          "#CDF4FF"
+        ]
+      },
+      "focus-fill": {
+        "role": "secondary",
+        "displayName": "Focus Fill",
+        "canonical": "#0E2236",
+        "oklch": "oklch(24.6% 0.046 250.2)",
+        "tonalRamp": [
+          "#060C12",
+          "#192532",
+          "#2E4256",
+          "#4A6077",
+          "#698098",
+          "#89A1BB",
+          "#B5C6D9",
+          "#E6F0FA"
+        ]
+      },
+      "best-gold": {
+        "role": "tertiary",
+        "displayName": "Best Gold",
+        "canonical": "#E2B02A",
+        "oklch": "oklch(78.2% 0.149 86.2)",
+        "tonalRamp": [
+          "#150800",
+          "#381D00",
+          "#603500",
+          "#825400",
+          "#A47400",
+          "#C79600",
+          "#E3C070",
+          "#FFEDC4"
+        ]
+      },
+      "ahead-green": {
+        "role": "signal",
+        "displayName": "Ahead Green",
+        "canonical": "#2BD46A",
+        "oklch": "oklch(76.5% 0.198 150.1)",
+        "tonalRamp": [
+          "#001300",
+          "#003300",
+          "#005700",
+          "#007904",
+          "#009B32",
+          "#00BF56",
+          "#7BDE93",
+          "#CBFED4"
+        ]
+      },
+      "behind-red": {
+        "role": "signal",
+        "displayName": "Behind Red",
+        "canonical": "#FF5A47",
+        "oklch": "oklch(68.6% 0.204 29.8)",
+        "tonalRamp": [
+          "#230000",
+          "#540000",
+          "#8A0000",
+          "#B50000",
+          "#DC3728",
+          "#FF5F4B",
+          "#FF9E8B",
+          "#FFDCD0"
+        ]
+      },
+      "glitch-orange": {
+        "role": "signal",
+        "displayName": "Glitch Orange",
+        "canonical": "#FF8A3D",
+        "oklch": "oklch(75.0% 0.167 50.5)",
+        "tonalRamp": [
+          "#1E0100",
+          "#4A0600",
+          "#7A1100",
+          "#A23400",
+          "#C75700",
+          "#ED7A29",
+          "#FFAD7C",
+          "#FFE3C9"
+        ]
+      },
+      "paper": {
+        "role": "light-theme",
+        "displayName": "Paper",
+        "canonical": "#F5F6F7",
+        "oklch": "oklch(97.3% 0.002 247.8)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#3F4040",
+          "#5D5E5E",
+          "#7C7D7E",
+          "#9D9E9F",
+          "#C3C4C5",
+          "#EEEEEF"
+        ],
+        "lightThemeOf": "timer-black"
+      },
+      "paper-panel": {
+        "role": "light-theme",
+        "displayName": "Paper Panel",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#404040",
+          "#5D5D5D",
+          "#7D7D7D",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EEEEEE"
+        ],
+        "lightThemeOf": "panel"
+      },
+      "paper-seam": {
+        "role": "light-theme",
+        "displayName": "Paper Seam",
+        "canonical": "#DADDE1",
+        "oklch": "oklch(89.6% 0.006 255.5)",
+        "tonalRamp": [
+          "#0A0B0C",
+          "#232426",
+          "#3E4043",
+          "#5B5E61",
+          "#7B7D81",
+          "#9C9FA2",
+          "#C2C4C7",
+          "#EDEEF0"
+        ],
+        "lightThemeOf": "seam"
+      },
+      "paper-seam-strong": {
+        "role": "light-theme",
+        "displayName": "Paper Seam Strong",
+        "canonical": "#C3C8CE",
+        "oklch": "oklch(83.1% 0.010 252.8)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#222427",
+          "#3C4045",
+          "#5A5E63",
+          "#797E83",
+          "#9A9FA5",
+          "#C1C4C9",
+          "#EDEFF1"
+        ],
+        "lightThemeOf": "seam-strong"
+      },
+      "paper-ink": {
+        "role": "light-theme",
+        "displayName": "Paper Ink",
+        "canonical": "#15181C",
+        "oklch": "oklch(20.8% 0.009 255.6)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#222427",
+          "#3D4044",
+          "#5A5E63",
+          "#7A7E83",
+          "#9B9FA4",
+          "#C1C4C8",
+          "#EDEFF1"
+        ],
+        "lightThemeOf": "chalk"
+      },
+      "paper-soft": {
+        "role": "light-theme",
+        "displayName": "Paper Soft",
+        "canonical": "#3A4048",
+        "oklch": "oklch(36.9% 0.016 255.6)",
+        "tonalRamp": [
+          "#090B0E",
+          "#212429",
+          "#3B4048",
+          "#585E67",
+          "#777E87",
+          "#989FA8",
+          "#BFC5CC",
+          "#ECEFF3"
+        ],
+        "lightThemeOf": "text-soft"
+      },
+      "paper-muted": {
+        "role": "light-theme",
+        "displayName": "Paper Muted",
+        "canonical": "#5A626C",
+        "oklch": "oklch(49.3% 0.019 254.0)",
+        "tonalRamp": [
+          "#090B0E",
+          "#20242A",
+          "#394049",
+          "#565E68",
+          "#767E89",
+          "#979FAA",
+          "#BEC5CD",
+          "#EBEFF3"
+        ],
+        "lightThemeOf": "muted"
+      },
+      "paper-blue": {
+        "role": "light-theme",
+        "displayName": "Paper Blue",
+        "canonical": "#0B6FC4",
+        "oklch": "oklch(53.7% 0.155 251.8)",
+        "tonalRamp": [
+          "#000A23",
+          "#002253",
+          "#003D89",
+          "#005DB1",
+          "#257FD6",
+          "#4CA2FB",
+          "#8EC9FF",
+          "#D2F2FF"
+        ],
+        "lightThemeOf": "focus-blue"
+      },
+      "paper-focus-fill": {
+        "role": "light-theme",
+        "displayName": "Paper Focus Fill",
+        "canonical": "#DCEEFF",
+        "oklch": "oklch(94.1% 0.030 246.6)",
+        "tonalRamp": [
+          "#070C10",
+          "#1C252D",
+          "#34414E",
+          "#50606E",
+          "#6F7F8F",
+          "#90A1B0",
+          "#B9C6D2",
+          "#E9EFF6"
+        ],
+        "lightThemeOf": "focus-fill"
+      },
+      "paper-gold": {
+        "role": "light-theme",
+        "displayName": "Paper Gold",
+        "canonical": "#8F6500",
+        "oklch": "oklch(53.7% 0.111 80.0)",
+        "tonalRamp": [
+          "#140800",
+          "#361E00",
+          "#5C3700",
+          "#7E5500",
+          "#A0751F",
+          "#C39646",
+          "#DFBF89",
+          "#FEECCF"
+        ],
+        "lightThemeOf": "best-gold"
+      },
+      "paper-green": {
+        "role": "light-theme",
+        "displayName": "Paper Green",
+        "canonical": "#18793A",
+        "oklch": "oklch(50.7% 0.130 149.9)",
+        "tonalRamp": [
+          "#001002",
+          "#002F09",
+          "#005016",
+          "#077132",
+          "#389252",
+          "#5CB572",
+          "#99D5A4",
+          "#D8F8DD"
+        ],
+        "lightThemeOf": "ahead-green"
+      },
+      "paper-red": {
+        "role": "light-theme",
+        "displayName": "Paper Red",
+        "canonical": "#C42B1C",
+        "oklch": "oklch(53.6% 0.191 30.1)",
+        "tonalRamp": [
+          "#220000",
+          "#510000",
+          "#860000",
+          "#B00E01",
+          "#D7402F",
+          "#FF6551",
+          "#FFA18F",
+          "#FFDDD2"
+        ],
+        "lightThemeOf": "behind-red"
+      },
+      "paper-orange": {
+        "role": "light-theme",
+        "displayName": "Paper Orange",
+        "canonical": "#B04A00",
+        "oklch": "oklch(53.5% 0.150 46.3)",
+        "tonalRamp": [
+          "#1D0200",
+          "#470B00",
+          "#761900",
+          "#9D3900",
+          "#C25B1F",
+          "#E87D45",
+          "#FEAE88",
+          "#FFE4CF"
+        ],
+        "lightThemeOf": "glitch-orange"
+      }
+    },
+    "typographyMeta": {
+      "timer-live": {
+        "displayName": "Timer Live",
+        "purpose": "Run timer on the bottom screen while recording."
+      },
+      "timer-readout": {
+        "displayName": "Timer Readout",
+        "purpose": "The answer number under \"Use [driver]\" in the app."
+      },
+      "timer-readout-web": {
+        "displayName": "Timer Readout Web",
+        "purpose": "The answer number on the website; 64 on phone, 88 from 900px."
+      },
+      "delta-large": {
+        "displayName": "Delta Large",
+        "purpose": "Best driver gain per player in the console overview."
+      },
+      "display-web": {
+        "displayName": "Display Web",
+        "purpose": "Player name on a website page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Game names and interrupting states."
+      },
+      "screen-title": {
+        "displayName": "Screen Title",
+        "purpose": "Console switcher, screen names, wordmark."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "\"Use [driver]\" line and bottom-screen driver heading."
+      },
+      "split-name": {
+        "displayName": "Split Name",
+        "purpose": "Driver name in a split row; tab labels; primary button text."
+      },
+      "delta": {
+        "displayName": "Delta",
+        "purpose": "Delta in a split row, always with triangle and sign."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences, lists, form rows."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Context lines, metadata, tonal and segmented button text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Device counts, legend text, table headers."
+      },
+      "data-small": {
+        "displayName": "Data Small",
+        "purpose": "fps detail, axis labels, game numbers."
+      },
+      "key-cap": {
+        "displayName": "Key Cap",
+        "purpose": "Letter inside a face-button glyph."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring-pill",
+        "value": "0 0 0 2px #0A0C0F, 0 0 0 4px #2FA8FF",
+        "purpose": "Focus ring around pill buttons. A state ring, not elevation; the system has no shadows."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-row",
+        "value": "background #0E2236; border 2px solid #2FA8FF; radius 6px",
+        "purpose": "Focused split row, list row, chip or choice card."
+      },
+      {
+        "name": "focus-web-outline",
+        "value": "outline: 2px solid var(--blue); outline-offset: 2px",
+        "purpose": "Website :focus-visible on every control."
+      }
+    ],
+    "motion": [
+      {
+        "name": "number-settle",
+        "value": "300ms ease-out",
+        "purpose": "Numbers settle to their value on load. From the direction contract; static mocks cannot show it."
+      },
+      {
+        "name": "focus-move",
+        "value": "120ms fade",
+        "purpose": "Focus moves between controls. From the direction contract."
+      },
+      {
+        "name": "timer-digits",
+        "value": "none",
+        "purpose": "Timer digits change without animation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "Remove animations / prefers-reduced-motion cuts all motion",
+        "purpose": "System setting is always honored."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "web-phone",
+        "value": "700px",
+        "purpose": "Below this the site shows phone-only hints."
+      },
+      {
+        "name": "web-wide",
+        "value": "900px",
+        "purpose": "Readout number grows from 64px to 88px."
+      },
+      {
+        "name": "web-max",
+        "value": "1200px",
+        "purpose": "Content max width."
+      }
+    ],
+    "screens": [
+      {
+        "name": "thor-top",
+        "value": "960x540dp (1920x1080, up to 120 Hz)"
+      },
+      {
+        "name": "thor-bottom",
+        "value": "620x540dp (1240x1080, 60 Hz)"
+      }
+    ],
+    "webCssVariables": {
+      "dark": {
+        "--bg": "#0A0C0F",
+        "--s1": "#12151A",
+        "--line": "#1C2129",
+        "--line2": "#2A313C",
+        "--text": "#E8ECF0",
+        "--soft": "#C3CAD2",
+        "--muted": "#8A939D",
+        "--blue": "#2FA8FF",
+        "--bluefill": "#0E2236",
+        "--gold": "#E2B02A",
+        "--green": "#2BD46A",
+        "--red": "#FF5A47",
+        "--orange": "#FF8A3D"
+      },
+      "light": {
+        "--bg": "#F5F6F7",
+        "--s1": "#FFFFFF",
+        "--line": "#DADDE1",
+        "--line2": "#C3C8CE",
+        "--text": "#15181C",
+        "--soft": "#3A4048",
+        "--muted": "#5A626C",
+        "--blue": "#0B6FC4",
+        "--bluefill": "#DCEEFF",
+        "--gold": "#8F6500",
+        "--green": "#18793A",
+        "--red": "#C42B1C",
+        "--orange": "#B04A00"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Chalk pill for the one main action per screen; blue ring with a gap on focus.",
+      "html": "<button class=\"ds-btn-primary\">Start session</button>",
+      "css": ".ds-btn-primary{font-family:'Archivo',system-ui,sans-serif;font-size:15px;font-weight:700;height:44px;padding:0 22px;border-radius:22px;border:none;background:#E8ECF0;color:#0A0C0F;cursor:pointer;transition:box-shadow 120ms ease-out}.ds-btn-primary:hover{background:#FFFFFF}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 2px #0A0C0F,0 0 0 4px #2FA8FF}.ds-btn-primary:disabled{background:#1C2129;color:#6B7682}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Second action beside the primary.",
+      "html": "<button class=\"ds-btn-outline\">Check again</button>",
+      "css": ".ds-btn-outline{font-family:'Archivo',system-ui,sans-serif;font-size:15px;font-weight:700;height:44px;padding:0 22px;border-radius:22px;border:1px solid #3A414C;background:transparent;color:#E8ECF0;cursor:pointer}.ds-btn-outline:hover{border-color:#8A939D}.ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 2px #0A0C0F,0 0 0 4px #2FA8FF}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented-selected",
+      "description": "Neutral selection for renderer, frame rate and GPU group.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">Vulkan</button><button role=\"radio\" aria-checked=\"false\">OpenGL</button></div>",
+      "css": ".ds-seg{display:inline-flex;border:1px solid #2A313C;border-radius:8px;overflow:hidden;background:#0A0C0F}.ds-seg button{font-family:'Archivo',system-ui,sans-serif;font-size:13px;height:32px;padding:0 14px;border:none;background:transparent;color:#8A939D;cursor:pointer}.ds-seg button+button{border-left:1px solid #2A313C}.ds-seg button[aria-checked=true]{background:#2A313C;color:#E8ECF0;font-weight:700}.ds-seg button:focus-visible{outline:2px solid #2FA8FF;outline-offset:-2px}"
+    },
+    {
+      "name": "Glitch Flag",
+      "kind": "chip",
+      "refersTo": "flag-glitch",
+      "description": "Orange crash or glitch flag, always icon plus words.",
+      "html": "<span class=\"ds-flag\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l10 18H2z\"/><path d=\"M12 10v5\"/></svg>Crashes in 1 game</span>",
+      "css": ".ds-flag{font-family:'Archivo',system-ui,sans-serif;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#FF8A3D;border:1px solid #FF8A3D;border-radius:4px;padding:1px 6px;background:#0A0C0F}"
+    },
+    {
+      "name": "Splits List",
+      "kind": "custom",
+      "refersTo": "split-row",
+      "description": "Unboxed rows against stock; focused row in blue; mono deltas with triangle and sign.",
+      "html": "<div class=\"ds-splits\"><div class=\"ds-split\" tabindex=\"0\"><span class=\"ds-n\">KIMCHI Turnip v26.1.0 <small>6 devices</small></span><span class=\"ds-d ds-gold\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 1.5l5 8H1z\" fill=\"currentColor\"/></svg>+14.2%</span></div><div class=\"ds-split\" tabindex=\"0\"><span class=\"ds-n\">Mr. Purple Turnip T22 <small>4 devices</small></span><span class=\"ds-d ds-green\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 1.5l5 8H1z\" fill=\"currentColor\"/></svg>+9.0%</span></div><div class=\"ds-split\" tabindex=\"0\"><span class=\"ds-n\">Stock <small>reference run</small></span><span class=\"ds-d\">0.0%</span></div><div class=\"ds-split\" tabindex=\"0\"><span class=\"ds-n\">Weab-chan Freedreno CI <small>3 devices</small></span><span class=\"ds-d ds-red\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 10.5l5-8H1z\" fill=\"currentColor\"/></svg>−1.8%</span></div></div>",
+      "css": ".ds-splits{background:#0A0C0F;color:#E8ECF0;font-family:'Archivo',system-ui,sans-serif;width:520px;padding:8px}.ds-split{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 12px;border-bottom:1px solid #1C2129;transition:background 120ms ease-out}.ds-split:focus,.ds-split:hover{outline:none;background:#0E2236;border:2px solid #2FA8FF;border-radius:6px;padding:0 10px}.ds-n{font-size:15px;font-weight:700}.ds-n small{font-size:12px;font-weight:400;color:#8A939D}.ds-split:focus small,.ds-split:hover small{color:#A7B0BA}.ds-d{display:inline-flex;align-items:center;gap:6px;font-family:'Azeret Mono',monospace;font-size:15px;font-weight:700}.ds-gold{color:#E2B02A}.ds-green{color:#2BD46A}.ds-red{color:#FF5A47}"
+    },
+    {
+      "name": "Timer Readout",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "The answer: driver line over the gold readout number.",
+      "html": "<div class=\"ds-readout\"><p class=\"ds-use\">Use KIMCHI Turnip v26.1.0</p><p class=\"ds-big\">+14.2%</p><p class=\"ds-why\">Faster than stock in all 9 games, backed by 6 devices.</p></div>",
+      "css": ".ds-readout{background:#0A0C0F;color:#E8ECF0;font-family:'Archivo',system-ui,sans-serif;width:286px;padding:16px 20px}.ds-readout p{margin:0}.ds-use{font-size:17px;font-weight:700;line-height:1.3}.ds-big{margin-top:10px!important;font-family:'Azeret Mono',monospace;font-size:60px;font-weight:700;line-height:.9;letter-spacing:-.04em;color:#E2B02A}.ds-why{margin-top:10px!important;font-size:14px;line-height:1.45;color:#C3CAD2}"
+    },
+    {
+      "name": "Navigation Rail",
+      "kind": "nav",
+      "refersTo": "rail-indicator",
+      "description": "App rail: Results, Record, Data with a blue pill indicator.",
+      "html": "<nav class=\"ds-rail\"><span class=\"ds-wm\">Muninn</span><a href=\"#\" aria-current=\"page\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 12h11M4 18h7\"/></svg></span>Results</a><a href=\"#\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"currentColor\"/></svg></span>Record</a></nav>",
+      "css": ".ds-rail{width:84px;background:#07080A;border-right:1px solid #1C2129;display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0;font-family:'Archivo',system-ui,sans-serif;}.ds-wm{font-size:14px;font-weight:800;font-stretch:112%;color:#E8ECF0}.ds-rail a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#8A939D;text-decoration:none}.ds-ind{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}.ds-rail a[aria-current]{color:#E8ECF0;font-weight:700}.ds-rail a[aria-current] .ds-ind{background:#0E2236;color:#2FA8FF}.ds-rail a:focus-visible{outline:none}.ds-rail a:focus-visible .ds-ind{box-shadow:0 0 0 2px #2FA8FF}"
+    },
+    {
+      "name": "Button Legend",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Face-button hints along the bottom of the top screen.",
+      "html": "<div class=\"ds-legend\"><span><b>A</b>Open driver</span><span><b>X</b>Console</span><span><b class=\"ds-wide\">L1 R1</b>Player</span></div>",
+      "css": ".ds-legend{display:flex;align-items:center;gap:18px;height:36px;border-top:1px solid #1C2129;background:#0A0C0F;padding:0 12px;font-family:'Archivo',system-ui,sans-serif;font-size:12px;color:#8A939D}.ds-legend span{display:inline-flex;align-items:center;gap:6px}.ds-legend b{width:18px;height:18px;border-radius:9px;border:1.5px solid #8A939D;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#E8ECF0;box-sizing:border-box}.ds-legend b.ds-wide{width:auto;border-radius:5px;padding:0 5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Splits Board",
+    "overview": "Muninn reads like a speedrun timer. Stock's driver is the reference run, every other driver is a split against it, and the answer to \"which driver should I use\" is the clock: one large mono number in the right third of the screen. The ground is timer black, rows sit straight on it with hairline seams between them, and nothing is boxed except the row you are on. Size and weight carry the hierarchy, so the screen stays quiet until a number needs to speak.\n\nColor is a signal system. Each hue has exactly one job, and a hue that appears means that job and nothing else. Gold is the best driver. Green and red are ahead of and behind stock. Blue is where you are. Orange is a glitch or crash. Everything else is chalk white and greys.\n\nThe app is built for a controller in the hand on the AYN Thor: a top screen at 960 x 540 dp and a bottom screen at 620 x 540 dp. Every control shows a blue focus state, and a strip of face-button hints runs along the bottom edge of the top screen. The website uses the same world, phone first, with a light theme on cool paper white for visitors whose system asks for it.",
+    "keyCharacteristics": [
+      "Timer black ground, one panel step, hairline seams, no shadows.",
+      "Unboxed split rows with mono deltas, a drawn arrow and a sign.",
+      "One large mono readout per screen carries the answer.",
+      "Five signal hues, one job each.",
+      "Archivo for words, Azeret Mono for every measured number.",
+      "Blue focus visible on every control; face-button legend on the top screen."
+    ],
+    "rules": [
+      {
+        "name": "The One Job Rule",
+        "body": "Each signal hue means one thing. If a hue appears, it means that thing, and nothing else on the screen uses it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Is Earned Rule",
+        "body": "Gold marks the best driver for the scope shown (the player, or one game) and never decorates a heading, button or icon.",
+        "section": "colors"
+      },
+      {
+        "name": "The Arrow And Sign Rule",
+        "body": "Green and red never appear on a number without a drawn triangle and a sign. Stock and zero deltas stay chalk with no arrow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured In Mono Rule",
+        "body": "Any number that was measured is set in Azeret Mono. Counts in running prose (\"6 devices\", \"all 9 games\") stay in Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Size Is Hierarchy Rule",
+        "body": "Rank comes from size and weight alone. No eyebrows, kickers, all caps labels or letter-spaced captions; every label is sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Answer Owns The Right Third Rule",
+        "body": "On a results screen, the recommendation and its readout number live in the right column, and nothing else competes with it there.",
+        "section": "layout"
+      },
+      {
+        "name": "The Seams Not Shadows Rule",
+        "body": "Separate things with a 1 dp seam or a tonal step. If something seems to need a shadow, it probably needs a seam.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put every measured value in Azeret Mono, with deltas at weight 700.",
+      "**Do** draw a solid triangle and a sign (+ or U+2212 minus) with every green or red delta.",
+      "**Do** give every focusable control the blue focus treatment: focus fill plus a 2 dp focus-blue border on rows, chips and cards, and a 2 dp ring with a 2 dp gap on pill buttons.",
+      "**Do** show the face-button legend along the bottom of the top screen, listing only the live actions.",
+      "**Do** keep split rows unboxed, separated by 1 dp seams; only the focused row gets a fill and border.",
+      "**Do** pair every glitch-orange mark with the warning triangle icon and words.",
+      "**Do** keep the primary button chalk white with timer black text."
+    ],
+    "donts": [
+      "**Don't** use gold for anything except the best or recommended driver.",
+      "**Don't** use blue for primary buttons, selection or decoration. Selected segments use a neutral fill.",
+      "**Don't** add shadows. Use a seam or a tonal step.",
+      "**Don't** put results in cards or draw progress bars for scores.",
+      "**Don't** use uppercase labels, eyebrows or kickers above titles.",
+      "**Don't** map behind-red to the Material error role or use it for errors."
+    ]
+  }
+}

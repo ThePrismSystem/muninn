@@ -1,0 +1,5 @@
+set -e
+
+pnpm -r --if-present typecheck
+pnpm -r --if-present lint
+pnpm -r --if-present test:unit

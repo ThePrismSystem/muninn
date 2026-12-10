@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+Muninn helps AYN Thor owners pick a custom GPU driver for each emulator and native port.
+Owners record head-to-head driver comparisons in the Android app, a nightly job turns
+them into scores against the stock driver, and the app and a read-only website show the
+rankings. The repository is public.
+
+The design is in `docs/superpowers/specs/2026-12-10-muninn-design.md`. Read it before
+changing how runs are recorded, validated or scored.
+
+## Status
+
+Scaffolded from `~/git/new-repo-templating`. The parts land plan by plan; the plans are in
+`docs/superpowers/plans/`. Update this file whenever a part of the layout or a check
+changes.
+
+| Path       | What                                                              | Stack                            |
+| ---------- | ----------------------------------------------------------------- | -------------------------------- |
+| `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
+| `api/`     | Takes submissions, checks attestation and data                    | Cloudflare Worker, D1            |
+| `scoring/` | Nightly scoring and the published dataset                         | TypeScript, GitHub Actions       |
+| `site/`    | Read-only results website                                         | Astro, Cloudflare Pages          |
+| `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
+| `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files | JSON                             |
+
+The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` first.
+`scripts/check-base.sh all` runs the checks every part shares.
+
+## Writing and design
+
+- Run all prose through the humanizer skill before it lands: README, docs, specs, app
+  and site copy, PR descriptions.
+- Do all visual and interface design through the impeccable skill.
+
+<important if="you are setting up CI, linting, coverage or repository settings">
+
+## Repo standards
+
+- The repo follows `~/git/new-repo-templating` and its `docs/standards.md`: changes
+  through pull requests only, signed commits, merge commits, required checks, actions
+  pinned to SHAs, Renovate for every update, CodeQL and Scorecard.
+- Each part (`android`, `api`, `scoring`, `site`) has its own check script and CI job,
+  and each is a required check.
+- Coverage floor is 80% for each part, uploaded to Codecov under its own flag.
+- The template has no Android addon. Write the Android checks in the same style as the
+  template's addons: one `scripts/check-android.sh` with a step per CI job.
+
+</important>
+
+<important if="you are handling submissions, device identity or the published dataset">
+
+## Data rules
+
+- Never commit or host driver binaries, game files, ROMs, BIOS files or keys. The
+  catalog holds names and links only.
+- Store device identifiers only as a keyed hash. Never log or publish a raw device ID.
+- The server is the authority on validation. The app validates too, but only to give
+  the user early feedback.
+
+</important>
+
+<important if="you are testing frame capture, Shizuku or driver behavior">
+
+## Testing on a device
+
+- Frame capture through Shizuku only works on a real device. Keep it behind an
+  interface so unit tests use a fake, and ask the maintainer to run device checks on
+  their Thor, which starts Shizuku at boot.
+- The app can't change another app's driver. Each emulator picks its driver in its own
+  settings, and the user switches it there.
+
+</important>
