@@ -14,6 +14,14 @@ internal class AtomicFiles(
 
     fun read(name: String): String? = file(name).takeIf { it.isFile }?.readText()
 
+    /** The names of the files written whole, leaving out any write a crash cut short. */
+    fun names(): List<String> =
+        dir
+            .listFiles()
+            .orEmpty()
+            .filter { it.isFile && !it.name.endsWith(".tmp") }
+            .map { it.name }
+
     fun delete(name: String) {
         file(name).delete()
     }

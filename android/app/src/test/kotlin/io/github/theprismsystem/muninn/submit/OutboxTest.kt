@@ -1,0 +1,206 @@
+package io.github.theprismsystem.muninn.submit
+
+import io.github.theprismsystem.muninn.session.fixtureSubmission
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.zip.GZIPInputStream
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class OutboxTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val api = FakeApi()
+    private val signer = SoftwareSigner()
+    private val clock = MovableClock()
+    private val androidId = "3a5f00c2b1e4d697"
+    private val key = "d".repeat(64)
+    private val draft = fixtureSubmission().copy(deviceKey = "", signedAt = "")
+
+    private fun outbox() = Outbox(folder.root, api, signer, Identity(folder.root), { androidId }, clock)
+
+    private fun SignedBody.json() =
+        Json.parseToJsonElement(GZIPInputStream(bytes.inputStream()).readBytes().decodeToString()).jsonObject
+
+    private fun pending() = ApiResult.Ok(Received("pending"))
+
+    private fun sentState(outbox: Outbox) = outbox.all().single().state
+
+    @Test
+    fun registersOnceThenUploadsWithTheDeviceKeyStamped() {
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += pending()
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        val registration =
+            Json
+                .parseToJsonElement(
+                    api.registered
+                        .single()
+                        .bytes
+                        .decodeToString(),
+                ).jsonObject
+        assertEquals(androidId, registration["androidId"]?.jsonPrimitive?.content)
+        val (id, deviceKey, body) = api.uploaded.single()
+        assertEquals(draft.id, id)
+        assertEquals(key, deviceKey)
+        assertEquals(key, body.json()["deviceKey"]?.jsonPrimitive?.content)
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+
+        api.uploads += pending()
+        outbox.add(draft.copy(id = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"))
+        outbox.sendWaiting()
+        assertEquals(1, api.registered.size)
+        assertEquals(2, api.uploaded.size)
+    }
+
+    @Test
+    fun registersAgainOnceWhenTheApiNoLongerKnowsTheKey() {
+        Identity(folder.root).save(key)
+        api.uploads += ApiResult.Refused(401, "unknown_device", "No device.")
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += pending()
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(1, signer.resets)
+        assertEquals(1, api.registered.size)
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+    }
+
+    @Test
+    fun givesUpAfterOneRetry() {
+        Identity(folder.root).save(key)
+        api.uploads += ApiResult.Refused(401, "bad_signature", "No.")
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += ApiResult.Refused(401, "bad_signature", "No.")
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(2, api.uploaded.size)
+        assertEquals(SentState.Failed("bad_signature"), sentState(outbox))
+    }
+
+    @Test
+    fun waitsForEachPassingReason() {
+        val cases =
+            listOf(
+                ApiResult.Refused(429, "daily_limit", "") to WaitReason.DAILY_LIMIT,
+                ApiResult.Refused(429, "rate_limited", "") to WaitReason.BUSY,
+                ApiResult.Refused(503, "over_budget", "") to WaitReason.BUSY,
+                ApiResult.Unreachable("offline") to WaitReason.OFFLINE,
+            )
+        cases.forEach { (answer, reason) ->
+            folder.root
+                .listFiles()
+                .orEmpty()
+                .forEach { it.deleteRecursively() }
+            Identity(folder.root).save(key)
+            api.uploads += answer
+            val outbox = outbox()
+            outbox.add(draft)
+            outbox.sendWaiting()
+            assertEquals(SentState.Waiting(reason), sentState(outbox), answer.toString())
+        }
+    }
+
+    @Test
+    fun waitsWhenRegisteringCantFinish() {
+        api.registrations += ApiResult.Refused(429, "registration_limit", "")
+        api.registrations += ApiResult.Refused(401, "stale_signature", "")
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.NEW_DEVICES), sentState(outbox))
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.CLOCK), sentState(outbox))
+        assertTrue(api.uploaded.isEmpty())
+    }
+
+    @Test
+    fun failsOnAnAnswerItCantRecoverFrom() {
+        Identity(folder.root).save(key)
+        api.uploads += ApiResult.Refused(400, "invalid_body", "")
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Failed("invalid_body"), sentState(outbox))
+    }
+
+    @Test
+    fun sendsLaterWhatCouldntGoNowSignedAtTheNewTime() {
+        Identity(folder.root).save(key)
+        api.uploads += ApiResult.Unreachable("offline")
+        api.uploads += pending()
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        clock.now = clock.now.plusSeconds(3600)
+        Outbox(folder.root, api, signer, Identity(folder.root), { androidId }, clock).sendWaiting()
+        val times =
+            api.uploaded.map {
+                it.third
+                    .json()["signedAt"]
+                    ?.jsonPrimitive
+                    ?.content
+            }
+        assertEquals(listOf("2026-12-11T20:15:30Z", "2026-12-11T21:15:30Z"), times)
+        assertEquals(SentState.Received("pending"), sentState(outbox()))
+    }
+
+    @Test
+    fun refreshesOnlySessionsStillBeingChecked() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        val ids = listOf("a", "b", "c").map { "${it.repeat(8)}-0000-4000-8000-000000000000" }
+        ids.forEach { outbox.add(draft.copy(id = it)) }
+        api.uploads += ApiResult.Ok(Received("pending"))
+        api.uploads += ApiResult.Ok(Received("accepted"))
+        api.uploads += ApiResult.Ok(Received("held"))
+        outbox.sendWaiting()
+        val issue = Issue("game", "isn't one of this console's games")
+        api.statuses += ApiResult.Ok(Received("refused", listOf(issue)))
+        api.statuses += ApiResult.Ok(Received("accepted"))
+        outbox.refreshStatuses()
+        assertEquals(2, api.asked.size)
+        assertFalse(ids[1] in api.asked)
+        val states = outbox.all().associate { it.submission.id to it.state }
+        assertEquals(SentState.Received("refused", listOf(issue)), states[ids[0]])
+        assertEquals(SentState.Received("accepted"), states[ids[2]])
+    }
+
+    @Test
+    fun listsNewestFirstAndDiscards() {
+        val outbox = outbox()
+        outbox.add(draft)
+        clock.now = clock.now.plusSeconds(60)
+        outbox.add(draft.copy(id = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"))
+        assertEquals(listOf("6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d", draft.id), outbox.all().map { it.submission.id })
+        outbox.discard(draft.id)
+        assertEquals(1, outbox().all().size)
+    }
+
+    @Test
+    fun neverStoresTheAndroidId() {
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += pending()
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        val stored =
+            folder.root
+                .walk()
+                .filter { it.isFile }
+                .map { it.readText() }
+                .toList()
+        assertTrue(stored.isNotEmpty())
+        assertTrue(stored.none { androidId in it })
+    }
+}

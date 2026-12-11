@@ -1,0 +1,39 @@
+package io.github.theprismsystem.muninn.submit
+
+private val FINAL = setOf("accepted", "refused", "hidden")
+
+private fun waitingText(reason: WaitReason?): String =
+    when (reason) {
+        null -> "Waiting to send"
+        WaitReason.OFFLINE -> "Waiting to send. Muninn couldn't reach the server."
+        WaitReason.BUSY -> "Waiting to send. The server is busy, so Muninn tries again later."
+        WaitReason.DAILY_LIMIT -> "Waiting to send. This Thor has sent 20 sessions today."
+        WaitReason.NEW_DEVICES -> "Waiting to send. Too many new devices signed up from this network today."
+        WaitReason.CLOCK -> "Waiting to send. Check the Thor's date and time."
+    }
+
+private fun receivedText(state: SentState.Received): String =
+    when (state.status) {
+        "pending" -> "Sent. Checked within the hour."
+        "accepted" -> "Counted. It's in the results after tonight's update."
+        "held" -> "Held for review, because it's far from other owners' results."
+        "hidden" -> "Hidden by the maintainer."
+        "refused" -> "Refused: " + state.issues.joinToString("; ") { "${it.path} ${it.message}" }
+        else -> "Sent"
+    }
+
+/** A sentence for where a session stands, as the Record screen lists it. */
+fun statusText(state: SentState): String =
+    when (state) {
+        is SentState.Waiting -> waitingText(state.reason)
+        is SentState.Received -> receivedText(state)
+        is SentState.Failed -> "Couldn't be sent (${state.code})."
+    }
+
+/** Whether a session's status can still change. */
+fun isFinal(state: SentState): Boolean =
+    when (state) {
+        is SentState.Waiting -> false
+        is SentState.Received -> state.status in FINAL
+        is SentState.Failed -> true
+    }
