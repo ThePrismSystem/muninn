@@ -5,7 +5,22 @@ import type { DriverSource, Release } from "@muninn/shared";
 export interface HttpResponse {
   readonly ok: boolean;
   readonly status: number;
+  readonly headers: { get(name: string): string | null };
   json(): Promise<unknown>;
+}
+
+/** Pages of 100 releases to read before giving up: 5,000 releases. */
+const MAX_PAGES = 50;
+
+/** The rel="next" URL from a GitHub Link header, if there is one. */
+function nextPage(link: string | null): string | null {
+  for (const part of (link ?? "").split(",")) {
+    const match = /<([^>]+)>\s*;\s*rel="next"/.exec(part);
+    if (match?.[1] !== undefined) {
+      return match[1];
+    }
+  }
+  return null;
 }
 
 export type Fetcher = (
@@ -38,25 +53,34 @@ async function listReleases(
   if (token !== undefined) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const url = `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
   const failure = (reason: unknown): Error =>
     new Error(
       `Couldn't list the releases of ${source.repository}: ${reason instanceof Error ? reason.message : String(reason)}`,
     );
-  const response = await fetcher(url, { headers }).catch((error: unknown) => {
-    throw failure(error);
-  });
-  if (!response.ok) {
-    throw failure(`HTTP ${String(response.status)}`);
+  const found: z.infer<typeof githubReleasesSchema> = [];
+  let url: string | null =
+    `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
+  for (let page = 0; url !== null; page += 1) {
+    if (page === MAX_PAGES) {
+      throw failure(`more than ${String(MAX_PAGES)} pages of releases`);
+    }
+    const response = await fetcher(url, { headers }).catch((error: unknown) => {
+      throw failure(error);
+    });
+    if (!response.ok) {
+      throw failure(`HTTP ${String(response.status)}`);
+    }
+    const body = await response.json().catch((error: unknown) => {
+      throw failure(error);
+    });
+    const parsed = githubReleasesSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new Error(`GitHub sent an unexpected release list for ${source.repository}`);
+    }
+    found.push(...parsed.data);
+    url = nextPage(response.headers.get("Link"));
   }
-  const body = await response.json().catch((error: unknown) => {
-    throw failure(error);
-  });
-  const parsed = githubReleasesSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new Error(`GitHub sent an unexpected release list for ${source.repository}`);
-  }
-  return parsed.data
+  return found
     .flatMap((release) =>
       release.draft || release.published_at === null
         ? []

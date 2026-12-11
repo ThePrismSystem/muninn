@@ -40,7 +40,13 @@ function deps(): CliDeps & { readonly out: string[]; readonly errors: string[] }
   return {
     out,
     errors,
-    fetcher: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) }),
+    fetcher: () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: () => Promise.resolve([]),
+      }),
     env: {},
     now: () => new Date("2026-12-10T04:00:00.000Z"),
     stdout: (line) => out.push(line),
@@ -77,7 +83,12 @@ function buildArgs(dir: string): string[] {
 }
 
 function respond(body: unknown, status = 200): Promise<HttpResponse> {
-  return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
+  return Promise.resolve({
+    ok: status < 400,
+    status,
+    headers: new Headers(),
+    json: () => Promise.resolve(body),
+  });
 }
 
 interface Call {
