@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { slug, text } from "../fields.js";
+
 /** The Thor GPU groups results are pooled by. */
 export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
 export type GpuGroupId = (typeof GPU_GROUPS)[number];
@@ -8,10 +10,12 @@ export type GpuGroupId = (typeof GPU_GROUPS)[number];
 export const GPU_FAMILIES = ["adreno-6xx", "adreno-7xx", "adreno-8xx"] as const;
 export type GpuFamily = (typeof GPU_FAMILIES)[number];
 
-const slug = z
-  .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be lowercase letters and digits joined by hyphens");
-const text = z.string().min(1);
+/** The GPU family each group's GPU belongs to, which decides the drivers built for it. */
+export const GPU_GROUP_FAMILY = {
+  "adreno-740": "adreno-7xx",
+  "adreno-650": "adreno-6xx",
+} as const satisfies Record<GpuGroupId, GpuFamily>;
+
 const androidPackage = z
   .string()
   .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");
@@ -58,15 +62,62 @@ export const thorModelSchema = z.strictObject({
   ramGb: z.int().positive(),
 });
 
+/** A driver release found on GitHub. */
+export const releaseSchema = z.strictObject({
+  tag: text,
+  name: text,
+  publishedAt: z.iso.datetime(),
+  prerelease: z.boolean(),
+  url: z.url(),
+});
+export type Release = z.infer<typeof releaseSchema>;
+
+const gameSchema = z.strictObject({
+  id: slug,
+  title: text,
+});
+
+/** One console's games: titles only, with where they came from. */
+export const gamesFileSchema = z.strictObject({
+  source: text,
+  games: z.array(gameSchema),
+});
+
 export const rawCatalogSchema = z.strictObject({
   consoles: z.array(consoleSchema),
   players: z.array(playerSchema),
   driverSources: z.array(driverSourceSchema),
   thorModels: z.array(thorModelSchema),
+  /** Each console's games file, keyed by console id. */
+  games: z.record(slug, gamesFileSchema).default({}),
+});
+
+/** The catalog as the nightly job publishes it, with each source's releases. */
+export const publishedCatalogSchema = z.strictObject({
+  generatedAt: z.iso.datetime(),
+  consoles: z.array(consoleSchema),
+  players: z.array(playerSchema),
+  driverSources: z.array(driverSourceSchema),
+  thorModels: z.array(thorModelSchema),
+  games: z.array(z.strictObject({ id: slug, title: text, console: slug, nativePort: z.boolean() })),
+  releases: z.record(slug, z.array(releaseSchema)),
 });
 
 export type Console = z.infer<typeof consoleSchema>;
 export type Player = z.infer<typeof playerSchema>;
 export type DriverSource = z.infer<typeof driverSourceSchema>;
 export type ThorModel = z.infer<typeof thorModelSchema>;
-export type Catalog = z.infer<typeof rawCatalogSchema>;
+export type Game = z.infer<typeof gameSchema>;
+export type GamesFile = z.infer<typeof gamesFileSchema>;
+export type RawCatalog = z.infer<typeof rawCatalogSchema>;
+
+/** A game on one console. A native port is its own game, named after the port. */
+export interface CatalogGame {
+  readonly id: string;
+  readonly title: string;
+  readonly console: string;
+  readonly nativePort: boolean;
+}
+
+export type Catalog = Omit<RawCatalog, "games"> & { readonly games: CatalogGame[] };
+export type PublishedCatalog = z.infer<typeof publishedCatalogSchema>;

@@ -1,0 +1,23 @@
+{
+  "name": "@muninn/scoring",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Scores Muninn's driver comparisons and publishes the dataset",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "spell": "cspell \"**/*.{ts,md,json}\" --no-progress",
+    "score": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@muninn/shared": "workspace:*",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

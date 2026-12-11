@@ -11,9 +11,9 @@ coverage:
 # partial run. Each part uploads once.
 codecov:
   notify:
-    after_n_builds: 2
+    after_n_builds: 3
 comment:
-  after_n_builds: 2
+  after_n_builds: 3
 
 # An upload that doesn't arrive keeps the last commit's numbers instead of
 # counting as no coverage. Each part uploads under its own flag.
@@ -27,3 +27,6 @@ flag_management:
     - name: android
       paths:
         - "android/**"
+    - name: scoring
+      paths:
+        - "scoring/**"

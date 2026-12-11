@@ -4,6 +4,9 @@
     ".": {},
     "shared": {
       "project": ["src/**/*.ts"]
+    },
+    "scoring": {
+      "project": ["src/**/*.ts"]
     }
   }
 }

@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+import type { DriverSource, Release } from "@muninn/shared";
+
+export interface HttpResponse {
+  readonly ok: boolean;
+  readonly status: number;
+  json(): Promise<unknown>;
+}
+
+export type Fetcher = (
+  url: string,
+  init: { headers: Record<string, string> },
+) => Promise<HttpResponse>;
+
+/** The fields used from GitHub's list-releases response. */
+const githubReleasesSchema = z.array(
+  z.object({
+    tag_name: z.string().min(1),
+    name: z.string().nullable(),
+    published_at: z.iso.datetime().nullable(),
+    draft: z.boolean(),
+    prerelease: z.boolean(),
+    html_url: z.url(),
+  }),
+);
+
+async function listReleases(
+  source: DriverSource,
+  fetcher: Fetcher,
+  token?: string,
+): Promise<Release[]> {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "muninn-scoring",
+  };
+  if (token !== undefined) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const url = `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
+  const failure = (reason: unknown): Error =>
+    new Error(
+      `Couldn't list the releases of ${source.repository}: ${reason instanceof Error ? reason.message : String(reason)}`,
+    );
+  const response = await fetcher(url, { headers }).catch((error: unknown) => {
+    throw failure(error);
+  });
+  if (!response.ok) {
+    throw failure(`HTTP ${String(response.status)}`);
+  }
+  const body = await response.json().catch((error: unknown) => {
+    throw failure(error);
+  });
+  const parsed = githubReleasesSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new Error(`GitHub sent an unexpected release list for ${source.repository}`);
+  }
+  return parsed.data
+    .flatMap((release) =>
+      release.draft || release.published_at === null
+        ? []
+        : [
+            {
+              tag: release.tag_name,
+              name: release.name ?? release.tag_name,
+              publishedAt: release.published_at,
+              prerelease: release.prerelease,
+              url: release.html_url,
+            },
+          ],
+    )
+    .sort((left, right) => right.publishedAt.localeCompare(left.publishedAt));
+}
+
+/**
+ * Lists each driver source's published releases on GitHub, newest first. Fails naming
+ * the repository when one can't be listed, so a catalog never goes out with a source's
+ * releases silently missing.
+ */
+export async function discoverReleases(
+  sources: readonly DriverSource[],
+  fetcher: Fetcher,
+  token?: string,
+): Promise<Record<string, Release[]>> {
+  const releases: Record<string, Release[]> = {};
+  for (const source of sources) {
+    releases[source.id] = await listReleases(source, fetcher, token);
+  }
+  return releases;
+}

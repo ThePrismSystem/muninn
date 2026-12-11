@@ -227,18 +227,22 @@ The nightly job recalculates everything from the raw runs.
    report major glitches or a crash with it. A flag counts against a driver no matter how
    fast it is. Minor glitches show as a note.
 8. **Recommendation.** The recommended driver for a player is the one with the highest
-   general score that isn't flagged in any game with enough data, as long as it beats
-   stock by at least 3%. Below that margin the answer is "Stock is fine here". The margin
-   lives in the scoring config. Flagged drivers are still listed, with their flags.
+   general score that isn't flagged in any game, as long as it beats stock by at least
+   3%. A flag counts even in a game short of three devices, so a driver that breaks a
+   game is never recommended. Below that margin the answer is "Stock is fine here". When
+   no custom driver has enough data yet, there's no answer. The margin lives in the
+   scoring config. Flagged drivers are still listed, with their flags.
 
 Base, Pro and Max share a GPU, so their data is pooled into one group (Adreno 740). The
 Lite (Adreno 650) is a separate group. People still pick their model, which maps to its
 group, and each result lists the models that contributed.
 
-**Enough data.** A combination shows a result once three devices have reported it. The
-maintainer's runs are the exception: a combination the maintainer has tested shows
-right away, labeled "maintainer-tested". The maintainer's device keys are listed in the
-scoring config. Combinations with only typed data are labeled unverified.
+**Enough data.** A combination shows a result once three devices have reported it, and
+the comparisons that link the driver to stock also come from three devices, so one
+device can't set a ranked score. The maintainer's runs are the exception: a combination
+the maintainer has tested shows right away, labeled "maintainer-tested". The
+maintainer's device keys are listed in the scoring config. Combinations with only typed
+data are labeled unverified.
 
 ## What people see
 

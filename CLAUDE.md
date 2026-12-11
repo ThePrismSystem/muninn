@@ -32,10 +32,19 @@ Each part has a check script with one step per CI job; `all` runs every step:
 | ---------- | -------------------------- | -------------------------------------- |
 | `shared/`  | `scripts/check-shared.sh`  | `lint`, `typecheck`, `test`, `quality` |
 | `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
+| `scoring/` | `scripts/check-scoring.sh` | `lint`, `typecheck`, `test`, `quality` |
 
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android steps need
 JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its
 jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
+
+`scoring/` turns an export of stored sessions into the published dataset. Run it with
+`pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
+GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
+and `games` builds a games list from a No-Intro DAT (`--dat`) or a GameTDB database
+(`--gametdb`). Paths are relative to `scoring/`,
+so pass absolute ones. The scoring settings are in `scoring/config.json`. The nightly
+workflow that runs it arrives with the API.
 
 ## Writing and design
 
