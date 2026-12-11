@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+import { loadSiteData } from "../lib/data.js";
+import { DEFAULT_GPU_GROUP, paths } from "../lib/names.js";
+import { groupLinks } from "../lib/view.js";
+
+const data = loadSiteData();
+const home = paths.home(DEFAULT_GPU_GROUP);
+---
+
+<Base
+  title="No page here · Muninn"
+  description="This page doesn't exist."
+  path={null}
+  home={home}
+  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+>
+  <main class="wrap prose">
+    <h1>No page here</h1>
+    <p class="lead">
+      Results change every night, so an old link can point to a page that's gone. Each console and
+      its players are on the <a href={home}>front page</a>.
+    </p>
+  </main>
+</Base>

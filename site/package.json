@@ -20,6 +20,7 @@
     "astro": "^7.5.0"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12"
+    "@astrojs/check": "^0.9.12",
+    "node-html-parser": "^9.0.17"
   }
 }

@@ -162,3 +162,38 @@ p {
   padding-top: var(--space-xl);
   border-top: 1px solid var(--seam);
 }
+
+/* Reading pages: the method, the data and the missing page. */
+.prose {
+  padding-block: 32px 64px;
+}
+
+.prose h1 {
+  max-width: 760px;
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.05;
+  font-weight: 800;
+  font-stretch: 112%;
+}
+
+.prose h2 {
+  margin-top: 40px;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-stretch: 108%;
+}
+
+.prose p {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.prose .lead {
+  margin-top: var(--space-md);
+  font-size: 17px;
+  line-height: 1.55;
+}

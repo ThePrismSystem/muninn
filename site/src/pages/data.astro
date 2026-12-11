@@ -1,0 +1,109 @@
+---
+import Base from "../layouts/Base.astro";
+import { loadSiteData } from "../lib/data.js";
+import { DEFAULT_GPU_GROUP, REPOSITORY_URL, paths } from "../lib/names.js";
+import { groupLinks } from "../lib/view.js";
+
+const data = loadSiteData();
+/* "YYYY-MM-DD HH:MM" from the ISO timestamp. */
+const STAMP_LENGTH = 16;
+const stamp = new Date(data.dataset.generatedAt)
+  .toISOString()
+  .replace("T", " ")
+  .slice(0, STAMP_LENGTH);
+const files = [
+  {
+    name: "dataset.json",
+    about:
+      "Scores for every Thor model, player, game and driver, with the settings they were scored with.",
+  },
+  {
+    name: "runs.csv",
+    about: "Every run's measured numbers, one row per run, ready for a spreadsheet.",
+  },
+  {
+    name: "sessions.json",
+    about: "Every session with its runs, the settings it was recorded with and its Thor model.",
+  },
+  {
+    name: "catalog.json",
+    about: "The consoles, players, games, Thor models and drivers, with each driver's releases.",
+  },
+];
+const description = "Download the data behind every score: published every night under CC BY 4.0.";
+---
+
+<Base
+  title="Download the data · Muninn"
+  description={description}
+  path={paths.data}
+  home={paths.home(DEFAULT_GPU_GROUP)}
+  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+>
+  <main class="wrap prose">
+    <h1>Download the data</h1>
+    <p class="lead">
+      Every score on this site is built from four files, published every night under{" "}
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. You can check any number
+      against them, or redo the scoring with the <a href={paths.method}>method</a>.
+    </p>
+    <p class="stamp">
+      Last published <span class="mono">{stamp}</span> UTC
+    </p>
+    <ul class="files" role="list">
+      {files.map((file) => (
+        <li>
+          <a class="mono" href={`/data/${file.name}`}>
+            {file.name}
+          </a>
+          <span>{file.about}</span>
+        </li>
+      ))}
+    </ul>
+    <h2>What's left out</h2>
+    <p>
+      Each Thor appears under a pseudonym, never by its device ID. The files carry each run's
+      measured numbers but not its raw frame times.
+    </p>
+    <p>
+      Muninn's code is MIT licensed. <a href={REPOSITORY_URL}>Read it on GitHub</a>.
+    </p>
+  </main>
+</Base>
+
+<style>
+  .stamp {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .files {
+    max-width: 760px;
+    margin: var(--space-xl) 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--seam);
+  }
+
+  .files li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-lg);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--seam);
+  }
+
+  .files a {
+    flex: 0 0 150px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .files span {
+    flex: 1 1 280px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--soft);
+  }
+</style>
