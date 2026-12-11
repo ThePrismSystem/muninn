@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "muninn-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Invocation logs would hold each request's IP address.
+  "observability": { "enabled": false },
+  // The ids are filled in when the databases and namespaces are created.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "muninn",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000000" }],
+  "env": {
+    "staging": {
+      "name": "muninn-api-staging",
+      "observability": { "enabled": false },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "muninn-staging",
+          "database_id": "00000000-0000-0000-0000-000000000001",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000001" }],
+    },
+  },
+}

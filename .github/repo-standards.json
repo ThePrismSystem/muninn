@@ -69,6 +69,22 @@
       "integration_id": 15368
     },
     {
+      "context": "api-lint",
+      "integration_id": 15368
+    },
+    {
+      "context": "api-typecheck",
+      "integration_id": 15368
+    },
+    {
+      "context": "api-test",
+      "integration_id": 15368
+    },
+    {
+      "context": "api-quality",
+      "integration_id": 15368
+    },
+    {
       "context": "codecov/patch",
       "integration_id": 254
     },

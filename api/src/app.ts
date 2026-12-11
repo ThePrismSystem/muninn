@@ -1,0 +1,71 @@
+import { apiError, STATUS } from "./http.js";
+
+import type { WorkerBundle } from "./bundle.js";
+
+export interface Env {
+  readonly DB: D1Database;
+  readonly REGISTRATIONS: KVNamespace;
+  readonly DEVICE_KEY_SECRET: string;
+  readonly IP_HASH_SECRET: string;
+  readonly EXPORT_TOKEN: string;
+  readonly ADMIN_TOKEN: string;
+}
+
+/** What every handler gets besides the request: the bundled catalog and the clock. */
+export interface Context {
+  readonly bundle: WorkerBundle;
+  readonly now: () => Date;
+}
+
+type Handler = (
+  request: Request,
+  env: Env,
+  context: Context,
+  params: readonly string[],
+) => Promise<Response>;
+
+export interface Route {
+  readonly method: string;
+  /** Matched against the whole path; its groups become the handler's params. */
+  readonly path: RegExp;
+  readonly handler: Handler;
+}
+
+export interface App {
+  fetch(request: Request, env: Env): Promise<Response>;
+}
+
+export function createRouter(routes: readonly Route[], context: Context): App {
+  return {
+    fetch(request, env) {
+      const { pathname } = new URL(request.url);
+      const onPath = routes.flatMap((route) => {
+        const match = route.path.exec(pathname);
+        return match === null ? [] : [{ route, params: match.slice(1) }];
+      });
+      const found = onPath.find(({ route }) => route.method === request.method);
+      if (found !== undefined) {
+        return found.route.handler(request, env, context, found.params);
+      }
+      if (onPath.length === 0) {
+        return Promise.resolve(
+          apiError("not_found", "There's nothing at this path.", STATUS.notFound),
+        );
+      }
+      const allowed = onPath.map(({ route }) => route.method).join(", ");
+      const response = apiError(
+        "method_not_allowed",
+        `This path takes ${allowed}.`,
+        STATUS.methodNotAllowed,
+      );
+      response.headers.set("Allow", allowed);
+      return Promise.resolve(response);
+    },
+  };
+}
+
+const ROUTES: readonly Route[] = [];
+
+export function createApp(bundle: WorkerBundle, now: () => Date = () => new Date()): App {
+  return createRouter(ROUTES, { bundle, now });
+}

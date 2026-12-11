@@ -1,15 +1,23 @@
 packages:
   - shared
   - scoring
+  - api
 
 # pnpm settings. pnpm 11 and later read these here and ignore them in .npmrc.
 
 autoInstallPeers: true
 
 # pnpm fails the install when a dependency's build script has been neither
-# allowed nor denied. esbuild's postinstall checks its platform binary.
+# allowed nor denied. esbuild's postinstall checks its platform binary, and
+# workerd's fetches the Workers runtime the API's tests run in.
 allowBuilds:
   esbuild: true
+  workerd: true
+
+overrides:
+  # Miniflare, which Wrangler and the Workers test plugin run on, pins a ws
+  # below 8.23.0 (GHSA-37g9-w4hg-h9qr). Remove once Miniflare ships a fixed ws.
+  miniflare>ws: 8.23.1
 
 auditConfig:
   ignoreGhsas:

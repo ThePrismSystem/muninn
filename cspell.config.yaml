@@ -17,6 +17,8 @@ words:
   - apos
   - gametdb
   - switchtdb
+  - miniflare
+  - workerd
   - vitest
   - pnpm
   - tsconfig
@@ -49,3 +51,5 @@ ignorePaths:
   - pnpm-lock.yaml
   - "*.min.js"
   - "*.min.css"
+  # Game titles, built from the catalog by the API's bundle script.
+  - generated

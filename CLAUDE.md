@@ -33,10 +33,14 @@ Each part has a check script with one step per CI job; `all` runs every step:
 | `shared/`  | `scripts/check-shared.sh`  | `lint`, `typecheck`, `test`, `quality` |
 | `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
 | `scoring/` | `scripts/check-scoring.sh` | `lint`, `typecheck`, `test`, `quality` |
+| `api/`     | `scripts/check-api.sh`     | `lint`, `typecheck`, `test`, `quality` |
 
-The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android steps need
-JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its
-jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
+The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` reads the catalog
+and scoring settings from `src/generated/bundle.json`, which `pnpm --filter @muninn/api
+bundle` writes; its check script runs that first. Its tests run in the Workers runtime
+through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
+Gradle comes from the wrapper in `android/`. A new part adds its jobs to
+`.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
