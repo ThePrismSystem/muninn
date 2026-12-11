@@ -57,7 +57,8 @@ jobs:
           MUNINN_DATA_DIR: ${{ runner.temp }}/data
         run: pnpm --filter @muninn/site build
       - name: Add the dataset to the site
-        run: cp -R "$RUNNER_TEMP/data" "$GITHUB_WORKSPACE/site/dist/data"
+        # The build already made dist/data for the data page, so copy the files into it.
+        run: cp -R "$RUNNER_TEMP/data/." "$GITHUB_WORKSPACE/site/dist/data/"
       - name: Publish the site
         working-directory: api
         env:
