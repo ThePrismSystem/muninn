@@ -53,6 +53,22 @@
       "integration_id": 15368
     },
     {
+      "context": "scoring-lint",
+      "integration_id": 15368
+    },
+    {
+      "context": "scoring-typecheck",
+      "integration_id": 15368
+    },
+    {
+      "context": "scoring-test",
+      "integration_id": 15368
+    },
+    {
+      "context": "scoring-quality",
+      "integration_id": 15368
+    },
+    {
       "context": "codecov/patch",
       "integration_id": 15368
     },

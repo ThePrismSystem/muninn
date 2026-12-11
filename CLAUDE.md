@@ -32,6 +32,7 @@ Each part has a check script with one step per CI job; `all` runs every step:
 | ---------- | -------------------------- | -------------------------------------- |
 | `shared/`  | `scripts/check-shared.sh`  | `lint`, `typecheck`, `test`, `quality` |
 | `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
+| `scoring/` | `scripts/check-scoring.sh` | `lint`, `typecheck`, `test`, `quality` |
 
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android steps need
 JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its

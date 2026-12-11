@@ -1,5 +1,6 @@
 packages:
   - shared
+  - scoring
 
 # pnpm settings. pnpm 11 and later read these here and ignore them in .npmrc.
 
