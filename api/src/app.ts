@@ -1,4 +1,6 @@
+import { approveSession, hideDevice, hideSession, listHeld, showDevice } from "./admin.js";
 import { registerDevice } from "./devices.js";
+import { exportHiddenDevices, exportSessions } from "./export.js";
 import { apiError, STATUS } from "./http.js";
 import { submitSession } from "./sessions.js";
 
@@ -69,6 +71,17 @@ export function createRouter(routes: readonly Route[], context: Context): App {
 const ROUTES: readonly Route[] = [
   { method: "POST", path: /^\/v1\/devices$/, handler: registerDevice },
   { method: "POST", path: /^\/v1\/sessions$/, handler: submitSession },
+  { method: "GET", path: /^\/v1\/export\/sessions$/, handler: exportSessions },
+  { method: "GET", path: /^\/v1\/export\/hidden-devices$/, handler: exportHiddenDevices },
+  { method: "GET", path: /^\/v1\/admin\/held$/, handler: listHeld },
+  {
+    method: "POST",
+    path: /^\/v1\/admin\/sessions\/([0-9a-f-]{36})\/approve$/,
+    handler: approveSession,
+  },
+  { method: "POST", path: /^\/v1\/admin\/sessions\/([0-9a-f-]{36})\/hide$/, handler: hideSession },
+  { method: "POST", path: /^\/v1\/admin\/devices\/([0-9a-f]{16})\/hide$/, handler: hideDevice },
+  { method: "POST", path: /^\/v1\/admin\/devices\/([0-9a-f]{16})\/show$/, handler: showDevice },
 ];
 
 export function createApp(bundle: WorkerBundle, now: () => Date = () => new Date()): App {

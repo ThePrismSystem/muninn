@@ -1,4 +1,10 @@
-import { scoreRuns, sessionPairs, type GpuGroupId, type Submission } from "@muninn/shared";
+import {
+  scoreRuns,
+  sessionPairs,
+  type GpuGroupId,
+  type PairObservation,
+  type Submission,
+} from "@muninn/shared";
 
 import type { WorkerBundle } from "./bundle.js";
 
@@ -92,7 +98,7 @@ export function pairRatioInserts(
   sessionId: string,
   submission: Submission,
   gpuGroup: GpuGroupId,
-  pairs: readonly CheckedPair[],
+  pairs: readonly PairObservation[],
 ): D1PreparedStatement[] {
   return pairs.map((pair) =>
     db

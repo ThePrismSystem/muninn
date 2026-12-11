@@ -1,19 +1,16 @@
-import { MAX_BODY_BYTES, acceptedSchema, apiErrorSchema, registeredSchema } from "@muninn/shared";
+import { MAX_BODY_BYTES, acceptedSchema, apiErrorSchema, type Submission } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 
 import {
   API,
-  newAndroidId,
-  newIp,
-  newKeyPair,
   recordedSubmission,
-  registrationBody,
   signedPost,
   testBundle,
+  testClient,
   typedSubmission,
-  type TestKeyPair,
-  type TypedSubmission,
+  versus,
+  type Device,
 } from "../test/fixtures.js";
 
 import { createApp } from "./app.js";
@@ -23,52 +20,13 @@ const DAY_MS = 24 * HOUR_MS;
 let now = new Date("2026-12-10T12:00:00Z");
 const app = createApp(testBundle, () => now);
 
-interface Device {
-  readonly keys: TestKeyPair;
-  readonly deviceKey: string;
-  readonly androidId: string;
-}
-
-async function newDevice(androidId = newAndroidId()): Promise<Device> {
-  const keys = await newKeyPair();
-  const request = await signedPost("/v1/devices", registrationBody(keys, androidId, now), keys, {
-    "CF-Connecting-IP": newIp(),
-  });
-  const { deviceKey } = registeredSchema.parse(await (await app.fetch(request, env)).json());
-  return { keys, deviceKey, androidId };
-}
-
-function sessionRequest(device: Device, body: string, keys = device.keys): Promise<Request> {
-  return signedPost("/v1/sessions", body, keys, { "Muninn-Device": device.deviceKey });
-}
-
-async function submit(device: Device, session: object): Promise<Response> {
-  const body = JSON.stringify({
-    ...session,
-    deviceKey: device.deviceKey,
-    signedAt: now.toISOString(),
-  });
-  return app.fetch(await sessionRequest(device, body), env);
-}
+const { newDevice, sessionRequest, submit } = testClient(app, () => now);
 
 async function errorOf(response: Response) {
   return apiErrorSchema.parse(await response.json());
 }
 
-/** A typed session comparing stock with one release of purple-turnip, scored on averages. */
-function versus(stockFps: number, customFps: number, release: string): TypedSubmission {
-  const session = typedSubmission({}, [stockFps, customFps]);
-  const [stock, custom] = session.runs;
-  if (stock === undefined || custom === undefined) {
-    throw new Error("typedSubmission has two runs");
-  }
-  return {
-    ...session,
-    runs: [stock, { ...custom, driver: { kind: "custom", source: "purple-turnip", release } }],
-  };
-}
-
-async function statusOf(device: Device, session: object): Promise<string> {
+async function statusOf(device: Device, session: Submission): Promise<string> {
   const response = await submit(device, session);
   expect(response.status).toBe(201);
   return acceptedSchema.parse(await response.json()).status;

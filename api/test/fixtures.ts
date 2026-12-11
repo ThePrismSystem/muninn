@@ -1,6 +1,14 @@
-import { validateCatalog, type ScoringConfig, type Submission } from "@muninn/shared";
+import {
+  registeredSchema,
+  validateCatalog,
+  type ScoringConfig,
+  type Submission,
+} from "@muninn/shared";
+import { env } from "cloudflare:workers";
 
 import { workerBundle } from "../src/bundle.js";
+
+import type { App } from "../src/app.js";
 
 const testConfig: ScoringConfig = {
   runScoreWeights: { average: 0.5, onePercentLow: 0.5 },
@@ -280,4 +288,55 @@ export async function signedPost(
 
 export function registrationBody(keys: TestKeyPair, androidId: string, signedAt: Date): string {
   return JSON.stringify({ androidId, publicKey: keys.publicKey, signedAt: signedAt.toISOString() });
+}
+
+export interface Device {
+  readonly keys: TestKeyPair;
+  readonly deviceKey: string;
+  readonly androidId: string;
+}
+
+export interface TestClient {
+  readonly newDevice: (androidId?: string) => Promise<Device>;
+  readonly sessionRequest: (device: Device, body: string, keys?: TestKeyPair) => Promise<Request>;
+  readonly submit: (device: Device, session: Submission) => Promise<Response>;
+}
+
+/** Registers devices and submits sessions through an app, signing at its clock's time. */
+export function testClient(app: App, clock: () => Date): TestClient {
+  async function newDevice(androidId = newAndroidId()): Promise<Device> {
+    const keys = await newKeyPair();
+    const body = registrationBody(keys, androidId, clock());
+    const request = await signedPost("/v1/devices", body, keys, { "CF-Connecting-IP": newIp() });
+    const { deviceKey } = registeredSchema.parse(await (await app.fetch(request, env)).json());
+    return { keys, deviceKey, androidId };
+  }
+
+  function sessionRequest(device: Device, body: string, keys = device.keys): Promise<Request> {
+    return signedPost("/v1/sessions", body, keys, { "Muninn-Device": device.deviceKey });
+  }
+
+  async function submit(device: Device, session: Submission): Promise<Response> {
+    const body = JSON.stringify({
+      ...session,
+      deviceKey: device.deviceKey,
+      signedAt: clock().toISOString(),
+    });
+    return app.fetch(await sessionRequest(device, body), env);
+  }
+
+  return { newDevice, sessionRequest, submit };
+}
+
+/** A typed session comparing stock with one release of purple-turnip, scored on averages. */
+export function versus(stockFps: number, customFps: number, release: string): TypedSubmission {
+  const session = typedSubmission({}, [stockFps, customFps]);
+  const [stock, custom] = session.runs;
+  if (stock === undefined || custom === undefined) {
+    throw new Error("typedSubmission has two runs");
+  }
+  return {
+    ...session,
+    runs: [stock, { ...custom, driver: { kind: "custom", source: "purple-turnip", release } }],
+  };
 }

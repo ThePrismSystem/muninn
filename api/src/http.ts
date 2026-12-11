@@ -1,5 +1,7 @@
 import { MAX_BODY_BYTES, type ApiErrorCode, type Issue } from "@muninn/shared";
 
+import { sameToken } from "./crypto.js";
+
 import type { z } from "zod";
 
 export const STATUS = {
@@ -104,4 +106,15 @@ export function staleSignature(signedAt: string, now: Date): Response | null {
         STATUS.unauthorized,
       )
     : null;
+}
+
+const BEARER = "Bearer ";
+
+/** A 401 unless the request carries expected as its bearer token. */
+export function unauthorized(request: Request, expected: string): Response | null {
+  const header = request.headers.get("Authorization");
+  const token = header?.startsWith(BEARER) === true ? header.slice(BEARER.length) : null;
+  return sameToken(token, expected)
+    ? null
+    : apiError("unauthorized", "This endpoint needs its bearer token.", STATUS.unauthorized);
 }
