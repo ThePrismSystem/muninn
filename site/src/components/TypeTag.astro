@@ -1,0 +1,23 @@
+---
+interface Props {
+  kind: "emulator" | "native-port" | null;
+}
+
+const { kind } = Astro.props;
+---
+
+{kind !== null && <span class="tag">{kind === "emulator" ? "Emulator" : "Native port"}</span>}
+
+<style>
+  .tag {
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--muted);
+    border: 1px solid var(--seam-strong);
+    border-radius: var(--radius-tag);
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+</style>

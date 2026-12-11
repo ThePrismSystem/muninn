@@ -1,0 +1,53 @@
+---
+interface Props {
+  links: readonly { label: string; href: string; current: boolean }[];
+}
+
+const { links } = Astro.props;
+---
+
+<nav class="switch" aria-label="Thor model">
+  {links.map((link) => (
+    <a href={link.href} aria-current={link.current ? "page" : undefined}>
+      {link.label}
+    </a>
+  ))}
+</nav>
+
+<style>
+  .switch {
+    display: flex;
+    border: 1px solid var(--seam-strong);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 var(--space-md);
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a + a {
+    border-left: 1px solid var(--seam-strong);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+
+  a[aria-current="page"] {
+    background: var(--seam-strong);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  a:focus-visible {
+    outline-offset: -2px;
+  }
+</style>

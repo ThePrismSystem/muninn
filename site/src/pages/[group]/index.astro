@@ -1,0 +1,19 @@
+---
+import { GPU_GROUPS } from "@muninn/shared";
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+
+import Home from "../../components/Home.astro";
+import { DEFAULT_GPU_GROUP } from "../../lib/names.js";
+
+export const getStaticPaths = (() =>
+  GPU_GROUPS.filter((group) => group !== DEFAULT_GPU_GROUP).map((group) => ({
+    params: { group },
+    props: { group },
+  }))) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { group } = Astro.props;
+---
+
+<Home group={group} />

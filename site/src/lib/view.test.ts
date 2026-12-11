@@ -41,6 +41,7 @@ describe("homeView", () => {
         href: "/adreno-740/switch/eden-duo/",
         line: "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6 devices",
         delta: { text: "+14.2%", trend: "ahead" },
+        best: true,
       },
       {
         name: "Peanuts Native",
@@ -48,6 +49,7 @@ describe("homeView", () => {
         href: "/adreno-740/switch/peanuts-native/",
         line: "Stock is fine here · 4 devices",
         delta: { text: "0.0%", trend: "even" },
+        best: false,
       },
     ]);
   });
@@ -57,6 +59,7 @@ describe("homeView", () => {
       ?.players[0];
     expect(row?.line).toBe("Needs 3 devices · 2 so far");
     expect(row?.delta).toBeNull();
+    expect(row?.best).toBe(false);
   });
 
   test("marks a maintainer-tested recommendation", () => {

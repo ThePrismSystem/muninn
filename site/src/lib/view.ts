@@ -35,6 +35,8 @@ interface PlayerRow {
   readonly href: string;
   readonly line: string;
   readonly delta: Delta | null;
+  /** The delta is the recommended driver's lead, so it takes gold. */
+  readonly best: boolean;
 }
 
 export interface ConsoleSection {
@@ -242,7 +244,10 @@ function unrankedNotes(
     }));
 }
 
-function homeLine(data: SiteData, result: PlayerResult): { line: string; delta: Delta | null } {
+function homeLine(
+  data: SiteData,
+  result: PlayerResult,
+): { line: string; delta: Delta | null; best: boolean } {
   const { recommendation } = result;
   if (recommendation.kind === "driver") {
     const summary = findDriver(result, recommendation.driver);
@@ -250,17 +255,20 @@ function homeLine(data: SiteData, result: PlayerResult): { line: string; delta: 
     return {
       line: `Use ${driverName(recommendation.driver, data.catalog).label} · ${plural(summary?.devices ?? 0, "device")}${tested}`,
       delta: formatDelta(summary?.percent ?? 0, ROW_DIGITS),
+      best: true,
     };
   }
   if (recommendation.kind === "stock") {
     return {
       line: `Stock is fine here · ${plural(findDriver(result, "stock")?.devices ?? 0, "device")}`,
       delta: formatDelta(0, ROW_DIGITS),
+      best: false,
     };
   }
   return {
     line: `Needs ${plural(data.dataset.config.minDevices, "device")} · ${String(customDevices(result))} so far`,
     delta: null,
+    best: false,
   };
 }
 

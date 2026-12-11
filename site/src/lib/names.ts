@@ -7,7 +7,9 @@ export interface DriverName {
   readonly repository: string | null;
 }
 
-const DEFAULT_GPU_GROUP: GpuGroupId = "adreno-740";
+export const DEFAULT_GPU_GROUP: GpuGroupId = "adreno-740";
+
+export const REPOSITORY_URL = "https://github.com/ThePrismSystem/muninn";
 
 const MODEL_PREFIX = "Thor ";
 const gameTitles = new WeakMap<PublishedCatalog, Map<string, string>>();

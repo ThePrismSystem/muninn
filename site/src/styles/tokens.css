@@ -1,0 +1,56 @@
+/* The Splits Board, from the DESIGN.md front matter. Dark by default; the paper set when
+   the visitor's system asks for light. Each signal hue has one job. */
+:root {
+  color-scheme: dark light;
+
+  --ground: #0a0c0f;
+  --panel: #12151a;
+  --seam: #1c2129;
+  --seam-strong: #2a313c;
+  --outline: #3a414c;
+  --text: #e8ecf0;
+  --soft: #c3cad2;
+  --muted: #8a939d;
+  --blue: #2fa8ff;
+  --focus-fill: #0e2236;
+  --gold: #e2b02a;
+  --green: #2bd46a;
+  --red: #ff5a47;
+  --orange: #ff8a3d;
+
+  --font-words: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-numbers: "Azeret Mono Variable", "Azeret Mono", ui-monospace, monospace;
+
+  --radius-tag: 4px;
+  --radius-row: 6px;
+  --radius-control: 8px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-section: 48px;
+
+  --page-max: 1200px;
+  --page-pad: clamp(16px, 4vw, 40px);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #f5f6f7;
+    --panel: #ffffff;
+    --seam: #dadde1;
+    --seam-strong: #c3c8ce;
+    --outline: #c3c8ce;
+    --text: #15181c;
+    --soft: #3a4048;
+    --muted: #5a626c;
+    --blue: #0b6fc4;
+    --focus-fill: #dceeff;
+    --gold: #8f6500;
+    --green: #18793a;
+    --red: #c42b1c;
+    --orange: #b04a00;
+  }
+}
