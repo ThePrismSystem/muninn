@@ -9,6 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import io.github.theprismsystem.muninn.results.Delta
 import io.github.theprismsystem.muninn.results.Trend
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
@@ -29,21 +31,13 @@ fun DeltaText(
     best: Boolean = false,
     muted: Boolean = false,
 ) {
-    val colors = LocalSplitsColors.current
-    val color =
-        when {
-            muted -> MaterialTheme.colorScheme.onSurfaceVariant
-            best -> colors.best
-            delta.trend == Trend.AHEAD -> colors.ahead
-            delta.trend == Trend.BEHIND -> colors.behind
-            else -> MaterialTheme.colorScheme.onSurface
-        }
+    val color = deltaColor(delta, best, muted)
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.triangleGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (delta.trend != Trend.EVEN) {
+        if (delta.trend != Trend.EVEN && !muted) {
             Icon(
                 if (delta.trend == Trend.AHEAD) MuninnIcons.up else MuninnIcons.down,
                 contentDescription = null,
@@ -51,6 +45,29 @@ fun DeltaText(
                 modifier = Modifier.size(Size.triangle),
             )
         }
-        Text(delta.text, style = if (large) MuninnType.largeDelta else MuninnType.delta, color = color, maxLines = 1)
+        Text(
+            delta.text,
+            style = if (large) MuninnType.largeDelta else MuninnType.delta,
+            fontWeight = if (muted) FontWeight.Medium else null,
+            color = color,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Gold for the best, green ahead, red behind, chalk even; muted rows lose both color and triangle. */
+@Composable
+fun deltaColor(
+    delta: Delta,
+    best: Boolean = false,
+    muted: Boolean = false,
+): Color {
+    val colors = LocalSplitsColors.current
+    return when {
+        muted -> MaterialTheme.colorScheme.onSurfaceVariant
+        best -> colors.best
+        delta.trend == Trend.AHEAD -> colors.ahead
+        delta.trend == Trend.BEHIND -> colors.behind
+        else -> MaterialTheme.colorScheme.onSurface
     }
 }

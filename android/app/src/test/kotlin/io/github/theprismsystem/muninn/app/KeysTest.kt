@@ -25,6 +25,7 @@ private fun state(
     picking = picking,
     bottomScreen = true,
     useSample = true,
+    canUseSample = true,
 )
 
 /** The key codes the legend names for each hint key. */

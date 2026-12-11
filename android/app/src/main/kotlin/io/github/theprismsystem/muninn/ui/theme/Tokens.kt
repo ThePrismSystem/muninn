@@ -21,6 +21,20 @@ object Space {
     /** Between hints in the legend. */
     val hintGap = 18.dp
 
+    /** Between the title row and the tabs, and between a game's headline and its lines. */
+    val titleGap = 6.dp
+
+    /** Tab padding, as in the comp: 8 above, 9 below the label, 14 at the sides. */
+    val tabTop = 8.dp
+    val tabBottom = 9.dp
+    val tabSide = 14.dp
+
+    /** Above the readout's number and below it. */
+    val readoutGap = 10.dp
+
+    /** Above the next-best line's seam, and inside it. */
+    val runnerUpGap = 16.dp
+
     /** Between a supporting line and the name above it. */
     val lineGap = 5.dp
 
@@ -68,10 +82,17 @@ object Size {
     val splitRow = 42.dp
     val compactRow = 34.dp
     val choiceCard = 68.dp
+    val cardPadding = 16.dp
+    val segmentPadding = 14.dp
     val rowPadding = 12.dp
 
     val consoleList = 250.dp
     val readoutColumn = 286.dp
+    val gameReadoutColumn = 236.dp
+    val choiceCardWidth = 360.dp
+    val breadcrumbRow = 24.dp
+    val chevron = 16.dp
+    val check = 20.dp
     val noteWidth = 460.dp
     val statusWidth = 520.dp
 

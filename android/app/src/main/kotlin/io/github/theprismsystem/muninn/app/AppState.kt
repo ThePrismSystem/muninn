@@ -35,6 +35,8 @@ data class AppState(
     val picking: Int?,
     val bottomScreen: Boolean,
     val useSample: Boolean,
+    /** Whether this build carries the sample, which only debug builds do. */
+    val canUseSample: Boolean,
 )
 
 sealed interface Action {
@@ -78,6 +80,11 @@ sealed interface Action {
     data object PreviousPlayer : Step
 
     data object NextPlayer : Step
+
+    /** A tab tapped or pressed: the console's player with this id. */
+    data class SwitchPlayer(
+        val player: String,
+    ) : Step
 
     data object PreviousGame : Step
 

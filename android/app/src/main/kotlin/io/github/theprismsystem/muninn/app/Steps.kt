@@ -74,6 +74,7 @@ private class Steps(
         when (action) {
             Action.PreviousPlayer -> player(screen, -1)
             Action.NextPlayer -> player(screen, 1)
+            is Action.SwitchPlayer -> switchTo(screen, action.player)
             Action.StartPicking -> startPicking(screen)
             is Action.MovePick ->
                 state.picking?.let { state.copy(picking = (it + action.by).coerceIn(0, games.lastIndex)) }
@@ -104,6 +105,16 @@ private class Steps(
         val tabs = playersOf(data, state.group, screen.console).map { it.player }
         return tabs.getOrNull(tabs.indexOf(screen.player) + by)?.let { replaced(screen.copy(player = it)) } ?: state
     }
+
+    private fun switchTo(
+        screen: Screen.Player,
+        player: String,
+    ): AppState =
+        if (playersOf(data, state.group, screen.console).any { it.player == player }) {
+            replaced(screen.copy(player = player))
+        } else {
+            state
+        }
 
     private fun game(
         screen: Screen.Game,

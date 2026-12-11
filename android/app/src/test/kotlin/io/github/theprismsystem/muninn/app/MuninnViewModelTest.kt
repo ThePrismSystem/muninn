@@ -156,6 +156,15 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun staysOnTheDataScreenWhenLiveDataLacksThePlayerUnderIt() {
+        served["dataset.json"] = fixture("empty/dataset.json")
+        val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
+        val vm = model(settings, SampleSource(::fixture)).acts(Action.RailData, Action.UseSample(false))
+        assertEquals(listOf(Screen.Consoles(null), Screen.Data), vm.now.stack)
+        assertEquals(listOf(Screen.Consoles(null)), vm.acts(Action.RailResults).now.stack)
+    }
+
+    @Test
     fun ignoresTheSampleSwitchWithoutASample() {
         val vm = model().acts(Action.UseSample(true))
         assertEquals(false, vm.now.useSample)
@@ -273,6 +282,21 @@ class MuninnViewModelTest {
         assertEquals("switch" to "peanuts-native", settings.lastViewed)
         assertEquals(listOf(SWITCH, PEANUTS), vm.acts(Action.NextPlayer).now.stack)
         assertEquals(listOf(SWITCH, EDEN), vm.acts(Action.PreviousPlayer, Action.PreviousPlayer).now.stack)
+    }
+
+    @Test
+    fun switchesToATabItsGiven() {
+        val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
+        val vm = model(settings).acts(Action.SwitchPlayer("peanuts-native"))
+        assertEquals(listOf(SWITCH, PEANUTS), vm.now.stack)
+        assertEquals("switch" to "peanuts-native", settings.lastViewed)
+        assertEquals(listOf(SWITCH, PEANUTS), vm.acts(Action.SwitchPlayer("dolphin")).now.stack)
+    }
+
+    @Test
+    fun knowsWhetherTheBuildCarriesTheSample() {
+        assertEquals(true, model(sampleSource = SampleSource(::fixture)).now.canUseSample)
+        assertEquals(false, model().now.canUseSample)
     }
 
     @Test

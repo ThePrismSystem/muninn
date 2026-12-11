@@ -23,11 +23,18 @@ import io.github.theprismsystem.muninn.app.DataState
 import io.github.theprismsystem.muninn.app.RELEASES_URL
 import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.StatusAction
+import io.github.theprismsystem.muninn.app.dataView
+import io.github.theprismsystem.muninn.app.deviceChoices
 import io.github.theprismsystem.muninn.app.hints
 import io.github.theprismsystem.muninn.app.onKey
 import io.github.theprismsystem.muninn.app.statusMessage
+import io.github.theprismsystem.muninn.app.top
+import io.github.theprismsystem.muninn.app.topResult
+import io.github.theprismsystem.muninn.results.driverName
+import io.github.theprismsystem.muninn.results.gameView
 import io.github.theprismsystem.muninn.results.groupLine
 import io.github.theprismsystem.muninn.results.homeView
+import io.github.theprismsystem.muninn.results.playerView
 import io.github.theprismsystem.muninn.ui.components.Legend
 import io.github.theprismsystem.muninn.ui.components.Rail
 import io.github.theprismsystem.muninn.ui.components.RailItem
@@ -35,12 +42,14 @@ import io.github.theprismsystem.muninn.ui.components.TitleRow
 import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.components.rememberOpenLink
 import io.github.theprismsystem.muninn.ui.theme.Size
+import java.time.ZoneId
 
 /** The top screen: rail, the screen on top of the stack, and the face-button legend. */
 @Composable
 fun MuninnApp(
     state: AppState,
     act: (Action) -> Unit,
+    zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(enabled = state.stack.size > 1 || state.picking != null) { act(Action.Back) }
@@ -57,7 +66,7 @@ fun MuninnApp(
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(start = Size.mainSide, end = Size.mainSide, top = Size.mainTop),
         ) {
-            Box(Modifier.weight(1f)) { TopScreen(state, act) }
+            Box(Modifier.weight(1f)) { TopScreen(state, act, zone) }
             Legend(hints(state))
         }
     }
@@ -67,10 +76,47 @@ fun MuninnApp(
 private fun TopScreen(
     state: AppState,
     act: (Action) -> Unit,
+    zone: ZoneId,
 ) {
-    when (state.stack.last()) {
-        Screen.Device -> TitleRow(stringResource(R.string.device_title))
-        Screen.Data -> TitleRow(stringResource(R.string.data_title))
+    val openLink = rememberOpenLink()
+    val ready = state.data as? DataState.Ready
+    val top = state.top
+    val result = state.topResult
+    when {
+        top == Screen.Device -> DeviceScreen(deviceChoices(ready?.data?.catalog, state.group), act)
+        top == Screen.Data -> DataScreen(dataView(state, zone), state.useSample, act, openLink)
+        ready == null || result == null || statusMessage(state.data, state.group) != null -> ResultsScreen(state, act)
+        top is Screen.Player -> {
+            val view = remember(ready.data, result, zone) { playerView(ready.data, result, zone) }
+            PlayerScreen(
+                view,
+                groupLine(ready.data.catalog, state.group),
+                ready.sample,
+                state.focusedDriver,
+                act,
+                releaseUrl = {
+                    ready.data.catalog
+                        .driverName(it)
+                        .releaseUrl
+                },
+                openLink = openLink,
+            )
+        }
+        top is Screen.Game -> {
+            val view = remember(ready.data, result, top.game, zone) { gameView(ready.data, result, top.game, zone) }
+            GameScreen(
+                view,
+                ready.sample,
+                state.focusedDriver,
+                act,
+                {
+                    ready.data.catalog
+                        .driverName(it)
+                        .releaseUrl
+                },
+                openLink,
+            )
+        }
         else -> ResultsScreen(state, act)
     }
 }

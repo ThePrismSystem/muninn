@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.data.PlayerKind
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
@@ -49,6 +50,27 @@ fun TypeTag(
             modifier
                 .border(Size.seam, LocalSplitsColors.current.seamStrong, TagShape)
                 .padding(horizontal = Size.tagPaddingX, vertical = Size.tagPaddingY),
+    )
+}
+
+/** The player's type as a bare muted label, as the player tabs set it. */
+@Composable
+fun TypeLabel(
+    kind: PlayerKind?,
+    modifier: Modifier = Modifier,
+) {
+    val label =
+        when (kind) {
+            PlayerKind.EMULATOR -> stringResource(R.string.kind_emulator)
+            PlayerKind.NATIVE_PORT -> stringResource(R.string.kind_native_port)
+            null -> return
+        }
+    Text(
+        label,
+        style = MuninnType.typeTag,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
     )
 }
 

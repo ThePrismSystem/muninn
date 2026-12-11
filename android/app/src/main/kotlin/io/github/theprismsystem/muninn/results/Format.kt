@@ -51,11 +51,17 @@ fun formatNumber(
     digits: Int,
 ): String = if (value == null) "n/a" else fixed(value, digits)
 
+/** A moment in the device's zone, as "11 Dec 2026, 03:07". */
+fun formatTime(
+    instant: Instant,
+    zone: ZoneId,
+): String = UPDATED.format(instant.atZone(zone))
+
 /** When the dataset was built, in the device's zone, as "updated 11 Dec 2026, 03:07". */
 fun formatUpdated(
     generatedAt: String,
     zone: ZoneId,
-): String = "updated ${UPDATED.format(Instant.parse(generatedAt).atZone(zone))}"
+): String = "updated ${formatTime(Instant.parse(generatedAt), zone)}"
 
 fun plural(
     count: Int,

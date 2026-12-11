@@ -19,6 +19,7 @@ internal fun initialState(
         picking = null,
         bottomScreen = false,
         useSample = hasSample && settings.useSample != false,
+        canUseSample = hasSample,
     )
 
 private fun playerStack(
@@ -38,7 +39,11 @@ internal fun AppState.showing(
                 ?: true
         }
     return when {
-        !resolves -> next.copy(stack = CONSOLES, picking = null, focusedDriver = null)
+        // The data or device screen on top stays where it is.
+        !resolves -> {
+            val settings = listOfNotNull(top.takeIf { it == Screen.Data || it == Screen.Device })
+            next.copy(stack = CONSOLES + settings, picking = null, focusedDriver = null)
+        }
         focusedDriver == null -> next.focused(zone)
         else -> next
     }

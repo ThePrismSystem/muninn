@@ -14,4 +14,22 @@
     <string name="get_update">Get the update</string>
     <string name="device_title">Device</string>
     <string name="data_title">Data</string>
+    <string name="flag_breaks_game">Crashes or breaks this game</string>
+    <string name="how_scores_work">How these scores work</string>
+    <string name="get_it_from">Get it from %1$s</string>
+    <string name="next_best">Next best: %1$s,</string>
+    <string name="which_thor">Which Thor is this?</string>
+    <string name="device_sentence">Drivers behave differently on each GPU, so Muninn shows the results for yours.</string>
+    <string name="check_now">Check now</string>
+    <string name="license_line">Results are published every night under CC BY 4.0.</string>
+    <string name="data_page_link">See the data page</string>
+    <string name="data_source">Source</string>
+    <string name="sample">Sample</string>
+    <string name="live">Live</string>
+    <string name="column_driver">Driver</string>
+    <string name="column_average">Avg fps</string>
+    <string name="column_low">1% low</string>
+    <string name="column_stutters">Stutters/min</string>
+    <string name="column_vs_stock">vs stock</string>
+    <string name="not_available">n/a</string>
 </resources>

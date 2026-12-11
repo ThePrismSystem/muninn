@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act)
+                MuninnApp(state, model::act, ZoneId.systemDefault())
             }
         }
     }

@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,8 +46,12 @@ fun Rail(
     modifier: Modifier = Modifier,
 ) {
     val seam = MaterialTheme.colorScheme.outlineVariant
+    val currentItem = remember { FocusRequester() }
     Column(
         modifier
+            // Coming in from the screen lands on the current destination, wherever focus left from.
+            .focusProperties { onEnter = { currentItem.requestFocus() } }
+            .focusGroup()
             .width(Size.railWidth)
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
@@ -58,14 +67,15 @@ fun Rail(
             style = MuninnType.wordmark,
             modifier = Modifier.padding(bottom = Size.railLabelGap),
         )
-        RailButton(MuninnIcons.results, stringResource(R.string.rail_results), current == RailItem.RESULTS) {
-            onSelect(RailItem.RESULTS)
+        RailItem.entries.forEach { item ->
+            RailButton(
+                if (item == RailItem.RESULTS) MuninnIcons.results else MuninnIcons.data,
+                stringResource(if (item == RailItem.RESULTS) R.string.rail_results else R.string.rail_data),
+                active = current == item,
+                onClick = { onSelect(item) },
+                modifier = if (current == item) Modifier.focusRequester(currentItem) else Modifier,
+            )
         }
-        RailButton(
-            MuninnIcons.data,
-            stringResource(R.string.rail_data),
-            current == RailItem.DATA,
-        ) { onSelect(RailItem.DATA) }
     }
 }
 
@@ -75,13 +85,14 @@ private fun RailButton(
     label: String,
     active: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focusable = rememberFocusable()
     val colors = LocalSplitsColors.current
     val frame = animateFrame(focusable.focused, rest = if (active) colors.focusFill else Color.Transparent)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier
+        modifier
             .semantics { selected = active }
             .control(focusable, onClick, role = Role.Tab),
         horizontalAlignment = Alignment.CenterHorizontally,
