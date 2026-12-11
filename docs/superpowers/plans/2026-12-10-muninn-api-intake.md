@@ -66,6 +66,46 @@ and the script that recomputes stored metrics (written when step 1 of Scoring ch
 5. The budget runs out: an upload gets 503 with no R2 write; the hourly run stops reading
    files, leaves the rest pending and exits 1. Tasks 4 and 5.
 
+## Amendments after the plan review
+
+These override the task text below where they differ.
+
+- **Budget window (Task 5).** Cloudflare bills R2 by the account's billing period, not
+  the calendar month, so operations are counted per UTC day in
+  `r2_budget (kind, day, used, PRIMARY KEY (kind, day))`, and a reservation succeeds
+  only while the last 31 days' sum, plus this one, stays within the limit: one
+  conditional `UPDATE ... RETURNING` on today's row, so it can't overshoot. Storage is
+  the row `('storage', '')`. Rows older than 31 days are deleted as part of the batch.
+- **Upload order (Task 5).** size → device → signature → an existing id answers 200 for
+  its device, 409 for another → `INSERT ... SELECT ... WHERE (the device's sessions in
+the last 24 hours) < 20 ON CONFLICT (id) DO NOTHING`, so the daily limit can't race;
+  no change means a retry (the id exists) or 429 → reserve the bytes, then a Class A
+  operation; if either fails, release what was reserved, delete the row and answer 503
+  → `put`; a throw deletes the row, releases the bytes and rethrows → 202. A retry or a
+  refusal reserves nothing. `readBytes` reads the stream and stops at the limit.
+- **Pending only once stored (Task 6).** `GET /v1/intake/pending?after=<id>` lists
+  pending rows that arrived more than 5 minutes ago, ordered by id, 50 a page, as
+  `{ sessions, next }` (Task 4's `pendingPageSchema` gains `next`). A refusal updates
+  the row first (409 when it isn't pending), then deletes the file, then releases its
+  bytes, never below 0. A 409 leaves the file and the bytes alone.
+- **Bounded results (Tasks 3, 4, 6).** A refusal keeps at most 20 issues, each path and
+  message cut to 200 characters, since Zod's messages can echo an attacker's keys. The
+  result post is capped at 65,536 bytes (413).
+- **Hourly run (Task 4).** It pages pending sessions with the `after` cursor, so a
+  session it can't finish never blocks the rest; it skips the pool export when nothing
+  is pending; API errors carry their HTTP `status`; `checkSession` is wrapped so a
+  throw becomes a failure. A missing file is refused with "The session's file was lost;
+  send it again under a new id."
+- **Approve (Task 5).** Held, or hidden with a record, becomes accepted; hidden without a
+  record (hidden while pending) goes back to pending; anything else is 409. Tests in
+  `moderation.test.ts`.
+- **Housekeeping.** Task 5 commits `pnpm-lock.yaml` (no `tsx`) and deletes
+  `api/src/generated`; Task 5, not Task 4, drops `invalid_session`. Task 7's end-to-end
+  check deletes `api/.wrangler/state` first and passes `--catalog`, `--config` and both
+  tokens. Task 7 drops `muninn-dataset` from `CLAUDE.md`, and the build fails with a
+  clear message when a file passes Pages' 25 MiB limit (splitting `sessions.json` is
+  left to the site plan). Task 8 checks the `muninn` Pages name is free first.
+
 ---
 
 ### Task 1: Check frame times and compute metrics faster
