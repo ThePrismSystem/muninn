@@ -1,7 +1,9 @@
 package io.github.theprismsystem.muninn
 
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,6 +15,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.MuninnViewModel
 import io.github.theprismsystem.muninn.app.SampleSources
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
@@ -20,6 +23,7 @@ import io.github.theprismsystem.muninn.app.detectGroup
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
+import io.github.theprismsystem.muninn.ui.screens.BottomScreen
 import io.github.theprismsystem.muninn.ui.screens.MuninnApp
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
 import java.io.File
@@ -43,11 +47,25 @@ class MainActivity : ComponentActivity() {
                     sample = SampleSources.of(applicationContext),
                     settings = SharedPrefsSettings(applicationContext),
                     detected = detectGroup(Build.SOC_MODEL),
-                    zone = ZoneId.systemDefault(),
+                    zone = zone,
                 )
             }
         }
     }
+
+    private val zone: ZoneId = ZoneId.systemDefault()
+    private val displays by lazy { getSystemService(DisplayManager::class.java) }
+    private var bottom: BottomScreenPresentation? = null
+
+    /** Shows the bottom screen on the second display, or takes it down when that display goes. */
+    private val displayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = attachBottomScreen()
+
+            override fun onDisplayRemoved(displayId: Int) = attachBottomScreen()
+
+            override fun onDisplayChanged(displayId: Int) = Unit
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,8 +77,47 @@ class MainActivity : ComponentActivity() {
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act, ZoneId.systemDefault())
+                MuninnApp(state, model::act, zone)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        displays.registerDisplayListener(displayListener, null)
+        attachBottomScreen()
+    }
+
+    override fun onStop() {
+        displays.unregisterDisplayListener(displayListener)
+        detachBottomScreen()
+        super.onStop()
+    }
+
+    /** The first presentation display, else any display but the built-in one. */
+    private fun secondDisplay(): Display? =
+        displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+            ?: displays.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+
+    private fun attachBottomScreen() {
+        val display = secondDisplay()
+        if (bottom?.display?.displayId == display?.displayId && bottom != null) return
+        detachBottomScreen()
+        bottom =
+            display?.let {
+                BottomScreenPresentation(this, it) {
+                    MuninnTheme {
+                        val state by model.state.collectAsStateWithLifecycle()
+                        BottomScreen(state, model::act, zone)
+                    }
+                }.apply { show() }
+            }
+        model.act(Action.BottomScreen(bottom != null))
+    }
+
+    private fun detachBottomScreen() {
+        bottom?.dismiss()
+        bottom = null
+        model.act(Action.BottomScreen(false))
     }
 }

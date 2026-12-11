@@ -13,6 +13,8 @@ data class PanelGame(
 
 /** The driver the top screen has focused, for the bottom screen or the game picker. */
 data class DriverPanel(
+    /** "Switch · Eden Duo · Adreno 740", as the game screen names its player. */
+    val breadcrumb: String,
     val heading: String,
     val sourceLine: String?,
     val releaseUrl: String?,
@@ -53,6 +55,7 @@ fun driverPanel(
             else -> view.unranked.find { it.driver == driver }?.let { "Not ranked yet: ${it.caption}." }
         }
     return DriverPanel(
+        breadcrumb = "${view.consoleName} · ${view.name} · ${view.gpu}",
         heading = name.label,
         sourceLine = sourceLine(name.repository, driver),
         releaseUrl = name.releaseUrl,

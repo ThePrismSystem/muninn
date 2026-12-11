@@ -86,6 +86,11 @@ sealed interface Action {
         val player: String,
     ) : Step
 
+    /** A game touched on the bottom screen or chosen in the game list: opens it, or takes the game screen's place. */
+    data class PickGame(
+        val game: String,
+    ) : Step
+
     data object PreviousGame : Step
 
     data object NextGame : Step

@@ -32,4 +32,7 @@
     <string name="column_stutters">Stutters/min</string>
     <string name="column_vs_stock">vs stock</string>
     <string name="not_available">n/a</string>
+    <string name="release_page">Release page</string>
+    <string name="graph_caption">Lead over stock, game by game · gold where it\'s the best driver</string>
+    <string name="open_a_player">Open a player to see its drivers here.</string>
 </resources>

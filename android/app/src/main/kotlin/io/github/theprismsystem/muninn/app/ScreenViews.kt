@@ -3,10 +3,13 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
+import io.github.theprismsystem.muninn.results.DriverPanel
+import io.github.theprismsystem.muninn.results.driverPanel
 import io.github.theprismsystem.muninn.results.formatTime
 import io.github.theprismsystem.muninn.results.formatUpdated
 import io.github.theprismsystem.muninn.results.gpuName
 import io.github.theprismsystem.muninn.results.groupLabel
+import io.github.theprismsystem.muninn.results.playerView
 import io.github.theprismsystem.muninn.results.plural
 import java.time.ZoneId
 
@@ -114,3 +117,31 @@ fun focusStart(
     drivers: List<String>,
     focused: String?,
 ): String? = drivers.firstOrNull { it == focused } ?: drivers.firstOrNull()
+
+/** The driver panel for the screen on top: the game list's driver, or the one it has focused. */
+fun focusedPanel(
+    state: AppState,
+    zone: ZoneId,
+): DriverPanel? {
+    val data = state.results
+    val result = state.topResult
+    val driver = (state.top as? Screen.Games)?.driver ?: state.focusedDriver
+    return if (data == null ||
+        result == null ||
+        driver == null
+    ) {
+        null
+    } else {
+        driverPanel(data, playerView(data, result, zone), driver)
+    }
+}
+
+/** The line under the bottom screen's games, counting those below the fold. */
+fun gamesFooter(hidden: Int): String =
+    if (hidden ==
+        0
+    ) {
+        "Touch a game or press Y to open it"
+    } else {
+        "${plural(hidden, "more game")} · touch a game or press Y to open it"
+    }

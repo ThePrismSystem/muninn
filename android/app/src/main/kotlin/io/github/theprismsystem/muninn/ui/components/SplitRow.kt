@@ -29,11 +29,13 @@ fun SplitRowFrame(
     modifier: Modifier = Modifier,
     seam: Boolean = true,
     vertical: Dp = 0.dp,
+    /** Drawn as focused without taking focus: the bottom screen's picked game. */
+    highlighted: Boolean = false,
     onFocused: () -> Unit = {},
     content: @Composable RowScope.(focused: Boolean) -> Unit,
 ) {
     val focusable = rememberFocusable()
-    val focused = focusable.focused
+    val focused = focusable.focused || highlighted
     val seamColor = MaterialTheme.colorScheme.outlineVariant
     val frame = animateFrame(focused)
     Row(

@@ -326,6 +326,19 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun opensATouchedGameOverThePlayerInPlaceOfAGameAndOverTheGameList() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo"))
+        assertEquals(listOf(SWITCH, EDEN, WITCHER), vm.acts(Action.PickGame("witcher-3")).now.stack)
+        assertEquals(listOf(SWITCH, EDEN, XENOBLADE), vm.acts(Action.PickGame("xenoblade-chronicles-3")).now.stack)
+        assertEquals(listOf(SWITCH, EDEN, XENOBLADE), vm.acts(Action.PickGame("not-a-game")).now.stack)
+        val list = Screen.Games("switch", "eden-duo", "stock")
+        assertEquals(
+            listOf(SWITCH, EDEN, list, WITCHER),
+            vm.acts(Action.Back, Action.Open(list), Action.PickGame("witcher-3")).now.stack,
+        )
+    }
+
+    @Test
     fun picksOnTheTopScreenWithoutABottomScreen() {
         val vm =
             model(

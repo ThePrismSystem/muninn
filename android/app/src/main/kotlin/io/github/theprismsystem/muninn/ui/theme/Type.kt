@@ -58,6 +58,8 @@ object MuninnType {
     val screenTitle = TextStyle(fontFamily = ArchivoTitle, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
     val wordmark = screenTitle.copy(fontSize = 14.sp)
     val title = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp)
+    val panelHeading =
+        TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
     val cardTitle = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     val splitName = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 15.sp)
     val delta = TextStyle(fontFamily = AzeretMono, fontWeight = FontWeight.Bold, fontSize = 15.sp)

@@ -12,6 +12,7 @@ class DriverPanelTest {
     fun showsARankedDriversGraphAndItsLeadInEachGame() {
         val panel = driverPanel(sample, view, K)
         assertEquals("K11MCH1 AdrenoTools drivers v26.1.0", panel.heading)
+        assertEquals("Switch · Eden Duo · Adreno 740", panel.breadcrumb)
         assertEquals("K11MCH1/AdrenoToolsDrivers · release v26.1.0", panel.sourceLine)
         assertEquals("https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0", panel.releaseUrl)
         assertEquals(view.graphs.single { it.driver == K }.points, panel.graph)

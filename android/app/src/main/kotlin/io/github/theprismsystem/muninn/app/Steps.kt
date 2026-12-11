@@ -64,6 +64,16 @@ private class Steps(
         when (val screen = state.top) {
             is Screen.Player -> onPlayer(screen, action)
             is Screen.Game -> onGame(screen, action)
+            is Screen.Games ->
+                if (action is Action.PickGame) {
+                    opened(
+                        screen.console,
+                        screen.player,
+                        action.game,
+                    )
+                } else {
+                    state
+                }
             else -> state
         }
 
@@ -83,6 +93,7 @@ private class Steps(
                 state.picking
                     ?.let { games.getOrNull(it) }
                     ?.let { state.open(Screen.Game(screen.console, screen.player, it), zone) } ?: state
+            is Action.PickGame -> opened(screen.console, screen.player, action.game)
             Action.PreviousGame, Action.NextGame -> state
         }
 
@@ -93,8 +104,15 @@ private class Steps(
         when (action) {
             Action.PreviousGame -> game(screen, -1)
             Action.NextGame -> game(screen, 1)
+            is Action.PickGame -> if (action.game in games) replaced(screen.copy(game = action.game)) else state
             else -> state
         }
+
+    private fun opened(
+        console: String,
+        player: String,
+        game: String,
+    ): AppState = if (game in games) state.open(Screen.Game(console, player, game), zone) else state
 
     private fun replaced(screen: Screen) = state.copy(stack = state.stack.dropLast(1) + screen).focused(zone)
 

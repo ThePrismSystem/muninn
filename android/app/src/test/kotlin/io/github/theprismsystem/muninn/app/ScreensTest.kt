@@ -2,6 +2,9 @@ package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
+import io.github.theprismsystem.muninn.results.driverPanel
+import io.github.theprismsystem.muninn.results.eden
+import io.github.theprismsystem.muninn.results.playerView
 import io.github.theprismsystem.muninn.results.sample
 import org.junit.Test
 import java.time.Instant
@@ -13,11 +16,13 @@ private val CHECKED = Instant.parse("2026-12-11T09:00:00Z")
 private fun appState(
     data: DataState,
     canUseSample: Boolean = true,
+    stack: List<Screen> = listOf(Screen.Consoles(null), Screen.Data),
+    focusedDriver: String? = null,
 ) = AppState(
     data = data,
     group = GpuGroup.ADRENO_740,
-    stack = listOf(Screen.Consoles(null), Screen.Data),
-    focusedDriver = null,
+    stack = stack,
+    focusedDriver = focusedDriver,
     picking = null,
     bottomScreen = false,
     useSample = false,
@@ -128,5 +133,57 @@ class FocusStartTest {
         assertEquals("kimchi", focusStart(drivers, "elsewhere"))
         assertEquals("kimchi", focusStart(drivers, null))
         assertEquals(null, focusStart(emptyList(), "stock"))
+    }
+}
+
+class BottomScreenTest {
+    private val ready = DataState.Ready(sample, sample = true, lastChecked = null, failure = null)
+    private val edenView = playerView(sample, eden, ZoneOffset.UTC)
+
+    @Test
+    fun showsTheDriverTheTopScreenHasFocused() {
+        val player = Screen.Player("switch", "eden-duo")
+        val game = Screen.Game("switch", "eden-duo", "witcher-3")
+        for (top in listOf(player, game)) {
+            assertEquals(
+                driverPanel(sample, edenView, "stock"),
+                focusedPanel(
+                    appState(
+                        ready,
+                        stack = listOf(Screen.Consoles("switch"), player, top).distinct(),
+                        focusedDriver = "stock",
+                    ),
+                    ZoneOffset.UTC,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun showsTheGameListsDriverAndNothingAwayFromAPlayer() {
+        val list = Screen.Games("switch", "eden-duo", "stock")
+        assertEquals(
+            driverPanel(sample, edenView, "stock"),
+            focusedPanel(appState(ready, stack = listOf(list)), ZoneOffset.UTC),
+        )
+        assertEquals(
+            null,
+            focusedPanel(appState(ready, stack = listOf(Screen.Player("switch", "eden-duo"))), ZoneOffset.UTC),
+        )
+        assertEquals(
+            null,
+            focusedPanel(
+                appState(ready, stack = listOf(Screen.Consoles(null)), focusedDriver = "stock"),
+                ZoneOffset.UTC,
+            ),
+        )
+        assertEquals(null, focusedPanel(appState(DataState.Loading, stack = listOf(list)), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun countsTheGamesBelowTheBottomScreensList() {
+        assertEquals("3 more games · touch a game or press Y to open it", gamesFooter(hidden = 3))
+        assertEquals("1 more game · touch a game or press Y to open it", gamesFooter(hidden = 1))
+        assertEquals("Touch a game or press Y to open it", gamesFooter(hidden = 0))
     }
 }

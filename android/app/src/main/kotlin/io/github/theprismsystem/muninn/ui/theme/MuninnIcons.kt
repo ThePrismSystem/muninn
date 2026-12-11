@@ -53,6 +53,7 @@ object MuninnIcons {
     val warning = lineIcon("warning", STROKE_HEAVY, "M12 3l10 18H2z", "M12 10v5")
     val chevronDown = lineIcon("chevron down", STROKE_HEAVY, "M6 9l6 6 6-6")
     val check = lineIcon("check", STROKE_HEAVY, "M5 12.5l4.5 4.5L19 7.5")
+    val external = lineIcon("external", STROKE_HEAVY, "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6")
     val up = solidTriangle("up", "M6 1.5l5 8H1z")
     val down = solidTriangle("down", "M6 10.5l5-8H1z")
 }

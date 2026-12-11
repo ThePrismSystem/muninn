@@ -25,6 +25,7 @@ import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.StatusAction
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.deviceChoices
+import io.github.theprismsystem.muninn.app.focusedPanel
 import io.github.theprismsystem.muninn.app.hints
 import io.github.theprismsystem.muninn.app.onKey
 import io.github.theprismsystem.muninn.app.statusMessage
@@ -116,6 +117,14 @@ private fun TopScreen(
                 },
                 openLink,
             )
+        }
+        top is Screen.Games -> {
+            val panel = remember(ready.data, result, top.driver, zone) { focusedPanel(state, zone) }
+            panel?.let {
+                DriverPanelScreen(it, onGame = { game ->
+                    act(Action.PickGame(game))
+                }, openLink, sample = ready.sample)
+            }
         }
         else -> ResultsScreen(state, act)
     }

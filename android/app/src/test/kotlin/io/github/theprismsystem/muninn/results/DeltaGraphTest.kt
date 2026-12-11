@@ -87,4 +87,40 @@ class DeltaGraphTest {
         assertEquals(emptyList(), graph(null, null).points)
         assertEquals(listOf("+10%", "stock"), deltaGraph(emptyList(), width, height, pad).gridlines.map { it.label })
     }
+
+    @Test
+    fun thinsTheGameNumbersToTheRoomEachNeeds() {
+        // 536 wide over 30 games is a 17.9 slot, so a 28 wide number shows every second game.
+        val crowded = deltaGraph(points(*Array(30) { 0.01 }), width, height, pad)
+        assertEquals(listOf("1", "3", "5"), visibleTicks(crowded, room = 28f).take(3).map { it.label })
+        assertEquals(15, visibleTicks(crowded, room = 28f).size)
+        assertEquals(listOf("1", "2", "3"), visibleTicks(graph(0.1, 0.2, 0.3), room = 28f).map { it.label })
+    }
+
+    @Test
+    fun summarizesTheGraphForAScreenReader() {
+        val mixed =
+            listOf(
+                GraphPoint(1, 0.1, best = true),
+                GraphPoint(2, -0.02, best = false),
+                GraphPoint(3, null, best = false),
+                GraphPoint(4, 0.0, best = true),
+            )
+        assertEquals(
+            "KIMCHI against stock: ahead in 2 of 3 games, behind in 1. Best driver in games 1 and 4.",
+            graphSummary("KIMCHI", mixed),
+        )
+        assertEquals(
+            "KIMCHI against stock: ahead in 1 of 1 game, behind in 0. Best driver in game 1.",
+            graphSummary("KIMCHI", listOf(GraphPoint(1, 0.1, best = true))),
+        )
+        assertEquals(
+            "KIMCHI against stock: ahead in 0 of 2 games, behind in 2.",
+            graphSummary("KIMCHI", listOf(GraphPoint(1, -0.1, best = false), GraphPoint(2, -0.2, best = false))),
+        )
+        assertEquals(
+            "KIMCHI against stock: ahead in 3 of 3 games, behind in 0. Best driver in games 1, 2 and 3.",
+            graphSummary("KIMCHI", (1..3).map { GraphPoint(it, 0.1, best = true) }),
+        )
+    }
 }

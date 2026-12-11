@@ -136,3 +136,36 @@ fun deltaGraph(
             },
     )
 }
+
+/** The game numbers that fit under the graph: every nth, so each has [room] to itself. */
+fun visibleTicks(
+    layout: GraphLayout,
+    room: Float,
+): List<Tick> {
+    val spacing = (layout.plot.right - layout.plot.left) / max(layout.ticks.size, 1)
+    val step = max(1, ceil(room / spacing).toInt())
+    return layout.ticks.filterIndexed { index, _ -> index % step == 0 }
+}
+
+private fun listNumbers(numbers: List<Int>): String =
+    if (numbers.size <=
+        1
+    ) {
+        numbers.joinToString("")
+    } else {
+        "${numbers.dropLast(1).joinToString(", ")} and ${numbers.last()}"
+    }
+
+/** What the graph shows, for a screen reader, in the site's words. */
+fun graphSummary(
+    label: String,
+    points: List<GraphPoint>,
+): String {
+    val measured = points.mapNotNull { it.percent }
+    val ahead = measured.count { it >= 0 }
+    val best = points.filter { it.best }.map { it.number }
+    val games = if (best.size == 1) "game" else "games"
+    val bestText = if (best.isEmpty()) "" else " Best driver in $games ${listNumbers(best)}."
+    val counts = "ahead in $ahead of ${plural(measured.size, "game")}, behind in ${measured.size - ahead}"
+    return "$label against stock: $counts.$bestText"
+}
