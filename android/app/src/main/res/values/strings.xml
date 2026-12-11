@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Muninn</string>
+    <string name="rail_results">Results</string>
+    <string name="rail_data">Data</string>
+    <string name="results_title">Results</string>
+    <string name="change_device">Change device</string>
+    <string name="sample_data">Sample data</string>
+    <string name="kind_emulator">Emulator</string>
+    <string name="kind_native_port">Native port</string>
+    <string name="console_players">%1$s players · best driver against stock</string>
+    <string name="missing_player">Missing a player? Record a session with it, or ask for it to be added to the catalog on GitHub.</string>
+    <string name="try_again">Try again</string>
+    <string name="get_update">Get the update</string>
+    <string name="data_title">Data</string>
+    <string name="flag_breaks_game">Crashes or breaks this game</string>
+    <string name="how_scores_work">How these scores work</string>
+    <string name="get_it_from">Get it from %1$s</string>
+    <string name="next_best">Next best: %1$s,</string>
+    <string name="which_thor">Which Thor is this?</string>
+    <string name="device_sentence">Drivers behave differently on each GPU, so Muninn shows the results for yours.</string>
+    <string name="check_now">Check now</string>
+    <string name="license_line">Results are published every night under CC BY 4.0.</string>
+    <string name="data_page_link">See the data page</string>
+    <string name="data_source">Source</string>
+    <string name="sample">Sample</string>
+    <string name="live">Live</string>
+    <string name="column_driver">Driver</string>
+    <string name="column_average">Avg fps</string>
+    <string name="column_low">1% low</string>
+    <string name="column_stutters">Stutters/min</string>
+    <string name="column_vs_stock">vs stock</string>
+    <string name="not_available">n/a</string>
+    <string name="release_page">Release page</string>
+    <string name="graph_caption">Lead over stock, game by game · gold where it\'s the best driver</string>
+    <string name="open_a_player">Open a player to see its drivers here.</string>
 </resources>

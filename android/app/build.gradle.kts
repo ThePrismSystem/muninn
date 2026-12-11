@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
@@ -38,6 +39,13 @@ android {
         compose = true
     }
 
+    // The site's fixtures, read in place: tests check the app against the same data as the
+    // site's tests, and debug builds show the sample.
+    sourceSets {
+        getByName("test").resources.directories.add("../../site/fixtures")
+        getByName("debug").assets.directories.add("../../site/fixtures")
+    }
+
     lint {
         warningsAsErrors = true
         abortOnError = true
@@ -53,9 +61,14 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 detekt {
@@ -72,6 +85,9 @@ kover {
                     "androidx.compose.runtime.Composable",
                 )
                 classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*")
+                // Drawing only: design tokens, composables and the helpers they draw with. Logic
+                // lives in app/ and results/, where unit tests reach it.
+                packages("io.github.theprismsystem.muninn.ui")
             }
         }
         verify {

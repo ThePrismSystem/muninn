@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Timer black from the first frame, so launch never flashes another ground. -->
+    <style name="Theme.Muninn" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/timer_black</item>
+        <item name="android:statusBarColor">@color/timer_black</item>
+        <item name="android:navigationBarColor">@color/timer_black</item>
+    </style>
+</resources>

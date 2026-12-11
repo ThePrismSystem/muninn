@@ -62,6 +62,22 @@ and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
 the sample and from the empty dataset in `site/fixtures/empty`.
 
+`android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
+`/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
+results work offline; it asks again on launch and from Data > Check now. Debug builds
+also read `site/fixtures/sample` in place as assets and open on it, and the Data screen
+switches between Sample and Live. Release builds carry no sample. Build it with
+`./gradlew assembleDebug` in `android/`.
+
+For layout checks there is a `muninn-thor` emulator: a 1920x1080 top screen at 320 dpi and
+a 1240x1080 second display for the bottom screen. Start it headless on a free port, for
+example `$ANDROID_HOME/emulator/emulator -avd muninn-thor -no-window -no-audio -no-snapshot
+-gpu swiftshader_indirect -port 5600`, and set `ANDROID_SERIAL=emulator-5600`. `adb exec-out
+screencap -p` captures the top screen. The second display is virtual, so capture it with
+`adb emu screenrecord screenshot <dir> --display 1`. `adb emu multidisplay del 1` removes it
+to check the one-display path, and `adb emu multidisplay add 1 1240 1080 320 1739` puts it
+back. Frame capture, Shizuku and the real bottom screen still need the maintainer's Thor.
+
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
 `main`. `intake.yml` runs `score intake` hourly against each environment, and

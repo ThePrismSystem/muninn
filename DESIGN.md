@@ -139,11 +139,35 @@ typography:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "10px"
     fontWeight: 800
+  wordmark:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 800
+    fontVariation: "'wdth' 112"
+  panel-heading:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.22
+  card-title:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+  number:
+    fontFamily: "Azeret Mono, monospace"
+    fontSize: "14px"
+    fontWeight: 400
+  graph-label:
+    fontFamily: "Azeret Mono, monospace"
+    fontSize: "10px"
+    fontWeight: 400
 rounded:
   tag: "4px"
+  key-cap: "5px"
   row: "6px"
   control: "8px"
   choice: "10px"
+  indicator: "16px"
   pill: "22px"
 spacing:
   xs: "4px"
@@ -265,6 +289,91 @@ components:
     typography: "{typography.caption}"
     rounded: "{rounded.row}"
     padding: "1px 6px"
+  tag-sample-app:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.type-tag}"
+    rounded: "{rounded.row}"
+    padding: "3px 8px"
+  button-tonal-focused:
+    backgroundColor: "{colors.focus-fill}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "32px"
+  choice-card-focused:
+    backgroundColor: "{colors.focus-fill}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.choice}"
+    padding: "0 16px"
+    height: "68px"
+  title-switcher:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.screen-title}"
+    rounded: "{rounded.row}"
+    padding: "0 6px"
+  title-switcher-focused:
+    backgroundColor: "{colors.focus-fill}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.screen-title}"
+    rounded: "{rounded.row}"
+    padding: "0 6px"
+  player-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.split-name}"
+    rounded: "{rounded.row}"
+    padding: "8px 14px 9px"
+  player-tab-current:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.split-name}"
+    rounded: "{rounded.row}"
+    padding: "8px 14px 9px"
+  text-link:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-soft}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tag}"
+    padding: "1px 6px"
+  text-link-focused:
+    backgroundColor: "{colors.focus-fill}"
+    textColor: "{colors.text-soft}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tag}"
+    padding: "1px 6px"
+  delta-muted:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.delta}"
+  console-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.body}"
+    padding: "0 12px"
+    height: "34px"
+  player-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.title}"
+    padding: "14px 12px"
+  game-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.body}"
+    padding: "0 12px"
+    height: "34px"
+  game-row-open:
+    backgroundColor: "transparent"
+    textColor: "{colors.focus-blue}"
+    typography: "{typography.body}"
+    padding: "0 12px"
+    height: "34px"
+  readout-column:
+    width: "286px"
+  readout-column-game:
+    width: "236px"
 ---
 
 # Design System: Muninn
@@ -301,7 +410,7 @@ A near-black instrument palette with five signal hues, each reserved for one mea
 - **Best Gold** (best-gold): the best or recommended driver and nothing else. The readout number, the best row's delta, the best cell per game in the table, and the large points on the delta graph.
 - **Ahead Green** (ahead-green): a driver ahead of stock. Always paired with an up triangle and a plus sign. Also the line and 14% area fill above the stock line on the delta graph.
 - **Behind Red** (behind-red): a driver behind stock. Always paired with a down triangle and a minus sign (the true minus, U+2212).
-- **Focus Blue** (focus-blue): where you are. The focus border on rows, chips and choice cards, the ring around a focused primary button, the active tab underline, the nav rail's active icon, and the current split during recording. On the website it is also the link color.
+- **Focus Blue** (focus-blue): where you are. The focus border on rows, chips and choice cards, the ring around a focused primary button, the active tab underline, the nav rail's active icon, and the current split during recording. On the bottom screen's game list it also marks, in text at weight 700, the game open on the top screen: that game is the current split. On the website it is also the link color.
 - **Focus Fill** (focus-fill): the deep blue fill behind a focused row, chip or choice card, and the nav rail's active indicator.
 - **Glitch Orange** (glitch-orange): glitch and crash flags. Always with the warning triangle icon and words such as "Crashes in 1 game".
 
@@ -363,17 +472,39 @@ The website follows the visitor's system setting. Light swaps each role for a da
 - **Type Tag** (Archivo 600, 11, line height 1.4): "Emulator" or "Native port" in the player type tag.
 - **Key Cap** (Archivo 800, 10): the letter inside a face-button glyph in the legend.
 
+The app adds a few named styles of its own:
+
+- **Wordmark** (Archivo 800, 14, wdth 112): "Muninn" at the top of the rail.
+- **Panel Heading** (Archivo 700, 18, line height 22): the driver name heading the driver panel.
+- **Card Title** (Archivo 700, 16): the name on a choice card.
+- **Number** (Azeret Mono 400, 14): the frame rate and stutter columns in the game table.
+- **Graph Label** (Azeret Mono 400, 10): the delta graph's axis labels. Its "stock" label is Archivo 700 at 10 in chalk.
+
 ### Named Rules
 
 **The Measured In Mono Rule.** Any number that was measured is set in Azeret Mono. Counts in running prose ("6 devices", "all 9 games") stay in Archivo.
+
+**The Count Holds Its Noun Rule.** A count and its noun ("6 devices", "of 30 games") are joined by a no-break space (U+00A0), so a line never ends between them.
 
 **The Size Is Hierarchy Rule.** Rank comes from size and weight alone. No eyebrows, kickers, all caps labels or letter-spaced captions; every label is sentence case.
 
 ## Layout
 
-The top screen is a fixed 960 x 540 dp canvas: an 84 dp navigation rail on the left, then a main column with 24 dp side padding and 14 dp top padding. The main column stacks a 34 dp title row (console switcher, GPU group, data status), the player tabs, a content band, and a 36 dp face-button legend pinned to the bottom edge. In the content band, the splits list takes the flexible width and the readout sits in a fixed column of about 286 dp on the right, separated by a seam and 20 dp gaps. That gives the two thirds and one third split.
+The top screen is a fixed 960 x 540 dp canvas: an 84 dp navigation rail on the left, then a main column with 24 dp side padding and 14 dp top padding. The main column stacks a 34 dp title row (console switcher, GPU group, data status), the player tabs, a content band, and a 36 dp face-button legend pinned to the bottom edge. In the content band, the splits list takes the flexible width and the readout sits in a fixed column of about 286 dp on the right, separated by a seam and 20 dp gaps. That gives the two thirds and one third split. The game screen narrows the readout column to 236 dp so the driver table has room for its measures.
 
-The bottom screen is 620 x 540 dp with 16 dp top and 20 to 22 dp side padding. It holds the focused driver's heading and delta graph over a numbered game list, or the live split timer while recording, with a 36 to 40 dp status line pinned to the bottom.
+The top screen runs immersive: the system bars are hidden and a swipe from the edge shows them, so the 960 x 540 dp canvas is the whole display.
+
+The app's results screens:
+
+- **Consoles:** the title row ("Results", the GPU line, the Sample tag, "Change device"), then a 250 dp console list with a seam on its right and the focused console's players on the right. Console rows are 34 dp: the name in body at 600 (700 for the selected console) and the player count or the one player's name in a muted caption. Player rows have 14 dp above and below: the name in title with its type tag, the recommended driver and device count in soft body under it, and the best driver's gain in large delta on the right. A muted note on missing players ends the list, at most 460 dp wide.
+- **Player:** the title row with the console switcher, the player tabs 6 dp below, then a 14 dp gap to the content band: a muted meta line ("Splits against stock · Vulkan · 30 games · 7 devices") over the split rows, and the readout column on the right.
+- **Game:** a 24 dp breadcrumb row ("Switch · Eden Duo · Adreno 740") with the Sample tag at its right, the game name as a headline (two lines at most), a muted meta line, then the driver table and the 236 dp readout column.
+- **Device:** no title row. "Which Thor is this?" is the screen's headline and title, then a soft sentence and one 360 dp choice card per GPU group, the current one focused and checked. The column is at most 520 dp wide.
+- **Data:** the "Data" title row, then 48 dp down a column at most 520 dp wide in three groups 12 dp apart: when the results were built (title) and last checked (soft body) with "Check now" as the primary button; the license line and the data page link; and, in debug builds only, a Sample or Live segmented control.
+
+The bottom screen is 620 x 540 dp with 16 dp top and 20 to 22 dp side padding. It holds the focused driver's heading and delta graph over a numbered game list, or the live split timer while recording, with a 36 to 40 dp status line pinned to the bottom. On the results screens that line is a 36 dp footer that counts the games below the fold and says how to open one from where you are: "touch a game or press Y to pick one" under a player, "press A to open the highlighted game" during a pick, and "touch a game to open it" under a game. With no driver focused, the bottom screen shows when the results were built and points to the players, centered.
+
+At large font sizes (130%) nothing is cut off: a split row's caption flows to a second line, the game table's headers take two lines, and the readout column scrolls. A number too wide for its space, such as a lead past 100% in one game, steps down in size until it fits: the readout's 60 sp number and the game table's lead both do.
 
 Row heights set the rhythm: 42 dp for top-screen split rows, 48 for live splits and website splits, 50 for form rows in setup, 34 for compact game and console lists, 68 for choice cards. Spacing steps are 4, 8, 12, 20, 24 and 48.
 
@@ -382,6 +513,8 @@ The website is a single column at a 1200px max width with clamp(16px, 4vw, 40px)
 ### Named Rules
 
 **The Answer Owns The Right Third Rule.** On a results screen, the recommendation and its readout number live in the right column, and nothing else competes with it there.
+
+**The Flow Not Truncate Rule.** When a row runs out of width, its caption moves to a second line rather than being cut short. A driver name may end in an ellipsis; a device count never does.
 
 ## Elevation & Depth
 
@@ -406,11 +539,12 @@ Icons are drawn line icons at 2 to 2.6 stroke. Delta arrows are solid triangles 
 - **Focus:** a 2 dp timer-black gap and then a 2 dp focus-blue ring outside the pill. In Compose, draw the ring with a border on an outset shape, not a shadow.
 - **Disabled:** seam fill and disabled-text, with a sentence that says what it is waiting for ("Ready when it's cool").
 - **Outline:** transparent with a 1 dp outline stroke and chalk text, for the second action.
-- **Tonal:** panel fill, 1 dp strong seam outline, 13 at weight 600. Used for small actions like "Change device" and "Release page".
+- **Tonal:** panel fill, 1 dp strong seam outline, 13 at weight 600. Used for small actions like "Change device" and "Release page". It can carry a 13 dp trailing icon, 6 dp after the label; "Release page" takes the external link icon. Focused, it swaps to the focus fill and a 2 dp focus-blue border.
+- **App primary:** the button reserves the ring and gap around itself at all times, so focus never moves the layout. A screen whose only job is one action (a status screen, the data screen) puts focus on it when it opens.
 
 ### Segmented controls and chips
 
-- **Segmented:** a 1 dp strong seam outline with 8 dp corners. The selected segment takes a strong seam fill and weight 700; others are transparent in muted text. Selection is neutral, never blue.
+- **Segmented:** a 1 dp strong seam outline with 8 dp corners. The selected segment takes a strong seam fill and weight 700; others are transparent in muted text. Selection is neutral, never blue. In the app each segment is 32 dp tall with 14 dp side padding and 13 text; a focused segment takes the focus fill and 2 dp border inside its own 8 dp corners. The app uses it for Sample or Live on the data screen.
 - **Driver chips:** 32 dp tall, 8 dp corners. Selected: chip fill, strong seam outline, check icon. Focused: focus fill with a 2 dp focus-blue border. Add: dashed outline with a plus icon in muted text.
 
 ### Split row (signature)
@@ -419,11 +553,26 @@ Icons are drawn line icons at 2 to 2.6 stroke. Delta arrows are solid triangles 
 - **Focused:** focus fill, 2 dp focus-blue border, 6 dp corners; metadata lifts to text-on-focus.
 - **Stock:** "reference run" in muted, 0.0% in chalk with no arrow.
 - **Not ranked:** the whole row in muted, with the reason in the caption ("needs 1 more device", "built for Adreno 8xx").
-- **Glitch flag:** inline after the name: glitch-orange text and 1 dp border, 4 dp corners, warning triangle icon, 11 to 12 at weight 600.
+- **Glitch flag:** inline after the name: glitch-orange text and 1 dp border, 4 dp corners, warning triangle icon, 11 to 12 at weight 600. In the app: 11 at weight 600 with an 11 dp icon 4 dp before the words, padding 1 by 6 dp.
+- **App frame:** one split row frame draws every list row in the app: split rows, console rows, player rows on the consoles screen, game table rows and the driver panel's game list. 12 dp side padding; the 2 dp focus border draws inside that padding, so the content stays put when focus lands, and the seam below is hidden while the row is focused.
+- **App layout:** a split row is at least 42 dp tall. The name, the glitch flag and the caption sit in a flowing row, so a flagged row or a large font puts the caption on its own second line ("4 devices · maintainer-tested") instead of cutting it. The caption joins the device count (or "reference run"), "maintainer-tested" and "unverified" with middle dots. The delta sits 12 dp to the right of the text.
+- **App not ranked:** the name drops to weight 400 in muted, the delta is muted at weight 500 with no triangle, and a driver with no delta reads "n/a" in muted mono at weight 500.
+- **Game table (app):** the game screen's split rows grow columns: driver 40%, then average fps, 1% low and stutters per minute at 14% each in number style, right aligned, and the lead at 18%. Headers are muted captions over a seam and may take two lines. Every driver carries its device count under its name, and a driver that breaks the game shows the glitch flag there.
+
+### Delta text
+
+The lead over stock in mono 700 at 15 (22 for the large delta on the consoles screen), with a 10 dp solid triangle 5 dp before it. Gold for the best driver in scope, green ahead, red behind, chalk for even with no triangle. On a not ranked row the delta is muted at weight 500 and drops the triangle: without a color it has nothing to say about direction.
 
 ### Timer readout (signature)
 
 A title line "Use [driver]", the readout number in gold under it, one soft-text sentence on what backs it, then a seam and the next best driver with its green delta. A "How these scores work" link sits at the bottom of the column.
+
+The app's readout column, 286 dp on the player screen and 236 dp on the game screen, has a seam on its left and 20 dp inside it:
+
+- "Use [driver]" in title, then the number at readout size 10 dp below, gold when it is the best driver's lead and chalk for stock. The mono decimal point is pulled in with -0.44 em of letter spacing on the point alone, the app's equal of the site's -0.2 em margins. When the answer changes, the number settles over 300 ms: it fades up from 40% and rises the last 10 dp, easing out.
+- The soft sentence in body, then "Get it from [repository]" as a text link.
+- A seam 16 dp down, then "Next best: [driver], [delta]" as one muted 13 sentence that wraps as text does, its delta in mono 700 with an inline triangle. The runner-up's glitch flag sits under it.
+- "How these scores work" is pinned at the foot of the column. Everything above it scrolls when a large font runs it long, and a 28 dp fade to the ground covers the bottom edge while more lies below, so the column never ends mid-line without a sign.
 
 ### Live split timer (signature, bottom screen while recording)
 
@@ -433,27 +582,57 @@ Finished drivers as split rows with mono fps detail and their deltas, stock mark
 
 One driver's lead over stock, game by game. A 1.5 dp muted stock line labeled "stock" in chalk Archivo 700; seam gridlines at 10% steps labeled in mono; a 2 dp green line with a 14% green fill down to the stock line (red below it); 3.5 dp points in green or red, 5 dp gold points where the driver is the best for that game. Games are numbered on the x axis in mono, matching the numbered list or table.
 
+In the app the graph is drawn on a Canvas 172 dp tall, under a muted caption ("Lead over stock, game by game · gold where it's the best driver"). The 3.5 and 5 dp sizes are point radii. Axis labels use the graph label style in a 36 dp column on the left; x axis numbers are thinned so they stay at least 28 dp apart. The graph speaks a one-line summary to TalkBack in place of its drawing.
+
+### Driver panel
+
+One driver for one player: the driver name in panel heading with its source line ("K11MCH1/AdrenoToolsDrivers · release v26.1.0") in a muted caption under it, and a "Release page" tonal button with the external icon at the right. Then the delta graph, or a soft sentence where there is nothing to plot, then the player's games as a numbered list. Each game row is 34 dp with a seam above: the number in muted small data in a 20 dp column, the name in body (one line, with an ellipsis), the delta on the right, "n/a" in muted mono where there is none.
+
+The panel is the bottom screen when the top screen has a driver focused. On one display it opens as its own top-screen screen, with a 24 dp breadcrumb row ("Switch · Eden Duo · Adreno 740") and the Sample tag above it, and the first game takes focus.
+
+### Bottom screen
+
+The second display follows the top screen. It shows the driver panel for the driver focused on top, and changes as focus moves. The game open on the top screen is marked in the list in focus blue at weight 700 and kept in view. While the player picks a game with Y, the picked row draws focused, the D-pad moves it and A opens it, and the list keeps the pick in view. A 36 dp footer with a top seam counts the games below the fold. Touching a game opens it on the top screen.
+
+### Status screen
+
+What a results screen shows in place of results: loading, a failure with its way out, or no results yet. It sits under the Results title row, 48 dp down, at most 520 dp wide: a headline ("Couldn't reach the results"), one soft body sentence, and a primary button ("Try again" or "Get the update") when there is something to do, which takes focus. It is announced politely to TalkBack.
+
+### Focus and selection (app)
+
+- **Controls take focus in touch mode.** The Thor starts in touch mode, where Compose's clickable can't take focus, so every Muninn control can always hold focus and presses on A, the D-pad center, Enter or a tap. No control draws a ripple; the blue focus treatment is the only pressed or current state.
+- **Focus fades.** Focus fill and border fade in and out over 120 ms.
+- **One selection across both screens.** While the bottom screen's game picker holds the D-pad, the top screen keeps its focus but draws it at rest, so only one place on the two screens looks selected.
+- **Focus lands on the answer.** A screen puts focus where the answer is: the current console on the consoles screen, the focused driver (or the first split) on the player and game screens, the current card on the device screen.
+
 ### Navigation
 
-- **Rail (app):** 84 dp, rail-black with a seam on the right. Muninn wordmark at the top, then Results, Record and Data as 22 dp line icons over 12 dp labels. Active: focus-fill pill indicator, focus-blue icon, chalk label at 700. Inactive: muted.
-- **Player tabs:** 15 at 700 for the active tab with a 3 dp focus-blue underline; inactive tabs in muted at 600. The player type ("Emulator", "Native port") follows each tab label in 11 muted.
+- **Rail (app):** 84 dp, rail-black with a seam on the right. Muninn wordmark at the top, then Results and Data as 22 dp line icons over 12 dp labels; Record joins them when recording ships. Active: focus-fill pill indicator, focus-blue icon, chalk label at 700. Inactive: muted at 400. Focus draws the focus fill and 2 dp border on the 56 x 32 indicator pill. Moving into the rail from the screen lands on the current destination, wherever focus left from.
+- **Title row (app):** 34 dp at the top of the main column. The screen title in screen title style, then a muted 13 context line (the GPU group, "Adreno 740 · Thor Base, Pro, Max") on the same baseline, and at the right the Sample tag and any action, such as "Change device". When the cached results are older than this version of Muninn can read, "Get the update" joins them on the results and player screens, linking to Muninn's releases on GitHub. On the player screen the title is the console switcher: the console name with a 16 dp chevron, a control that goes back to the consoles list. It shifts left by its 6 dp padding so its words, not its focus frame, line up with the column, and focus draws the fill and border with 6 dp corners.
+- **Player tabs:** 15 at 700 for the active tab with a 3 dp focus-blue underline; inactive tabs in muted at 600. The player type ("Emulator", "Native port") follows each tab label in 11 muted. In the app the type is a bare type label at weight 500, without the tag's outline. Tabs sit 4 dp apart over a seam with 8 dp above, 9 below and 14 at the sides; a focused tab takes the focus fill and border with 6 dp corners. L1 and R1 move between players, and a tap or A picks one. When the players don't fit, the row scrolls sideways and keeps the current tab in view.
 - **Website header:** wordmark, three text links, and the GPU group switch (see Website components).
 
 ### Face-button legend
 
-A 36 dp strip with a top seam along the bottom of the top screen. Each hint is a key cap glyph in a 1.5 dp muted stroke with a chalk letter, followed by the action in 12 muted text, 18 dp apart. It lists only the actions live on the current screen.
+A 36 dp strip with a top seam along the bottom of the top screen. Each hint is a key cap glyph in a 1.5 dp muted stroke with a chalk letter, followed by the action in 12 muted text, 18 dp apart. It lists only the actions live on the current screen: "A Release page" only while a driver row has focus, and only "A Open game" and "B Cancel" while the bottom screen picks a game.
+
+In the app the label sits 6 dp after its cap. A shoulder pair shares one hint, its caps 4 dp apart ("L1 R1 Player"). The Back hint names where it goes when that is not obvious ("Back to Eden Duo").
 
 ### Choice cards
 
-68 dp tall, 10 dp corners, a 16 bold name over a 13 muted description. Unfocused: panel fill with a 1 dp strong seam border. Focused: focus fill with a 2 dp focus-blue border. Used for the per-run glitch report.
+68 dp tall, 10 dp corners, a 16 bold name over a 13 muted description. Unfocused: panel fill with a 1 dp strong seam border. Focused: focus fill with a 2 dp focus-blue border. Used for the per-run glitch report and, in the app, for the device screen's GPU groups, 360 dp wide. The chosen card carries a 20 dp check icon at its right. The card grows past 68 dp when its text needs it, with 8 dp above and below.
+
+### Text link
+
+An underlined link in soft text at 13: the method, a repository, the data page. In the app it has 6 dp of side padding and shifts left by that much, so its words line up with the text above it and only its focus frame overhangs. Focus draws the fill and border with 4 dp corners.
 
 ### Player type tag
 
-"Emulator" or "Native port" in 11 to 12 muted text at weight 500 to 600, inside a 1 dp strong seam outline with 4 dp corners, after the player name.
+"Emulator" or "Native port" in 11 to 12 muted text at weight 500 to 600, inside a 1 dp strong seam outline with 4 dp corners, after the player name. The app sets it at 11 and weight 600 with 1 by 6 dp padding, on the consoles screen's player rows. A player the catalog doesn't know gets no tag. The player tabs use the bare type label instead (see Navigation).
 
 ### Data status tag
 
-"Sample data" in 11 muted text inside a 1 dp dashed outline with 6 dp corners, at the right of the title row. The dashed stroke marks data that is not live. On the website the same tag (12px, 1px dashed outline stroke, 6px corners) appears only on sample builds.
+"Sample data" in 11 muted text inside a 1 dp dashed outline with 6 dp corners, at the right of the title row. The dashed stroke marks data that is not live. The app sets it at 11 and weight 600 with 3 by 8 dp padding and 3 dp dashes. Where a screen has no title row (the game screen, the top-screen game list), it sits at the right of the breadcrumb row. On the website the same tag (12px, 1px dashed outline stroke, 6px corners) appears only on sample builds.
 
 ### Website components
 
@@ -477,6 +656,9 @@ The site carries the app's components into a browser: links and native inputs re
 - **Do** keep split rows unboxed, separated by 1 dp seams; only the focused row gets a fill and border.
 - **Do** pair every glitch-orange mark with the warning triangle icon and words.
 - **Do** keep the primary button chalk white with timer black text.
+- **Do** keep one selection across both screens: while the bottom screen holds the D-pad, the top screen's focus draws at rest.
+- **Do** join a count and its noun with a no-break space.
+- **Do** let a row's caption flow to a second line rather than cut it short.
 
 ### Don't:
 
@@ -486,3 +668,4 @@ The site carries the app's components into a browser: links and native inputs re
 - **Don't** put results in cards or draw progress bars for scores.
 - **Don't** use uppercase labels, eyebrows or kickers above titles.
 - **Don't** map behind-red to the Material error role or use it for errors.
+- **Don't** draw ripples on app controls. The blue focus treatment is the state Muninn shows.
