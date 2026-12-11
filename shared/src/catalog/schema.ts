@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { slug, text } from "../fields.js";
+
 /** The Thor GPU groups results are pooled by. */
 export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
 export type GpuGroupId = (typeof GPU_GROUPS)[number];
@@ -8,10 +10,6 @@ export type GpuGroupId = (typeof GPU_GROUPS)[number];
 export const GPU_FAMILIES = ["adreno-6xx", "adreno-7xx", "adreno-8xx"] as const;
 export type GpuFamily = (typeof GPU_FAMILIES)[number];
 
-const slug = z
-  .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be lowercase letters and digits joined by hyphens");
-const text = z.string().min(1);
 const androidPackage = z
   .string()
   .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");

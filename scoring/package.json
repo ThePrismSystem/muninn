@@ -13,6 +13,9 @@
     "spell": "cspell \"**/*.{ts,md,json}\" --no-progress",
     "score": "tsx src/cli.ts"
   },
+  "dependencies": {
+    "@muninn/shared": "workspace:*"
+  },
   "devDependencies": {
     "tsx": "4.23.15"
   }

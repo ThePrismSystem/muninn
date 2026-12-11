@@ -18,3 +18,19 @@ export type {
 } from "./catalog/schema.js";
 export { CatalogError, validateCatalog } from "./catalog/validate.js";
 export type { CatalogIssue } from "./catalog/validate.js";
+export {
+  GLITCH_ANSWERS,
+  SESSION_STATUSES,
+  driverId,
+  driverRefSchema,
+  runExportSchema,
+  sessionSchema,
+} from "./runs/schema.js";
+export type {
+  DriverRef,
+  GlitchAnswer,
+  RecordedSession,
+  RunExport,
+  Session,
+  TypedSession,
+} from "./runs/schema.js";

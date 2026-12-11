@@ -1,0 +1,120 @@
+import { describe, expect, test } from "vitest";
+
+import { runScore, scoreRuns } from "./score.js";
+
+import type { RecordedSession, TypedSession } from "@muninn/shared";
+
+const HALF = { average: 0.5, onePercentLow: 0.5 };
+const FRAME_NS = 16_666_667;
+
+describe("runScore", () => {
+  test("combines the two parts with a weighted harmonic mean", () => {
+    expect(runScore(60, 30, 60, HALF)).toBeCloseTo(2 / 3, 4);
+  });
+
+  test("caps each part at full speed", () => {
+    expect(runScore(120, 120, 60, HALF)).toBe(1);
+  });
+
+  test("uses the average alone without a 1% low", () => {
+    expect(runScore(45, null, 60, HALF)).toBe(0.75);
+  });
+
+  test("is 0 when either part is 0", () => {
+    expect(runScore(60, 0, 60, HALF)).toBe(0);
+    expect(runScore(0, null, 60, HALF)).toBe(0);
+  });
+});
+
+const sessionBase = {
+  id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
+  deviceKey: "a".repeat(64),
+  submittedAt: "2026-12-01T10:00:00Z",
+  status: "accepted",
+  thorModel: "thor-pro",
+  gpu: "Adreno (TM) 740",
+  androidBuild: "AYN-Thor-13-20240101",
+  console: "switch",
+  player: "eden-duo",
+  playerVersion: "1.4.1",
+  renderer: "vulkan",
+  game: "alpha-quest",
+  targetFps: 60,
+  performanceMode: "performance",
+  fanSetting: "auto",
+} as const;
+const runBase = { order: 0, startTempC: 38, endTempC: 40 } as const;
+const steady = Array.from({ length: 3601 }, (_, index) => index * FRAME_NS);
+
+describe("scoreRuns", () => {
+  test("scores recorded runs and leaves crashed and unmeasurable ones out", () => {
+    const session: RecordedSession = {
+      ...sessionBase,
+      entry: "recorded",
+      runs: [
+        {
+          ...runBase,
+          driver: { kind: "stock", version: "744" },
+          glitches: "none",
+          frameTimesNs: steady,
+        },
+        {
+          ...runBase,
+          driver: { kind: "custom", source: "purple-turnip", release: "v1" },
+          glitches: "crashed",
+          frameTimesNs: steady,
+        },
+        {
+          ...runBase,
+          driver: { kind: "custom", source: "k11mch1", release: "v2" },
+          glitches: "minor",
+          frameTimesNs: [0],
+        },
+      ],
+    };
+    const [stock, crashed, tooShort] = scoreRuns(session, HALF);
+    expect(stock?.driver).toBe("stock");
+    expect(stock?.score).toBeCloseTo(1, 4);
+    expect(stock?.stuttersPerMinute).toBe(0);
+    expect(crashed?.score).toBeNull();
+    expect(crashed?.glitches).toBe("crashed");
+    expect(tooShort).toMatchObject({
+      driver: "k11mch1@v2",
+      score: null,
+      averageFps: null,
+      onePercentLowFps: null,
+      stuttersPerMinute: null,
+    });
+  });
+
+  test("scores typed runs without stutters", () => {
+    const session: TypedSession = {
+      ...sessionBase,
+      entry: "typed",
+      runs: [
+        {
+          ...runBase,
+          driver: { kind: "stock", version: "744" },
+          glitches: "none",
+          averageFps: 45,
+          onePercentLowFps: null,
+        },
+        {
+          ...runBase,
+          driver: { kind: "custom", source: "purple-turnip", release: "v1" },
+          glitches: "none",
+          averageFps: 60,
+          onePercentLowFps: 30,
+        },
+      ],
+    };
+    const [stock, custom] = scoreRuns(session, HALF);
+    expect(stock).toMatchObject({
+      score: 0.75,
+      averageFps: 45,
+      onePercentLowFps: null,
+      stuttersPerMinute: null,
+    });
+    expect(custom?.score).toBeCloseTo(2 / 3, 4);
+  });
+});
