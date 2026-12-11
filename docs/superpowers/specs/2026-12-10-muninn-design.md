@@ -82,11 +82,11 @@ The project has failed, even if everything runs, if:
 
 ### Backend
 
-| Option                                                                                                                          | Trade-off                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site runs on Cloudflare Pages | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which signature checks should fit. The paid plan is $5 a month if they don't. |
-| Supabase: an Edge Function into Postgres                                                                                        | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                        |
-| GitHub only: submissions saved as files in a data repo                                                                          | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                            |
+| Option                                                                                                                                       | Trade-off                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site is static files on Cloudflare Workers | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which signature checks should fit. The paid plan is $5 a month if they don't. |
+| Supabase: an Edge Function into Postgres                                                                                                     | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                        |
+| GitHub only: submissions saved as files in a data repo                                                                                       | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                            |
 
 The maintainer chose Cloudflare. Checking a 12-run recorded session in the Worker then
 took about 40 ms of CPU, four times the free plan's limit, so the Worker only checks who
@@ -279,7 +279,7 @@ impeccable skill and all copy through the humanizer skill.
 - Android application ID: `io.github.theprismsystem.muninn`. The release signing key
   scopes the Android ID the app sees, so a new key would give every device a new device
   key. Neither the application ID nor the signing key changes after the first release.
-- Website: `muninn.pages.dev`. API: the Worker's `workers.dev` address, with a separate
+- Website: the `muninn-thor` Worker's `workers.dev` address, serving static files only. API: the Worker's `workers.dev` address, with a separate
   staging Worker. A custom domain can be added later, with the `pages.dev` address
   redirected to it.
 
@@ -289,7 +289,7 @@ impeccable skill and all copy through the humanizer skill.
 android/   Kotlin, Jetpack Compose, min SDK 33, Shizuku
 api/       Cloudflare Worker (TypeScript), D1, R2
 scoring/   TypeScript, run hourly and nightly by GitHub Actions
-site/      Astro static site with React islands, Cloudflare Pages
+site/      Astro static site with React islands, Workers static assets
 catalog/   Consoles, players, drivers, games and Thor models, as reviewed JSON
 shared/    Submission and dataset schemas used by api, scoring and site
 ```
@@ -302,7 +302,7 @@ shared/    Submission and dataset schemas used by api, scoring and site
   metrics, and reports each session back to the Worker as accepted, held or refused. The
   app asks the Worker for a session's status. A nightly Action exports the session
   details and metrics, runs the scoring, and publishes the dataset (JSON and CSV) as
-  static files on the Pages site, which serves them without request limits, rebuilding
+  static files on the site Worker, which serves static files without request limits, rebuilding
   the site with them. The app reads the same published dataset and caches
   it for offline use. Only the Worker reads D1 and the private bucket; the Actions go
   through its token-protected endpoints.

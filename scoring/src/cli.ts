@@ -77,7 +77,7 @@ type Options = Partial<Record<keyof typeof OPTIONS, string>>;
 
 const releasesFileSchema = z.record(z.string(), z.array(releaseSchema));
 
-/** Cloudflare Pages serves no file over 25 MiB. */
+/** Cloudflare serves no static file over 25 MiB. */
 const PAGES_FILE_LIMIT = 26_214_400;
 
 /** Each file in dir over limit bytes, with its size. */
@@ -244,7 +244,7 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   const oversized = filesOverLimit(out, PAGES_FILE_LIMIT);
   if (oversized.length > 0) {
     throw new Error(
-      `Pages can't serve files over 25 MiB: ${oversized.join(", ")}. Split them before publishing.`,
+      `The site can't serve files over 25 MiB: ${oversized.join(", ")}. Split them before publishing.`,
     );
   }
   deps.stdout(`Wrote the dataset for ${String(dataset.results.length)} players to ${out}.`);

@@ -19,7 +19,7 @@ changes.
 | `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
 | `api/`     | Stores signed sessions, serves the hourly check and the export    | Cloudflare Worker, D1, R2        |
 | `scoring/` | Hourly session checks, nightly scoring and the published dataset  | TypeScript, GitHub Actions       |
-| `site/`    | Read-only results website                                         | Astro, Cloudflare Pages          |
+| `site/`    | Read-only results website                                         | Astro, Workers static assets     |
 | `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
 | `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files | JSON                             |
 
@@ -58,7 +58,7 @@ held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-dev
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
 `main`. `intake.yml` runs `score intake` hourly against each environment, and
 `nightly.yml` exports, scores and publishes the dataset as static files to the
-Cloudflare Pages project `muninn`. Each GitHub environment holds its `MUNINN_API_URL` and
+`muninn-thor` Worker, which serves `site/dist` as static files (`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and
 tokens, and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is
 set.
 

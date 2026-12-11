@@ -482,18 +482,22 @@ accepted, 0 held, 1 refused.` `score export` writes one session with no
 
 Stop and ask the maintainer before each step; each changes their accounts.
 
+The site is a static-assets Worker, `muninn-thor` (`site/wrangler.jsonc`), not a Pages
+project: `muninn.pages.dev` belongs to someone else, and wrangler 4.170 hands Pages over
+to Workers. The nightly job's `wrangler deploy` creates it.
+
 - [ ] R2 is enabled (done by the maintainer).
 - [ ] Create D1 `muninn` and `muninn-staging`, two KV namespaces, the private R2 buckets
-      `muninn-sessions` and `muninn-sessions-staging`, and the Pages project `muninn`
-      (direct upload). Put the ids in `wrangler.jsonc` and commit.
+      `muninn-sessions` and `muninn-sessions-staging`. Put the ids in `wrangler.jsonc` and
+      commit.
 - [ ] Set the Worker secrets in both environments, each a fresh random value:
       `DEVICE_KEY_SECRET`, `IP_HASH_SECRET`, `EXPORT_TOKEN`, `INTAKE_TOKEN`,
       `ADMIN_TOKEN`.
 - [ ] GitHub: repository variable `CLOUDFLARE_ACCOUNT_ID`; repository secret
       `CLOUDFLARE_API_TOKEN` (a CI token with Workers Scripts, D1, Workers KV Storage,
-      Workers R2 Storage and Pages Edit, separate from the local one); environments
+      and Workers R2 Storage, separate from the local one); environments
       `staging` and `production`, each with the variable `MUNINN_API_URL` and the
       secrets `MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`. Run `apply-settings.sh`
       for the required api checks.
 - [ ] Run the deploy workflow, then intake, then nightly, and check that
-      `https://muninn.pages.dev/data/catalog.json` loads.
+      `https://muninn-thor.theprismsystem965.workers.dev/data/catalog.json` loads.
