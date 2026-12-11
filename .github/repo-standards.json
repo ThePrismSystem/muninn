@@ -70,7 +70,7 @@
     },
     {
       "context": "codecov/patch",
-      "integration_id": 15368
+      "integration_id": 254
     },
     {
       "context": "android-lint",
