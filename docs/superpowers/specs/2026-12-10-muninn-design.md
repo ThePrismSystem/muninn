@@ -301,8 +301,9 @@ shared/    Submission and dataset schemas used by api, scoring and site
   Action takes the pending sessions, runs every check in Validation, computes the run
   metrics, and reports each session back to the Worker as accepted, held or refused. The
   app asks the Worker for a session's status. A nightly Action exports the session
-  details and metrics, runs the scoring, publishes the dataset (JSON and CSV) to a public
-  R2 bucket, and rebuilds the site. The app reads the same published dataset and caches
+  details and metrics, runs the scoring, and publishes the dataset (JSON and CSV) as
+  static files on the Pages site, which serves them without request limits, rebuilding
+  the site with them. The app reads the same published dataset and caches
   it for offline use. Only the Worker reads D1 and the private bucket; the Actions go
   through its token-protected endpoints.
 - **Raw data:** the published dataset carries each run's metrics but no frame
@@ -310,6 +311,12 @@ shared/    Submission and dataset schemas used by api, scoring and site
   that the API issues, so the maintainer controls how often raw files are served. How
   the site stops one visitor from asking for thousands of links is decided with the
   site.
+- **R2 budget:** R2 bills past its free tier of 10 GB-month of storage, 1 million Class A
+  operations (uploads) and 10 million Class B operations (reads) a month. The Worker is
+  the only thing that touches R2. Before each upload it reserves the operation and the
+  bytes, and before each read the operation, against counters in D1. Production may use
+  80% of each allowance and staging 10%; past that the Worker answers 503 and never calls
+  R2. Deletes are free, and a refused session's file is deleted.
 - **Catalog:** consoles, players (name, kind, package names, the consoles they run,
   renderers, whether they load custom drivers, how to switch drivers), drivers, games and
   Thor models are JSON files in `catalog/`. Players and consoles are many to many.
