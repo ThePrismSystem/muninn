@@ -5,8 +5,17 @@ import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.results.K
 import io.github.theprismsystem.muninn.results.sample
+import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.SessionInfo
+import io.github.theprismsystem.muninn.session.SetupIssue
+import io.github.theprismsystem.muninn.session.Step
+import io.github.theprismsystem.muninn.session.StockDriver
+import io.github.theprismsystem.muninn.session.TypedRun
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -280,5 +289,84 @@ class KeysTest {
                 assertEquals(live, key in listed, "$key on ${screen.stack.last()} (picking ${screen.picking})")
             }
         }
+    }
+
+    @Test
+    fun givesTheRecordScreensStartSelectAndX() {
+        val acted = mutableListOf<SessionAction>()
+        val setup = SessionState(setupOpen = true)
+
+        fun route(
+            keyCode: Int,
+            state: SessionState,
+            onRecord: Boolean = true,
+            down: Boolean = true,
+        ) = routeSessionKey(keyCode, press = down, onRecord = onRecord, state = state, act = { acted += it })
+
+        assertTrue(route(KeyEvent.KEYCODE_BUTTON_START, setup))
+        assertEquals(listOf<SessionAction>(SessionAction.Start), acted)
+        assertTrue(route(KeyEvent.KEYCODE_BUTTON_START, setup, down = false))
+        assertEquals(1, acted.size)
+        assertTrue(route(KeyEvent.KEYCODE_BUTTON_START, setup.copy(issues = listOf(SetupIssue.PickFan))))
+        assertEquals(1, acted.size)
+        assertFalse(route(KeyEvent.KEYCODE_BUTTON_START, setup, onRecord = false))
+        assertFalse(route(KeyEvent.KEYCODE_BUTTON_A, setup))
+        assertEquals(1, acted.size)
+    }
+
+    @Test
+    fun endsASessionWithSelectAndChangesAnAnswerWithX() {
+        val acted = mutableListOf<SessionAction>()
+        val stock = StockDriver("V@0762.10")
+        val k11 = CustomDriver("k11mch1", "v26.1.0")
+        val runs =
+            listOf(stock, k11).mapIndexed {
+                index,
+                driver,
+                ->
+                TypedRun(driver, index, 33.8, 36.0, Glitches.NONE, 30.0, null)
+            }
+        val info =
+            SessionInfo(
+                "switch",
+                "eden-duo",
+                "alpha-quest",
+                30.0,
+                "Standard",
+                "Smart",
+                "thor-pro",
+                "Adreno 740",
+                "b",
+                "1",
+            )
+        val switching = Session("id", info, listOf(stock, k11, stock), 33.8, runs, Step.Switch(2))
+        val act = { action: SessionAction -> acted += action }
+        val done = SessionState(session = switching.copy(step = Step.Done))
+        routeSessionKey(KeyEvent.KEYCODE_BUTTON_SELECT, true, true, SessionState(session = switching), act)
+        routeSessionKey(KeyEvent.KEYCODE_BUTTON_X, true, true, SessionState(session = switching), act)
+        routeSessionKey(KeyEvent.KEYCODE_BUTTON_X, true, true, done, act)
+        assertEquals(listOf(SessionAction.EndEarly, SessionAction.ChangeAnswer(0)), acted)
+    }
+
+    @Test
+    fun stepsBackInsideASessionBeforeLeavingRecord() {
+        assertEquals(SessionAction.CloseSetup, sessionBack(SessionState(setupOpen = true)))
+        assertEquals(null, sessionBack(SessionState()))
+        val info =
+            SessionInfo(
+                "switch",
+                "eden-duo",
+                "alpha-quest",
+                30.0,
+                "Standard",
+                "Smart",
+                "thor-pro",
+                "Adreno 740",
+                "b",
+                "1",
+            )
+        val playing = Session("id", info, listOf(StockDriver("V@0762.10")), 33.8, emptyList(), Step.Playing(0, 33.8))
+        assertEquals(SessionAction.Back, sessionBack(SessionState(session = playing)))
+        assertEquals(null, sessionBack(SessionState(session = playing.copy(step = Step.Switch(0)))))
     }
 }

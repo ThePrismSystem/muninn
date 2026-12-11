@@ -3,7 +3,7 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.data.GpuGroup
 import java.time.ZoneId
 
-private val CONSOLES = listOf(Screen.Consoles(null))
+internal val CONSOLES = listOf(Screen.Consoles(null))
 
 /** Where the app opens: the group saved, else the one detected, else Adreno 740; and the last player viewed. */
 internal fun initialState(
@@ -59,14 +59,6 @@ private fun AppState.back(zone: ZoneId): AppState =
 private fun AppState.selectConsole(console: String): AppState =
     if (top is Screen.Consoles) copy(stack = stack.dropLast(1) + Screen.Consoles(console)) else this
 
-private fun AppState.railResults(zone: ZoneId): AppState {
-    val under = stack.dropLastWhile { it is Screen.Data }
-    return if (under.isEmpty() || under.size == stack.size) this else copy(stack = under).focused(zone)
-}
-
-private fun AppState.railData(): AppState =
-    if (top is Screen.Data) this else copy(stack = stack + Screen.Data, picking = null)
-
 private fun AppState.toConsoles(): AppState {
     val consoles = top.playerKey?.let { (console, _) -> listOf(Screen.Consoles(console)) }
     return if (consoles == null) this else copy(stack = consoles, picking = null, focusedDriver = null)
@@ -96,9 +88,7 @@ internal fun AppState.after(
         is Action.Open -> open(action.screen, zone)
         Action.Back -> back(zone)
         is Action.SelectConsole -> selectConsole(action.console)
-        Action.RailResults -> railResults(zone)
-        Action.RailData -> railData()
-        Action.ResumeSession -> copy(stack = CONSOLES + Screen.Record, picking = null)
+        Action.RailResults, Action.RailData, Action.RailRecord, Action.ResumeSession -> rail(action, zone)
         Action.ToConsoles -> toConsoles()
         is Action.FocusDriver -> copy(focusedDriver = action.driver, driverFocused = true)
         Action.LeaveDrivers -> copy(driverFocused = false)
