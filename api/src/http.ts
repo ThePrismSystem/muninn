@@ -1,4 +1,6 @@
-import type { ApiErrorCode, Issue } from "@muninn/shared";
+import { MAX_BODY_BYTES, type ApiErrorCode, type Issue } from "@muninn/shared";
+
+import type { z } from "zod";
 
 export const STATUS = {
   ok: 200,
@@ -34,4 +36,72 @@ export function apiError(
     issues === undefined ? { error: code, message } : { error: code, message, issues },
     status,
   );
+}
+
+/** The header carrying the base64 DER signature of the raw body. */
+export const SIGNATURE_HEADER = "Muninn-Signature";
+
+const MINUTE_MS = 60_000;
+/** How far a signature's signedAt may be from the server's clock. */
+const SIGNATURE_WINDOW_MINUTES = 10;
+
+export interface Body {
+  readonly bytes: ArrayBuffer;
+  readonly text: string;
+}
+
+function tooLarge(): Response {
+  return apiError(
+    "too_large",
+    `The body is over ${String(MAX_BODY_BYTES)} bytes.`,
+    STATUS.tooLarge,
+  );
+}
+
+/** The raw body, or a 413 when it's over MAX_BODY_BYTES. */
+export async function readBody(request: Request): Promise<Body | Response> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) {
+    return tooLarge();
+  }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) {
+    return tooLarge();
+  }
+  return { bytes, text: new TextDecoder().decode(bytes) };
+}
+
+/** The body parsed with schema, or a 400 naming what's wrong. */
+export function parseBody<T extends object>(text: string, schema: z.ZodType<T>): T | Response {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return apiError("invalid_json", "The body isn't JSON.", STATUS.badRequest);
+  }
+  const result = schema.safeParse(value);
+  if (result.success) {
+    return result.data;
+  }
+  const issues = result.error.issues.map((issue) => ({
+    path: issue.path.map(String).join("."),
+    message: issue.message,
+  }));
+  return apiError(
+    "invalid_body",
+    "The body doesn't match the API's schema.",
+    STATUS.badRequest,
+    issues,
+  );
+}
+
+/** A 401 when signedAt is more than 10 minutes from now, which usually means a wrong clock. */
+export function staleSignature(signedAt: string, now: Date): Response | null {
+  const offset = Math.abs(now.getTime() - Date.parse(signedAt));
+  return offset > SIGNATURE_WINDOW_MINUTES * MINUTE_MS
+    ? apiError(
+        "stale_signature",
+        `The signature is from ${signedAt}, more than ${String(SIGNATURE_WINDOW_MINUTES)} minutes from the server's time. Check the device clock, then sign again.`,
+        STATUS.unauthorized,
+      )
+    : null;
 }

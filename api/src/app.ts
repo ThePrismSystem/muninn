@@ -1,3 +1,4 @@
+import { registerDevice } from "./devices.js";
 import { apiError, STATUS } from "./http.js";
 
 import type { WorkerBundle } from "./bundle.js";
@@ -17,7 +18,7 @@ export interface Context {
   readonly now: () => Date;
 }
 
-type Handler = (
+export type Handler = (
   request: Request,
   env: Env,
   context: Context,
@@ -64,7 +65,9 @@ export function createRouter(routes: readonly Route[], context: Context): App {
   };
 }
 
-const ROUTES: readonly Route[] = [];
+const ROUTES: readonly Route[] = [
+  { method: "POST", path: /^\/v1\/devices$/, handler: registerDevice },
+];
 
 export function createApp(bundle: WorkerBundle, now: () => Date = () => new Date()): App {
   return createRouter(ROUTES, { bundle, now });

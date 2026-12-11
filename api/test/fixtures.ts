@@ -242,3 +242,42 @@ export function typedSubmission(
     ...overrides,
   };
 }
+
+const HEX = 16;
+const ANDROID_ID_DIGITS = 16;
+
+/** A fresh Android ID, so tests never share a device. */
+export function newAndroidId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(ANDROID_ID_DIGITS)), (byte) =>
+    (byte % HEX).toString(HEX),
+  ).join("");
+}
+
+const OCTET = 256;
+const OCTETS = 4;
+
+/** A fresh documentation-range IPv4 address. */
+export function newIp(): string {
+  const [a = 0, b = 0] = crypto.getRandomValues(new Uint8Array(2));
+  return ["198", "18", String(a % OCTET), String(b % OCTET)].slice(0, OCTETS).join(".");
+}
+
+export const API = "https://api.test";
+
+/** A POST whose body is signed by keys, as the app sends it. */
+export async function signedPost(
+  path: string,
+  body: string,
+  keys: TestKeyPair,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<Request> {
+  return new Request(`${API}${path}`, {
+    method: "POST",
+    body,
+    headers: { "Muninn-Signature": await signBody(body, keys), ...headers },
+  });
+}
+
+export function registrationBody(keys: TestKeyPair, androidId: string, signedAt: Date): string {
+  return JSON.stringify({ androidId, publicKey: keys.publicKey, signedAt: signedAt.toISOString() });
+}
