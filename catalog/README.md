@@ -21,18 +21,23 @@ and Wii. A player only goes in once its own project page confirms which consoles
 runs. The driver steps name the player version they were written for, so stale steps
 are easy to spot.
 
-Each games file is a title list for one console, named after the console's id. A console
-with a No-Intro DAT gets its list from that DAT: download the parent/clone XML from
-DAT-o-MATIC, keep it outside the repository, and run
+Each games file is a title list for one console, named after the console's id. The
+`games` command writes it, one game per line, from one of two sources:
+
+- A No-Intro DAT, for consoles No-Intro covers, such as the 3DS. Download the DAT from
+  DAT-o-MATIC and keep it outside the repository. The command keeps one title per game
+  and leaves out betas, demos and BIOS files. With a parent/clone DAT it also merges
+  regional names into the USA one.
+- A GameTDB database, for the Switch, since No-Intro has no Switch DAT. The command keeps
+  each English title once and leaves out demos and tools.
 
 ```sh
-pnpm --filter @muninn/scoring score games --dat <file> --source "No-Intro: <DAT name and date>" --out "$PWD/catalog/games/<console>.json"
+pnpm --filter @muninn/scoring score games --dat <file> --source "No-Intro: <DAT name and date>" --out "$PWD/catalog/games/3ds.json"
+pnpm --filter @muninn/scoring score games --gametdb <file> --source "GameTDB: SwitchTDB (<version>)" --out "$PWD/catalog/games/switch.json"
 ```
 
-That keeps one title per game, in its USA name when there is one, and leaves out
-betas, demos and BIOS files. No-Intro has no Switch DAT, so Switch titles are added by
-hand in pull requests. A native port needs no entry: it shows up as a game of its own,
-under its player's name.
+Pass absolute paths, since the command runs from `scoring/`. A native port needs no
+entry: it shows up as a game of its own, under its player's name.
 
 The catalog holds names and links only. Never add driver files, game files, ROMs, BIOS
 files or keys.
