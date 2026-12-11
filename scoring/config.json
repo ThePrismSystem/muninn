@@ -1,0 +1,10 @@
+{
+  "runScoreWeights": { "average": 0.5, "onePercentLow": 0.5 },
+  "recordedWeight": 1,
+  "typedWeight": 0.5,
+  "halfLifeDays": 90,
+  "minDevices": 3,
+  "glitchFlagDevices": 2,
+  "recommendMargin": 0.03,
+  "maintainerDevices": []
+}

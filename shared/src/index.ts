@@ -34,3 +34,5 @@ export type {
   Session,
   TypedSession,
 } from "./runs/schema.js";
+export { scoringConfigSchema } from "./dataset/config.js";
+export type { ScoringConfig } from "./dataset/config.js";
