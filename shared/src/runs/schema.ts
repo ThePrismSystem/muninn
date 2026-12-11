@@ -29,10 +29,18 @@ const runFields = {
   glitches: z.enum(GLITCH_ANSWERS),
 };
 
+/**
+ * Whole nanoseconds, 0 or more, checked in one pass: a schema per element is many times
+ * slower on the 86,400 frame times a 12-run session can carry.
+ */
+function isFrameTimes(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((time) => Number.isSafeInteger(time) && time >= 0);
+}
+
 const recordedRunSchema = z.strictObject({
   ...runFields,
   /** Present times in nanoseconds from the start of the capture. */
-  frameTimesNs: z.array(z.int().nonnegative()),
+  frameTimesNs: z.custom<number[]>(isFrameTimes, "must be whole nanoseconds, 0 or more"),
 });
 
 const typedRunSchema = z.strictObject({

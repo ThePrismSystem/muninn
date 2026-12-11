@@ -94,6 +94,26 @@ function submissionOf(session: Record<string, unknown>) {
 }
 
 describe("submissionSchema", () => {
+  function withFrames(frames: readonly unknown[]) {
+    const submission = submissionOf(recorded);
+    return {
+      ...submission,
+      runs: [{ ...recorded.runs[0], frameTimesNs: frames }, recorded.runs[1]],
+    };
+  }
+
+  test.each([
+    ["a negative frame time", [0, -1]],
+    ["a fractional frame time", [0, 1.5]],
+    ["a frame time past 2^53", [0, 2 ** 53]],
+    ["a string among the frame times", [0, "1"]],
+  ])("rejects %s with one issue for the whole list", (_name, frames) => {
+    const result = submissionSchema.safeParse(withFrames(frames));
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "runs.0.frameTimesNs",
+    ]);
+  });
+
   test("accepts a recorded and a typed submission", () => {
     expect(submissionSchema.safeParse(submissionOf(recorded)).success).toBe(true);
     expect(submissionSchema.safeParse(submissionOf(typed)).success).toBe(true);
