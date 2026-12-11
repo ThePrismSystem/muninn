@@ -171,7 +171,7 @@ RoundingMode.HALF_UP).toPlainString()` on the exact binary value, never
       and geometry asserts coordinates to 0.1 rather than path strings. Add
       `familyName` for `adreno-6xx`, `adreno-7xx` and `adreno-8xx`, and rounding cases
       that pin `toFixed`: `formatNumber(0.15, 1) == "0.1"`, `formatNumber(0.25, 1) ==
-    "0.3"`, and `formatDelta(0.142, 1)` under `Locale.GERMANY` still "+14.2%".
+"0.3"`, and `formatDelta(0.142, 1)` under `Locale.GERMANY` still "+14.2%".
 - [ ] **Step 2:** Run `./gradlew testDebugUnitTest --tests '*.results.*'`. Expected: FAIL.
 - [ ] **Step 3:** Implement the three files as ports of the TypeScript, keeping its named
       constants (`STEP`, `MAX_INTERVALS = 5`, `ROW_DIGITS = 1`, `CELL_DIGITS = 0`).
