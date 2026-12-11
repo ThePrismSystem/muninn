@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { gamesFile, oneGameOneRom, parseDat, slugify } from "./games.js";
+import {
+  gamesFile,
+  gamesFileJson,
+  oneGameOneRom,
+  parseDat,
+  slugify,
+  switchTdbTitles,
+} from "./games.js";
 
 const DAT = `<?xml version="1.0"?>
 <!DOCTYPE datafile PUBLIC "-//Logiqx//DTD ROM Management Datafile//EN" "http://www.logiqx.com/Dats/datafile.dtd">
@@ -65,6 +72,7 @@ describe("slugify", () => {
     expect(slugify("Pokémon X")).toBe("pokemon-x");
     expect(slugify("  The Legend: Part II!  ")).toBe("the-legend-part-ii");
     expect(slugify("ドラえもん")).toBe("game");
+    expect(slugify("Ace Combat - Legacy+")).toBe("ace-combat-legacy-plus");
   });
 });
 
@@ -78,5 +86,85 @@ describe("gamesFile", () => {
         { id: "y", title: "Y" },
       ],
     });
+  });
+});
+
+describe("gamesFile ids", () => {
+  test("a numbered id never takes another title's id", () => {
+    expect(gamesFile(["X", "X!", "X 2"], "test").games.map((game) => game.id)).toEqual([
+      "x",
+      "x-3",
+      "x-2",
+    ]);
+  });
+});
+
+const SWITCH_TDB = `<?xml version="1.0" encoding="UTF-8"?>
+<datafile>
+  <SwitchTDB version="20261211005200" games="5"/>
+  <game name="Alpha Quest (EN)">
+    <id>A001A</id><type>Switch</type><region>USA</region>
+    <locale lang="EN"><title>Alpha Quest</title><synopsis/></locale>
+    <genre>action</genre>
+  </game>
+  <game name="Alpha Quest (JA)">
+    <id>A001B</id><type>Switch</type><region>JPN</region>
+    <locale lang="JA"><title>アルファクエスト</title></locale>
+    <locale lang="EN"><title> Alpha Quest </title></locale>
+    <genre>action</genre>
+  </game>
+  <game name="Install Tool (EN)">
+    <id>A005A</id><type>Switch</type>
+    <locale lang="EN"><title>Install Tool</title></locale>
+    <genre>demo,sampler,software</genre>
+  </game>
+  <game name="Bravo Saga Demo (EN)">
+    <id>A002A</id><type>eShop</type>
+    <locale lang="EN"><title>Bravo Saga Demo</title></locale>
+    <genre>role-playing</genre>
+  </game>
+  <game name="ALPHA: QUEST (EN)">
+    <id>A001C</id><type>eShop</type>
+    <locale lang="EN"><title>ALPHA: Quest</title></locale>
+  </game>
+  <game name="Cats (JA)">
+    <id>A003A</id><type>eShop</type>
+    <locale lang="JA"><title>ねこ</title></locale>
+  </game>
+  <game name="&quot;Run&quot; &amp; Hide (EN)">
+    <id>A004A</id><type>eShop</type>
+    <locale lang="EN"><title>&quot;Run&quot; &amp; Hide</title></locale>
+    <genre>demonstration-free,action</genre>
+  </game>
+</datafile>`;
+
+describe("switchTdbTitles", () => {
+  test("keeps each English title once, without demos, tools or other spellings", () => {
+    expect(switchTdbTitles(SWITCH_TDB)).toEqual(['"Run" & Hide', "Alpha Quest"]);
+  });
+});
+
+describe("gamesFileJson", () => {
+  test("writes one game per line", () => {
+    const file = gamesFile(["Alpha", 'Say "Hi"'], "test");
+    expect(gamesFileJson(file)).toBe(
+      [
+        "{",
+        '  "source": "test",',
+        '  "games": [',
+        '    { "id": "alpha", "title": "Alpha" },',
+        '    { "id": "say-hi", "title": "Say \\"Hi\\"" }',
+        "  ]",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    expect(JSON.parse(gamesFileJson(file))).toEqual(file);
+  });
+
+  test("writes an empty list on one line", () => {
+    expect(gamesFileJson({ source: "test", games: [] })).toBe(
+      '{\n  "source": "test",\n  "games": []\n}\n',
+    );
   });
 });

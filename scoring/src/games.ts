@@ -80,28 +80,80 @@ export function oneGameOneRom(entries: readonly DatEntry[]): string[] {
   );
 }
 
-/** A game id from a title: accents dropped, & spelled out, other runs of symbols as "-". */
+/** A game id from a title: accents dropped, & and + spelled out, other runs of symbols as "-". */
 export function slugify(text: string): string {
   const slug = text
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replaceAll("&", " and ")
+    .replaceAll("+", " plus ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug === "" ? FALLBACK_SLUG : slug;
 }
 
-/** A games file for the catalog; titles whose ids repeat get -2, -3 and so on. */
+/**
+ * A games file for the catalog. A title whose id is taken gets the next free -2, -3
+ * and so on, skipping any id another title would get on its own.
+ */
 export function gamesFile(titles: readonly string[], source: string): GamesFile {
-  const used = new Map<string, number>();
+  const reserved = new Set(titles.map(slugify));
+  const used = new Set<string>();
   return {
     source,
     games: titles.map((gameTitle) => {
       const base = slugify(gameTitle);
-      const count = (used.get(base) ?? 0) + 1;
-      used.set(base, count);
-      return { id: count === 1 ? base : `${base}-${String(count)}`, title: gameTitle };
+      let id = base;
+      for (let number = 2; used.has(id); number += 1) {
+        id = `${base}-${String(number)}`;
+        if (reserved.has(id)) {
+          id = base;
+        }
+      }
+      used.add(id);
+      return { id, title: gameTitle };
     }),
   };
+}
+
+const TDB_GAME = /<game\b[^>]*>([\s\S]*?)<\/game>/g;
+const TDB_ENGLISH_TITLE = /<locale lang="EN">\s*<title>([^<]*)<\/title>/;
+const TDB_GENRE = /<genre>([^<]*)<\/genre>/;
+/** GameTDB's genres for entries that aren't games. */
+const TDB_NOT_GAMES = new Set(["demo", "sampler", "software"]);
+const DEMO_TITLE = /\bdemo(?: version)?$/i;
+
+/**
+ * Reads a GameTDB database (such as SwitchTDB) and keeps each English title once,
+ * leaving out demos and tools. Releases whose titles differ only in case or punctuation
+ * (the same id) merge, keeping the first spelling in sorted order.
+ */
+export function switchTdbTitles(xml: string): string[] {
+  const titles = [...xml.matchAll(TDB_GAME)].flatMap((match) => {
+    const body = match[1] ?? "";
+    const genres = (TDB_GENRE.exec(body)?.[1] ?? "").split(",");
+    const englishTitle = TDB_ENGLISH_TITLE.exec(body)?.[1];
+    if (englishTitle === undefined || genres.some((genre) => TDB_NOT_GAMES.has(genre))) {
+      return [];
+    }
+    const gameTitle = decode(englishTitle).trim();
+    return gameTitle === "" || DEMO_TITLE.test(gameTitle) ? [] : [gameTitle];
+  });
+  const bySlug = new Map<string, string>();
+  for (const gameTitle of [...titles].sort((left, right) => left.localeCompare(right))) {
+    if (!bySlug.has(slugify(gameTitle))) {
+      bySlug.set(slugify(gameTitle), gameTitle);
+    }
+  }
+  return [...bySlug.values()];
+}
+
+/** A games file as JSON with one game per line, so changes to the list read well in a diff. */
+export function gamesFileJson(file: GamesFile): string {
+  const games = file.games.map(
+    (game) => `    { "id": ${JSON.stringify(game.id)}, "title": ${JSON.stringify(game.title)} }`,
+  );
+  const list = games.length === 0 ? "[]" : `[\n${games.join(",\n")}\n  ]`;
+  return `{\n  "source": ${JSON.stringify(file.source)},\n  "games": ${list}\n}\n`;
 }

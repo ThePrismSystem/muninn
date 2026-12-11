@@ -12,20 +12,21 @@ import {
 import { loadCatalog } from "@muninn/shared/node";
 import { z } from "zod";
 
-import { gamesFile, oneGameOneRom, parseDat } from "./games.js";
+import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
 import { buildDataset, publishedCatalog, publishedSessions, runsCsv } from "./publish.js";
 import { discoverReleases, type Fetcher } from "./releases.js";
 
 const USAGE = `Usage:
   score releases --catalog <dir> --out <file>
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
-  score games --dat <file> --source <text> --out <file>`;
+  score games (--dat <file> | --gametdb <file>) --source <text> --out <file>`;
 
 const OPTIONS = {
   catalog: { type: "string" },
   config: { type: "string" },
   dat: { type: "string" },
   export: { type: "string" },
+  gametdb: { type: "string" },
   out: { type: "string" },
   releases: { type: "string" },
   source: { type: "string" },
@@ -34,7 +35,7 @@ const OPTIONS = {
 const REQUIRED = {
   releases: ["catalog", "out"],
   build: ["export", "catalog", "config", "releases", "out"],
-  games: ["dat", "source", "out"],
+  games: ["source", "out"],
 } as const;
 
 type Command = keyof typeof REQUIRED;
@@ -88,9 +89,15 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     return;
   }
   if (command === "games") {
-    const titles = oneGameOneRom(parseDat(readFileSync(required(options, "dat"), "utf8")));
+    if ((options.dat === undefined) === (options.gametdb === undefined)) {
+      throw new UsageError("games needs exactly one of --dat and --gametdb");
+    }
+    const titles =
+      options.dat === undefined
+        ? switchTdbTitles(readFileSync(required(options, "gametdb"), "utf8"))
+        : oneGameOneRom(parseDat(readFileSync(options.dat, "utf8")));
     const file = gamesFileSchema.parse(gamesFile(titles, required(options, "source")));
-    writeJson(required(options, "out"), file, true);
+    writeFileSync(required(options, "out"), gamesFileJson(file));
     deps.stdout(`Wrote ${String(file.games.length)} games.`);
     return;
   }

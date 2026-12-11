@@ -117,14 +117,47 @@ describe("main", () => {
     });
   });
 
+  test("games reads a GameTDB database too", async () => {
+    const dir = tempDir();
+    writeFileSync(
+      path.join(dir, "switchtdb.xml"),
+      '<datafile><game name="Alpha (EN)"><locale lang="EN"><title>Alpha</title></locale></game></datafile>',
+    );
+    const out = path.join(dir, "games.json");
+    const code = await main(
+      ["games", "--gametdb", path.join(dir, "switchtdb.xml"), "--source", "GameTDB", "--out", out],
+      deps(),
+    );
+    expect(code).toBe(0);
+    expect(gamesFileSchema.parse(readJson(out)).games).toEqual([{ id: "alpha", title: "Alpha" }]);
+  });
+
+  test("games takes exactly one of --dat and --gametdb", async () => {
+    const io = deps();
+    const both = [
+      "games",
+      "--dat",
+      "a.dat",
+      "--gametdb",
+      "b.xml",
+      "--source",
+      "x",
+      "--out",
+      "c.json",
+    ];
+    expect(await main(both, io)).toBe(2);
+    expect(await main(["games", "--source", "x", "--out", "c.json"], io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("exactly one of --dat and --gametdb");
+  });
+
   test("an unknown command or option is a usage error", async () => {
     const io = deps();
     expect(await main(["publish"], io)).toBe(2);
     expect(await main([], io)).toBe(2);
     expect(await main(["games", "--dat"], io)).toBe(2);
     expect(await main(["games", "--color", "red"], io)).toBe(2);
-    expect(await main(["games", "--dat", "some.dat", "--out", "games.json"], io)).toBe(2);
-    expect(io.errors.join("\n")).toContain("--source is required");
+    expect(await main(["releases", "--out", "releases.json"], io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("--catalog is required");
     expect(io.errors.join("\n")).toContain("Usage");
   });
 
