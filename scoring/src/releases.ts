@@ -10,7 +10,7 @@ export interface HttpResponse {
 
 export type Fetcher = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { method?: string; headers: Record<string, string> },
 ) => Promise<HttpResponse>;
 
 /** The fields used from GitHub's list-releases response. */

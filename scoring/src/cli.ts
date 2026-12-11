@@ -8,27 +8,42 @@ import {
   releaseSchema,
   runExportSchema,
   scoringConfigSchema,
+  type HeldSession,
 } from "@muninn/shared";
 import { loadCatalog } from "@muninn/shared/node";
 import { z } from "zod";
 
+import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
-import { buildDataset, publishedCatalog, publishedSessions, runsCsv } from "./publish.js";
+import {
+  buildDataset,
+  publishedCatalog,
+  publishedSessions,
+  runsCsv,
+  withKnownReleases,
+} from "./publish.js";
 import { discoverReleases, type Fetcher } from "./releases.js";
 
 const USAGE = `Usage:
   score releases --catalog <dir> --out <file>
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
-  score games (--dat <file> | --gametdb <file>) --source <text> --out <file>`;
+  score games (--dat <file> | --gametdb <file>) --source <text> --out <file>
+  score export --api <url> --out <file>                 (MUNINN_EXPORT_TOKEN)
+  score held --api <url>                                (MUNINN_ADMIN_TOKEN)
+  score approve|hide-session --api <url> --session <id> (MUNINN_ADMIN_TOKEN)
+  score hide-device|show-device --api <url> --device <pseudonym> (MUNINN_ADMIN_TOKEN)`;
 
 const OPTIONS = {
+  api: { type: "string" },
   catalog: { type: "string" },
   config: { type: "string" },
   dat: { type: "string" },
+  device: { type: "string" },
   export: { type: "string" },
   gametdb: { type: "string" },
   out: { type: "string" },
   releases: { type: "string" },
+  session: { type: "string" },
   source: { type: "string" },
 } as const;
 
@@ -36,6 +51,20 @@ const REQUIRED = {
   releases: ["catalog", "out"],
   build: ["export", "catalog", "config", "releases", "out"],
   games: ["source", "out"],
+  export: ["api", "out"],
+  held: ["api"],
+  approve: ["api", "session"],
+  "hide-session": ["api", "session"],
+  "hide-device": ["api", "device"],
+  "show-device": ["api", "device"],
+} as const;
+
+/** What each moderation command calls, and what it prints once it's done. */
+const MODERATION = {
+  approve: { option: "session", path: "sessions/{}/approve", done: "accepted" },
+  "hide-session": { option: "session", path: "sessions/{}/hide", done: "hidden" },
+  "hide-device": { option: "device", path: "devices/{}/hide", done: "hidden" },
+  "show-device": { option: "device", path: "devices/{}/show", done: "shown" },
 } as const;
 
 type Command = keyof typeof REQUIRED;
@@ -57,12 +86,38 @@ function isCommand(value: string | undefined): value is Command {
   return value !== undefined && Object.hasOwn(REQUIRED, value);
 }
 
+function isModeration(command: Command): command is keyof typeof MODERATION {
+  return Object.hasOwn(MODERATION, command);
+}
+
 function required(options: Options, name: keyof typeof OPTIONS): string {
   const value = options[name];
   if (value === undefined) {
     throw new UsageError(`--${name} is required`);
   }
   return value;
+}
+
+function access(options: Options, deps: CliDeps, tokenName: string): ApiAccess {
+  const token = deps.env[tokenName];
+  if (token === undefined || token === "") {
+    throw new UsageError(`set ${tokenName} to call the API`);
+  }
+  return { base: required(options, "api"), token, fetcher: deps.fetcher };
+}
+
+function ratio(logRatio: number | null): string {
+  return logRatio === null ? "none yet" : `x${Math.exp(logRatio).toFixed(2)}`;
+}
+
+function heldLine(session: HeldSession): string {
+  const pairs = session.pairs
+    .map(
+      (pair) =>
+        `${pair.a} vs ${pair.b} ${ratio(pair.logRatio)}, median ${ratio(pair.medianLogRatio)}`,
+    )
+    .join("; ");
+  return `${session.id} ${session.device} ${session.console}/${session.player}/${session.game}: ${pairs}`;
 }
 
 function readJson(file: string): unknown {
@@ -88,6 +143,30 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     deps.stdout(`Wrote releases for ${String(catalog.driverSources.length)} driver sources.`);
     return;
   }
+  if (command === "export") {
+    const exported = await exportRuns(access(options, deps, "MUNINN_EXPORT_TOKEN"), deps.now());
+    writeJson(required(options, "out"), exported, false);
+    deps.stdout(`Wrote ${String(exported.sessions.length)} sessions.`);
+    return;
+  }
+  if (command === "held") {
+    const held = await heldSessions(access(options, deps, "MUNINN_ADMIN_TOKEN"));
+    for (const session of held) {
+      deps.stdout(heldLine(session));
+    }
+    if (held.length === 0) {
+      deps.stdout("No sessions are held.");
+    }
+    return;
+  }
+  if (isModeration(command)) {
+    const action = MODERATION[command];
+    const target = required(options, action.option);
+    const path = `/v1/admin/${action.path.replace("{}", encodeURIComponent(target))}`;
+    await moderate(access(options, deps, "MUNINN_ADMIN_TOKEN"), path);
+    deps.stdout(`${target} ${action.done}`);
+    return;
+  }
   if (command === "games") {
     if ((options.dat === undefined) === (options.gametdb === undefined)) {
       throw new UsageError("games needs exactly one of --dat and --gametdb");
@@ -101,10 +180,16 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     deps.stdout(`Wrote ${String(file.games.length)} games.`);
     return;
   }
-  const runExport = runExportSchema.parse(readJson(required(options, "export")));
+  const exported = runExportSchema.parse(readJson(required(options, "export")));
   const catalog = loadCatalog(required(options, "catalog"));
   const config = scoringConfigSchema.parse(readJson(required(options, "config")));
   const releases = releasesFileSchema.parse(readJson(required(options, "releases")));
+  const { runExport, leftOut } = withKnownReleases(exported, releases);
+  if (leftOut > 0) {
+    deps.stdout(
+      `Left out ${String(leftOut)} session${leftOut === 1 ? "" : "s"} naming releases missing from releases.json.`,
+    );
+  }
   const generatedAt = deps.now();
   const dataset = buildDataset(runExport, catalog, config, generatedAt);
   const published = publishedCatalog(catalog, releases, generatedAt);

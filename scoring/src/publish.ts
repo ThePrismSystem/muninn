@@ -125,3 +125,24 @@ export function publishedCatalog(
     releases,
   });
 }
+
+/**
+ * Leaves out sessions naming a custom release that its source never published. The app
+ * only offers published releases, so these are made-up names, kept off the site.
+ */
+export function withKnownReleases(
+  runExport: RunExport,
+  releases: Readonly<Record<string, readonly Release[]>>,
+): { runExport: RunExport; leftOut: number } {
+  const known = (source: string, tag: string): boolean =>
+    (releases[source] ?? []).some((release) => release.tag === tag);
+  const sessions = runExport.sessions.filter((session) =>
+    session.runs.every(
+      (run) => run.driver.kind === "stock" || known(run.driver.source, run.driver.release),
+    ),
+  );
+  return {
+    runExport: { ...runExport, sessions },
+    leftOut: runExport.sessions.length - sessions.length,
+  };
+}
