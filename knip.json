@@ -8,6 +8,9 @@
     "scoring": {
       "project": ["src/**/*.ts"]
     },
+    "site": {
+      "project": ["src/**/*.{ts,astro}"]
+    },
     "api": {
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "vitest": {

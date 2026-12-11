@@ -1,0 +1,389 @@
+{
+  "generatedAt": "2026-12-11T03:00:00.000Z",
+  "consoles": [
+    {
+      "id": "switch",
+      "name": "Switch"
+    },
+    {
+      "id": "3ds",
+      "name": "3DS"
+    },
+    {
+      "id": "gamecube",
+      "name": "GameCube"
+    },
+    {
+      "id": "wii",
+      "name": "Wii"
+    }
+  ],
+  "players": [
+    {
+      "id": "eden-duo",
+      "name": "Eden Duo",
+      "kind": "emulator",
+      "consoles": ["switch"],
+      "packages": ["org.example.edenduo"],
+      "renderers": ["vulkan"],
+      "customDrivers": {
+        "steps": ["Open the GPU driver settings and pick the driver."],
+        "writtenFor": "1.0"
+      }
+    },
+    {
+      "id": "peanuts-native",
+      "name": "Peanuts Native",
+      "kind": "native-port",
+      "consoles": ["switch"],
+      "packages": ["org.example.peanutsnative"],
+      "renderers": ["vulkan"],
+      "customDrivers": null
+    },
+    {
+      "id": "azahar",
+      "name": "Azahar",
+      "kind": "emulator",
+      "consoles": ["3ds"],
+      "packages": ["org.example.azahar"],
+      "renderers": ["vulkan"],
+      "customDrivers": {
+        "steps": ["Open the GPU driver settings and pick the driver."],
+        "writtenFor": "1.0"
+      }
+    },
+    {
+      "id": "dolphin",
+      "name": "Dolphin",
+      "kind": "emulator",
+      "consoles": ["gamecube", "wii"],
+      "packages": ["org.example.dolphin"],
+      "renderers": ["vulkan"],
+      "customDrivers": {
+        "steps": ["Open the GPU driver settings and pick the driver."],
+        "writtenFor": "1.0"
+      }
+    }
+  ],
+  "driverSources": [
+    {
+      "id": "k11mch1",
+      "name": "K11MCH1 AdrenoTools drivers",
+      "repository": "K11MCH1/AdrenoToolsDrivers",
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+    },
+    {
+      "id": "purple-turnip",
+      "name": "Mr. Purple Turnip",
+      "repository": "MrPurple666/purple-turnip",
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+    },
+    {
+      "id": "weab-chan-turnip-ci",
+      "name": "Weab-chan Turnip CI",
+      "repository": "Weab-chan/freedreno_turnip-CI",
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
+    },
+    {
+      "id": "whitebelyash-turnip-ci",
+      "name": "whitebelyash Turnip CI",
+      "repository": "whitebelyash/freedreno_turnip-CI",
+      "gpuFamilies": ["adreno-8xx"]
+    }
+  ],
+  "thorModels": [
+    {
+      "id": "thor-base",
+      "name": "Thor Base",
+      "soc": "Snapdragon 8 Gen 2",
+      "gpu": "Adreno 740",
+      "gpuGroup": "adreno-740",
+      "ramGb": 8
+    },
+    {
+      "id": "thor-pro",
+      "name": "Thor Pro",
+      "soc": "Snapdragon 8 Gen 2",
+      "gpu": "Adreno 740",
+      "gpuGroup": "adreno-740",
+      "ramGb": 12
+    },
+    {
+      "id": "thor-max",
+      "name": "Thor Max",
+      "soc": "Snapdragon 8 Gen 2",
+      "gpu": "Adreno 740",
+      "gpuGroup": "adreno-740",
+      "ramGb": 16
+    },
+    {
+      "id": "thor-lite",
+      "name": "Thor Lite",
+      "soc": "Snapdragon 865",
+      "gpu": "Adreno 650",
+      "gpuGroup": "adreno-650",
+      "ramGb": 8
+    }
+  ],
+  "games": [
+    {
+      "id": "tears-of-the-kingdom",
+      "title": "Tears of the Kingdom",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "super-mario-odyssey",
+      "title": "Super Mario Odyssey",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "xenoblade-chronicles-3",
+      "title": "Xenoblade Chronicles 3",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "mario-kart-8-deluxe",
+      "title": "Mario Kart 8 Deluxe",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "metroid-prime-remastered",
+      "title": "Metroid Prime Remastered",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "pokemon-scarlet",
+      "title": "Pokemon Scarlet",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "splatoon-3",
+      "title": "Splatoon 3",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "fire-emblem-engage",
+      "title": "Fire Emblem Engage",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "kirby-and-the-forgotten-land",
+      "title": "Kirby and the Forgotten Land",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "bayonetta-3",
+      "title": "Bayonetta 3",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "luigi-s-mansion-3",
+      "title": "Luigi's Mansion 3",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "astral-chain",
+      "title": "Astral Chain",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "animal-crossing-new-horizons",
+      "title": "Animal Crossing New Horizons",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "smash-bros-ultimate",
+      "title": "Smash Bros Ultimate",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "pikmin-4",
+      "title": "Pikmin 4",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "octopath-traveler-ii",
+      "title": "Octopath Traveler II",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "hades",
+      "title": "Hades",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "hollow-knight",
+      "title": "Hollow Knight",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "celeste",
+      "title": "Celeste",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "dead-cells",
+      "title": "Dead Cells",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "monster-hunter-rise",
+      "title": "Monster Hunter Rise",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "triangle-strategy",
+      "title": "Triangle Strategy",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "mario-wonder",
+      "title": "Mario Wonder",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "link-s-awakening",
+      "title": "Link's Awakening",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "paper-mario",
+      "title": "Paper Mario",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "donkey-kong-returns",
+      "title": "Donkey Kong Returns",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "sonic-frontiers",
+      "title": "Sonic Frontiers",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "witcher-3",
+      "title": "Witcher 3",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "doom-eternal",
+      "title": "Doom Eternal",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "persona-5-royal",
+      "title": "Persona 5 Royal",
+      "console": "switch",
+      "nativePort": false
+    },
+    {
+      "id": "peanuts-native",
+      "title": "Peanuts Native",
+      "console": "switch",
+      "nativePort": true
+    },
+    {
+      "id": "pokemon-x",
+      "title": "Pokemon X",
+      "console": "3ds",
+      "nativePort": false
+    },
+    {
+      "id": "zelda-a-link-between-worlds",
+      "title": "Zelda A Link Between Worlds",
+      "console": "3ds",
+      "nativePort": false
+    },
+    {
+      "id": "wind-waker",
+      "title": "Wind Waker",
+      "console": "gamecube",
+      "nativePort": false
+    },
+    {
+      "id": "metroid-prime",
+      "title": "Metroid Prime",
+      "console": "gamecube",
+      "nativePort": false
+    },
+    {
+      "id": "mario-galaxy",
+      "title": "Mario Galaxy",
+      "console": "wii",
+      "nativePort": false
+    },
+    {
+      "id": "xenoblade",
+      "title": "Xenoblade",
+      "console": "wii",
+      "nativePort": false
+    }
+  ],
+  "releases": {
+    "k11mch1": [
+      {
+        "tag": "v26.1.0",
+        "name": "KIMCHI Turnip v26.1.0",
+        "publishedAt": "2026-11-20T00:00:00Z",
+        "prerelease": false,
+        "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0"
+      }
+    ],
+    "purple-turnip": [
+      {
+        "tag": "T22",
+        "name": "T22",
+        "publishedAt": "2026-11-01T00:00:00Z",
+        "prerelease": false,
+        "url": "https://github.com/MrPurple666/purple-turnip/releases/tag/T22"
+      },
+      {
+        "tag": "T21",
+        "name": "T21",
+        "publishedAt": "2026-10-01T00:00:00Z",
+        "prerelease": false,
+        "url": "https://github.com/MrPurple666/purple-turnip/releases/tag/T21"
+      }
+    ],
+    "weab-chan-turnip-ci": [],
+    "whitebelyash-turnip-ci": [
+      {
+        "tag": "v1",
+        "name": "v1",
+        "publishedAt": "2026-09-01T00:00:00Z",
+        "prerelease": false,
+        "url": "https://github.com/whitebelyash/freedreno_turnip-CI/releases/tag/v1"
+      }
+    ]
+  }
+}

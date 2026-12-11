@@ -11,9 +11,9 @@ coverage:
 # partial run. Each part uploads once.
 codecov:
   notify:
-    after_n_builds: 4
+    after_n_builds: 5
 comment:
-  after_n_builds: 4
+  after_n_builds: 5
 
 # An upload that doesn't arrive keeps the last commit's numbers instead of
 # counting as no coverage. Each part uploads under its own flag.
@@ -30,6 +30,9 @@ flag_management:
     - name: scoring
       paths:
         - "scoring/**"
+    - name: site
+      paths:
+        - "site/**"
     - name: api
       paths:
         - "api/**"

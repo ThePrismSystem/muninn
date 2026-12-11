@@ -1,0 +1,23 @@
+{
+  "name": "@muninn/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Muninn's read-only results website, built from the nightly dataset",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "spell": "cspell \"src/**/*.{ts,astro}\" \"test/**/*.ts\" \"*.md\" --no-progress"
+  },
+  "dependencies": {
+    "@muninn/shared": "workspace:*",
+    "astro": "^7.5.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12"
+  }
+}

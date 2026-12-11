@@ -1,0 +1,16 @@
+---
+import { loadSiteData } from "../lib/data.js";
+
+const { dataset } = loadSiteData();
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Muninn</title>
+  </head>
+  <body>
+    <h1>Which GPU driver should your Thor use?</h1>
+    <p>{dataset.results.length} results</p>
+  </body>
+</html>
