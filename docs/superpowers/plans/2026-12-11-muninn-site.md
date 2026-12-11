@@ -371,3 +371,48 @@ here` or `not ranked yet`) and whose canonical URL is under the configured site;
 - [ ] **Step 4:** Run `scripts/check-site.sh all` and `scripts/check-base.sh all`.
       Expected: PASS.
 - [ ] **Step 5:** Commit `ci(site): build the site with each night's dataset`.
+
+## Amendments after the plan review
+
+These override the task text above where they differ.
+
+- **Split order (Task 2).** The recommended driver leads, as the spec says, even when a
+  flagged driver is faster. The other ranked drivers follow by percent, highest first,
+  with stock as the reference run at 0. Stock is never listed as unranked.
+- **Per-game best (Tasks 2 and 5).** A game's best is the ranked, unflagged driver with
+  the highest percent that beats stock by `recommendMargin` or more; otherwise `Stock`
+  when some driver is ranked, and `Not ranked yet` when none is. Gold goes only on a
+  driver best. The game page's readout follows the same rule.
+- **Stock and none results (Tasks 2 and 5).** With no ranked non-stock drivers, the
+  player page leaves out the by-game table and the graph. Otherwise the first column's
+  radio is checked when the recommendation isn't a driver. The `Needs <minDevices>
+devices · <n> so far` line counts the largest `devices` among custom drivers only.
+- **Cells (Task 2).** A driver with no result for a game, or not ranked in it, gets a
+  null delta, and the cell shows `n/a`. A test pins it (Review Focus 3).
+- **Short names (Task 2).** When two columns share a source name, both use the full
+  label.
+- **Copy (Task 2).** With one game: `Faster than stock in its one game, backed by <d
+devices>.` Unranked reasons check `forThisGpu` before devices. A game row whose
+  `minorGlitchDevices` is above 0 shows `minor glitches on <n devices>` in muted text,
+  never orange (spec Scoring 7: "Minor glitches show as a note").
+- **Sample path (Task 1).** `SAMPLE_DATA_DIR` resolves from `process.cwd()`
+  (`fixtures/sample`), never from `import.meta.url`, which points into Astro's bundle
+  during a build. `MUNINN_DATA_DIR` is absolute in the nightly job.
+- **Config file (Task 1).** `astro.config.ts`, included in `site/tsconfig.json`, so the
+  typed ESLint project service finds it. ESLint lints the `.ts` files; `astro check`
+  covers the `.astro` files.
+- **Fonts (Task 4).** Fontsource registers `Archivo Variable` and `Azeret Mono Variable`.
+  `tokens.css` names those families first, then the DESIGN.md fallbacks.
+- **Graph types (Tasks 2 and 3).** `GraphPoint` is defined in `graph.ts` and Task 2
+  imports it, so Task 3 runs before Task 2's graph code; the plan's order stands, with
+  Task 2 importing the type once Task 3 lands, or both in Task 2's commit. The zero line
+  is labeled `stock`.
+- **Navigation (Task 5).** The breadcrumb's console links to `<home>#<console>`, and each
+  console section on the home page has that id. Player tabs list only players with a
+  result for the same GPU group and console.
+- **Fixture (Tasks 1 and 7).** The sample has one player with 30 games and a driver
+  source with a long name, for Review Focus 5.
+- **Worker config (Task 6).** `not_found_handling` goes inside `assets`.
+- **Spec (Task 7).** The Website approach and the Architecture line record that pages are
+  static HTML with no client JavaScript: the graph is drawn at build time and switched
+  with CSS.
