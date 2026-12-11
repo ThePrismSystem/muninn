@@ -1,0 +1,119 @@
+package io.github.theprismsystem.muninn.app
+
+import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.results.STOCK
+import io.github.theprismsystem.muninn.results.gameView
+import io.github.theprismsystem.muninn.results.playerView
+import io.github.theprismsystem.muninn.results.playersOf
+import io.github.theprismsystem.muninn.results.titleOrder
+import java.time.ZoneId
+
+/** Focuses the top screen's first driver: a player's or game's first row, or the panel's driver. */
+internal fun AppState.focused(zone: ZoneId): AppState {
+    val data = results
+    val result = topResult
+    val screen = top
+    val driver =
+        when {
+            screen is Screen.Games -> screen.driver
+            data == null || result == null -> null
+            screen is Screen.Player ->
+                playerView(data, result, zone).let {
+                    it.splits.firstOrNull()?.driver
+                        ?: it.unranked.firstOrNull()?.driver
+                }
+            screen is Screen.Game ->
+                gameView(data, result, screen.game, zone).let {
+                    it.rows.firstOrNull()?.driver
+                        ?: it.unranked.firstOrNull()?.driver
+                }
+            else -> null
+        }
+    return copy(focusedDriver = driver)
+}
+
+internal fun AppState.open(
+    screen: Screen,
+    zone: ZoneId,
+): AppState = copy(stack = stack + screen, picking = null).focused(zone)
+
+/** Moves through the top player's tabs, numbered games or picker; nothing away from a player. */
+internal fun AppState.step(
+    action: Action.Step,
+    zone: ZoneId,
+): AppState {
+    val data = results
+    val result = topResult
+    return if (data == null ||
+        result == null
+    ) {
+        this
+    } else {
+        Steps(this, data, titleOrder(data, result).map { it.game }, zone).take(action)
+    }
+}
+
+/** The step actions for the player on screen, whose games are in title order. */
+private class Steps(
+    private val state: AppState,
+    private val data: ResultsData,
+    private val games: List<String>,
+    private val zone: ZoneId,
+) {
+    fun take(action: Action.Step): AppState =
+        when (val screen = state.top) {
+            is Screen.Player -> onPlayer(screen, action)
+            is Screen.Game -> onGame(screen, action)
+            else -> state
+        }
+
+    private fun onPlayer(
+        screen: Screen.Player,
+        action: Action.Step,
+    ): AppState =
+        when (action) {
+            Action.PreviousPlayer -> player(screen, -1)
+            Action.NextPlayer -> player(screen, 1)
+            Action.StartPicking -> startPicking(screen)
+            is Action.MovePick ->
+                state.picking?.let { state.copy(picking = (it + action.by).coerceIn(0, games.lastIndex)) }
+                    ?: state
+            Action.ChoosePick ->
+                state.picking
+                    ?.let { games.getOrNull(it) }
+                    ?.let { state.open(Screen.Game(screen.console, screen.player, it), zone) } ?: state
+            Action.PreviousGame, Action.NextGame -> state
+        }
+
+    private fun onGame(
+        screen: Screen.Game,
+        action: Action.Step,
+    ): AppState =
+        when (action) {
+            Action.PreviousGame -> game(screen, -1)
+            Action.NextGame -> game(screen, 1)
+            else -> state
+        }
+
+    private fun replaced(screen: Screen) = state.copy(stack = state.stack.dropLast(1) + screen).focused(zone)
+
+    private fun player(
+        screen: Screen.Player,
+        by: Int,
+    ): AppState {
+        val tabs = playersOf(data, state.group, screen.console).map { it.player }
+        return tabs.getOrNull(tabs.indexOf(screen.player) + by)?.let { replaced(screen.copy(player = it)) } ?: state
+    }
+
+    private fun game(
+        screen: Screen.Game,
+        by: Int,
+    ): AppState = games.getOrNull(games.indexOf(screen.game) + by)?.let { replaced(screen.copy(game = it)) } ?: state
+
+    private fun startPicking(screen: Screen.Player): AppState =
+        when {
+            games.isEmpty() -> state
+            state.bottomScreen -> state.copy(picking = 0)
+            else -> state.open(Screen.Games(screen.console, screen.player, state.focusedDriver ?: STOCK), zone)
+        }
+}

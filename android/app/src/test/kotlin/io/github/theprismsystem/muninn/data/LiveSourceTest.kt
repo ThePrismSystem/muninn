@@ -124,6 +124,15 @@ class LiveSourceTest {
         }
 
     @Test
+    fun downloadsAgainWhenTheCacheNoLongerParses() =
+        runTest {
+            source().refresh()
+            File(folder.root, "dataset.json").writeText("{")
+            val updated = assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertEquals(updated.data, source().cached())
+        }
+
+    @Test
     fun readsNoCacheFromAFileThatNoLongerParses() =
         runTest {
             source().refresh()

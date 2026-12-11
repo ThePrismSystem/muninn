@@ -103,6 +103,18 @@ private fun graphOf(
             },
     )
 
+/** The player's games by title, the way people read them: the numbers the table, graph and picker share. */
+fun titleOrder(
+    data: ResultsData,
+    result: PlayerResult,
+): List<GameResult> {
+    val collator = Collator.getInstance(Locale.ROOT)
+    return result.games
+        .map { it to data.catalog.gameTitle(it.game) }
+        .sortedWith { a, b -> collator.compare(a.second, b.second) }
+        .map { it.first }
+}
+
 /** One player's splits, game table and graphs for one GPU group and console. */
 fun playerView(
     data: ResultsData,
@@ -111,12 +123,7 @@ fun playerView(
 ): PlayerView {
     val splits = splitRows(data, result)
     val columns = columnsOf(data, splits)
-    val collator = Collator.getInstance(Locale.ROOT)
-    val games =
-        result.games
-            .map { it to data.catalog.gameTitle(it.game) }
-            .sortedWith { a, b -> collator.compare(a.second, b.second) }
-            .map { it.first }
+    val games = titleOrder(data, result)
     val rows = games.mapIndexed { index, entry -> gameRow(data, index + 1, entry, columns) }
     val player = data.catalog.playerOf(result.player)
     val devices = result.drivers.maxOfOrNull { it.devices } ?: 0

@@ -58,8 +58,10 @@ class LiveSource(
 
     suspend fun refresh(): RefreshResult =
         withContext(io) {
-            val dataset = fetch(DATASET)
-            val catalog = fetch(CATALOG)
+            // Send ETags only while the cache still parses, so a 304 always has usable data behind it.
+            val usable = cached() != null
+            val dataset = fetch(DATASET, usable)
+            val catalog = fetch(CATALOG, usable)
             when {
                 dataset is FetchResult.Failed || catalog is FetchResult.Failed ->
                     RefreshResult.Failed(
@@ -73,11 +75,10 @@ class LiveSource(
             }
         }
 
-    private fun fetch(name: String): FetchResult {
-        // Send an ETag only for a file we hold, so a 304 always has a cached copy behind it.
-        val etag = if (files.exists(name)) read("$name.etag") else null
-        return fetcher.get(baseUrl + name, etag)
-    }
+    private fun fetch(
+        name: String,
+        usable: Boolean,
+    ): FetchResult = fetcher.get(baseUrl + name, if (usable) read("$name.etag") else null)
 
     private fun textOf(
         name: String,
@@ -141,8 +142,6 @@ private class CacheFiles(
     private val dir: File,
 ) {
     private fun file(name: String) = File(dir, name)
-
-    fun exists(name: String): Boolean = file(name).isFile
 
     fun read(name: String): String? = file(name).takeIf { it.isFile }?.readText()
 
