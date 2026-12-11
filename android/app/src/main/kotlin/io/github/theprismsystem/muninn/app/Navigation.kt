@@ -98,6 +98,7 @@ internal fun AppState.after(
         is Action.SelectConsole -> selectConsole(action.console)
         Action.RailResults -> railResults(zone)
         Action.RailData -> railData()
+        Action.ResumeSession -> copy(stack = CONSOLES + Screen.Record, picking = null)
         Action.ToConsoles -> toConsoles()
         is Action.FocusDriver -> copy(focusedDriver = action.driver, driverFocused = true)
         Action.LeaveDrivers -> copy(driverFocused = false)

@@ -56,6 +56,9 @@ sealed interface Action {
 
     data object RailData : Action
 
+    /** Back on the Record screen at launch, because a session was in progress. */
+    data object ResumeSession : Action
+
     data object ToConsoles : Action
 
     data class FocusDriver(

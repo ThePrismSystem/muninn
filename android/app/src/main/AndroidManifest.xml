@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Reads the nightly dataset the website publishes. -->
+    <!-- Reads the nightly dataset the website publishes, and sends sessions to the API. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sees which players are installed. The catalog adds players without an app update, so their
+         packages can't be listed here; every player has a launcher entry. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"

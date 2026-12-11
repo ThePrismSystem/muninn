@@ -1,0 +1,102 @@
+package io.github.theprismsystem.muninn.app
+
+import io.github.theprismsystem.muninn.data.Failure
+import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.data.ThorModel
+import io.github.theprismsystem.muninn.session.FlowAction
+import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.NumbersIssue
+import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.Setup
+import io.github.theprismsystem.muninn.session.SetupIssue
+import io.github.theprismsystem.muninn.session.setupIssues
+import io.github.theprismsystem.muninn.submit.Sent
+import kotlinx.coroutines.CoroutineDispatcher
+import java.time.Clock
+import kotlin.random.Random
+
+/** What a session needs that tests replace: the shuffle, new ids, the time and the IO thread. */
+data class SessionEnv(
+    val random: Random,
+    val newId: () -> String,
+    val clock: Clock,
+    val io: CoroutineDispatcher,
+)
+
+/** The Record screens' state: the live catalog, the Thor, the setup, the session and the outbox. */
+data class SessionState(
+    val data: ResultsData? = null,
+    val loading: Boolean = false,
+    val catalogFailure: Failure? = null,
+    val model: ThorModel? = null,
+    val setup: Setup = Setup(),
+    val installedVersion: String? = null,
+    val issues: List<SetupIssue> = emptyList(),
+    val setupOpen: Boolean = false,
+    val session: Session? = null,
+    val numbersIssues: List<NumbersIssue> = emptyList(),
+    val tempC: Double? = null,
+    val batteryPercent: Int? = null,
+    val sent: List<Sent> = emptyList(),
+    val sending: Boolean = false,
+)
+
+sealed interface SessionAction {
+    data class Edit(
+        val setup: Setup,
+    ) : SessionAction
+
+    data object OpenSetup : SessionAction
+
+    data object CloseSetup : SessionAction
+
+    data object Start : SessionAction
+
+    data object Ready : SessionAction
+
+    data object SkipWait : SessionAction
+
+    data class Save(
+        val average: String,
+        val low: String,
+        val glitches: Glitches?,
+    ) : SessionAction
+
+    data object EndEarly : SessionAction
+
+    data class ChangeAnswer(
+        val index: Int,
+    ) : SessionAction
+
+    data object Back : SessionAction
+
+    data object Submit : SessionAction
+
+    data object Discard : SessionAction
+
+    data object SendNow : SessionAction
+
+    data object RetryCatalog : SessionAction
+
+    /** Reads the temperature, battery and installed player again. */
+    data object ReadDevice : SessionAction
+
+    data class DiscardSent(
+        val id: String,
+    ) : SessionAction
+}
+
+internal fun SessionState.checked(): SessionState =
+    copy(issues = setupIssues(setup, data?.catalog, model, installedVersion))
+
+/** The flow's own action for one of the owner's, with the temperature read now. */
+internal fun SessionAction.toFlow(tempC: Double): FlowAction? =
+    when (this) {
+        SessionAction.Ready -> FlowAction.Ready(tempC)
+        SessionAction.SkipWait -> FlowAction.SkipWait(tempC)
+        is SessionAction.Save -> FlowAction.Save(average, low, glitches, tempC)
+        SessionAction.EndEarly -> FlowAction.EndEarly
+        is SessionAction.ChangeAnswer -> FlowAction.ChangeAnswer(index)
+        SessionAction.Back -> FlowAction.Back
+        else -> null
+    }

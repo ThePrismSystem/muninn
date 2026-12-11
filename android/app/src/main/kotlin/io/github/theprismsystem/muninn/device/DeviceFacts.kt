@@ -1,0 +1,23 @@
+package io.github.theprismsystem.muninn.device
+
+/** What a session reads from the Thor. Each call may block, so callers run them off the main thread. */
+interface DeviceFacts {
+    /** Sent once, to register; the server keeps only a keyed hash of it. */
+    fun androidId(): String
+
+    fun socModel(): String
+
+    fun totalMemBytes(): Long
+
+    fun androidBuild(): String
+
+    fun batteryTempC(): Double
+
+    fun batteryPercent(): Int
+
+    /** The version of the first of [packages] that is installed, or null when none is. */
+    fun installedVersion(packages: List<String>): String?
+
+    /** GL_VERSION, which names the stock driver's build. */
+    fun glVersion(): String
+}

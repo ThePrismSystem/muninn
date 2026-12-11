@@ -116,6 +116,32 @@ class SetupTest {
     }
 
     @Test
+    fun picksAPlayerUnderAConsoleAndKeepsOrClearsTheGame() {
+        val eden = playerChoices(catalog).first { it.player.id == "eden-duo" }
+        val azahar = playerChoices(catalog).first { it.player.id == "azahar" }
+        val picked = complete.withPlayer(eden)
+        assertEquals("switch", picked.console)
+        assertEquals("tears-of-the-kingdom", picked.game)
+        assertEquals(null, picked.withPlayer(azahar).game)
+        assertEquals("3ds", picked.withPlayer(azahar).console)
+        assertEquals(null, Setup(game = "tears-of-the-kingdom").withPlayer(eden).game)
+    }
+
+    @Test
+    fun givesANativePortItsOwnGame() {
+        val port = catalog.player("peanuts-native").copy(customDrivers = CustomDrivers(listOf("x"), "1"))
+        val switch = catalog.consoles.first { it.id == "switch" }
+        assertEquals("peanuts-native", Setup().withPlayer(PlayerChoice(switch, port)).game)
+    }
+
+    @Test
+    fun togglesADriverInAndOut() {
+        val added = complete.toggle(purple)
+        assertEquals(listOf(StockDriver("V@0762.10"), k11, purple), added.drivers)
+        assertEquals(listOf(StockDriver("V@0762.10"), purple), added.toggle(k11).drivers)
+    }
+
+    @Test
     fun shufflesTheRunOrder() {
         val drivers = listOf(StockDriver("V@0762.10"), k11, purple)
         val order = runOrder(drivers, Random(1))
