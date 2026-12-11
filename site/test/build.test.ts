@@ -75,6 +75,21 @@ describe("the site built from the sample", () => {
     }
   });
 
+  test("links the method from the header and the closing note, not again under the answer", () => {
+    for (const result of data.dataset.results) {
+      const player = paths.player(result.gpuGroup, result.console, result.player);
+      const files = [player, ...result.games.map((entry) => `${player}${entry.game}/`)];
+      for (const file of files) {
+        const html = page(outDir, `${file.slice(1)}index.html`);
+        const methodLinks = (scope: string) =>
+          html.querySelectorAll(`${scope} a[href="${paths.method}"]`).length;
+        expect(methodLinks("header nav"), file).toBe(1);
+        expect(methodLinks(".readout"), file).toBe(0);
+        expect(methodLinks(".note"), file).toBe(1);
+      }
+    }
+  });
+
   test("gives each game in a result its own page", () => {
     for (const result of data.dataset.results) {
       for (const entry of result.games) {

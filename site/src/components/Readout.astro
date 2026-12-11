@@ -1,5 +1,4 @@
 ---
-import { paths } from "../lib/names.js";
 import type { PlayerView } from "../lib/view.js";
 import Delta from "./Delta.astro";
 import GlitchFlag from "./GlitchFlag.astro";
@@ -38,9 +37,6 @@ const { readout } = Astro.props;
       <Delta delta={readout.runnerUp.delta} size="row" />
     </p>
   )}
-  <p class="how">
-    <a href={paths.method}>How these scores work</a>
-  </p>
 </section>
 
 <style>
@@ -95,11 +91,6 @@ const { readout } = Astro.props;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs) var(--space-sm);
-  }
-
-  .how {
-    margin-top: var(--space-lg);
-    font-size: 14px;
   }
 
   .next-label {
