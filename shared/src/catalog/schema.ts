@@ -72,15 +72,40 @@ export const releaseSchema = z.strictObject({
 });
 export type Release = z.infer<typeof releaseSchema>;
 
+const gameSchema = z.strictObject({
+  id: slug,
+  title: text,
+});
+
+/** One console's games: titles only, with where they came from. */
+export const gamesFileSchema = z.strictObject({
+  source: text,
+  games: z.array(gameSchema),
+});
+
 export const rawCatalogSchema = z.strictObject({
   consoles: z.array(consoleSchema),
   players: z.array(playerSchema),
   driverSources: z.array(driverSourceSchema),
   thorModels: z.array(thorModelSchema),
+  /** Each console's games file, keyed by console id. */
+  games: z.record(slug, gamesFileSchema).default({}),
 });
 
 export type Console = z.infer<typeof consoleSchema>;
 export type Player = z.infer<typeof playerSchema>;
 export type DriverSource = z.infer<typeof driverSourceSchema>;
 export type ThorModel = z.infer<typeof thorModelSchema>;
-export type Catalog = z.infer<typeof rawCatalogSchema>;
+export type Game = z.infer<typeof gameSchema>;
+export type GamesFile = z.infer<typeof gamesFileSchema>;
+export type RawCatalog = z.infer<typeof rawCatalogSchema>;
+
+/** A game on one console. A native port is its own game, named after the port. */
+export interface CatalogGame {
+  readonly id: string;
+  readonly title: string;
+  readonly console: string;
+  readonly nativePort: boolean;
+}
+
+export type Catalog = Omit<RawCatalog, "games"> & { readonly games: CatalogGame[] };

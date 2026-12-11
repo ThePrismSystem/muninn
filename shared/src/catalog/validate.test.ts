@@ -30,6 +30,22 @@ const thorPro = {
   ramGb: 12,
 };
 
+const peanutsNative = {
+  id: "peanuts-native",
+  name: "Peanuts Native",
+  kind: "native-port",
+  consoles: ["switch"],
+  packages: ["dev.nxnative.android.peanuts"],
+  renderers: ["vulkan"],
+  customDrivers: null,
+};
+
+const alphaQuest = { id: "alpha-quest", title: "Alpha Quest" };
+
+function withGames(games: Record<string, unknown>, players: unknown[] = [edenDuo]) {
+  return { ...catalogFixture(), players, games };
+}
+
 function catalogFixture() {
   return structuredClone({
     consoles: [switchConsole],
@@ -83,7 +99,7 @@ function expectIssues(raw: unknown, expected: CatalogIssue[]) {
 
 describe("validateCatalog", () => {
   test("accepts a valid catalog", () => {
-    expect(validateCatalog(catalogFixture())).toEqual(catalogFixture());
+    expect(validateCatalog(catalogFixture())).toEqual({ ...catalogFixture(), games: [] });
   });
 
   test("rejects a player whose console does not exist", () => {
@@ -140,6 +156,39 @@ describe("validateCatalog", () => {
   test("rejects a Thor model in an unknown GPU group", () => {
     const raw = { ...catalogFixture(), thorModels: [{ ...thorPro, gpuGroup: "adreno-999" }] };
     expect(issuesOf(raw)[0]?.path).toBe("thorModels[0].gpuGroup");
+  });
+
+  test("lists each console's games and makes each native port a game", () => {
+    const catalog = validateCatalog(
+      withGames({ switch: { source: "Curated by pull request", games: [alphaQuest] } }, [
+        edenDuo,
+        peanutsNative,
+      ]),
+    );
+    expect(catalog.games).toEqual([
+      { id: "alpha-quest", title: "Alpha Quest", console: "switch", nativePort: false },
+      { id: "peanuts-native", title: "Peanuts Native", console: "switch", nativePort: true },
+    ]);
+  });
+
+  test("rejects a games file for an unknown console", () => {
+    expectIssues(withGames({ wii: { source: "No-Intro", games: [] } }), [
+      { path: "games.wii", message: 'unknown console "wii"' },
+    ]);
+  });
+
+  test("rejects a game id repeated within a console", () => {
+    expectIssues(withGames({ switch: { source: "No-Intro", games: [alphaQuest, alphaQuest] } }), [
+      { path: "games.switch.games[1].id", message: 'duplicate id "alpha-quest"' },
+    ]);
+  });
+
+  test("rejects a game that collides with a native port", () => {
+    const collision = { id: "peanuts-native", title: "Peanuts" };
+    expectIssues(
+      withGames({ switch: { source: "No-Intro", games: [collision] } }, [edenDuo, peanutsNative]),
+      [{ path: "games.switch.games[0].id", message: 'duplicate id "peanuts-native"' }],
+    );
   });
 
   test("names the catalog itself when it isn't an object", () => {

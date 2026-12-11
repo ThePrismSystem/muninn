@@ -1,4 +1,4 @@
-import { type Catalog, rawCatalogSchema } from "./schema.js";
+import { type Catalog, type CatalogGame, type RawCatalog, rawCatalogSchema } from "./schema.js";
 
 export interface CatalogIssue {
   readonly path: string;
@@ -33,7 +33,7 @@ function formatPath(path: readonly PropertyKey[]): string {
     .join("");
 }
 
-function duplicateIds(catalog: Catalog): CatalogIssue[] {
+function duplicateIds(catalog: RawCatalog): CatalogIssue[] {
   return LISTS.flatMap((list) => {
     const seen = new Set<string>();
     return catalog[list].flatMap((entry, index) => {
@@ -46,7 +46,7 @@ function duplicateIds(catalog: Catalog): CatalogIssue[] {
   });
 }
 
-function duplicateRepositories(catalog: Catalog): CatalogIssue[] {
+function duplicateRepositories(catalog: RawCatalog): CatalogIssue[] {
   const seen = new Set<string>();
   return catalog.driverSources.flatMap((source, index) => {
     if (seen.has(source.repository)) {
@@ -62,7 +62,7 @@ function duplicateRepositories(catalog: Catalog): CatalogIssue[] {
   });
 }
 
-function sharedPackages(catalog: Catalog): CatalogIssue[] {
+function sharedPackages(catalog: RawCatalog): CatalogIssue[] {
   const seen = new Set<string>();
   return catalog.players.flatMap((player, playerIndex) =>
     player.packages.flatMap((packageName, packageIndex) => {
@@ -80,7 +80,7 @@ function sharedPackages(catalog: Catalog): CatalogIssue[] {
   );
 }
 
-function unknownConsoles(catalog: Catalog): CatalogIssue[] {
+function unknownConsoles(catalog: RawCatalog): CatalogIssue[] {
   const known = new Set(catalog.consoles.map((entry) => entry.id));
   return catalog.players.flatMap((player, playerIndex) =>
     player.consoles.flatMap((consoleId, consoleIndex) =>
@@ -96,7 +96,7 @@ function unknownConsoles(catalog: Catalog): CatalogIssue[] {
   );
 }
 
-function customDriversWithoutVulkan(catalog: Catalog): CatalogIssue[] {
+function customDriversWithoutVulkan(catalog: RawCatalog): CatalogIssue[] {
   return catalog.players.flatMap((player, index) =>
     player.customDrivers !== null && !player.renderers.includes("vulkan")
       ? [
@@ -107,6 +107,55 @@ function customDriversWithoutVulkan(catalog: Catalog): CatalogIssue[] {
         ]
       : [],
   );
+}
+
+function nativePortIds(catalog: RawCatalog, consoleId: string): Set<string> {
+  return new Set(
+    catalog.players
+      .filter((player) => player.kind === "native-port" && player.consoles.includes(consoleId))
+      .map((player) => player.id),
+  );
+}
+
+function gamesIssues(catalog: RawCatalog): CatalogIssue[] {
+  const known = new Set(catalog.consoles.map((entry) => entry.id));
+  return Object.entries(catalog.games).flatMap(([consoleId, file]) => {
+    if (!known.has(consoleId)) {
+      return [{ path: `games.${consoleId}`, message: `unknown console "${consoleId}"` }];
+    }
+    const seen = nativePortIds(catalog, consoleId);
+    return file.games.flatMap((game, index) => {
+      if (seen.has(game.id)) {
+        return [
+          {
+            path: `games.${consoleId}.games[${String(index)}].id`,
+            message: `duplicate id "${game.id}"`,
+          },
+        ];
+      }
+      seen.add(game.id);
+      return [];
+    });
+  });
+}
+
+/** Each console's listed games, then its native ports, in catalog order. */
+function catalogGames(catalog: RawCatalog): CatalogGame[] {
+  return catalog.consoles.flatMap((entry) => [
+    ...(catalog.games[entry.id]?.games ?? []).map((game) => ({
+      ...game,
+      console: entry.id,
+      nativePort: false,
+    })),
+    ...catalog.players
+      .filter((player) => player.kind === "native-port" && player.consoles.includes(entry.id))
+      .map((player) => ({
+        id: player.id,
+        title: player.name,
+        console: entry.id,
+        nativePort: true,
+      })),
+  ]);
 }
 
 /** Parses raw catalog data and checks the references between its files. */
@@ -127,9 +176,10 @@ export function validateCatalog(raw: unknown): Catalog {
     ...sharedPackages(catalog),
     ...unknownConsoles(catalog),
     ...customDriversWithoutVulkan(catalog),
+    ...gamesIssues(catalog),
   ];
   if (issues.length > 0) {
     throw new CatalogError(issues);
   }
-  return catalog;
+  return { ...catalog, games: catalogGames(catalog) };
 }

@@ -4,6 +4,7 @@ export {
   GPU_GROUPS,
   consoleSchema,
   driverSourceSchema,
+  gamesFileSchema,
   playerSchema,
   rawCatalogSchema,
   releaseSchema,
@@ -11,8 +12,11 @@ export {
 } from "./catalog/schema.js";
 export type {
   Catalog,
+  CatalogGame,
   Console,
   DriverSource,
+  Game,
+  GamesFile,
   GpuFamily,
   GpuGroupId,
   Player,

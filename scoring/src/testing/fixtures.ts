@@ -85,6 +85,7 @@ export function testCatalog(): Catalog {
         ramGb: 16,
       },
     ],
+    games: [],
   };
 }
 
