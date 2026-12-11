@@ -1,0 +1,177 @@
+import { randomUUID } from "node:crypto";
+
+import type {
+  Catalog,
+  GlitchAnswer,
+  RecordedSession,
+  RunExport,
+  ScoringConfig,
+  Session,
+  TypedSession,
+} from "@muninn/shared";
+
+const NS_PER_SECOND = 1e9;
+const HEX = 16;
+const DEVICE_KEY_LENGTH = 64;
+const CAPTURE_SECONDS = 60;
+export const EXPORTED_AT = "2026-12-10T03:00:00.000Z";
+const SUBMITTED_AT = "2026-12-01T10:00:00.000Z";
+
+/** A distinct, valid device key for each number. */
+export function device(number: number): string {
+  return number.toString(HEX).padStart(DEVICE_KEY_LENGTH, "0");
+}
+
+export const testConfig: ScoringConfig = {
+  runScoreWeights: { average: 0.5, onePercentLow: 0.5 },
+  recordedWeight: 1,
+  typedWeight: 0.5,
+  halfLifeDays: 90,
+  minDevices: 3,
+  glitchFlagDevices: 2,
+  recommendMargin: 0.03,
+  maintainerDevices: [],
+};
+
+export function testCatalog(): Catalog {
+  return {
+    consoles: [{ id: "switch", name: "Nintendo Switch" }],
+    players: [
+      {
+        id: "eden-duo",
+        name: "Eden Duo",
+        kind: "emulator",
+        consoles: ["switch"],
+        packages: ["dev.eden.duo"],
+        renderers: ["vulkan"],
+        customDrivers: { steps: ["Open Settings, then GPU driver."], writtenFor: "1.4.1" },
+      },
+    ],
+    driverSources: [
+      {
+        id: "purple-turnip",
+        name: "Mr. Purple Turnip",
+        repository: "MrPurple666/purple-turnip",
+        gpuFamilies: ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
+      },
+      {
+        id: "k11mch1",
+        name: "K11MCH1",
+        repository: "K11MCH1/AdrenoToolsDrivers",
+        gpuFamilies: ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
+      },
+      {
+        id: "whitebelyash-turnip-ci",
+        name: "whitebelyash Turnip CI",
+        repository: "whitebelyash/freedreno_turnip-CI",
+        gpuFamilies: ["adreno-8xx"],
+      },
+    ],
+    thorModels: [
+      {
+        id: "thor-pro",
+        name: "Thor Pro",
+        soc: "Snapdragon 8 Gen 2",
+        gpu: "Adreno 740",
+        gpuGroup: "adreno-740",
+        ramGb: 12,
+      },
+      {
+        id: "thor-max",
+        name: "Thor Max",
+        soc: "Snapdragon 8 Gen 2",
+        gpu: "Adreno 740",
+        gpuGroup: "adreno-740",
+        ramGb: 16,
+      },
+    ],
+  };
+}
+
+/** One run: the driver id ("stock" or "source@release") and its average frame rate. */
+export interface RunSpec {
+  readonly driver: string;
+  readonly fps: number;
+  readonly glitches?: GlitchAnswer;
+}
+
+export interface SessionSpec {
+  readonly device: string;
+  readonly runs: readonly RunSpec[];
+  readonly game?: string;
+  readonly status?: Session["status"];
+  readonly thorModel?: string;
+}
+
+function driverRef(driver: string): Session["runs"][number]["driver"] {
+  const at = driver.indexOf("@");
+  return at === -1
+    ? { kind: "stock", version: "744.12" }
+    : { kind: "custom", source: driver.slice(0, at), release: driver.slice(at + 1) };
+}
+
+function sessionFields(spec: SessionSpec) {
+  return {
+    id: randomUUID(),
+    deviceKey: spec.device,
+    submittedAt: SUBMITTED_AT,
+    status: spec.status ?? "accepted",
+    thorModel: spec.thorModel ?? "thor-pro",
+    gpu: "Adreno (TM) 740",
+    androidBuild: "AYN-Thor-13-20240101",
+    console: "switch",
+    player: "eden-duo",
+    playerVersion: "1.4.1",
+    renderer: "vulkan",
+    game: spec.game ?? "alpha-quest",
+    targetFps: 60,
+    performanceMode: "performance",
+    fanSetting: "auto",
+  } as const;
+}
+
+function runFields(run: RunSpec, order: number) {
+  return {
+    driver: driverRef(run.driver),
+    order,
+    startTempC: 38,
+    endTempC: 40,
+    glitches: run.glitches ?? "none",
+  };
+}
+
+/** A typed session; with no 1% low, a run's score is its frame rate over 60. */
+export function typedSession(spec: SessionSpec): TypedSession {
+  return {
+    ...sessionFields(spec),
+    entry: "typed",
+    runs: spec.runs.map((run, order) => ({
+      ...runFields(run, order),
+      averageFps: run.fps,
+      onePercentLowFps: null,
+    })),
+  };
+}
+
+/** A recorded session with a steady 60-second capture at each run's frame rate. */
+export function recordedSession(spec: SessionSpec): RecordedSession {
+  return {
+    ...sessionFields(spec),
+    entry: "recorded",
+    runs: spec.runs.map((run, order) => {
+      const frames = run.fps === 0 ? 0 : Math.round(run.fps * CAPTURE_SECONDS) + 1;
+      const step = NS_PER_SECOND / run.fps;
+      return {
+        ...runFields(run, order),
+        frameTimesNs: Array.from({ length: frames }, (_, index) => Math.round(index * step)),
+      };
+    }),
+  };
+}
+
+export function runExport(
+  sessions: readonly Session[],
+  hiddenDevices: readonly string[] = [],
+): RunExport {
+  return { exportedAt: EXPORTED_AT, sessions: [...sessions], hiddenDevices: [...hiddenDevices] };
+}

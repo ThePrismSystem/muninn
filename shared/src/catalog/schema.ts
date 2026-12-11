@@ -10,6 +10,12 @@ export type GpuGroupId = (typeof GPU_GROUPS)[number];
 export const GPU_FAMILIES = ["adreno-6xx", "adreno-7xx", "adreno-8xx"] as const;
 export type GpuFamily = (typeof GPU_FAMILIES)[number];
 
+/** The GPU family each group's GPU belongs to, which decides the drivers built for it. */
+export const GPU_GROUP_FAMILY = {
+  "adreno-740": "adreno-7xx",
+  "adreno-650": "adreno-6xx",
+} as const satisfies Record<GpuGroupId, GpuFamily>;
+
 const androidPackage = z
   .string()
   .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");

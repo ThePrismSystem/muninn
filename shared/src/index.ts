@@ -1,5 +1,6 @@
 export {
   GPU_FAMILIES,
+  GPU_GROUP_FAMILY,
   GPU_GROUPS,
   consoleSchema,
   driverSourceSchema,
@@ -36,3 +37,11 @@ export type {
 } from "./runs/schema.js";
 export { scoringConfigSchema } from "./dataset/config.js";
 export type { ScoringConfig } from "./dataset/config.js";
+export { datasetSchema } from "./dataset/schema.js";
+export type {
+  Dataset,
+  DriverSummary,
+  GameDriverResult,
+  PlayerResult,
+  Recommendation,
+} from "./dataset/schema.js";
