@@ -41,7 +41,8 @@ jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
 GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
-and `games` builds a games list from a No-Intro DAT. Paths are relative to `scoring/`,
+and `games` builds a games list from a No-Intro DAT (`--dat`) or a GameTDB database
+(`--gametdb`). Paths are relative to `scoring/`,
 so pass absolute ones. The scoring settings are in `scoring/config.json`. The nightly
 workflow that runs it arrives with the API.
 

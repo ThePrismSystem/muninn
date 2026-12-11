@@ -193,6 +193,8 @@ export interface ScoredRun {
   readonly stuttersPerMinute: number | null; // recorded runs only
   readonly score: number | null; // null when crashed, unmeasurable or 0
 }
+/** In a typed session where any run lacks a 1% low, every run is scored on its average
+ *  alone, so the runs of one session are always scored the same way. */
 export function scoreRuns(session: Session, weights: RunScoreWeights): ScoredRun[];
 
 export interface PairObservation {
@@ -281,6 +283,7 @@ export interface DeviceObservation extends ComboKey, PairObservation {
 export interface PairMedian extends ComboKey, PairObservation {
   readonly weight: number;
   readonly devices: number;
+  readonly deviceKeys: readonly string[];
 }
 /** Per combo and pair: each device's median log ratio and mean weight, then the
  *  weighted median across devices. weight is the sum of device weights. */
@@ -394,25 +397,32 @@ Rules, in the spec's terms:
 - Only `accepted` sessions from devices not in `hiddenDevices` count. A session whose
   `thorModel` isn't in the catalog is skipped. The GPU group comes from the Thor model.
 - A combination is (GPU group, console, player, game). `percent` is
-  exp(fitted log score) − 1, or null when the driver isn't connected to stock.
+  exp(fitted log score) − 1, or null when the driver isn't connected to stock. Two fits
+  run per game: one over every pair median, and a trusted one over the pair medians that
+  at least `minDevices` devices, or a maintainer device, reported. A ranked driver's
+  `percent` comes from the trusted fit, so a comparison only one or two devices made
+  never sets a ranked score; an unranked driver shows the full fit's value.
 - For a driver in a game: `devices` counts devices with a session that ran it, crashed
   runs included; `models` lists their Thor models; `maintainerTested` when any is in
   `maintainerDevices`; `unverified` when all of them were typed; `flagged` when at least
   `glitchFlagDevices` devices, or any maintainer device, answered `major` or `crashed`;
   `minorGlitchDevices` counts devices that answered `minor`. The three speed figures are
-  medians over its scored runs (stutters from recorded runs only), null when none.
+  medians of each device's median over its scored runs, so a busy device gets one vote
+  (stutters from recorded runs only), null when none.
 - `forThisGpu` is true for stock and for a custom driver whose source lists the group's
   family. A source missing from the catalog counts as not for this GPU.
 - Enough data: `devices` ≥ `minDevices`, or `maintainerTested`. `ranked` = `forThisGpu`
-  and enough data and `percent` not null.
+  and enough data and a score in the trusted fit.
 - A summary's `percent` is exp(mean log score) − 1 over the games where the driver is
   ranked (the geometric mean of its per-game ratios); `games` counts them; `ranked`
   when `games` ≥ 1. `flaggedGames` lists every game where it's flagged.
 - Recommendation: among ranked custom drivers with no flagged game and `percent` ≥
-  `recommendMargin`, the highest `percent` (ties by driver id). Otherwise `stock` when any
-  summary is ranked, else `none`. A flag in any game rules a driver out, even a game
+  `recommendMargin`, the highest `percent` (ties by driver id). Otherwise `stock` when a
+  custom driver is ranked, else `none`, since nothing is known yet about the drivers
+  that could beat stock. A flag in any game rules a driver out, even a game
   short of three devices, so a driver that breaks a game isn't recommended.
-- Drivers sort ranked first by `percent` descending, then the rest by driver id.
+- The recommended driver leads a player's summaries. Otherwise drivers sort ranked first
+  by `percent` descending, then the rest by driver id.
   Results sort by GPU group, console, player; games by id.
 
 - [ ] **Step 1: Write the failing tests**, with a small catalog and sessions built by
@@ -473,7 +483,8 @@ export type Fetcher = (
 ) => Promise<HttpResponse>;
 /** One request per source: GET https://api.github.com/repos/<repository>/releases?per_page=100.
  *  Drafts and unpublished releases are dropped; name falls back to the tag.
- *  Newest first. Throws naming the repository on a non-OK response or an unexpected body. */
+ *  Newest first. Throws naming the repository on a network failure, a non-OK response,
+ *  or a body that isn't the expected JSON. */
 export function discoverReleases(
   sources: readonly DriverSource[],
   fetcher: Fetcher,
@@ -605,7 +616,8 @@ export const publishedCatalogSchema; // strict { generatedAt, consoles, players,
 export function devicePseudonym(deviceKey: string): string;
 /** Accepted sessions from visible devices, with deviceKey replaced by device. */
 export function publishedSessions(runExport: RunExport): PublishedSession[];
-/** RFC 4180, one row per run of each published session, header first. */
+/** RFC 4180, one row per run of each published session, header first. A text cell that
+ *  starts with =, +, - or @ gets a leading ' so spreadsheets don't run it as a formula. */
 export function runsCsv(runExport: RunExport, catalog: Catalog, config: ScoringConfig): string;
 export interface CliDeps {
   readonly fetcher: Fetcher;
