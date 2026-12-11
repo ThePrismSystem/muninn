@@ -43,6 +43,7 @@ export type {
   RecordedSession,
   RunExport,
   Session,
+  SessionStatus,
   Submission,
   TypedSession,
 } from "./runs/schema.js";

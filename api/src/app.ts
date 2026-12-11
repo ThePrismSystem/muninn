@@ -1,5 +1,6 @@
 import { registerDevice } from "./devices.js";
 import { apiError, STATUS } from "./http.js";
+import { submitSession } from "./sessions.js";
 
 import type { WorkerBundle } from "./bundle.js";
 
@@ -67,6 +68,7 @@ export function createRouter(routes: readonly Route[], context: Context): App {
 
 const ROUTES: readonly Route[] = [
   { method: "POST", path: /^\/v1\/devices$/, handler: registerDevice },
+  { method: "POST", path: /^\/v1\/sessions$/, handler: submitSession },
 ];
 
 export function createApp(bundle: WorkerBundle, now: () => Date = () => new Date()): App {

@@ -13,6 +13,7 @@ export type GlitchAnswer = (typeof GLITCH_ANSWERS)[number];
 
 /** accepted counts; held waits for the maintainer; hidden is left out for good. */
 export const SESSION_STATUSES = ["accepted", "held", "hidden"] as const;
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
 export const driverRefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("stock"), version: label }),

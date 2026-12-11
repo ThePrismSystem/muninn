@@ -1,0 +1,112 @@
+import { submissionSchema, type SessionStatus } from "@muninn/shared";
+
+import { verifySignature } from "./crypto.js";
+import { holdCheck, pairRatioInserts } from "./hold.js";
+import {
+  apiError,
+  json,
+  parseBody,
+  readBody,
+  SIGNATURE_HEADER,
+  staleSignature,
+  STATUS,
+} from "./http.js";
+import { sessionIssues } from "./rules.js";
+
+import type { Handler } from "./app.js";
+
+/** The header naming the submitting device by its device key. */
+const DEVICE_HEADER = "Muninn-Device";
+/** Sessions one device may submit in a day. */
+const SESSIONS_PER_DAY = 20;
+const DAY_MS = 86_400_000;
+
+/** POST /v1/sessions: checks a signed session and stores it as accepted or held. */
+export const submitSession: Handler = async (request, env, context) => {
+  const body = await readBody(request);
+  if (body instanceof Response) {
+    return body;
+  }
+  const deviceKey = request.headers.get(DEVICE_HEADER) ?? "";
+  const device = await env.DB.prepare("SELECT public_key FROM devices WHERE device_key = ?")
+    .bind(deviceKey)
+    .first<{ public_key: string }>();
+  if (device === null) {
+    return apiError(
+      "unknown_device",
+      `No device is registered under the ${DEVICE_HEADER} header.`,
+      STATUS.unauthorized,
+    );
+  }
+  const signature = request.headers.get(SIGNATURE_HEADER) ?? "";
+  if (!(await verifySignature(device.public_key, signature, body.bytes))) {
+    return apiError(
+      "bad_signature",
+      "The body isn't signed by this device's registered key.",
+      STATUS.unauthorized,
+    );
+  }
+  const submission = parseBody(body.text, submissionSchema);
+  if (submission instanceof Response) {
+    return submission;
+  }
+  if (submission.deviceKey !== deviceKey) {
+    return apiError(
+      "invalid_body",
+      `deviceKey doesn't match the ${DEVICE_HEADER} header.`,
+      STATUS.badRequest,
+      [{ path: "deviceKey", message: `doesn't match the ${DEVICE_HEADER} header` }],
+    );
+  }
+  const stored = await env.DB.prepare("SELECT device_key, status FROM sessions WHERE id = ?")
+    .bind(submission.id)
+    .first<{ device_key: string; status: SessionStatus }>();
+  if (stored !== null) {
+    return stored.device_key === deviceKey
+      ? json({ id: submission.id, status: stored.status })
+      : apiError(
+          "conflict",
+          "Another device already sent a session with this id.",
+          STATUS.conflict,
+        );
+  }
+  const now = context.now();
+  const stale = staleSignature(submission.signedAt, now);
+  if (stale !== null) {
+    return stale;
+  }
+  const issues = sessionIssues(submission, context.bundle);
+  if (issues.length > 0) {
+    return apiError(
+      "invalid_session",
+      `The session breaks ${String(issues.length)} of the API's rules.`,
+      STATUS.unprocessable,
+      issues,
+    );
+  }
+  const recent = await env.DB.prepare(
+    "SELECT COUNT(*) AS count FROM sessions WHERE device_key = ? AND submitted_at > ?",
+  )
+    .bind(deviceKey, new Date(now.getTime() - DAY_MS).toISOString())
+    .first<{ count: number }>();
+  if ((recent?.count ?? 0) >= SESSIONS_PER_DAY) {
+    return apiError(
+      "daily_limit",
+      `This device has sent ${String(SESSIONS_PER_DAY)} sessions in the last 24 hours.`,
+      STATUS.tooMany,
+    );
+  }
+  const gpuGroup = context.bundle.thorModels[submission.thorModel];
+  if (gpuGroup === undefined) {
+    throw new Error("sessionIssues let an unknown Thor model through");
+  }
+  const { hold, pairs } = await holdCheck(env.DB, submission, gpuGroup, context.bundle);
+  const status: SessionStatus = hold ? "held" : "accepted";
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO sessions (id, device_key, submitted_at, status, body) VALUES (?, ?, ?, ?, ?)",
+    ).bind(submission.id, deviceKey, now.toISOString(), status, body.text),
+    ...(hold ? [] : pairRatioInserts(env.DB, submission.id, submission, gpuGroup, pairs)),
+  ]);
+  return json({ id: submission.id, status }, STATUS.created);
+};
