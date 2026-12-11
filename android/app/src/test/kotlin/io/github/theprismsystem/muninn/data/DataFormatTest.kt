@@ -36,7 +36,7 @@ class DataFormatTest {
         assertEquals(4, catalog.thorModels.size)
         assertEquals(37, catalog.games.size)
         assertEquals(
-            "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
+            "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
             catalog.releases
                 .getValue("k11mch1")
                 .first()

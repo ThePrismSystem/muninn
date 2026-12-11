@@ -27,7 +27,7 @@ describe("driverName", () => {
     expect(driverName("k11mch1@v26.1.0", catalog)).toEqual({
       label: "K11MCH1 AdrenoTools drivers v26.1.0",
       short: "K11MCH1 AdrenoTools drivers",
-      releaseUrl: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
+      releaseUrl: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
       repository: "K11MCH1/AdrenoToolsDrivers",
     });
   });
