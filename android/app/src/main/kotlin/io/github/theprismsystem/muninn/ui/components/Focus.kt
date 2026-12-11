@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import io.github.theprismsystem.muninn.app.ConfirmPress
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.Motion
 import io.github.theprismsystem.muninn.ui.theme.Size
@@ -40,9 +41,7 @@ class Focusable(
     focusedState: State<Boolean>,
 ) {
     val focused by focusedState
-
-    /** A confirm key went down here, so its release presses; a release alone does nothing. */
-    internal var pressed = false
+    val press = ConfirmPress()
 }
 
 @Composable
@@ -75,15 +74,11 @@ fun Modifier.control(
         if (!enabled) disabled()
     }.onKeyEvent { event ->
         val confirm = enabled && event.key in ConfirmKeys
-        if (confirm && event.type == KeyEventType.KeyDown) focusable.pressed = true
-        if (confirm && event.type == KeyEventType.KeyUp && focusable.pressed) {
-            focusable.pressed = false
-            onClick()
-        }
+        if (confirm && focusable.press.completes(down = event.type == KeyEventType.KeyDown)) onClick()
         confirm
     }.pointerInput(enabled, onClick) {
         if (enabled) detectTapGestures(onTap = { onClick() })
-    }.onFocusChanged { if (!it.isFocused) focusable.pressed = false }
+    }.onFocusChanged { if (!it.isFocused) focusable.press.cancel() }
         .focusable(enabled, focusable.interaction)
 
 /** The fill, edge and edge width a control shows, given whether it holds focus. */

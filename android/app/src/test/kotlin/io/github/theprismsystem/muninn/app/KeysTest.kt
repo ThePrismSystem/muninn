@@ -110,6 +110,19 @@ class KeysTest {
     }
 
     @Test
+    fun pressesAControlOnlyOnTheReleaseOfAPressItSaw() {
+        val press = ConfirmPress()
+        assertEquals(false, press.completes(down = false))
+        assertEquals(false, press.completes(down = true))
+        assertEquals(false, press.completes(down = true))
+        assertTrue(press.completes(down = false))
+        assertEquals(false, press.completes(down = false))
+        press.completes(down = true)
+        press.cancel()
+        assertEquals(false, press.completes(down = false))
+    }
+
+    @Test
     fun forgetsAPressWhoseReleaseNeverCame() {
         val gate = KeyGate()
         val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 2)

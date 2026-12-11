@@ -363,6 +363,30 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun ignoresPickKeysWhenNoPickIsOpen() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.BottomScreen(true))
+        val before = vm.now
+        assertEquals(before, vm.acts(Action.MovePick(1), Action.ChoosePick).now)
+    }
+
+    @Test
+    fun ignoresStepsThatDontApplyToTheGameOnScreen() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.StartPicking)
+        val list = vm.now.stack
+        assertEquals(list, vm.acts(Action.NextGame, Action.PreviousGame).now.stack)
+        vm.acts(Action.Open(XENOBLADE))
+        val game = vm.now.stack
+        assertEquals(game, vm.acts(Action.PickGame("not-a-game"), Action.NextPlayer).now.stack)
+    }
+
+    @Test
+    fun keepsTheFocusedDriverThroughARefreshThatKeepsItsScreen() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.FocusDriver(P))
+        assertEquals(P, vm.acts(Action.Refresh).now.focusedDriver)
+        assertEquals(listOf(SWITCH, EDEN), vm.now.stack)
+    }
+
+    @Test
     fun backCancelsAPick() {
         val vm =
             model(

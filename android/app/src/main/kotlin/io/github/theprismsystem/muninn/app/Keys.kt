@@ -127,3 +127,21 @@ private fun tabCount(state: AppState): Int {
     val console = state.top.playerKey?.first
     return if (data == null || console == null) 0 else playersOf(data, state.group, console).size
 }
+
+/** A control's confirm key (A, the D-pad center or Enter): it presses on a release, and only
+ *  after the press went down on that control. */
+class ConfirmPress {
+    private var held = false
+
+    /** Records the key going down or up; true when this release completes a press. */
+    fun completes(down: Boolean): Boolean {
+        val pressed = held && !down
+        held = down
+        return pressed
+    }
+
+    /** Forgets a press, as when focus leaves the control before the key comes up. */
+    fun cancel() {
+        held = false
+    }
+}

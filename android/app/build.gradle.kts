@@ -85,8 +85,9 @@ kover {
                     "androidx.compose.runtime.Composable",
                 )
                 classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*")
-                // Design tokens: named values, not logic.
-                packages("io.github.theprismsystem.muninn.ui.theme")
+                // Drawing only: design tokens, composables and the helpers they draw with. Logic
+                // lives in app/ and results/, where unit tests reach it.
+                packages("io.github.theprismsystem.muninn.ui")
             }
         }
         verify {
