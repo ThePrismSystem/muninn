@@ -206,8 +206,24 @@ function recommendedDriver(result: PlayerResult): string | null {
   return result.recommendation.kind === "driver" ? result.recommendation.driver : null;
 }
 
+/** The most devices behind one driver in a single game: ranking is game by game, so a
+ *  driver's devices across all games together can't rank it. */
+function gameDevices(result: PlayerResult, driver: string): number {
+  return Math.max(
+    0,
+    ...result.games.flatMap((game) =>
+      game.drivers.filter((entry) => entry.driver === driver).map((entry) => entry.devices),
+    ),
+  );
+}
+
 function customDevices(result: PlayerResult): number {
-  return Math.max(0, ...result.drivers.filter((d) => d.driver !== "stock").map((d) => d.devices));
+  return Math.max(
+    0,
+    ...result.drivers
+      .filter((entry) => entry.driver !== "stock")
+      .map((entry) => gameDevices(result, entry.driver)),
+  );
 }
 
 /** Ranked drivers with the recommendation first, then by lead, highest first. */
@@ -537,7 +553,10 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
       console: result.console,
       player: result.player,
     }),
-    unranked: unrankedNotes(data, result.drivers),
+    unranked: unrankedNotes(
+      data,
+      result.drivers.map((entry) => ({ ...entry, devices: gameDevices(result, entry.driver) })),
+    ),
     splits,
     columns,
     games,

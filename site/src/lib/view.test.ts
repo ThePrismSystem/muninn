@@ -220,6 +220,23 @@ describe("playerView", () => {
     ]);
   });
 
+  test("counts devices within one game, since a driver is ranked game by game", () => {
+    const [game] = azahar.games;
+    if (game === undefined) {
+      throw new Error("azahar has no game in the sample");
+    }
+    const sparse: PlayerResult = {
+      ...azahar,
+      drivers: azahar.drivers.map((driver) => ({ ...driver, devices: 4 })),
+      games: [game, { ...game, game: "pokemon-y" }],
+    };
+    const only: SiteData = { ...data, dataset: { ...data.dataset, results: [sparse] } };
+    expect(homeView(only, "adreno-740")[0]?.players[0]?.line).toBe("Needs 3 devices · 2 so far");
+    expect(playerView(only, sparse).unranked).toEqual([
+      { label: "K11MCH1 AdrenoTools drivers v26.1.0", reason: "needs 1 more device" },
+    ]);
+  });
+
   test("says its one game when a driver has only one", () => {
     const dolphin = playerView(data, result("adreno-740", "wii", "dolphin"));
     expect(dolphin.readout.sentence).toBe(

@@ -24,9 +24,11 @@ export interface GraphGeometry {
   readonly points: readonly { x: number; y: number; trend: "ahead" | "behind"; best: boolean }[];
 }
 
-/** Gridlines fall on whole 10% steps. */
-const STEPS_PER_UNIT = 10;
-const STEP_PERCENT = 10;
+/** Steps between gridlines, as fractions of stock: the finest that keeps the axis to a few lines. */
+const STEP = { tenth: 0.1, fifth: 0.2, half: 0.5, one: 1, two: 2, five: 5, ten: 10 } as const;
+const STEPS: readonly number[] = Object.values(STEP);
+const MAX_INTERVALS = 5;
+const PERCENT = 100;
 /** Room for the axis labels around the plot. */
 const PAD = { top: 10, right: 12, bottom: 26, left: 52 } as const;
 /** Coordinates are rounded to tenths of a pixel to keep the markup short. */
@@ -39,12 +41,25 @@ function round(value: number): number {
   return Math.round(value * PRECISION) / PRECISION;
 }
 
-function stepLabel(step: number): string {
-  if (step === 0) {
+function gridLabel(value: number): string {
+  if (value === 0) {
     return "stock";
   }
-  const percent = String(Math.abs(step) * STEP_PERCENT);
-  return step > 0 ? `+${percent}%` : `−${percent}%`;
+  const percent = String(Math.round(Math.abs(value) * PERCENT));
+  return value > 0 ? `+${percent}%` : `−${percent}%`;
+}
+
+/** The whole steps above and below stock that hold every value, at the finest step that fits. */
+function axis(values: readonly number[]): { step: number; top: number; bottom: number } {
+  const most = Math.max(0, ...values);
+  const least = Math.min(0, ...values);
+  const span = (step: number) => ({
+    step,
+    top: Math.max(0, Math.ceil(most / step - EPSILON)),
+    bottom: Math.min(0, Math.floor(least / step + EPSILON)),
+  });
+  const fits = STEPS.map(span).find(({ top, bottom }) => top - bottom <= MAX_INTERVALS);
+  return fits ?? span(Math.max(...STEPS));
 }
 
 /** Lays out one driver's lead over stock, game by game, in a width by height box. */
@@ -53,22 +68,18 @@ export function deltaGraph(
   size: { readonly width: number; readonly height: number },
 ): GraphGeometry {
   const measured = points.flatMap((point) => (point.percent === null ? [] : [point.percent]));
-  const top = Math.max(0, Math.ceil(Math.max(0, ...measured) * STEPS_PER_UNIT - EPSILON));
-  const bottom = Math.min(0, Math.floor(Math.min(0, ...measured) * STEPS_PER_UNIT + EPSILON));
+  const { step, top, bottom } = axis(measured);
   const high = top === bottom ? bottom + 1 : top;
   const plotWidth = size.width - PAD.left - PAD.right;
   const plotHeight = size.height - PAD.top - PAD.bottom;
   const y = (percent: number) =>
-    round(
-      PAD.top +
-        ((high / STEPS_PER_UNIT - percent) / ((high - bottom) / STEPS_PER_UNIT)) * plotHeight,
-    );
+    round(PAD.top + ((high * step - percent) / ((high - bottom) * step)) * plotHeight);
   const x = (index: number) =>
     round(PAD.left + ((index + SLOT_CENTER) * plotWidth) / Math.max(points.length, 1));
 
   const gridlines = [];
-  for (let step = high; step >= bottom; step -= 1) {
-    gridlines.push({ y: y(step / STEPS_PER_UNIT), label: stepLabel(step) });
+  for (let line = high; line >= bottom; line -= 1) {
+    gridlines.push({ y: y(line * step), label: gridLabel(line * step) });
   }
   const plotted = points.flatMap((point, index) =>
     point.percent === null

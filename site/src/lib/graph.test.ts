@@ -42,6 +42,25 @@ describe("deltaGraph", () => {
     }
   });
 
+  test("widens the step for a big lead so the axis keeps a few labels", () => {
+    expect(deltaGraph(points(2.5), SIZE).gridlines.map((line) => line.label)).toEqual([
+      "+250%",
+      "+200%",
+      "+150%",
+      "+100%",
+      "+50%",
+      "stock",
+    ]);
+    expect(deltaGraph(points(0.45, -0.3), SIZE).gridlines.map((line) => line.label)).toEqual([
+      "+60%",
+      "+40%",
+      "+20%",
+      "stock",
+      "\u221220%",
+      "\u221240%",
+    ]);
+  });
+
   test("spaces games evenly and numbers them", () => {
     const graph = deltaGraph(points(0.1, 0.2, 0.05), SIZE);
     expect(graph.ticks.map((tick) => tick.label)).toEqual(["1", "2", "3"]);

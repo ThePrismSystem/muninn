@@ -1441,6 +1441,21 @@
               "averageFps": 30,
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
+            },
+            {
+              "driver": "purple-turnip@T21",
+              "percent": null,
+              "ranked": false,
+              "forThisGpu": true,
+              "devices": 2,
+              "models": ["thor-pro"],
+              "maintainerTested": false,
+              "unverified": false,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 30,
+              "onePercentLowFps": 24,
+              "stuttersPerMinute": 1.5
             }
           ]
         },
