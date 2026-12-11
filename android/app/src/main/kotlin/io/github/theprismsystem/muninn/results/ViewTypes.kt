@@ -19,6 +19,8 @@ data class PlayerRow(
 data class ConsoleSection(
     val console: String,
     val name: String,
+    /** "2 players", or the one player's name. */
+    val summary: String,
     val players: List<PlayerRow>,
 )
 

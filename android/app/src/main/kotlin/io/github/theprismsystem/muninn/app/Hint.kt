@@ -2,6 +2,7 @@ package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.results.driverName
+import io.github.theprismsystem.muninn.results.homeView
 import io.github.theprismsystem.muninn.results.playerOf
 
 /** One entry in the face-button legend: the key cap and what it does here. */
@@ -37,7 +38,11 @@ private fun screenHints(state: AppState): List<Hint> {
     val release = Hint("A", "Release page").takeIf { releaseUrl(state) != null }
     return when (state.top) {
         is Screen.Consoles ->
-            listOfNotNull(Hint("A", "Open"), BACK.takeIf { state.stack.size > 1 }, Hint("Y", "Change device"))
+            listOfNotNull(
+                Hint("A", "Open").takeIf { state.results?.let { homeView(it, state.group) }?.isNotEmpty() == true },
+                BACK.takeIf { state.stack.size > 1 },
+                Hint("Y", "Change device"),
+            )
         is Screen.Player ->
             listOfNotNull(
                 release,

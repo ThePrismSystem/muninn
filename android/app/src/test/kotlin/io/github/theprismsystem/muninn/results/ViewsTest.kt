@@ -92,6 +92,18 @@ class HomeViewTest {
     }
 
     @Test
+    fun summarizesEachConsoleByItsPlayers() {
+        val sections = homeView(sample, GpuGroup.ADRENO_740)
+        assertEquals(listOf("2 players", "Azahar", "Dolphin", "Dolphin"), sections.map { it.summary })
+    }
+
+    @Test
+    fun namesTheGroupsGpuAndModels() {
+        assertEquals("Adreno 740 · Thor Base, Pro, Max", groupLine(sample.catalog, GpuGroup.ADRENO_740))
+        assertEquals("Adreno 650 · Thor Lite", groupLine(sample.catalog, GpuGroup.ADRENO_650))
+    }
+
+    @Test
     fun saysHowManyDevicesAPlayerStillNeedsCountingCustomDrivers() {
         val row = homeView(sample, GpuGroup.ADRENO_740).single { it.console == "3ds" }.players.single()
         assertEquals("Needs 3 devices · 2 so far", row.line)

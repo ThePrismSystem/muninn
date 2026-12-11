@@ -85,6 +85,8 @@ kover {
                     "androidx.compose.runtime.Composable",
                 )
                 classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*")
+                // Design tokens: named values, not logic.
+                packages("io.github.theprismsystem.muninn.ui.theme")
             }
         }
         verify {

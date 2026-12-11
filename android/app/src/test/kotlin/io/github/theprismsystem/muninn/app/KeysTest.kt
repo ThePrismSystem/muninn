@@ -74,6 +74,17 @@ class KeysTest {
     }
 
     @Test
+    fun consumesTheKeysItOwnsAndActsOnlyWhenOnePressesThem() {
+        val acted = mutableListOf<Action>()
+        val onEden = state(Screen.Consoles("switch"), eden, focused = K)
+        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_R1, down = true, onEden, acted::add))
+        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_R1, down = false, onEden, acted::add))
+        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_X, down = true, state(Screen.Data), acted::add))
+        assertEquals(false, onKey(KeyEvent.KEYCODE_DPAD_DOWN, down = true, onEden, acted::add))
+        assertEquals(listOf<Action>(Action.NextPlayer), acted)
+    }
+
+    @Test
     fun drivesThePickWithTheDpadAndA() {
         val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 3)
         assertEquals(Action.MovePick(-1), keyAction(KeyEvent.KEYCODE_DPAD_UP, picking))
@@ -138,6 +149,23 @@ class KeysTest {
             listOf(Hint("A", "Select"), Hint("B", "Back")),
             hints(failed(Failure.UNREACHABLE).copy(stack = listOf(eden, Screen.Data))),
         )
+    }
+
+    @Test
+    fun offersNothingToOpenWhenTheGroupHasNoResults() {
+        val lite = state(Screen.Consoles(null)).copy(group = GpuGroup.ADRENO_650)
+        val empty =
+            lite.copy(
+                data =
+                    DataState.Ready(
+                        sample.copy(dataset = sample.dataset.copy(results = emptyList())),
+                        true,
+                        null,
+                        null,
+                    ),
+            )
+        assertEquals(listOf(Hint("Y", "Change device")), hints(empty))
+        assertEquals(listOf(Hint("A", "Open"), Hint("Y", "Change device")), hints(lite))
     }
 
     @Test

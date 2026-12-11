@@ -1,0 +1,56 @@
+package io.github.theprismsystem.muninn.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import io.github.theprismsystem.muninn.results.Delta
+import io.github.theprismsystem.muninn.results.Trend
+import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
+import io.github.theprismsystem.muninn.ui.theme.MuninnIcons
+import io.github.theprismsystem.muninn.ui.theme.MuninnType
+import io.github.theprismsystem.muninn.ui.theme.Size
+import io.github.theprismsystem.muninn.ui.theme.Space
+
+/**
+ * A lead over stock in mono 700: gold when it is the best driver's, muted when the driver
+ * isn't ranked, else green or red with its triangle. Even stays chalk with no arrow.
+ */
+@Composable
+fun DeltaText(
+    delta: Delta,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    best: Boolean = false,
+    muted: Boolean = false,
+) {
+    val colors = LocalSplitsColors.current
+    val color =
+        when {
+            muted -> MaterialTheme.colorScheme.onSurfaceVariant
+            best -> colors.best
+            delta.trend == Trend.AHEAD -> colors.ahead
+            delta.trend == Trend.BEHIND -> colors.behind
+            else -> MaterialTheme.colorScheme.onSurface
+        }
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.triangleGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (delta.trend != Trend.EVEN) {
+            Icon(
+                if (delta.trend == Trend.AHEAD) MuninnIcons.up else MuninnIcons.down,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(Size.triangle),
+            )
+        }
+        Text(delta.text, style = if (large) MuninnType.largeDelta else MuninnType.delta, color = color, maxLines = 1)
+    }
+}

@@ -77,10 +77,12 @@ fun homeView(
             data.catalog.consoles.map { it.id },
         ) { it }
     return consoles.map { console ->
+        val players = playersOf(data, group, console).map { homeLine(data, it) }
         ConsoleSection(
             console = console,
             name = data.catalog.consoleName(console),
-            players = playersOf(data, group, console).map { homeLine(data, it) },
+            summary = players.singleOrNull()?.name ?: plural(players.size, "player"),
+            players = players,
         )
     }
 }

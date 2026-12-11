@@ -27,6 +27,18 @@ fun ownsKey(
     state: AppState,
 ): Boolean = keyCode in ALWAYS_OWNED || (state.picking != null && keyCode in PICK_KEYS)
 
+/** Handles one key event: true when the app consumes it, acting once on the press. */
+fun onKey(
+    keyCode: Int,
+    down: Boolean,
+    state: AppState,
+    act: (Action) -> Unit,
+): Boolean {
+    val owned = ownsKey(keyCode, state)
+    if (owned && down) keyAction(keyCode, state)?.let(act)
+    return owned
+}
+
 /** The action a key takes on the current screen, or null when it takes none here. */
 fun keyAction(
     keyCode: Int,

@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Muninn</string>
+    <string name="rail_results">Results</string>
+    <string name="rail_data">Data</string>
+    <string name="results_title">Results</string>
+    <string name="change_device">Change device</string>
+    <string name="sample_data">Sample data</string>
+    <string name="kind_emulator">Emulator</string>
+    <string name="kind_native_port">Native port</string>
+    <string name="console_players">%1$s players · best driver against stock</string>
+    <string name="missing_player">Missing a player? Record a session with it, or ask for it to be added to the catalog on GitHub.</string>
+    <string name="try_again">Try again</string>
+    <string name="get_update">Get the update</string>
+    <string name="device_title">Device</string>
+    <string name="data_title">Data</string>
 </resources>

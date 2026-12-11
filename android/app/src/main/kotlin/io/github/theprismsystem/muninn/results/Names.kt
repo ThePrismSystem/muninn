@@ -61,6 +61,12 @@ fun Catalog.groupLabel(group: GpuGroup): String {
     }
 }
 
+/** "Adreno 740 · Thor Base, Pro, Max": the GPU and the models that share it. */
+fun groupLine(
+    catalog: Catalog,
+    group: GpuGroup,
+): String = "${catalog.gpuName(group)} · ${catalog.groupLabel(group)}"
+
 /** The group's GPU, such as "Adreno 740". */
 fun Catalog.gpuName(group: GpuGroup): String = thorModels.find { it.gpuGroup == group }?.gpu ?: group.id
 
