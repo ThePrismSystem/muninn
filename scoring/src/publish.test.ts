@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { devicePseudonym, publishedSessions, runsCsv } from "./publish.js";
+import { buildDataset, devicePseudonym, publishedSessions, runsCsv } from "./publish.js";
 import {
   device,
+  EXPORTED_AT,
   recordedSession,
   runExport,
   testCatalog,
@@ -74,5 +75,15 @@ describe("runsCsv", () => {
     const [, , crashed] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
     expect(crashed).toMatch(/,thor-unknown,,switch,/);
     expect(crashed).toMatch(/,k11mch1@v2,60,crashed,0,,,$/);
+  });
+});
+
+describe("buildDataset", () => {
+  test("names maintainer devices by pseudonym, never by key", () => {
+    const sessions = [1, 2, 3].map((number) => typedSession({ device: device(number), runs }));
+    const config = { ...testConfig, maintainerDevices: [device(1)] };
+    const dataset = buildDataset(runExport(sessions), testCatalog(), config, new Date(EXPORTED_AT));
+    expect(dataset.config.maintainerDevices).toEqual([devicePseudonym(device(1))]);
+    expect(JSON.stringify(dataset)).not.toContain(device(1));
   });
 });

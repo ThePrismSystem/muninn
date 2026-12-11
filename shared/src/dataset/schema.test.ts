@@ -10,7 +10,7 @@ const config = {
   minDevices: 3,
   glitchFlagDevices: 2,
   recommendMargin: 0.03,
-  maintainerDevices: ["c".repeat(64)],
+  maintainerDevices: ["c".repeat(16)],
 };
 
 const gameDriver = {
@@ -93,6 +93,11 @@ describe("datasetSchema", () => {
     ["an unknown key", { note: "fast" }],
   ])("rejects %s", (_name, changes) => {
     expect(datasetSchema.safeParse(withGameDriver(changes)).success).toBe(false);
+  });
+
+  test("rejects a device key where a pseudonym belongs", () => {
+    const withKey = { ...dataset, config: { ...config, maintainerDevices: ["c".repeat(64)] } };
+    expect(datasetSchema.safeParse(withKey).success).toBe(false);
   });
 
   test("rejects another license or format version", () => {

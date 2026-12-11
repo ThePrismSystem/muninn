@@ -105,7 +105,7 @@ export function buildDataset(
     formatVersion: 1,
     generatedAt: generatedAt.toISOString(),
     license: "CC-BY-4.0",
-    config,
+    config: { ...config, maintainerDevices: config.maintainerDevices.map(devicePseudonym) },
     results: buildResults(runExport, catalog, config),
   });
 }
