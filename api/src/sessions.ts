@@ -18,7 +18,7 @@ export function rawKey(id: string): string {
   return `sessions/${id}.json.gz`;
 }
 
-function overBudget(): Response {
+export function overBudget(): Response {
   return apiError(
     "over_budget",
     "Muninn has used its storage budget for now. Keep the session and try again later.",

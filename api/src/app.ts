@@ -2,6 +2,7 @@ import { approveSession, hideDevice, hideSession, listHeld, showDevice } from ".
 import { registerDevice } from "./devices.js";
 import { exportHiddenDevices, exportSessions } from "./export.js";
 import { apiError, STATUS } from "./http.js";
+import { listPending, rawSession, reportResult } from "./intake.js";
 import { receiveSession, sessionStatus } from "./sessions.js";
 
 export interface Env {
@@ -13,6 +14,7 @@ export interface Env {
   readonly DEVICE_KEY_SECRET: string;
   readonly IP_HASH_SECRET: string;
   readonly EXPORT_TOKEN: string;
+  readonly INTAKE_TOKEN: string;
   readonly ADMIN_TOKEN: string;
 }
 
@@ -78,6 +80,9 @@ const ROUTES: readonly Route[] = [
   { method: "GET", path: SESSION_PATH, handler: sessionStatus },
   { method: "GET", path: /^\/v1\/export\/sessions$/, handler: exportSessions },
   { method: "GET", path: /^\/v1\/export\/hidden-devices$/, handler: exportHiddenDevices },
+  { method: "GET", path: /^\/v1\/intake\/pending$/, handler: listPending },
+  { method: "GET", path: new RegExp(`^/v1/intake/sessions/(${UUID})/raw$`), handler: rawSession },
+  { method: "POST", path: new RegExp(`^/v1/intake/sessions/(${UUID})$`), handler: reportResult },
   { method: "GET", path: /^\/v1\/admin\/held$/, handler: listHeld },
   {
     method: "POST",
