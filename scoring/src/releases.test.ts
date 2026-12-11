@@ -110,6 +110,25 @@ describe("discoverReleases", () => {
     );
   });
 
+  test("a network failure names the repository", async () => {
+    const offline: Fetcher = () => Promise.reject(new Error("fetch failed"));
+    await expect(discoverReleases([k11], offline)).rejects.toThrow(
+      /K11MCH1\/AdrenoToolsDrivers.*fetch failed/,
+    );
+  });
+
+  test("a body that isn't JSON names the repository", async () => {
+    const garbled: Fetcher = () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(new SyntaxError("bad JSON")),
+      });
+    await expect(discoverReleases([k11], garbled)).rejects.toThrow(
+      /K11MCH1\/AdrenoToolsDrivers.*bad JSON/,
+    );
+  });
+
   test("an unexpected body names the repository", async () => {
     const { fetcher } = fakeFetcher({
       "K11MCH1/AdrenoToolsDrivers": respond(200, { message: "moved" }),

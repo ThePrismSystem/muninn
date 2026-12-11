@@ -103,7 +103,7 @@ describe("buildResults", () => {
       forThisGpu: false,
       ranked: false,
     });
-    expect(result.recommendation).toEqual({ kind: "stock" });
+    expect(result.recommendation).toEqual({ kind: "none" });
   });
 
   test("crashedRunsCountButNeverCompare", () => {
@@ -208,6 +208,88 @@ describe("buildResults", () => {
     const summary = result.drivers.find((entry) => entry.driver === PURPLE);
     expect(summary?.games).toBe(2);
     expect(summary?.percent).toBeCloseTo(Math.sqrt(1.1 * 1.21) - 1, 10);
+  });
+
+  test("ranksOnlyWhatThreeDevicesLinkToStock", () => {
+    const sessions = [
+      typedSession({
+        device: device(1),
+        runs: [
+          { driver: "stock", fps: 40 },
+          { driver: PURPLE, fps: 60 },
+        ],
+      }),
+      ...[2, 3].map((number) =>
+        typedSession({
+          device: device(number),
+          runs: [
+            { driver: PURPLE, fps: 50 },
+            { driver: K11, fps: 40 },
+          ],
+        }),
+      ),
+    ];
+    const result = only(sessions);
+    expect(gameDriver(result, PURPLE)).toMatchObject({ devices: 3, ranked: false });
+    expect(result.recommendation).toEqual({ kind: "none" });
+    const fromMaintainer = only(sessions, { ...testConfig, maintainerDevices: [device(1)] });
+    expect(gameDriver(fromMaintainer, PURPLE)?.ranked).toBe(true);
+  });
+
+  test("has no answer until a custom driver is ranked", () => {
+    const result = only(
+      [PURPLE, K11, "k11mch1@v3"].map((driver, index) =>
+        typedSession({
+          device: device(index + 1),
+          runs: [
+            { driver: "stock", fps: 40 },
+            { driver, fps: 60 },
+          ],
+        }),
+      ),
+    );
+    expect(gameDriver(result, "stock")?.ranked).toBe(true);
+    expect(gameDriver(result, PURPLE)?.ranked).toBe(false);
+    expect(result.recommendation).toEqual({ kind: "none" });
+  });
+
+  test("the recommended driver leads the list", () => {
+    const result = only(
+      [1, 2, 3].map((number) =>
+        typedSession({
+          device: device(number),
+          runs: [
+            { driver: "stock", fps: 40 },
+            { driver: PURPLE, fps: 44 },
+            { driver: K11, fps: 52, glitches: number === 3 ? "none" : "major" },
+          ],
+        }),
+      ),
+    );
+    expect(result.recommendation).toEqual({ kind: "driver", driver: PURPLE });
+    expect(result.drivers.map((summary) => summary.driver)).toEqual([PURPLE, K11, "stock"]);
+  });
+
+  test("speed figures give each device one vote", () => {
+    const busy = Array.from({ length: 5 }, () =>
+      typedSession({
+        device: device(1),
+        runs: [
+          { driver: "stock", fps: 30 },
+          { driver: PURPLE, fps: 30 },
+        ],
+      }),
+    );
+    const quiet = [2, 3].map((number) =>
+      typedSession({
+        device: device(number),
+        runs: [
+          { driver: "stock", fps: 60 },
+          { driver: PURPLE, fps: 60 },
+        ],
+      }),
+    );
+    expect(gameDriver(only([...busy, ...quiet]), PURPLE)?.averageFps).toBe(60);
   });
 
   test("the results fit the dataset schema", () => {

@@ -39,13 +39,20 @@ async function listReleases(
     headers.Authorization = `Bearer ${token}`;
   }
   const url = `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
-  const response = await fetcher(url, { headers });
-  if (!response.ok) {
-    throw new Error(
-      `Couldn't list the releases of ${source.repository}: HTTP ${String(response.status)}`,
+  const failure = (reason: unknown): Error =>
+    new Error(
+      `Couldn't list the releases of ${source.repository}: ${reason instanceof Error ? reason.message : String(reason)}`,
     );
+  const response = await fetcher(url, { headers }).catch((error: unknown) => {
+    throw failure(error);
+  });
+  if (!response.ok) {
+    throw failure(`HTTP ${String(response.status)}`);
   }
-  const parsed = githubReleasesSchema.safeParse(await response.json());
+  const body = await response.json().catch((error: unknown) => {
+    throw failure(error);
+  });
+  const parsed = githubReleasesSchema.safeParse(body);
   if (!parsed.success) {
     throw new Error(`GitHub sent an unexpected release list for ${source.repository}`);
   }

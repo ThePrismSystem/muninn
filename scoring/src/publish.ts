@@ -62,8 +62,12 @@ export function publishedSessions(runExport: RunExport): PublishedSession[] {
   });
 }
 
+/** Text a spreadsheet would run as a formula. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
 function csvCell(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
+  const raw = value === null ? "" : String(value);
+  const text = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

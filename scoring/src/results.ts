@@ -27,7 +27,7 @@ interface Counted {
   readonly weight: number;
 }
 
-/** A game result with the fitted log score kept for the summary. */
+/** A game result with the log score kept for the summary: the trusted fit's when ranked. */
 interface GameResult {
   readonly game: string;
   readonly result: GameDriverResult;
@@ -68,6 +68,24 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
 function medianOrNull(values: readonly (number | null)[]): number | null {
   const present = values.filter((value): value is number => value !== null);
   return present.length === 0 ? null : median(present);
+}
+
+/** The median across devices of each device's median, so a busy device gets one vote. */
+function deviceMedian(
+  sessions: readonly Counted[],
+  driver: string,
+  pick: (run: ScoredRun) => number | null,
+): number | null {
+  const byDevice = groupBy(sessions, (counted) => counted.session.deviceKey);
+  return medianOrNull(
+    [...byDevice.values()].map((deviceSessions) =>
+      medianOrNull(
+        deviceSessions.flatMap((counted) =>
+          counted.runs.filter((run) => run.driver === driver && run.score !== null).map(pick),
+        ),
+      ),
+    ),
+  );
 }
 
 function sortDrivers<T extends { driver: string; ranked: boolean; percent: number | null }>(
@@ -114,10 +132,25 @@ class PlayerScorer {
         weight: counted.weight,
       })),
     );
-    const scores = fitAgainstStock(aggregatePairs(observations));
+    const medians = aggregatePairs(observations);
+    const allScores = fitAgainstStock(medians);
+    const trustedScores = fitAgainstStock(
+      medians.filter(
+        (pair) =>
+          pair.devices >= this.config.minDevices ||
+          pair.deviceKeys.some((key) => this.maintainers.has(key)),
+      ),
+    );
     const drivers = new Set(sessions.flatMap((counted) => counted.runs.map((run) => run.driver)));
     return [...drivers].map((driver) =>
-      this.gameDriver(game, driver, sessions, scores.get(driver) ?? null),
+      this.gameDriver(
+        game,
+        driver,
+        sessions,
+        allScores.get(driver) ?? null,
+        // Stock is the reference: its score is 0 whenever anything links to it.
+        (driver === STOCK ? allScores : trustedScores).get(driver) ?? null,
+      ),
     );
   }
 
@@ -125,13 +158,11 @@ class PlayerScorer {
     game: string,
     driver: string,
     sessions: readonly Counted[],
-    logScore: number | null,
+    allLogScore: number | null,
+    trustedLogScore: number | null,
   ): GameResult {
     const withDriver = sessions.filter((counted) =>
       counted.runs.some((run) => run.driver === driver),
-    );
-    const runs = withDriver.flatMap((counted) =>
-      counted.runs.filter((run) => run.driver === driver),
     );
     const devices = new Set(withDriver.map((counted) => counted.session.deviceKey));
     const models = new Set(withDriver.map((counted) => counted.session.thorModel));
@@ -145,10 +176,11 @@ class PlayerScorer {
       );
     const broken = reporting(["major", "crashed"]);
     const maintainerTested = [...devices].some((key) => this.maintainers.has(key));
-    const percent = logScore === null ? null : Math.exp(logScore) - 1;
     const forThisGpu = this.forThisGpu(driver);
     const enoughData = devices.size >= this.config.minDevices || maintainerTested;
-    const scored = runs.filter((run) => run.score !== null);
+    const ranked = forThisGpu && enoughData && trustedLogScore !== null;
+    const logScore = ranked ? trustedLogScore : allLogScore;
+    const percent = logScore === null ? null : Math.exp(logScore) - 1;
     return {
       game,
       logScore,
@@ -157,7 +189,7 @@ class PlayerScorer {
       result: {
         driver,
         percent,
-        ranked: forThisGpu && enoughData && percent !== null,
+        ranked,
         forThisGpu,
         devices: devices.size,
         models: [...models].sort(),
@@ -167,9 +199,9 @@ class PlayerScorer {
           broken.size >= this.config.glitchFlagDevices ||
           [...broken].some((key) => this.maintainers.has(key)),
         minorGlitchDevices: reporting(["minor"]).size,
-        averageFps: medianOrNull(scored.map((run) => run.averageFps)),
-        onePercentLowFps: medianOrNull(scored.map((run) => run.onePercentLowFps)),
-        stuttersPerMinute: medianOrNull(scored.map((run) => run.stuttersPerMinute)),
+        averageFps: deviceMedian(withDriver, driver, (run) => run.averageFps),
+        onePercentLowFps: deviceMedian(withDriver, driver, (run) => run.onePercentLowFps),
+        stuttersPerMinute: deviceMedian(withDriver, driver, (run) => run.stuttersPerMinute),
       },
     };
   }
@@ -211,7 +243,9 @@ class PlayerScorer {
     if (best !== undefined) {
       return { kind: "driver", driver: best.driver };
     }
-    return summaries.some((summary) => summary.ranked) ? { kind: "stock" } : { kind: "none" };
+    return summaries.some((summary) => summary.ranked && summary.driver !== STOCK)
+      ? { kind: "stock" }
+      : { kind: "none" };
   }
 }
 
@@ -244,13 +278,18 @@ export function buildResults(
       const summaries = sortDrivers(
         [...byDriver.entries()].map(([driver, results]) => scorer.summary(driver, results)),
       );
+      const recommendation = scorer.recommend(summaries);
+      const leader = recommendation.kind === "driver" ? recommendation.driver : null;
       return [
         {
           gpuGroup: first.gpuGroup,
           console: first.session.console,
           player: first.session.player,
-          recommendation: scorer.recommend(summaries),
-          drivers: summaries,
+          recommendation,
+          drivers: [
+            ...summaries.filter((summary) => summary.driver === leader),
+            ...summaries.filter((summary) => summary.driver !== leader),
+          ],
           games: games.map((entry) => ({
             game: entry.game,
             drivers: sortDrivers(entry.results.map((result) => result.result)),

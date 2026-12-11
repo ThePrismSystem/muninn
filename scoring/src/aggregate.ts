@@ -68,6 +68,7 @@ export interface PairMedian extends ComboKey, PairObservation {
   /** The sum of the device weights. */
   readonly weight: number;
   readonly devices: number;
+  readonly deviceKeys: readonly string[];
 }
 
 /**
@@ -115,6 +116,7 @@ export function aggregatePairs(observations: readonly DeviceObservation[]): Pair
       logRatio: weightedMedian(votes),
       weight: votes.reduce((sum, vote) => sum + vote.weight, 0),
       devices: votes.length,
+      deviceKeys: [...byDevice.keys()],
     };
   });
 }

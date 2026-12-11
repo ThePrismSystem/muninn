@@ -49,9 +49,13 @@ function usableScore(glitches: GlitchAnswer, score: number): number | null {
   return glitches === "crashed" || score === 0 ? null : score;
 }
 
-/** Measures and scores each run of a session. */
+/**
+ * Measures and scores each run of a session. In a typed session where any run lacks a
+ * 1% low, every run is scored on its average alone, so all its runs compare alike.
+ */
 export function scoreRuns(session: Session, weights: RunScoreWeights): ScoredRun[] {
   if (session.entry === "typed") {
+    const averageOnly = session.runs.some((run) => run.onePercentLowFps === null);
     return session.runs.map((run) => ({
       driver: driverId(run.driver),
       glitches: run.glitches,
@@ -60,7 +64,12 @@ export function scoreRuns(session: Session, weights: RunScoreWeights): ScoredRun
       stuttersPerMinute: null,
       score: usableScore(
         run.glitches,
-        runScore(run.averageFps, run.onePercentLowFps, session.targetFps, weights),
+        runScore(
+          run.averageFps,
+          averageOnly ? null : run.onePercentLowFps,
+          session.targetFps,
+          weights,
+        ),
       ),
     }));
   }

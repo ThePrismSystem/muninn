@@ -63,6 +63,17 @@ describe("runsCsv", () => {
     );
   });
 
+  test("keeps spreadsheets from reading text as a formula", () => {
+    const cells = ["=1+1", "+1", "-1", "@SUM(A1)"].map((version) => {
+      const session = { ...typedSession({ device: device(1), runs }), playerVersion: version };
+      return runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n")[1] ?? "";
+    });
+    expect(cells[0]).toContain(",'=1+1,");
+    expect(cells[1]).toContain(",'+1,");
+    expect(cells[2]).toContain(",'-1,");
+    expect(cells[3]).toContain(",'@SUM(A1),");
+  });
+
   test("leaves empty cells for missing numbers and unknown models", () => {
     const session = typedSession({
       device: device(1),

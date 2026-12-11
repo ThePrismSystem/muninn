@@ -87,6 +87,33 @@ describe("scoreRuns", () => {
     });
   });
 
+  test("scores every run of a typed session on its average when one lacks a 1% low", () => {
+    const session: TypedSession = {
+      ...sessionBase,
+      entry: "typed",
+      runs: [
+        {
+          ...runBase,
+          driver: { kind: "stock", version: "744" },
+          glitches: "none",
+          averageFps: 60,
+          onePercentLowFps: 30,
+        },
+        {
+          ...runBase,
+          driver: { kind: "custom", source: "purple-turnip", release: "v1" },
+          glitches: "none",
+          averageFps: 50,
+          onePercentLowFps: null,
+        },
+      ],
+    };
+    const [stock, custom] = scoreRuns(session, HALF);
+    expect(stock?.score).toBe(1);
+    expect(custom?.score).toBeCloseTo(50 / 60, 10);
+    expect(stock?.onePercentLowFps).toBe(30);
+  });
+
   test("scores typed runs without stutters", () => {
     const session: TypedSession = {
       ...sessionBase,
@@ -115,6 +142,6 @@ describe("scoreRuns", () => {
       onePercentLowFps: null,
       stuttersPerMinute: null,
     });
-    expect(custom?.score).toBeCloseTo(2 / 3, 4);
+    expect(custom?.score).toBe(1);
   });
 });
