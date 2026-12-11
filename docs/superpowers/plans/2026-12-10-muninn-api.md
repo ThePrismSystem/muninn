@@ -515,6 +515,8 @@ An accepted session's pairs go into `pair_ratios` in the same batch as the sessi
 
 ### Task 11: Cloudflare and GitHub setup (maintainer)
 
+Replaced by Plan 3b, Task 8 (`2026-12-10-muninn-api-intake.md`).
+
 This task changes the maintainer's Cloudflare account and the repository's settings.
 Stop and ask before each step; nothing here runs without their go-ahead.
 

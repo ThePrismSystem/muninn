@@ -11,7 +11,7 @@ import {
 } from "@muninn/shared";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { type CliDeps, main } from "./cli.js";
+import { type CliDeps, filesOverLimit, main } from "./cli.js";
 import { device, runExport, typedSession } from "./testing/fixtures.js";
 
 import type { HttpResponse } from "./releases.js";
@@ -129,6 +129,16 @@ const EMPTY_EXPORT = {
   "GET /v1/export/hidden-devices": { hiddenDevices: [] },
 };
 const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
+
+describe("filesOverLimit", () => {
+  test("names each file in a folder over the size limit", () => {
+    const dir = tempDir();
+    writeFileSync(path.join(dir, "small.json"), "12345");
+    writeFileSync(path.join(dir, "big.json"), "12345678901");
+    expect(filesOverLimit(dir, 10)).toEqual(["big.json (11 bytes)"]);
+    expect(filesOverLimit(dir, 11)).toEqual([]);
+  });
+});
 
 describe("main", () => {
   test("intake needs the intake token", async () => {

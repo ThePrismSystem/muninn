@@ -17,8 +17,8 @@ changes.
 | Path       | What                                                              | Stack                            |
 | ---------- | ----------------------------------------------------------------- | -------------------------------- |
 | `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
-| `api/`     | Takes submissions, checks signatures and data                     | Cloudflare Worker, D1            |
-| `scoring/` | Nightly scoring and the published dataset                         | TypeScript, GitHub Actions       |
+| `api/`     | Stores signed sessions, serves the hourly check and the export    | Cloudflare Worker, D1, R2        |
+| `scoring/` | Hourly session checks, nightly scoring and the published dataset  | TypeScript, GitHub Actions       |
 | `site/`    | Read-only results website                                         | Astro, Cloudflare Pages          |
 | `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
 | `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files | JSON                             |
@@ -35,10 +35,8 @@ Each part has a check script with one step per CI job; `all` runs every step:
 | `scoring/` | `scripts/check-scoring.sh` | `lint`, `typecheck`, `test`, `quality` |
 | `api/`     | `scripts/check-api.sh`     | `lint`, `typecheck`, `test`, `quality` |
 
-The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` reads the catalog
-and scoring settings from `src/generated/bundle.json`, which `pnpm --filter @muninn/api
-bundle` writes; its check script runs that first. Its tests run in the Workers runtime
-through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
+The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` tests run in the
+Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
 Gradle comes from the wrapper in `android/`. A new part adds its jobs to
 `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
@@ -49,16 +47,20 @@ and `games` builds a games list from a No-Intro DAT (`--dat`) or a GameTDB datab
 (`--gametdb`). Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
 
-The same CLI talks to the API. `export` writes the run export the nightly job scores
+The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
+rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
+`--catalog` and `--config`). `export` writes the run export the nightly job scores
 (`MUNINN_EXPORT_TOKEN`). The moderation commands take `MUNINN_ADMIN_TOKEN`: `held` lists
 held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
 `show-device` take `--device <pseudonym>`. All of them take `--api <url>`.
 
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
-`main`, and `nightly.yml` exports, scores and publishes the dataset to the R2 bucket
-`muninn-dataset`. They skip until the repository variables `CLOUDFLARE_ACCOUNT_ID` and
-`MUNINN_API_URL` are set.
+`main`. `intake.yml` runs `score intake` hourly against each environment, and
+`nightly.yml` exports, scores and publishes the dataset as static files to the
+Cloudflare Pages project `muninn`. Each GitHub environment holds its `MUNINN_API_URL` and
+tokens, and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is
+set.
 
 ## Writing and design
 
