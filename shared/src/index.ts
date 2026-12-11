@@ -52,15 +52,29 @@ export type {
 export {
   API_ERROR_CODES,
   MAX_BODY_BYTES,
+  MAX_UPLOAD_BYTES,
   acceptedSchema,
   apiErrorSchema,
   exportPageSchema,
+  heldPairSchema,
   heldSessionSchema,
   hiddenDevicesSchema,
+  intakeResultSchema,
+  issueSchema,
+  pendingSessionSchema,
   registeredSchema,
   registrationSchema,
 } from "./api/schema.js";
-export type { ApiErrorCode, ExportPage, HeldSession, Issue, Registration } from "./api/schema.js";
+export type {
+  ApiErrorCode,
+  ExportPage,
+  HeldPair,
+  HeldSession,
+  IntakeResult,
+  Issue,
+  PendingSession,
+  Registration,
+} from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
 export { measureRuns, runScore, scoreRuns, toRecord } from "./scoring/score.js";

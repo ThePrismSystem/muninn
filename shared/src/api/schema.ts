@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { deviceKey, devicePseudonym, slug, text } from "../fields.js";
-import { SESSION_STATUSES, sessionSchema } from "../runs/schema.js";
+import { SESSION_STATUSES, sessionRecordSchema, sessionSchema } from "../runs/schema.js";
 
 /** Android's ID for an app: a 64-bit number in lowercase hex. */
 const ANDROID_ID = /^[0-9a-f]{1,16}$/;
@@ -9,8 +9,12 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** A P-256 public key in SubjectPublicKeyInfo form is 124 base64 characters. */
 const PUBLIC_KEY_MAX = 200;
 
-/** The largest request body the Worker reads: under D1's 2,000,000-byte row limit. */
+/** The most a session may unpack to, and the largest JSON body the Worker reads. Twelve
+ *  runs at 120 FPS are about 1 MB. */
 export const MAX_BODY_BYTES = 1_500_000;
+/** The largest gzip body a session upload may be. Twelve runs at 120 FPS compress to
+ *  about 0.47 MB. */
+export const MAX_UPLOAD_BYTES = 1_000_000;
 
 /** POST /v1/devices. The app signs this body with the private half of publicKey. */
 export const registrationSchema = z.strictObject({
@@ -42,7 +46,7 @@ export const API_ERROR_CODES = [
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
-const issueSchema = z.strictObject({ path: z.string(), message: text });
+export const issueSchema = z.strictObject({ path: z.string(), message: text });
 export type Issue = z.infer<typeof issueSchema>;
 
 export const apiErrorSchema = z.strictObject({
@@ -60,6 +64,16 @@ export type ExportPage = z.infer<typeof exportPageSchema>;
 
 export const hiddenDevicesSchema = z.strictObject({ hiddenDevices: z.array(deviceKey) });
 
+/** A driver pair's log ratio next to the median of other devices' medians, or null while
+ *  too few devices have one. */
+export const heldPairSchema = z.strictObject({
+  a: text,
+  b: text,
+  logRatio: z.number(),
+  medianLogRatio: z.number().nullable(),
+});
+export type HeldPair = z.infer<typeof heldPairSchema>;
+
 /** GET /v1/admin/held: a held session, with each pair next to the median that held it. */
 export const heldSessionSchema = z.strictObject({
   id: z.uuid(),
@@ -68,13 +82,26 @@ export const heldSessionSchema = z.strictObject({
   console: slug,
   player: slug,
   game: slug,
-  pairs: z.array(
-    z.strictObject({
-      a: text,
-      b: text,
-      logRatio: z.number(),
-      medianLogRatio: z.number().nullable(),
-    }),
-  ),
+  pairs: z.array(heldPairSchema),
 });
 export type HeldSession = z.infer<typeof heldSessionSchema>;
+
+/** A session the Worker has stored but the hourly check hasn't reached. */
+export const pendingSessionSchema = z.strictObject({
+  id: z.uuid(),
+  deviceKey,
+  submittedAt: z.iso.datetime(),
+});
+export type PendingSession = z.infer<typeof pendingSessionSchema>;
+
+/** What the hourly check found: a record to keep, or the issues that refused it. */
+export const intakeResultSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("accepted"), record: sessionRecordSchema }),
+  z.strictObject({
+    status: z.literal("held"),
+    record: sessionRecordSchema,
+    pairs: z.array(heldPairSchema),
+  }),
+  z.strictObject({ status: z.literal("refused"), issues: z.array(issueSchema).min(1) }),
+]);
+export type IntakeResult = z.infer<typeof intakeResultSchema>;
