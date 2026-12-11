@@ -10,12 +10,13 @@ export const text = z.string().min(1);
 const LABEL_MAX = 100;
 
 /** Free text the app sends and the dataset publishes: 1 to 100 characters with no
- *  control characters and no spaces at either end. */
+ *  control or invisible format characters (such as bidi overrides and zero-width
+ *  spaces, which could disguise published text) and no spaces at either end. */
 export const label = z
   .string()
   .min(1)
   .max(LABEL_MAX)
-  .regex(/^\P{Cc}*$/u, "must not contain control characters")
+  .regex(/^[^\p{Cc}\p{Cf}]*$/u, "must not contain control or invisible characters")
   .refine((value) => value.trim() === value, "must not start or end with a space");
 
 /** A device key: the keyed hash the Worker stores in place of the Android ID. */

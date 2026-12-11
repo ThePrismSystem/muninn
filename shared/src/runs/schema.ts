@@ -43,7 +43,8 @@ const typedRunSchema = z.strictObject({
 
 /** The fields the app sends and signs. */
 const submissionFields = {
-  id: z.uuid(),
+  /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
+  id: z.uuid().regex(/^[0-9a-f-]+$/, "must be lowercase"),
   deviceKey,
   signedAt: z.iso.datetime(),
   thorModel: slug,

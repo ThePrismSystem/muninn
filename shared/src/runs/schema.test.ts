@@ -109,6 +109,15 @@ describe("submissionSchema", () => {
     ["a blank fan setting", { ...submissionOf(recorded), fanSetting: "   " }],
     ["spaces around the build", { ...submissionOf(recorded), androidBuild: " AYN-13 " }],
     [
+      "a right-to-left override in the GPU name",
+      { ...submissionOf(recorded), gpu: "Adreno\u202E047" },
+    ],
+    [
+      "a zero-width space in the version",
+      { ...submissionOf(recorded), playerVersion: "1.4\u200B.1" },
+    ],
+    ["an uppercase session id", { ...submissionOf(recorded), id: recorded.id.toUpperCase() }],
+    [
       "a release with a control character",
       {
         ...submissionOf(recorded),
