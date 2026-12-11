@@ -43,6 +43,8 @@ android {
     // site's tests, and debug builds show the sample.
     sourceSets {
         getByName("test").resources.directories.add("../../site/fixtures")
+        // The session the app sends, which the shared schema and the scoring rules also check.
+        getByName("test").resources.directories.add("../../shared/fixtures")
         getByName("debug").assets.directories.add("../../site/fixtures")
     }
 
