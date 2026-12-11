@@ -90,6 +90,7 @@ object Size {
     val readoutColumn = 286.dp
     val gameReadoutColumn = 236.dp
     val buttonIcon = 13.dp
+    val fade = 28.dp
     val graphHeight = 172.dp
     val graphLabelColumn = 36.dp
     val graphTop = 10.dp

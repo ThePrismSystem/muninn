@@ -116,9 +116,9 @@ class DataViewTest {
 class DriverCaptionTest {
     @Test
     fun countsDevicesAndAddsTheLabelsThatApply() {
-        assertEquals("6 devices", driverCaption(6, stock = false, maintainerTested = false, unverified = false))
+        assertEquals("6\u00A0devices", driverCaption(6, stock = false, maintainerTested = false, unverified = false))
         assertEquals(
-            "1 device · maintainer-tested · unverified",
+            "1\u00A0device · maintainer-tested · unverified",
             driverCaption(1, stock = false, maintainerTested = true, unverified = true),
         )
         assertEquals("reference run", driverCaption(7, stock = true, maintainerTested = false, unverified = false))
@@ -182,8 +182,19 @@ class BottomScreenTest {
 
     @Test
     fun countsTheGamesBelowTheBottomScreensList() {
-        assertEquals("3 more games · touch a game or press Y to open it", gamesFooter(hidden = 3))
-        assertEquals("1 more game · touch a game or press Y to open it", gamesFooter(hidden = 1))
+        assertEquals("3\u00A0more games · touch a game or press Y to open it", gamesFooter(hidden = 3))
+        assertEquals("1\u00A0more game · touch a game or press Y to open it", gamesFooter(hidden = 1))
         assertEquals("Touch a game or press Y to open it", gamesFooter(hidden = 0))
+    }
+}
+
+class OpenGameTest {
+    private val ready = DataState.Ready(sample, sample = true, lastChecked = null, failure = null)
+
+    @Test
+    fun namesTheGameOnTopForTheBottomScreensList() {
+        val game = Screen.Game("switch", "eden-duo", "witcher-3")
+        assertEquals("witcher-3", openGame(appState(ready, stack = listOf(Screen.Consoles("switch"), game))))
+        assertEquals(null, openGame(appState(ready, stack = listOf(Screen.Player("switch", "eden-duo")))))
     }
 }

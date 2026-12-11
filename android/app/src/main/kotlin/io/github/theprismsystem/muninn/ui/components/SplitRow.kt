@@ -35,7 +35,7 @@ fun SplitRowFrame(
     content: @Composable RowScope.(focused: Boolean) -> Unit,
 ) {
     val focusable = rememberFocusable()
-    val focused = focusable.focused || highlighted
+    val focused = (focusable.focused && !LocalQuietFocus.current) || highlighted
     val seamColor = MaterialTheme.colorScheme.outlineVariant
     val frame = animateFrame(focused)
     Row(

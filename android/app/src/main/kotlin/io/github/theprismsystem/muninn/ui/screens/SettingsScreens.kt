@@ -39,9 +39,8 @@ fun DeviceScreen(
 ) {
     val current = remember { FocusRequester() }
     Column {
-        TitleRow(stringResource(R.string.device_title))
         Column(
-            Modifier.padding(top = Space.section).widthIn(max = Size.statusWidth),
+            Modifier.widthIn(max = Size.statusWidth),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             Text(stringResource(R.string.which_thor), style = MuninnType.headline)

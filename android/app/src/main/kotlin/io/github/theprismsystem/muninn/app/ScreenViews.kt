@@ -145,3 +145,6 @@ fun gamesFooter(hidden: Int): String =
     } else {
         "${plural(hidden, "more game")} · touch a game or press Y to open it"
     }
+
+/** The game open on the top screen, which the bottom screen's list marks. */
+fun openGame(state: AppState): String? = (state.top as? Screen.Game)?.game

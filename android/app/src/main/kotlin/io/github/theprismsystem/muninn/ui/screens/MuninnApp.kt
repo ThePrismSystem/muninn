@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
@@ -37,6 +38,7 @@ import io.github.theprismsystem.muninn.results.groupLine
 import io.github.theprismsystem.muninn.results.homeView
 import io.github.theprismsystem.muninn.results.playerView
 import io.github.theprismsystem.muninn.ui.components.Legend
+import io.github.theprismsystem.muninn.ui.components.LocalQuietFocus
 import io.github.theprismsystem.muninn.ui.components.Rail
 import io.github.theprismsystem.muninn.ui.components.RailItem
 import io.github.theprismsystem.muninn.ui.components.TitleRow
@@ -67,7 +69,11 @@ fun MuninnApp(
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(start = Size.mainSide, end = Size.mainSide, top = Size.mainTop),
         ) {
-            Box(Modifier.weight(1f)) { TopScreen(state, act, zone) }
+            Box(Modifier.weight(1f)) {
+                CompositionLocalProvider(
+                    LocalQuietFocus provides (state.picking != null),
+                ) { TopScreen(state, act, zone) }
+            }
             Legend(hints(state))
         }
     }

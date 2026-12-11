@@ -63,10 +63,11 @@ fun formatUpdated(
     zone: ZoneId,
 ): String = "updated ${formatTime(Instant.parse(generatedAt), zone)}"
 
+/** A count and its noun, "6 devices", joined by a no-break space so a line never splits them. */
 fun plural(
     count: Int,
     word: String,
-): String = "$count $word${if (count == 1) "" else "s"}"
+): String = "$count\u00A0$word${if (count == 1) "" else "s"}"
 
 /** A fraction as a whole percent: 0.03 is 3%. */
 fun percentText(fraction: Double): String = "${(fraction * PERCENT).roundToLong()}%"

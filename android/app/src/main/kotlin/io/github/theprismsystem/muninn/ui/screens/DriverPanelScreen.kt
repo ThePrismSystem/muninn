@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +59,8 @@ fun DriverPanelScreen(
     /** On the bottom screen: a footer counting the games below, and no focus to take. */
     bottom: Boolean = false,
     sample: Boolean = false,
+    /** The game open on the top screen, marked in the list. */
+    open: String? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier) {
@@ -104,7 +107,7 @@ fun DriverPanelScreen(
                 )
             }
         }
-        GameList(panel.games, picking, bottom, onGame, Modifier.weight(1f).padding(top = Space.readoutGap))
+        GameList(panel.games, picking, open, bottom, onGame, Modifier.weight(1f).padding(top = Space.readoutGap))
     }
 }
 
@@ -112,6 +115,7 @@ fun DriverPanelScreen(
 private fun GameList(
     games: List<PanelGame>,
     picking: Int?,
+    open: String?,
     bottom: Boolean,
     onGame: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -134,6 +138,7 @@ private fun GameList(
                 GameItem(
                     game,
                     picked = index == picking,
+                    open = game.game == open,
                     onClick = { onGame(game.game) },
                     modifier = if (index == 0 && !bottom) Modifier.focusRequester(first) else Modifier,
                 )
@@ -141,16 +146,15 @@ private fun GameList(
         }
         if (bottom) Footer(gamesFooter(hidden))
     }
-    if (picking != null) {
-        LaunchedEffect(picking) {
-            val visible = list.layoutInfo.visibleItemsInfo
+    // The pick, else the open game, stays in view as either moves.
+    val keep = picking ?: games.indexOfFirst { it.game == open }.takeIf { it >= 0 }
+    if (keep != null) {
+        LaunchedEffect(keep) {
             val inView =
-                visible.any {
-                    it.index == picking &&
-                        it.offset >= 0 &&
-                        it.offset + it.size <= list.layoutInfo.viewportEndOffset
+                list.layoutInfo.visibleItemsInfo.any {
+                    it.index == keep && it.offset >= 0 && it.offset + it.size <= list.layoutInfo.viewportEndOffset
                 }
-            if (!inView) list.animateScrollToItem(picking)
+            if (!inView) list.animateScrollToItem(keep)
         }
     }
     if (!bottom && games.isNotEmpty()) LaunchedEffect(Unit) { first.requestFocus() }
@@ -160,10 +164,13 @@ private fun GameList(
 private fun GameItem(
     game: PanelGame,
     picked: Boolean,
+    open: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val seam = MaterialTheme.colorScheme.outlineVariant
+    // Blue marks the current split: the game open on the top screen.
+    val mark = LocalSplitsColors.current.focus
     SplitRowFrame(
         onClick = onClick,
         seam = false,
@@ -177,12 +184,15 @@ private fun GameItem(
         Text(
             game.number.toString(),
             style = MuninnType.dataSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (open) FontWeight.Bold else null,
+            color = if (open) mark else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(Size.gameNumber),
         )
         Text(
             game.title,
             style = MuninnType.body,
+            fontWeight = if (open) FontWeight.Bold else null,
+            color = if (open) mark else Color.Unspecified,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(end = Space.md),

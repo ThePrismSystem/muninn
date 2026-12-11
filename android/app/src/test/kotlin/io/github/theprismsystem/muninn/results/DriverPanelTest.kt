@@ -46,7 +46,7 @@ class DriverPanelTest {
         assertEquals("Mr. Purple Turnip T21", panel.heading)
         assertEquals("MrPurple666/purple-turnip · release T21", panel.sourceLine)
         assertNull(panel.graph)
-        assertEquals("Not ranked yet: needs 1 more device.", panel.note)
+        assertEquals("Not ranked yet: needs 1\u00A0more device.", panel.note)
         assertEquals(30, panel.games.size)
         assertTrue(panel.games.all { it.delta == null })
     }

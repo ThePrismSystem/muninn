@@ -12,7 +12,6 @@
     <string name="missing_player">Missing a player? Record a session with it, or ask for it to be added to the catalog on GitHub.</string>
     <string name="try_again">Try again</string>
     <string name="get_update">Get the update</string>
-    <string name="device_title">Device</string>
     <string name="data_title">Data</string>
     <string name="flag_breaks_game">Crashes or breaks this game</string>
     <string name="how_scores_work">How these scores work</string>

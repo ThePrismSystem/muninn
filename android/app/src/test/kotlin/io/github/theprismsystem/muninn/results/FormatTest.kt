@@ -65,9 +65,15 @@ class FormatTest {
 
     @Test
     fun countsWordsAndFractionsTheWayTheCopyReads() {
-        assertEquals("1 device", plural(1, "device"))
-        assertEquals("7 devices", plural(7, "device"))
-        assertEquals("2 more devices", plural(2, "more device"))
+        assertEquals("1\u00A0device", plural(1, "device"))
+        assertEquals("7\u00A0devices", plural(7, "device"))
+        assertEquals("2\u00A0more devices", plural(2, "more device"))
         assertEquals("3%", percentText(0.03))
+    }
+
+    @Test
+    fun keepsACountOnTheSameLineAsItsNoun() {
+        assertEquals("6\u00A0devices", plural(6, "device"))
+        assertEquals("1\u00A0game", plural(1, "game"))
     }
 }

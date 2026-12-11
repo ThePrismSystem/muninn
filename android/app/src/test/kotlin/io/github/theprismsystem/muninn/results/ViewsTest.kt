@@ -74,7 +74,7 @@ class HomeViewTest {
                     player = "eden-duo",
                     name = "Eden Duo",
                     kind = PlayerKind.EMULATOR,
-                    line = "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6 devices",
+                    line = "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6\u00A0devices",
                     delta = Delta("+14.2%", Trend.AHEAD),
                     best = true,
                 ),
@@ -82,7 +82,7 @@ class HomeViewTest {
                     player = "peanuts-native",
                     name = "Peanuts Native",
                     kind = PlayerKind.NATIVE_PORT,
-                    line = "Stock is fine here · 4 devices",
+                    line = "Stock is fine here · 4\u00A0devices",
                     delta = Delta("0.0%", Trend.EVEN),
                     best = false,
                 ),
@@ -94,7 +94,7 @@ class HomeViewTest {
     @Test
     fun summarizesEachConsoleByItsPlayers() {
         val sections = homeView(sample, GpuGroup.ADRENO_740)
-        assertEquals(listOf("2 players", "Azahar", "Dolphin", "Dolphin"), sections.map { it.summary })
+        assertEquals(listOf("2\u00A0players", "Azahar", "Dolphin", "Dolphin"), sections.map { it.summary })
     }
 
     @Test
@@ -106,7 +106,7 @@ class HomeViewTest {
     @Test
     fun saysHowManyDevicesAPlayerStillNeedsCountingCustomDrivers() {
         val row = homeView(sample, GpuGroup.ADRENO_740).single { it.console == "3ds" }.players.single()
-        assertEquals("Needs 3 devices · 2 so far", row.line)
+        assertEquals("Needs 3\u00A0devices · 2 so far", row.line)
         assertNull(row.delta)
         assertEquals(false, row.best)
     }
@@ -115,7 +115,7 @@ class HomeViewTest {
     fun marksAMaintainerTestedRecommendation() {
         val tested = withResults(peanuts.copy(recommendation = Recommendation.UseDriver(P)))
         assertEquals(
-            "Use Mr. Purple Turnip T22 · 3 devices · maintainer-tested",
+            "Use Mr. Purple Turnip T22 · 3\u00A0devices · maintainer-tested",
             homeView(tested, GpuGroup.ADRENO_740)
                 .single()
                 .players
@@ -163,7 +163,7 @@ class PlayerViewTest {
                 title = "Use K11MCH1 AdrenoTools drivers v26.1.0",
                 delta = Delta("+14.2%", Trend.AHEAD),
                 best = true,
-                sentence = "Faster than stock in all 30 games, backed by 6 devices.",
+                sentence = "Faster than stock in all 30\u00A0games, backed by 6\u00A0devices.",
                 source =
                     Source(
                         repository = "K11MCH1/AdrenoToolsDrivers",
@@ -173,7 +173,7 @@ class PlayerViewTest {
                     RunnerUp(
                         label = "Mr. Purple Turnip T22",
                         delta = Delta("+15.2%", Trend.AHEAD),
-                        flag = "Crashes or breaks 1 game",
+                        flag = "Crashes or breaks 1\u00A0game",
                     ),
             ),
             view.readout,
@@ -185,7 +185,7 @@ class PlayerViewTest {
         assertEquals(listOf(K, P, "stock", W), view.splits.map { it.driver })
         assertEquals(listOf(true, false, false, false), view.splits.map { it.best })
         val (purple, stock, weab) = view.splits.drop(1)
-        assertEquals("Crashes or breaks 1 game", purple.flag)
+        assertEquals("Crashes or breaks 1\u00A0game", purple.flag)
         assertTrue(purple.maintainerTested)
         assertTrue(stock.stock)
         assertEquals(Delta("0.0%", Trend.EVEN), stock.delta)
@@ -207,7 +207,7 @@ class PlayerViewTest {
                 UnrankedRow(
                     "purple-turnip@T21",
                     "Mr. Purple Turnip T21",
-                    "needs 1 more device",
+                    "needs 1\u00A0more device",
                     Delta("+5.0%", Trend.AHEAD),
                 ),
             ),
@@ -293,7 +293,7 @@ class PlayerViewTest {
         )
         assertEquals(7, view.devices)
         assertEquals("updated 11 Dec 2026, 03:00", view.updated)
-        assertEquals("Splits against stock · Vulkan · 30 games · 7 devices", view.meta)
+        assertEquals("Splits against stock · Vulkan · 30\u00A0games · 7\u00A0devices", view.meta)
         assertEquals("Switch", view.consoleName)
         assertEquals("Adreno 740", view.gpu)
         assertEquals("Thor Base, Pro, Max", view.groupLabel)
@@ -319,7 +319,7 @@ class PlayerViewTest {
                 title = "Not ranked yet",
                 delta = null,
                 best = false,
-                sentence = "Each driver needs 3 devices before it's ranked.",
+                sentence = "Each driver needs 3\u00A0devices before it's ranked.",
                 source = null,
                 runnerUp = null,
             ),
@@ -329,7 +329,7 @@ class PlayerViewTest {
         assertEquals(emptyList(), none.graphs)
         assertNull(none.selected)
         assertEquals("Not ranked yet", none.games.first().best)
-        assertEquals(listOf("needs 1 more device"), none.unranked.map { it.caption })
+        assertEquals(listOf("needs 1\u00A0more device"), none.unranked.map { it.caption })
     }
 
     @Test
@@ -345,14 +345,14 @@ class PlayerViewTest {
             )
         val only = withResults(sparse)
         assertEquals(
-            "Needs 3 devices · 2 so far",
+            "Needs 3\u00A0devices · 2 so far",
             homeView(only, GpuGroup.ADRENO_740)
                 .single()
                 .players
                 .single()
                 .line,
         )
-        assertEquals(listOf("needs 1 more device"), playerView(only, sparse, UTC).unranked.map { it.caption })
+        assertEquals(listOf("needs 1\u00A0more device"), playerView(only, sparse, UTC).unranked.map { it.caption })
     }
 
     @Test
@@ -378,7 +378,7 @@ class PlayerViewTest {
                         eden.games.drop(1),
             )
         assertEquals(
-            "Faster than stock in 29 of 30 games, backed by 6 devices.",
+            "Faster than stock in 29 of 30\u00A0games, backed by 6\u00A0devices.",
             playerView(sample, lost, UTC).readout.sentence,
         )
     }
@@ -422,7 +422,7 @@ class PlayerViewTest {
     @Test
     fun saysItsOneGameWhenADriverHasOnlyOne() {
         val dolphin = playerView(sample, result(GpuGroup.ADRENO_740, "wii", "dolphin"), UTC)
-        assertEquals("Faster than stock in its one game, backed by 3 devices.", dolphin.readout.sentence)
+        assertEquals("Faster than stock in its one game, backed by 3\u00A0devices.", dolphin.readout.sentence)
     }
 
     @Test
@@ -507,7 +507,7 @@ class GameViewTest {
     fun notesMinorGlitchesWithoutFlaggingThem() {
         val row = gameView(sample, eden, "super-mario-odyssey", UTC).rows.single { it.driver == P }
         assertEquals(false, row.flagged)
-        assertEquals("minor glitches on 1 device", row.minorGlitches)
+        assertEquals("minor glitches on 1\u00A0device", row.minorGlitches)
     }
 
     @Test
@@ -532,13 +532,13 @@ class GameViewTest {
         val view = gameView(sample, eden, "missing-game", UTC)
         assertEquals("Not ranked yet", view.readout.title)
         assertEquals(emptyList(), view.rows)
-        assertEquals("Vulkan · 0 devices", view.meta)
+        assertEquals("Vulkan · 0\u00A0devices", view.meta)
     }
 
     @Test
     fun saysNotRankedYetForAGameNoDriverIsRankedIn() {
         val view = gameView(sample, azahar, "pokemon-x", UTC)
         assertEquals("Not ranked yet", view.readout.title)
-        assertEquals(listOf("needs 1 more device"), view.unranked.map { it.caption })
+        assertEquals(listOf("needs 1\u00A0more device"), view.unranked.map { it.caption })
     }
 }

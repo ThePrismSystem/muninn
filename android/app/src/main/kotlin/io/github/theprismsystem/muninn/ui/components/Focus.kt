@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -84,6 +85,12 @@ class Frame(
     val width: Dp,
 )
 
+/**
+ * True while the bottom screen's game picker takes the D-pad: the top screen's focus stays
+ * where it is but draws at rest, so only one place on the two screens looks selected.
+ */
+val LocalQuietFocus = compositionLocalOf { false }
+
 /** Focus fill plus a 2 dp focus-blue border, fading in over 120 ms; the rest colors otherwise. */
 @Composable
 fun animateFrame(
@@ -93,17 +100,18 @@ fun animateFrame(
     restBorderWidth: Dp = Size.seam,
 ): Frame {
     val colors = LocalSplitsColors.current
+    val shown = focused && !LocalQuietFocus.current
     val fill by animateColorAsState(
-        if (focused) colors.focusFill else rest,
+        if (shown) colors.focusFill else rest,
         tween(Motion.FOCUS_FADE_MS),
         label = "fill",
     )
     val edge by animateColorAsState(
-        if (focused) colors.focus else restBorder,
+        if (shown) colors.focus else restBorder,
         tween(Motion.FOCUS_FADE_MS),
         label = "edge",
     )
-    return Frame(fill, edge, if (focused) Size.focusBorder else restBorderWidth)
+    return Frame(fill, edge, if (shown) Size.focusBorder else restBorderWidth)
 }
 
 fun Modifier.frame(

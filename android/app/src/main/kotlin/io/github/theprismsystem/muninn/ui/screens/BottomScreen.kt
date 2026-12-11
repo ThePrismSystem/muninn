@@ -17,6 +17,7 @@ import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.AppState
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.focusedPanel
+import io.github.theprismsystem.muninn.app.openGame
 import io.github.theprismsystem.muninn.ui.components.rememberOpenLink
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
@@ -40,7 +41,9 @@ fun BottomScreen(
             .background(MaterialTheme.colorScheme.background)
             .padding(start = Size.bottomSide, end = Size.bottomSide, top = Size.bottomTop)
     if (panel != null) {
-        DriverPanelScreen(panel, onGame = { act(Action.PickGame(it)) }, openLink, frame, state.picking, bottom = true)
+        DriverPanelScreen(panel, onGame = {
+            act(Action.PickGame(it))
+        }, openLink, frame, state.picking, bottom = true, open = openGame(state))
     } else {
         Column(frame, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically)) {
             dataView(state, zone).updated?.let { Text(it, style = MuninnType.title) }

@@ -107,19 +107,19 @@ class DeltaGraphTest {
                 GraphPoint(4, 0.0, best = true),
             )
         assertEquals(
-            "KIMCHI against stock: ahead in 2 of 3 games, behind in 1. Best driver in games 1 and 4.",
+            "KIMCHI against stock: ahead in 2 of 3\u00A0games, behind in 1. Best driver in games 1 and 4.",
             graphSummary("KIMCHI", mixed),
         )
         assertEquals(
-            "KIMCHI against stock: ahead in 1 of 1 game, behind in 0. Best driver in game 1.",
+            "KIMCHI against stock: ahead in 1 of 1\u00A0game, behind in 0. Best driver in game 1.",
             graphSummary("KIMCHI", listOf(GraphPoint(1, 0.1, best = true))),
         )
         assertEquals(
-            "KIMCHI against stock: ahead in 0 of 2 games, behind in 2.",
+            "KIMCHI against stock: ahead in 0 of 2\u00A0games, behind in 2.",
             graphSummary("KIMCHI", listOf(GraphPoint(1, -0.1, best = false), GraphPoint(2, -0.2, best = false))),
         )
         assertEquals(
-            "KIMCHI against stock: ahead in 3 of 3 games, behind in 0. Best driver in games 1, 2 and 3.",
+            "KIMCHI against stock: ahead in 3 of 3\u00A0games, behind in 0. Best driver in games 1, 2 and 3.",
             graphSummary("KIMCHI", (1..3).map { GraphPoint(it, 0.1, best = true) }),
         )
     }

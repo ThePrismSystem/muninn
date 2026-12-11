@@ -20,9 +20,9 @@ private fun scopeOf(
     games: Int,
 ): String =
     when {
-        won != games -> "$won of $games games"
+        won != games -> "$won of ${plural(games, "game")}"
         games == 1 -> "its one game"
-        else -> "all $games games"
+        else -> "all ${plural(games, "game")}"
     }
 
 internal fun playerReadout(
