@@ -34,6 +34,7 @@ Each part has a check script with one step per CI job; `all` runs every step:
 | `android/` | `scripts/check-android.sh` | `lint`, `test`, `build`                |
 | `scoring/` | `scripts/check-scoring.sh` | `lint`, `typecheck`, `test`, `quality` |
 | `api/`     | `scripts/check-api.sh`     | `lint`, `typecheck`, `test`, `quality` |
+| `site/`    | `scripts/check-site.sh`    | `lint`, `typecheck`, `test`, `quality` |
 
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` tests run in the
 Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
@@ -54,13 +55,20 @@ rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
 held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
 `show-device` take `--device <pseudonym>`. All of them take `--api <url>`.
 
+`site/` is the results website: static HTML with no client JavaScript. Build it with
+`pnpm --filter @muninn/site build`, which reads `dataset.json` and `catalog.json` from
+`MUNINN_DATA_DIR` (an absolute path), or from `site/fixtures/sample` when that isn't set,
+and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `pnpm
+--filter @muninn/site dev` serves it while you edit. Its test step builds the site from
+the sample and from the empty dataset in `site/fixtures/empty`.
+
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
 `main`. `intake.yml` runs `score intake` hourly against each environment, and
-`nightly.yml` exports, scores and publishes the dataset as static files to the
-`muninn-thor` Worker, which serves `site/dist` as static files (`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and
-tokens, and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is
-set.
+`nightly.yml` exports and scores the sessions, builds the site from the new dataset and
+publishes both to the `muninn-thor` Worker, which serves `site/dist` as static files
+(`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and tokens,
+and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set.
 
 ## Writing and design
 

@@ -7,6 +7,7 @@ const config = {
   tabWidth: 2,
   useTabs: false,
   endOfLine: "lf",
+  plugins: ["prettier-plugin-astro"],
 };
 
 export default config;

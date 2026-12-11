@@ -101,7 +101,9 @@ other checks (see Architecture).
 | Vite + React from the template as is              | No scaffolding work. A single-page app gives every shared link the same generic preview unless a pre-render step is added. |
 | Rust + WebAssembly                                | No gain. The site shows precomputed numbers, and the template has no Rust tooling.                                         |
 
-The maintainer chose Astro.
+The maintainer chose Astro. The pages are static HTML with no client JavaScript: each
+delta graph is drawn when the site is built, and the driver switch works with form
+controls and CSS.
 
 ### Who can submit
 
@@ -282,9 +284,9 @@ impeccable skill and all copy through the humanizer skill.
 - Android application ID: `io.github.theprismsystem.muninn`. The release signing key
   scopes the Android ID the app sees, so a new key would give every device a new device
   key. Neither the application ID nor the signing key changes after the first release.
-- Website: the `muninn-thor` Worker's `workers.dev` address, serving static files only. API: the Worker's `workers.dev` address, with a separate
-  staging Worker. A custom domain can be added later, with the `pages.dev` address
-  redirected to it.
+- Website: the `muninn-thor` Worker's `workers.dev` address, serving static files only.
+  API: the Worker's `workers.dev` address, with a separate staging Worker. A custom
+  domain can be added to either later.
 
 ## Architecture
 
@@ -292,7 +294,7 @@ impeccable skill and all copy through the humanizer skill.
 android/   Kotlin, Jetpack Compose, min SDK 33, Shizuku
 api/       Cloudflare Worker (TypeScript), D1, R2
 scoring/   TypeScript, run hourly and nightly by GitHub Actions
-site/      Astro static site with React islands, Workers static assets
+site/      Astro static site, no client JavaScript, Workers static assets
 catalog/   Consoles, players, drivers, games and Thor models, as reviewed JSON
 shared/    Submission and dataset schemas used by api, scoring and site
 ```

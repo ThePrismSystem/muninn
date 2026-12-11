@@ -11,7 +11,7 @@ export default tseslint.config(
   // Skip what git ignores, such as a Python virtual environment in a stacked repo.
   includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
   {
-    ignores: ["**/dist/**", "**/build/**", "**/coverage/**", "**/node_modules/**"],
+    ignores: ["**/dist/**", "**/build/**", "**/coverage/**", "**/node_modules/**", "**/.astro/**"],
   },
   ...tseslint.configs.strictTypeChecked,
   {

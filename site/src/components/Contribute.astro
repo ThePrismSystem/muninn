@@ -1,0 +1,36 @@
+---
+import { REPOSITORY_URL } from "../lib/names.js";
+---
+
+<div class="contribute">
+  <h2>Add your Thor's results</h2>
+  <p>The Muninn app records sessions on your Thor. It's free and open source.</p>
+  <p class="links">
+    <a href={REPOSITORY_URL}>Get the app on GitHub</a>
+  </p>
+</div>
+
+<style>
+  .contribute {
+    flex: 1 1 260px;
+    max-width: 360px;
+  }
+
+  h2 {
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 800;
+  }
+
+  p {
+    margin-top: var(--space-sm);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--soft);
+  }
+
+  .links {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+</style>

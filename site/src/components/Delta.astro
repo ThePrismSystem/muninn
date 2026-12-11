@@ -1,0 +1,86 @@
+---
+import type { Delta } from "../lib/format.js";
+
+interface Props {
+  delta: Delta;
+  size: "row" | "large" | "readout";
+  /** The best driver's delta takes gold; otherwise green ahead, red behind. */
+  best?: boolean;
+}
+
+const { delta, size, best = false } = Astro.props;
+const UP = "M6 1.5l5 8H1z";
+const DOWN = "M6 10.5l5-8H1z";
+/* A mono decimal point takes a whole cell; at readout size it's pulled in. */
+const [whole = delta.text, fraction] = size === "readout" ? delta.text.split(".") : [delta.text];
+---
+
+<span class:list={["delta", "mono", size, best ? "best" : delta.trend]}>
+  {size !== "readout" && delta.trend !== "even" && (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path d={delta.trend === "ahead" ? UP : DOWN} fill="currentColor" />
+    </svg>
+  )}
+  {whole}
+  {fraction !== undefined && (
+    <>
+      <span class="point">.</span>
+      {fraction}
+    </>
+  )}
+</span>
+
+<style>
+  .delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  svg {
+    flex: none;
+    width: 10px;
+    height: 10px;
+  }
+
+  .row {
+    font-size: 15px;
+  }
+
+  .large {
+    font-size: 17px;
+  }
+
+  .readout {
+    font-size: 64px;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    gap: 0.12em;
+  }
+
+  .point {
+    margin-inline: -0.2em;
+  }
+
+  @media (min-width: 900px) {
+    .readout {
+      font-size: 88px;
+    }
+  }
+
+  .ahead {
+    color: var(--green);
+  }
+
+  .behind {
+    color: var(--red);
+  }
+
+  .best {
+    color: var(--gold);
+  }
+</style>

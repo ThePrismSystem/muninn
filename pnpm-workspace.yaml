@@ -2,6 +2,7 @@ packages:
   - shared
   - scoring
   - api
+  - site
 
 # pnpm settings. pnpm 11 and later read these here and ignore them in .npmrc.
 
@@ -18,6 +19,10 @@ overrides:
   # Miniflare, which Wrangler and the Workers test plugin run on, pins a ws
   # below 8.23.0 (GHSA-37g9-w4hg-h9qr). Remove once Miniflare ships a fixed ws.
   miniflare>ws: 8.23.1
+  # css-select 5 and 6, under Astro's svgo and node-html-parser, pin a css-what
+  # below 8.1.0 (selector parsing advisories). Node 24 loads the ESM-only 8.x
+  # through require. Remove once css-select ships with css-what 8.1.
+  css-what: 8.1.0
 
 auditConfig:
   ignoreGhsas:

@@ -1,0 +1,139 @@
+---
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/azeret-mono/index.css";
+import "../styles/tokens.css";
+import "../styles/site.css";
+
+import GroupSwitch from "../components/GroupSwitch.astro";
+import { REPOSITORY_URL, paths } from "../lib/names.js";
+
+interface Props {
+  title: string;
+  description: string;
+  /** The page's own path, or null for the missing page, which has no address of its own. */
+  path: string | null;
+  /** The current GPU group's home, where the wordmark and "Consoles" lead. */
+  home: string;
+  groupLinks: readonly { label: string; href: string; current: boolean }[];
+}
+
+const { title, description, path, home, groupLinks } = Astro.props;
+const canonical = path === null ? null : new URL(path, Astro.site).href;
+const nav = [
+  { label: "Consoles", href: home },
+  { label: "How scores work", href: paths.method },
+  { label: "Data", href: paths.data },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical !== null && <link rel="canonical" href={canonical} />}
+    {canonical === null && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0C0F" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F6F7" />
+    <meta property="og:site_name" content="Muninn" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical !== null && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap bar">
+        <a class="wordmark" href={home}>
+          Muninn
+        </a>
+        <nav class="links" aria-label="Site">
+          {nav.map((link) => (
+            <a href={link.href} aria-current={link.href === path ? "page" : undefined}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <GroupSwitch links={groupLinks} />
+      </div>
+    </header>
+    <slot />
+    <footer class="wrap colophon">
+      <p>
+        Muninn is open source. <a href={REPOSITORY_URL}>Read the code on GitHub</a>
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .masthead {
+    border-bottom: 1px solid var(--seam);
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "mark switch"
+      "links links";
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    padding-block: var(--space-md);
+  }
+
+  .wordmark {
+    grid-area: mark;
+    font-size: 20px;
+    font-weight: 800;
+    font-stretch: 112%;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .links {
+    grid-area: links;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .links a {
+    color: var(--soft);
+    text-decoration: none;
+  }
+
+  .links a:hover {
+    color: var(--text);
+  }
+
+  .links a[aria-current="page"] {
+    color: var(--text);
+  }
+
+  .bar > :global(.switch) {
+    grid-area: switch;
+    justify-self: end;
+  }
+
+  @media (min-width: 760px) {
+    .bar {
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas: "mark links switch";
+      column-gap: 28px;
+    }
+  }
+
+  .colophon {
+    padding-block: var(--space-xl) 40px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

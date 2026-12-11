@@ -85,6 +85,22 @@
       "integration_id": 15368
     },
     {
+      "context": "site-lint",
+      "integration_id": 15368
+    },
+    {
+      "context": "site-typecheck",
+      "integration_id": 15368
+    },
+    {
+      "context": "site-test",
+      "integration_id": 15368
+    },
+    {
+      "context": "site-quality",
+      "integration_id": 15368
+    },
+    {
       "context": "codecov/patch",
       "integration_id": 254
     },

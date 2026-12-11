@@ -1,0 +1,122 @@
+---
+import { GPU_GROUPS } from "@muninn/shared";
+
+import Base from "../layouts/Base.astro";
+import { loadSiteData } from "../lib/data.js";
+import { percentText, plural } from "../lib/format.js";
+import { DEFAULT_GPU_GROUP, gpuName, groupLabel, paths } from "../lib/names.js";
+import { groupLinks } from "../lib/view.js";
+
+const data = loadSiteData();
+const settings = data.dataset.config;
+const HALF = 0.5;
+
+function asMuch(weight: number): string {
+  return weight === HALF ? "half as much as" : `${percentText(weight)} as much as`;
+}
+
+const weights = settings.runScoreWeights;
+const blend =
+  weights.average === weights.onePercentLow
+    ? "with equal weight"
+    : `weighting the average ${percentText(weights.average)} and the 1% low ${percentText(weights.onePercentLow)}`;
+const combined = `The two are combined ${blend} in a harmonic mean, so a driver with a high average and bad lows scores below a smooth one.`;
+const devices = plural(settings.minDevices, "device");
+const models = GPU_GROUPS.map(
+  (group) => `${groupLabel(group, data.catalog)} (${gpuName(group, data.catalog)})`,
+);
+const description =
+  "How Muninn turns head-to-head driver sessions on real Thors into a lead over stock.";
+---
+
+<Base
+  title="How scores work · Muninn"
+  description={description}
+  path={paths.method}
+  home={paths.home(DEFAULT_GPU_GROUP)}
+  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+>
+  <main class="wrap prose">
+    <h1>How scores work</h1>
+    <p class="lead">
+      Muninn compares each community driver with the stock driver the Thor ships with. Every number
+      on this site comes from head-to-head sessions that owners record on their own Thors, and the
+      scores are worked out again every night from the <a href={paths.data}>published data</a>.
+    </p>
+
+    <h2>Recording a session</h2>
+    <p>
+      An owner picks a game and a spot in it, then plays that spot with several drivers back to
+      back, stock included. The app reads each frame's timestamp from Android while the run plays.
+      Running the drivers in one sitting on one Thor keeps the game, the spot and the settings the
+      same, so the driver is the only thing that changes.
+    </p>
+    <p>
+      Owners can also type in results they measured another way. Typed runs count{" "}
+      {asMuch(settings.typedWeight)} recorded runs, and a result built only from typed runs is
+      labeled unverified.
+    </p>
+
+    <h2>Scoring a run</h2>
+    <p>
+      Each run gets an average frame rate and a 1% low. The 1% low is measured over fixed slices of
+      time, so a fast stretch can't hide a slow one. Stutters are frames that take more than twice
+      the target frame time.
+    </p>
+    <p>
+      The average and the 1% low are each divided by the game's target frame rate, such as 30 or 60,
+      and capped at 1, since running faster than full speed doesn't help. {combined}
+    </p>
+
+    <h2>Comparing with stock</h2>
+    <p>
+      Within a session, each pair of drivers is compared by the ratio of their run scores. For each
+      game, a fit over all those comparisons links every driver back to stock, even one that was
+      never run in the same session as stock.
+    </p>
+    <p>
+      A player's score for a driver is the geometric mean of its scores in the games that have
+      enough data, shown as a lead over stock: +12% means a score 12% above stock's.
+    </p>
+
+    <h2>One vote per device</h2>
+    <p>
+      Each Thor gets one vote for each game and pair of drivers, so one busy device can't outvote
+      several quiet ones. A device's vote is weighted by its runs: recorded runs count fully, typed
+      runs count {asMuch(settings.typedWeight)} recorded ones, and a run's weight halves every{" "}
+      {settings.halfLifeDays} days, so recent runs count most.
+    </p>
+
+    <h2>When a driver is ranked</h2>
+    <p>
+      A driver is ranked once {devices} have reported it, and the comparisons that link it to stock
+      also have to come from {devices}, so one device can't set a score. Until then it's listed
+      under "Not ranked yet" with how many more devices it needs. Drivers built for a different GPU
+      are listed there too. A result the maintainer has tested shows right away, labeled
+      maintainer-tested.
+    </p>
+
+    <h2>Glitches and crashes</h2>
+    <p>
+      After each run the owner reports whether it drew correctly. A driver is flagged in a game when{" "}
+      {plural(settings.glitchFlagDevices, "device")}, or the maintainer, report major glitches or a
+      crash with it. A flag counts against a driver however fast it is. Minor glitches show as a
+      note.
+    </p>
+
+    <h2>The recommendation</h2>
+    <p>
+      The recommended driver for a player has the highest score, isn't flagged in any game, and
+      beats stock by at least {percentText(settings.recommendMargin)}. A flag counts even in a game
+      short of {devices}, so a driver that breaks a game is never recommended. When no driver clears
+      the margin, the answer is "Stock is fine here". When no driver has enough data yet, there's no
+      answer.
+    </p>
+
+    <h2>Thor models</h2>
+    <p>
+      Models that share a GPU share their results, and each GPU gets its own: {models.join(" and ")}
+      . The switch at the top of each page picks between them.
+    </p>
+  </main>
+</Base>

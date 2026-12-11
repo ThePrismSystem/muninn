@@ -1,0 +1,54 @@
+---
+interface Props {
+  text: string;
+  /** In a table cell: no border, so the column stays quiet. */
+  compact?: boolean;
+}
+
+const { text, compact = false } = Astro.props;
+---
+
+<span class:list={["flag", { compact }]}>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3l10 18H2z"></path>
+    <path d="M12 10v4.5"></path>
+    <path d="M12 17.6v.1"></path>
+  </svg>
+  {text}
+</span>
+
+<style>
+  .flag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--orange);
+    border: 1px solid var(--orange);
+    border-radius: var(--radius-tag);
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+
+  .compact {
+    border: none;
+    padding: 0;
+    font-size: 13px;
+  }
+
+  svg {
+    flex: none;
+    width: 11px;
+    height: 11px;
+  }
+</style>
