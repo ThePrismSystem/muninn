@@ -112,7 +112,11 @@ describe("playerView", () => {
         repository: "K11MCH1/AdrenoToolsDrivers",
         url: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
       },
-      runnerUp: { label: "Mr. Purple Turnip T22", delta: { text: "+15.2%", trend: "ahead" } },
+      runnerUp: {
+        label: "Mr. Purple Turnip T22",
+        delta: { text: "+15.2%", trend: "ahead" },
+        flag: "Crashes or breaks 1 game",
+      },
     });
   });
 
@@ -187,7 +191,11 @@ describe("playerView", () => {
       title: "Stock is fine here",
       best: false,
       sentence: "No driver beats stock by 3% or more yet.",
-      runnerUp: { label: "Mr. Purple Turnip T22", delta: { text: "+1.0%", trend: "ahead" } },
+      runnerUp: {
+        label: "Mr. Purple Turnip T22",
+        delta: { text: "+1.0%", trend: "ahead" },
+        flag: null,
+      },
     });
     expect(stockView.games[0]?.best).toBe("Stock");
     expect(stockView.preview.title).toBe("Peanuts Native on Adreno 740: stock is fine here");
@@ -277,6 +285,15 @@ describe("gameView", () => {
       flagged: false,
       minorGlitches: "minor glitches on 1 device",
     });
+  });
+
+  test("flags a next best driver that breaks the game", () => {
+    expect(gameView(data, eden, "tears-of-the-kingdom").readout.runnerUp).toEqual({
+      label: "Mr. Purple Turnip T22",
+      delta: { text: "+5.0%", trend: "ahead" },
+      flag: "Crashes or breaks this game",
+    });
+    expect(gameView(data, eden, "xenoblade-chronicles-3").readout.runnerUp?.flag).toBeNull();
   });
 
   test("says not ranked yet for a game no driver is ranked in", () => {

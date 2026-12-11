@@ -87,7 +87,8 @@ function details(row: (typeof view.splits)[number]): string[] {
         )}
         {view.unranked.length > 0 && (
           <p class="unranked-note">
-            Not ranked yet: {view.unranked.map((note) => `${note.label} ${note.reason}.`).join(" ")}
+            {view.splits.length > 0 ? "Not ranked yet: " : ""}
+            {view.unranked.map((note) => `${note.label} ${note.reason}.`).join(" ")}
           </p>
         )}
       </section>

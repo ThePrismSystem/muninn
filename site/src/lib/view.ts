@@ -52,7 +52,12 @@ interface Readout {
   readonly best: boolean;
   readonly sentence: string;
   readonly source: { readonly repository: string; readonly url: string } | null;
-  readonly runnerUp: { readonly label: string; readonly delta: Delta } | null;
+  /** The next driver down, with its glitch flag, which says why it isn't the answer. */
+  readonly runnerUp: {
+    readonly label: string;
+    readonly delta: Delta;
+    readonly flag: string | null;
+  } | null;
 }
 
 interface SplitRow {
@@ -348,7 +353,8 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
     };
   }
   const runner = custom.find((row) => row.driver !== recommended);
-  const runnerUp = runner === undefined ? null : { label: runner.label, delta: runner.delta };
+  const runnerUp =
+    runner === undefined ? null : { label: runner.label, delta: runner.delta, flag: runner.flag };
   if (recommended === null) {
     return {
       title: "Stock is fine here",
@@ -582,7 +588,11 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
   const runnerUp =
     runner === undefined || runner.delta === null
       ? null
-      : { label: runner.label, delta: runner.delta };
+      : {
+          label: runner.label,
+          delta: runner.delta,
+          flag: runner.flagged ? "Crashes or breaks this game" : null,
+        };
   let readout: Readout;
   if (winner !== undefined && winner.delta !== null) {
     const name = driverName(winner.driver, data.catalog);

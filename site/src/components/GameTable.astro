@@ -12,13 +12,15 @@ const more = view.games.length > GAMES_SHOWN;
 /* Room for the game and best columns, then each driver's column. */
 const FIXED_WIDTH = 480;
 const COLUMN_WIDTH = 110;
+/* One driver column fits a phone; more scroll sideways inside the table's own box. */
+const wide = view.columns.length > 1;
 const minWidth = FIXED_WIDTH + COLUMN_WIDTH * view.columns.length;
 ---
 
 <section class="by-game" aria-labelledby="by-game-title">
   <h2 id="by-game-title">By game</h2>
   <p class="caption">Lead over stock in each game. The best driver for each game is in gold.</p>
-  <p class="caption swipe">Swipe the table sideways to see each driver.</p>
+  {wide && <p class="caption swipe">Swipe the table sideways to see each driver.</p>}
   {more && (
     <input
       type="checkbox"
@@ -28,7 +30,7 @@ const minWidth = FIXED_WIDTH + COLUMN_WIDTH * view.columns.length;
     />
   )}
   <div class="scroll" role="region" aria-labelledby="by-game-title" tabindex="0">
-    <table style={`min-width: ${String(minWidth)}px`}>
+    <table class:list={{ wide }} style={wide ? `min-width: ${String(minWidth)}px` : undefined}>
       <thead>
         <tr>
           <th scope="col" class="game">
@@ -54,12 +56,12 @@ const minWidth = FIXED_WIDTH + COLUMN_WIDTH * view.columns.length;
                 <a href={row.href}>{row.title}</a>
               </th>
               <td class="best">
-                <span class:list={["best-name", { quiet: bestCell === undefined }]}>
-                  {row.best}
+                <span class="pick">
+                  {bestCell !== undefined && bestCell.delta !== null && (
+                    <Delta delta={bestCell.delta} size="row" best />
+                  )}
+                  <span class:list={{ quiet: bestCell === undefined }}>{row.best}</span>
                 </span>
-                {bestCell !== undefined && bestCell.delta !== null && (
-                  <Delta delta={bestCell.delta} size="row" best />
-                )}
               </td>
               {row.cells.map((cell) => (
                 <td class="num">
@@ -194,11 +196,27 @@ const minWidth = FIXED_WIDTH + COLUMN_WIDTH * view.columns.length;
 
   td.best {
     font-weight: 600;
+  }
+
+  .wide td.best {
     white-space: nowrap;
   }
 
-  .best-name {
-    margin-right: var(--space-sm);
+  /* The best delta leads, so it stays on screen when a phone shows only the first columns. */
+  .pick {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+
+  @media (max-width: 699px) {
+    .game {
+      width: 10rem;
+    }
+
+    .best {
+      width: auto;
+    }
   }
 
   .quiet {
