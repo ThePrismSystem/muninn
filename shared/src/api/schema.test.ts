@@ -88,7 +88,7 @@ describe("responses", () => {
 
   test("an error carries a known code and its issues", () => {
     const error = {
-      error: "invalid_session",
+      error: "invalid_body",
       message: "The session breaks 1 rule.",
       issues: [{ path: "runs.1.averageFps", message: "is above 120 FPS" }],
     };

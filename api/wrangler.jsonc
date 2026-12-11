@@ -15,6 +15,10 @@
     },
   ],
   "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000000" }],
+  // Session files, gzipped as uploaded. Private: only the Worker reads it.
+  "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions" }],
+  // The share of R2's free tier this environment may use; staging takes 10.
+  "vars": { "R2_BUDGET_PERCENT": "80" },
   "env": {
     "staging": {
       "name": "muninn-api-staging",
@@ -28,6 +32,8 @@
         },
       ],
       "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000001" }],
+      "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions-staging" }],
+      "vars": { "R2_BUDGET_PERCENT": "10" },
     },
   },
 }

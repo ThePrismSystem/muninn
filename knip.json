@@ -9,7 +9,7 @@
       "project": ["src/**/*.ts"]
     },
     "api": {
-      "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"],
       "vitest": {
         "config": ["vitest.config.ts"],
         "entry": ["src/**/*.test.ts", "test/setup.ts"]

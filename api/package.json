@@ -2,15 +2,14 @@
   "name": "@muninn/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Muninn's API: registers devices and takes signed sessions into D1",
+  "description": "Muninn's API: registers devices and takes signed sessions into R2 and D1",
   "type": "module",
   "scripts": {
-    "bundle": "tsx scripts/bundle.ts",
-    "dev": "pnpm bundle && wrangler dev",
+    "dev": "wrangler dev",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "pnpm bundle && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
-    "test": "pnpm bundle && vitest run",
-    "test:coverage": "pnpm bundle && vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "spell": "cspell \"**/*.{ts,md,json,sql}\" --no-progress"
   },
   "dependencies": {
@@ -21,7 +20,6 @@
     "@cloudflare/vitest-plugin": "1.10.2",
     "@cloudflare/workers-types": "5.20261201.1",
     "@vitest/coverage-istanbul": "4.1.12",
-    "tsx": "4.23.15",
     "wrangler": "4.170.0"
   }
 }

@@ -6,8 +6,6 @@ on:
     paths:
       - "api/**"
       - "shared/**"
-      - "catalog/**"
-      - "scoring/config.json"
       - "pnpm-lock.yaml"
   workflow_dispatch:
 
@@ -38,7 +36,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @muninn/api bundle
       - name: Apply migrations
         working-directory: api
         env:
@@ -69,7 +66,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @muninn/api bundle
       - name: Apply migrations
         working-directory: api
         env:

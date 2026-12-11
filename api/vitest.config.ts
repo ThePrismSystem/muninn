@@ -15,6 +15,7 @@ export default defineConfig({
           DEVICE_KEY_SECRET: "test-device-key-secret",
           IP_HASH_SECRET: "test-ip-hash-secret",
           EXPORT_TOKEN: "test-export-token",
+          INTAKE_TOKEN: "test-intake-token",
           ADMIN_TOKEN: "test-admin-token",
           TEST_MIGRATIONS: migrations,
         },
@@ -28,7 +29,7 @@ export default defineConfig({
     coverage: {
       provider: "istanbul",
       include: ["src/**/*.ts"],
-      exclude: ["**/*.test.ts", "src/generated/**"],
+      exclude: ["**/*.test.ts"],
       reporter: ["text", "lcov", "html"],
       reportsDirectory: "./coverage",
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

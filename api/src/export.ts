@@ -2,23 +2,26 @@ import { json, unauthorized } from "./http.js";
 
 import type { Handler } from "./app.js";
 
-/** Sessions per export page. A recorded session can be about 1 MB, so pages stay small. */
-const PAGE_SIZE = 20;
+/** Sessions per export page. A record is a few kilobytes, so a page stays well under 1 MB. */
+const PAGE_SIZE = 200;
 
 interface StoredRow {
   readonly id: string;
   readonly submitted_at: string;
   readonly status: string;
-  readonly body: string;
+  readonly record: string;
 }
 
-/** A stored session as JSON text: the signed body with submittedAt and status spliced in. */
+/** A stored session as JSON text: its record with submittedAt and status spliced in. */
 function sessionText(row: StoredRow): string {
   const fields = `"submittedAt":${JSON.stringify(row.submitted_at)},"status":${JSON.stringify(row.status)},`;
-  return `{${fields}${row.body.trimStart().slice(1)}`;
+  return `{${fields}${row.record.trimStart().slice(1)}`;
 }
 
-/** GET /v1/export/sessions?after=<id>: one page of every stored session, never parsed. */
+/**
+ * GET /v1/export/sessions?after=<id>: one page of the checked sessions (accepted, held
+ * and hidden ones with a record), never parsed.
+ */
 export const exportSessions: Handler = async (request, env) => {
   const denied = unauthorized(request, env.EXPORT_TOKEN);
   if (denied !== null) {
@@ -26,7 +29,9 @@ export const exportSessions: Handler = async (request, env) => {
   }
   const after = new URL(request.url).searchParams.get("after") ?? "";
   const { results } = await env.DB.prepare(
-    "SELECT id, submitted_at, status, body FROM sessions WHERE id > ? ORDER BY id LIMIT ?",
+    `SELECT id, submitted_at, status, record FROM sessions
+     WHERE id > ? AND status IN ('accepted', 'held', 'hidden') AND record IS NOT NULL
+     ORDER BY id LIMIT ?`,
   )
     .bind(after, PAGE_SIZE + 1)
     .all<StoredRow>();

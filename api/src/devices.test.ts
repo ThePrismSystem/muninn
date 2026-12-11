@@ -9,7 +9,6 @@ import {
   newKeyPair,
   registrationBody,
   signedPost,
-  testBundle,
   type TestKeyPair,
 } from "../test/fixtures.js";
 
@@ -17,7 +16,7 @@ import { createApp } from "./app.js";
 import { deviceKeyFor, ipHash, pseudonymFor } from "./crypto.js";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
-const app = createApp(testBundle, () => NOW);
+const app = createApp(() => NOW);
 const DAY_SECONDS = 86_400;
 
 async function register(keys: TestKeyPair, androidId: string, ip = newIp(), signedAt = NOW) {
@@ -54,7 +53,7 @@ describe("POST /v1/devices", () => {
       registered_at: NOW.toISOString(),
       rekeyed_at: null,
     });
-    for (const table of ["devices", "sessions", "pair_ratios"]) {
+    for (const table of ["devices", "sessions", "r2_budget"]) {
       const { results } = await env.DB.prepare(`SELECT * FROM ${table}`).all();
       expect(JSON.stringify(results)).not.toContain(androidId);
     }

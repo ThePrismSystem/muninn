@@ -7,14 +7,15 @@ import type { z } from "zod";
 export const STATUS = {
   ok: 200,
   created: 201,
+  accepted: 202,
   badRequest: 400,
   unauthorized: 401,
   notFound: 404,
   methodNotAllowed: 405,
   conflict: 409,
   tooLarge: 413,
-  unprocessable: 422,
   tooMany: 429,
+  unavailable: 503,
 } as const;
 
 export function json(
@@ -52,22 +53,51 @@ export interface Body {
   readonly text: string;
 }
 
-function tooLarge(): Response {
-  return apiError(
-    "too_large",
-    `The body is over ${String(MAX_BODY_BYTES)} bytes.`,
-    STATUS.tooLarge,
-  );
+function tooLarge(limit: number): Response {
+  return apiError("too_large", `The body is over ${String(limit)} bytes.`, STATUS.tooLarge);
 }
 
-/** The raw body, or a 413 when it's over MAX_BODY_BYTES. */
-export async function readBody(request: Request): Promise<Body | Response> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) {
-    return tooLarge();
+/** The raw body, read until it passes limit (a 413) and no further. */
+export async function readBytes(request: Request, limit: number): Promise<ArrayBuffer | Response> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > limit) {
+    return tooLarge(limit);
   }
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > MAX_BODY_BYTES) {
-    return tooLarge();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = request.body?.getReader();
+  for (;;) {
+    const chunk = await reader?.read();
+    if (chunk === undefined || chunk.done) {
+      break;
+    }
+    const value: unknown = chunk.value;
+    if (!(value instanceof Uint8Array)) {
+      throw new TypeError("A request body chunk wasn't bytes");
+    }
+    size += value.byteLength;
+    if (size > limit) {
+      await reader?.cancel();
+      return tooLarge(limit);
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
+/** The raw body as UTF-8 text, or a 413 when it's over limit. */
+export async function readBody(
+  request: Request,
+  limit: number = MAX_BODY_BYTES,
+): Promise<Body | Response> {
+  const bytes = await readBytes(request, limit);
+  if (bytes instanceof Response) {
+    return bytes;
   }
   try {
     // Fatal and keeping any BOM, so the text stored is exactly the bytes that were signed.

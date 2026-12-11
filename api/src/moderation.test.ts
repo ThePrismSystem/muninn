@@ -1,30 +1,25 @@
 import {
-  receivedSchema,
   apiErrorSchema,
   exportPageSchema,
   heldSessionSchema,
   hiddenDevicesSchema,
+  receivedSchema,
   sessionSchema,
+  type Session,
 } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import {
-  API,
-  testBundle,
-  testClient,
-  typedSubmission,
-  versus,
-  type Device,
-} from "../test/fixtures.js";
+import { API, storeSession, testClient } from "../test/fixtures.js";
 
 import { createApp } from "./app.js";
 import { pseudonymFor } from "./crypto.js";
 
 const now = new Date("2026-12-10T12:00:00Z");
-const app = createApp(testBundle, () => now);
-const { newDevice, submit } = testClient(app, () => now);
+const app = createApp(() => now);
+const { newDevice } = testClient(app, () => now);
+const PAGE_SIZE = 200;
 
 function get(path: string, token: string): Promise<Response> {
   return app.fetch(
@@ -47,85 +42,67 @@ async function statusOf(id: string): Promise<string | undefined> {
   return row?.status;
 }
 
-async function pairRows(id: string): Promise<number> {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM pair_ratios WHERE session_id = ?")
-    .bind(id)
-    .first<{ count: number }>();
-  return row?.count ?? -1;
-}
-
-/** Three devices at +20%, then a fourth at +300%, which is held. */
-async function heldSession(): Promise<{ id: string; device: Device }> {
-  const release = crypto.randomUUID();
-  for (let index = 0; index < 3; index += 1) {
-    await submit(await newDevice(), versus(50, 60, release));
+/** Every session the export sends, page by page, with each page's size. */
+async function exportAll(): Promise<{ sessions: Session[]; sizes: number[] }> {
+  const sessions: Session[] = [];
+  const sizes: number[] = [];
+  let after: string | null = "";
+  while (after !== null) {
+    const response = await get(`/v1/export/sessions?after=${after}`, env.EXPORT_TOKEN);
+    expect(response.status).toBe(200);
+    const page = exportPageSchema.parse(await response.json());
+    sizes.push(page.sessions.length);
+    sessions.push(...page.sessions);
+    after = page.next;
   }
-  const device = await newDevice();
-  const session = versus(15, 60, release);
-  const response = await submit(device, session);
-  expect(receivedSchema.parse(await response.json()).status).toBe("held");
-  return { id: session.id, device };
+  return { sessions, sizes };
 }
 
 describe("export", () => {
-  test("pages through every session in id order, 20 at a time, each as a stored session", async () => {
+  test("pages through checked sessions in id order, 200 at a time", async () => {
+    const device = await newDevice();
     const ids: string[] = [];
-    for (let deviceIndex = 0; deviceIndex < 3; deviceIndex += 1) {
-      const device = await newDevice();
-      for (let index = 0; index < 15; index += 1) {
-        const session = typedSubmission();
-        expect((await submit(device, session)).status).toBe(201);
-        ids.push(session.id);
-      }
+    for (let index = 0; index < PAGE_SIZE + 50; index += 1) {
+      ids.push((await storeSession({ device, status: "accepted", submittedAt: now })).id);
     }
-    const sizes: number[] = [];
-    const seen: string[] = [];
-    let after = "";
-    for (;;) {
-      const response = await get(`/v1/export/sessions?after=${after}`, env.EXPORT_TOKEN);
-      expect(response.status).toBe(200);
-      const page = exportPageSchema.parse(await response.json());
-      sizes.push(page.sessions.length);
-      seen.push(...page.sessions.map((session) => session.id));
-      if (page.next === null) {
-        break;
-      }
-      after = page.next;
-    }
-    const total = await env.DB.prepare("SELECT COUNT(*) AS count FROM sessions").first<{
-      count: number;
-    }>();
-    const count = total?.count ?? 0;
-    expect(count).toBeGreaterThanOrEqual(45);
-    const expectedSizes = Array.from({ length: Math.ceil(count / 20) }, (_unused, index) =>
-      Math.min(20, count - index * 20),
-    );
-    expect(sizes).toEqual(expectedSizes);
+    const { sessions, sizes } = await exportAll();
+    const seen = sessions.map((session) => session.id);
     expect(seen).toEqual([...seen].sort());
     expect(seen).toEqual(expect.arrayContaining(ids));
+    expect(sizes.slice(0, -1).every((size) => size === PAGE_SIZE)).toBe(true);
+    expect(sizes.at(-1)).toBe(seen.length - PAGE_SIZE * (sizes.length - 1));
   });
 
-  test("passes the stored text through with submittedAt and status added", async () => {
+  test("adds submittedAt and status to each stored record", async () => {
     const device = await newDevice();
-    const session = typedSubmission();
-    await submit(device, session);
-    // Start the page just before this session, whatever else the file has stored.
+    const record = await storeSession({ device, status: "held", submittedAt: now });
     const previous = await env.DB.prepare("SELECT MAX(id) AS id FROM sessions WHERE id < ?")
-      .bind(session.id)
+      .bind(record.id)
       .first<{ id: string | null }>();
-    const after = previous?.id ?? "";
-    const response = await get(`/v1/export/sessions?after=${after}`, env.EXPORT_TOKEN);
-    const text = await response.text();
+    const response = await get(`/v1/export/sessions?after=${previous?.id ?? ""}`, env.EXPORT_TOKEN);
     const [exported] = z
       .object({ sessions: z.array(sessionSchema) })
-      .parse(JSON.parse(text)).sessions;
-    expect(exported).toMatchObject({
-      id: session.id,
-      deviceKey: device.deviceKey,
-      submittedAt: now.toISOString(),
-      status: "accepted",
-      runs: session.runs,
-    });
+      .parse(JSON.parse(await response.text())).sessions;
+    expect(exported).toEqual({ ...record, submittedAt: now.toISOString(), status: "held" });
+  });
+
+  test("leaves out pending, refused and hidden sessions without a record", async () => {
+    const device = await newDevice();
+    const left = [
+      await storeSession({ device, status: "pending", submittedAt: now, record: null }),
+      await storeSession({
+        device,
+        status: "refused",
+        submittedAt: now,
+        record: null,
+        issues: [{ path: "game", message: "isn't in the catalog" }],
+      }),
+      await storeSession({ device, status: "hidden", submittedAt: now, record: null }),
+    ].map((record) => record.id);
+    const kept = await storeSession({ device, status: "hidden", submittedAt: now });
+    const seen = (await exportAll()).sessions.map((session) => session.id);
+    expect(seen).toContain(kept.id);
+    expect(seen.filter((id) => left.includes(id))).toEqual([]);
   });
 
   test("lists hidden devices by key", async () => {
@@ -142,34 +119,78 @@ describe("export", () => {
 
 describe("moderation", () => {
   test("lists held sessions with each pair next to its median", async () => {
-    const { id, device } = await heldSession();
+    const device = await newDevice();
+    const pairs = [
+      { a: "purple-turnip@v25.1.0", b: "stock", logRatio: Math.log(4), medianLogRatio: 0.2 },
+    ];
+    const record = await storeSession({
+      device,
+      status: "held",
+      submittedAt: now,
+      holdPairs: pairs,
+    });
     const response = await get("/v1/admin/held", env.ADMIN_TOKEN);
     expect(response.status).toBe(200);
     const held = z.array(heldSessionSchema).parse(await response.json());
-    const entry = held.find((session) => session.id === id);
-    expect(entry?.device).toBe(await pseudonymFor(device.deviceKey));
-    expect(entry?.pairs[0]?.logRatio).toBeCloseTo(Math.log(4), 6);
-    expect(entry?.pairs[0]?.medianLogRatio).toBeCloseTo(Math.log(1.2), 6);
+    expect(held.find((session) => session.id === record.id)).toEqual({
+      id: record.id,
+      device: await pseudonymFor(device.deviceKey),
+      submittedAt: now.toISOString(),
+      console: record.console,
+      player: record.player,
+      game: record.game,
+      pairs,
+    });
   });
 
-  test("approving a held session adds its ratios to the medians", async () => {
-    const { id } = await heldSession();
-    const response = await post(`/v1/admin/sessions/${id}/approve`, env.ADMIN_TOKEN);
-    expect(receivedSchema.parse(await response.json())).toEqual({ id, status: "accepted" });
-    expect(await statusOf(id)).toBe("accepted");
-    expect(await pairRows(id)).toBe(1);
+  test.each([
+    ["a held session", "held", true, "accepted"],
+    ["a hidden session with a record", "hidden", true, "accepted"],
+    ["a session hidden while pending", "hidden", false, "pending"],
+  ] as const)("approving %s makes it %s", async (_name, status, withRecord, expected) => {
+    const device = await newDevice();
+    const record = await storeSession({
+      device,
+      status,
+      submittedAt: now,
+      ...(withRecord ? {} : { record: null, id: crypto.randomUUID() }),
+    });
+    const response = await post(`/v1/admin/sessions/${record.id}/approve`, env.ADMIN_TOKEN);
+    expect(receivedSchema.parse(await response.json())).toEqual({
+      id: record.id,
+      status: expected,
+    });
+    expect(await statusOf(record.id)).toBe(expected);
   });
 
-  test("hiding a session removes its ratios, and approving it shows it again", async () => {
-    const session = typedSubmission();
-    await submit(await newDevice(), session);
-    expect(await pairRows(session.id)).toBe(1);
-    const hidden = await post(`/v1/admin/sessions/${session.id}/hide`, env.ADMIN_TOKEN);
-    expect(receivedSchema.parse(await hidden.json()).status).toBe("hidden");
-    expect(await pairRows(session.id)).toBe(0);
-    await post(`/v1/admin/sessions/${session.id}/approve`, env.ADMIN_TOKEN);
-    expect(await statusOf(session.id)).toBe("accepted");
-    expect(await pairRows(session.id)).toBe(1);
+  test.each(["pending", "accepted", "refused"] as const)(
+    "approving a %s session answers 409",
+    async (status) => {
+      const device = await newDevice();
+      const record = await storeSession({
+        device,
+        status,
+        submittedAt: now,
+        ...(status === "accepted" ? {} : { record: null, id: crypto.randomUUID() }),
+      });
+      const response = await post(`/v1/admin/sessions/${record.id}/approve`, env.ADMIN_TOKEN);
+      expect(response.status).toBe(409);
+      expect(await statusOf(record.id)).toBe(status);
+    },
+  );
+
+  test("hiding a session marks it hidden", async () => {
+    const record = await storeSession({
+      device: await newDevice(),
+      status: "accepted",
+      submittedAt: now,
+    });
+    const response = await post(`/v1/admin/sessions/${record.id}/hide`, env.ADMIN_TOKEN);
+    expect(receivedSchema.parse(await response.json())).toEqual({
+      id: record.id,
+      status: "hidden",
+    });
+    expect(await statusOf(record.id)).toBe("hidden");
   });
 
   test("hides and shows a device by its pseudonym", async () => {

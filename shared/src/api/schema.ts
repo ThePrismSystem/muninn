@@ -36,7 +36,6 @@ export const API_ERROR_CODES = [
   "unknown_device",
   "bad_signature",
   "stale_signature",
-  "invalid_session",
   "daily_limit",
   "over_budget",
   "registration_limit",

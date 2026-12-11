@@ -2,8 +2,6 @@ import { apiErrorSchema } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 
-import { testBundle } from "../test/fixtures.js";
-
 import { createRouter, type Route } from "./app.js";
 import { json } from "./http.js";
 
@@ -13,10 +11,11 @@ const echo: Route = {
   method: "POST",
   path: /^\/v1\/things\/([a-z]+)$/,
   handler: (_request, _env, context, params) =>
-    Promise.resolve(json({ params, minDevices: context.bundle.minDevices })),
+    Promise.resolve(json({ params, now: context.now().toISOString() })),
 };
 
-const router = createRouter([echo], { bundle: testBundle, now: () => new Date() });
+const NOW = new Date("2026-12-10T12:00:00Z");
+const router = createRouter([echo], { now: () => NOW });
 
 async function errorOf(response: Response) {
   return apiErrorSchema.parse(await response.json());
@@ -29,7 +28,7 @@ describe("createRouter", () => {
       env,
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ params: ["abc"], minDevices: 3 });
+    expect(await response.json()).toEqual({ params: ["abc"], now: NOW.toISOString() });
   });
 
   test("answers 404 for an unknown path", async () => {
@@ -47,7 +46,7 @@ describe("createRouter", () => {
 });
 
 describe("the deployed Worker", () => {
-  test("loads the real bundle and answers", async () => {
+  test("answers through the default export", async () => {
     const response = await worker.fetch(new Request("https://api.test/v1/nothing"), env);
     expect(response.status).toBe(404);
   });

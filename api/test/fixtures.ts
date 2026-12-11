@@ -1,119 +1,14 @@
 import {
   registeredSchema,
-  validateCatalog,
-  type ScoringConfig,
+  toRecord,
+  type HeldPair,
+  type SessionRecord,
+  type SessionStatus,
   type Submission,
 } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 
-import { workerBundle } from "../src/bundle.js";
-
 import type { App } from "../src/app.js";
-
-const testConfig: ScoringConfig = {
-  runScoreWeights: { average: 0.5, onePercentLow: 0.5 },
-  recordedWeight: 1,
-  typedWeight: 0.5,
-  halfLifeDays: 90,
-  minDevices: 3,
-  glitchFlagDevices: 2,
-  recommendMargin: 0.03,
-  maintainerDevices: [],
-};
-
-const steps = { steps: ["Open Settings, then GPU driver."], writtenFor: "1.0" };
-
-const testCatalog = validateCatalog({
-  consoles: [
-    { id: "switch", name: "Nintendo Switch" },
-    { id: "3ds", name: "Nintendo 3DS" },
-  ],
-  players: [
-    {
-      id: "eden-duo",
-      name: "Eden Duo",
-      kind: "emulator",
-      consoles: ["switch"],
-      packages: ["dev.eden.duo"],
-      renderers: ["vulkan"],
-      customDrivers: steps,
-    },
-    {
-      id: "azahar",
-      name: "Azahar",
-      kind: "emulator",
-      consoles: ["3ds"],
-      packages: ["io.github.lime3ds.android"],
-      renderers: ["vulkan", "opengl"],
-      customDrivers: steps,
-    },
-    {
-      id: "gl-only",
-      name: "GL Only",
-      kind: "emulator",
-      consoles: ["3ds"],
-      packages: ["test.gl.only"],
-      renderers: ["opengl"],
-      customDrivers: null,
-    },
-    {
-      id: "stock-only",
-      name: "Stock Only",
-      kind: "emulator",
-      consoles: ["3ds"],
-      packages: ["test.stock.only"],
-      renderers: ["vulkan"],
-      customDrivers: null,
-    },
-    {
-      id: "peanuts-native",
-      name: "Peanuts Native",
-      kind: "native-port",
-      consoles: ["switch"],
-      packages: ["test.peanuts"],
-      renderers: ["vulkan"],
-      customDrivers: steps,
-    },
-  ],
-  driverSources: [
-    {
-      id: "purple-turnip",
-      name: "Mr. Purple Turnip",
-      repository: "MrPurple666/purple-turnip",
-      gpuFamilies: ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-    },
-    {
-      id: "k11mch1",
-      name: "K11MCH1",
-      repository: "K11MCH1/AdrenoToolsDrivers",
-      gpuFamilies: ["adreno-7xx"],
-    },
-  ],
-  thorModels: [
-    {
-      id: "thor-pro",
-      name: "Thor Pro",
-      soc: "Snapdragon 8 Gen 2",
-      gpu: "Adreno 740",
-      gpuGroup: "adreno-740",
-      ramGb: 12,
-    },
-    {
-      id: "thor-lite",
-      name: "Thor Lite",
-      soc: "Snapdragon 865",
-      gpu: "Adreno 650",
-      gpuGroup: "adreno-650",
-      ramGb: 8,
-    },
-  ],
-  games: {
-    switch: { source: "test", games: [{ id: "alpha-quest", title: "Alpha Quest" }] },
-    "3ds": { source: "test", games: [{ id: "beta-saga", title: "Beta Saga" }] },
-  },
-});
-
-export const testBundle = workerBundle(testCatalog, testConfig);
 
 export function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
@@ -173,73 +68,43 @@ export function rawToDer(raw: Uint8Array): Uint8Array {
 }
 
 /** Signs a body as the app does: ECDSA P-256 with SHA-256, DER, base64. */
-export async function signBody(body: ArrayBuffer | string, keys: TestKeyPair): Promise<string> {
+export async function signBody(
+  body: ArrayBuffer | Uint8Array<ArrayBuffer> | string,
+  keys: TestKeyPair,
+): Promise<string> {
   const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
   const raw = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.privateKey, bytes);
   return toBase64(rawToDer(new Uint8Array(raw)));
 }
 
-export type RecordedSubmission = Extract<Submission, { entry: "recorded" }>;
-export type TypedSubmission = Extract<Submission, { entry: "typed" }>;
-
-const NS_PER_SECOND = 1e9;
-const CAPTURE_SECONDS = 60;
-
-/** Present times for a steady frame rate, in nanoseconds from the start of the capture. */
-export function frameTimes(fps: number, from = 0, to = CAPTURE_SECONDS): number[] {
-  const interval = NS_PER_SECOND / fps;
-  const count = Math.floor(((to - from) * NS_PER_SECOND) / interval);
-  return Array.from({ length: count + 1 }, (_unused, index) =>
-    Math.round(from * NS_PER_SECOND + index * interval),
-  );
-}
-
 const DEVICE_KEY_HEX_LENGTH = 64;
-/** Low, so recorded fixtures stay small. */
 const DEFAULT_FPS = 30;
 
 const runBase = { startTempC: 38, endTempC: 41, glitches: "none" } as const;
-const sessionBase = {
-  deviceKey: "a".repeat(DEVICE_KEY_HEX_LENGTH),
-  thorModel: "thor-pro",
-  gpu: "Adreno (TM) 740",
-  androidBuild: "AYN-Thor-13-20240101",
-  console: "switch",
-  player: "eden-duo",
-  playerVersion: "1.4.1",
-  renderer: "vulkan",
-  game: "alpha-quest",
-  targetFps: 60,
-  performanceMode: "performance",
-  fanSetting: "auto",
-} as const;
 
-export const STOCK = { kind: "stock", version: "744.12" } as const;
-export const PURPLE = { kind: "custom", source: "purple-turnip", release: "v25.1.0" } as const;
+const STOCK = { kind: "stock", version: "744.12" } as const;
+const PURPLE = { kind: "custom", source: "purple-turnip", release: "v25.1.0" } as const;
 
-export function recordedSubmission(
-  overrides: Partial<RecordedSubmission> = {},
-  fps: readonly [number, number] = [DEFAULT_FPS, DEFAULT_FPS],
-): RecordedSubmission {
-  return {
-    ...sessionBase,
-    id: crypto.randomUUID(),
-    signedAt: new Date().toISOString(),
-    entry: "recorded",
-    runs: [
-      { ...runBase, order: 0, driver: STOCK, frameTimesNs: frameTimes(fps[0]) },
-      { ...runBase, order: 1, driver: PURPLE, frameTimesNs: frameTimes(fps[1]) },
-    ],
-    ...overrides,
-  };
-}
+type TypedSubmission = Extract<Submission, { entry: "typed" }>;
 
+/** A typed session comparing stock with purple-turnip. */
 export function typedSubmission(
   overrides: Partial<TypedSubmission> = {},
   fps: readonly [number, number] = [DEFAULT_FPS, DEFAULT_FPS],
 ): TypedSubmission {
   return {
-    ...sessionBase,
+    deviceKey: "a".repeat(DEVICE_KEY_HEX_LENGTH),
+    thorModel: "thor-pro",
+    gpu: "Adreno (TM) 740",
+    androidBuild: "AYN-Thor-13-20240101",
+    console: "switch",
+    player: "eden-duo",
+    playerVersion: "1.4.1",
+    renderer: "vulkan",
+    game: "alpha-quest",
+    targetFps: 60,
+    performanceMode: "performance",
+    fanSetting: "auto",
     id: crypto.randomUUID(),
     signedAt: new Date().toISOString(),
     entry: "typed",
@@ -249,6 +114,12 @@ export function typedSubmission(
     ],
     ...overrides,
   };
+}
+
+/** gzip, as the app compresses a session before signing it. */
+export async function gzip(text: string): Promise<Uint8Array<ArrayBuffer>> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 const HEX = 16;
@@ -290,19 +161,50 @@ export function registrationBody(keys: TestKeyPair, androidId: string, signedAt:
   return JSON.stringify({ androidId, publicKey: keys.publicKey, signedAt: signedAt.toISOString() });
 }
 
-export interface Device {
+interface Device {
   readonly keys: TestKeyPair;
   readonly deviceKey: string;
   readonly androidId: string;
 }
 
-export interface TestClient {
-  readonly newDevice: (androidId?: string) => Promise<Device>;
-  readonly sessionRequest: (device: Device, body: string, keys?: TestKeyPair) => Promise<Request>;
-  readonly submit: (device: Device, session: Submission) => Promise<Response>;
+/** A PUT whose body is signed by keys, as the app uploads a session. */
+async function signedPut(
+  path: string,
+  body: Uint8Array<ArrayBuffer>,
+  keys: TestKeyPair,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<Request> {
+  return new Request(`${API}${path}`, {
+    method: "PUT",
+    body,
+    headers: {
+      "Content-Type": "application/gzip",
+      "Muninn-Signature": await signBody(body, keys),
+      ...headers,
+    },
+  });
 }
 
-/** Registers devices and submits sessions through an app, signing at its clock's time. */
+interface Sent {
+  readonly response: Response;
+  readonly id: string;
+  readonly bytes: Uint8Array<ArrayBuffer>;
+}
+
+export interface TestClient {
+  readonly newDevice: (androidId?: string) => Promise<Device>;
+  /** PUTs bytes to /v1/sessions/<id>, signed by the device's key unless keys are given. */
+  readonly put: (
+    device: Device,
+    id: string,
+    bytes: Uint8Array<ArrayBuffer>,
+    keys?: TestKeyPair,
+  ) => Promise<Response>;
+  /** Gzips a session from the device, signed at the clock's time, and uploads it. */
+  readonly send: (device: Device, session?: Submission) => Promise<Sent>;
+}
+
+/** Registers devices and uploads sessions through an app, signing at its clock's time. */
 export function testClient(app: App, clock: () => Date): TestClient {
   async function newDevice(androidId = newAndroidId()): Promise<Device> {
     const keys = await newKeyPair();
@@ -312,31 +214,61 @@ export function testClient(app: App, clock: () => Date): TestClient {
     return { keys, deviceKey, androidId };
   }
 
-  function sessionRequest(device: Device, body: string, keys = device.keys): Promise<Request> {
-    return signedPost("/v1/sessions", body, keys, { "Muninn-Device": device.deviceKey });
-  }
-
-  async function submit(device: Device, session: Submission): Promise<Response> {
-    const body = JSON.stringify({
-      ...session,
-      deviceKey: device.deviceKey,
-      signedAt: clock().toISOString(),
+  async function put(
+    device: Device,
+    id: string,
+    bytes: Uint8Array<ArrayBuffer>,
+    keys = device.keys,
+  ): Promise<Response> {
+    const request = await signedPut(`/v1/sessions/${id}`, bytes, keys, {
+      "Muninn-Device": device.deviceKey,
     });
-    return app.fetch(await sessionRequest(device, body), env);
+    return app.fetch(request, env);
   }
 
-  return { newDevice, sessionRequest, submit };
+  async function send(device: Device, session: Submission = typedSubmission()): Promise<Sent> {
+    const signed = { ...session, deviceKey: device.deviceKey, signedAt: clock().toISOString() };
+    const bytes = await gzip(JSON.stringify(signed));
+    return { response: await put(device, session.id, bytes), id: session.id, bytes };
+  }
+
+  return { newDevice, put, send };
 }
 
-/** A typed session comparing stock with one release of purple-turnip, scored on averages. */
-export function versus(stockFps: number, customFps: number, release: string): TypedSubmission {
-  const session = typedSubmission({}, [stockFps, customFps]);
-  const [stock, custom] = session.runs;
-  if (stock === undefined || custom === undefined) {
-    throw new Error("typedSubmission has two runs");
-  }
-  return {
-    ...session,
-    runs: [stock, { ...custom, driver: { kind: "custom", source: "purple-turnip", release } }],
-  };
+export interface StoredSession {
+  readonly device: Device;
+  /** The id of a session without a record; a record brings its own. */
+  readonly id?: string;
+  readonly status: SessionStatus;
+  readonly submittedAt: Date;
+  /** A typed session of the device's, stored as its record; null for none. */
+  readonly record?: SessionRecord | null;
+  readonly holdPairs?: readonly HeldPair[];
+  readonly issues?: readonly { path: string; message: string }[];
+  readonly rawBytes?: number;
+}
+
+/** Stores a session row directly, as the upload and the hourly check would leave it. */
+export async function storeSession(stored: StoredSession): Promise<SessionRecord> {
+  const record =
+    stored.record === undefined
+      ? toRecord(typedSubmission({ deviceKey: stored.device.deviceKey }))
+      : stored.record;
+  const id = record?.id ?? stored.id ?? crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO sessions (id, device_key, submitted_at, status, raw_bytes, record, issues, hold_pairs)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      stored.device.deviceKey,
+      stored.submittedAt.toISOString(),
+      stored.status,
+      stored.rawBytes ?? 1,
+      record === null ? null : JSON.stringify(record),
+      stored.issues === undefined ? null : JSON.stringify(stored.issues),
+      stored.holdPairs === undefined ? null : JSON.stringify(stored.holdPairs),
+    )
+    .run();
+  return record ?? toRecord(typedSubmission({ id, deviceKey: stored.device.deviceKey }));
 }

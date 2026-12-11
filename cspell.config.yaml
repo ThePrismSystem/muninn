@@ -51,5 +51,3 @@ ignorePaths:
   - pnpm-lock.yaml
   - "*.min.js"
   - "*.min.css"
-  # Game titles, built from the catalog by the API's bundle script.
-  - generated

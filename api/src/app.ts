@@ -2,22 +2,22 @@ import { approveSession, hideDevice, hideSession, listHeld, showDevice } from ".
 import { registerDevice } from "./devices.js";
 import { exportHiddenDevices, exportSessions } from "./export.js";
 import { apiError, STATUS } from "./http.js";
-import { submitSession } from "./sessions.js";
-
-import type { WorkerBundle } from "./bundle.js";
+import { receiveSession, sessionStatus } from "./sessions.js";
 
 export interface Env {
   readonly DB: D1Database;
   readonly REGISTRATIONS: KVNamespace;
+  readonly SESSIONS: R2Bucket;
+  /** The share of R2's free tier this environment may use, from 1 to 100. */
+  readonly R2_BUDGET_PERCENT: string;
   readonly DEVICE_KEY_SECRET: string;
   readonly IP_HASH_SECRET: string;
   readonly EXPORT_TOKEN: string;
   readonly ADMIN_TOKEN: string;
 }
 
-/** What every handler gets besides the request: the bundled catalog and the clock. */
+/** What every handler gets besides the request: the clock. */
 export interface Context {
-  readonly bundle: WorkerBundle;
   readonly now: () => Date;
 }
 
@@ -68,22 +68,27 @@ export function createRouter(routes: readonly Route[], context: Context): App {
   };
 }
 
+/** A lowercase UUID, as Android's UUID.toString() gives it. */
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const SESSION_PATH = new RegExp(`^/v1/sessions/(${UUID})$`);
+
 const ROUTES: readonly Route[] = [
   { method: "POST", path: /^\/v1\/devices$/, handler: registerDevice },
-  { method: "POST", path: /^\/v1\/sessions$/, handler: submitSession },
+  { method: "PUT", path: SESSION_PATH, handler: receiveSession },
+  { method: "GET", path: SESSION_PATH, handler: sessionStatus },
   { method: "GET", path: /^\/v1\/export\/sessions$/, handler: exportSessions },
   { method: "GET", path: /^\/v1\/export\/hidden-devices$/, handler: exportHiddenDevices },
   { method: "GET", path: /^\/v1\/admin\/held$/, handler: listHeld },
   {
     method: "POST",
-    path: /^\/v1\/admin\/sessions\/([0-9a-f-]{36})\/approve$/,
+    path: new RegExp(`^/v1/admin/sessions/(${UUID})/approve$`),
     handler: approveSession,
   },
-  { method: "POST", path: /^\/v1\/admin\/sessions\/([0-9a-f-]{36})\/hide$/, handler: hideSession },
+  { method: "POST", path: new RegExp(`^/v1/admin/sessions/(${UUID})/hide$`), handler: hideSession },
   { method: "POST", path: /^\/v1\/admin\/devices\/([0-9a-f]{16})\/hide$/, handler: hideDevice },
   { method: "POST", path: /^\/v1\/admin\/devices\/([0-9a-f]{16})\/show$/, handler: showDevice },
 ];
 
-export function createApp(bundle: WorkerBundle, now: () => Date = () => new Date()): App {
-  return createRouter(ROUTES, { bundle, now });
+export function createApp(now: () => Date = () => new Date()): App {
+  return createRouter(ROUTES, { now });
 }

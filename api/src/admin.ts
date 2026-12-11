@@ -1,39 +1,18 @@
-import {
-  scoreRuns,
-  sessionPairs,
-  sessionRecordSchema,
-  type GpuGroupId,
-  type SessionRecord,
-} from "@muninn/shared";
+import { heldPairSchema, sessionRecordSchema, type SessionStatus } from "@muninn/shared";
+import { z } from "zod";
 
-import { lookup } from "./bundle.js";
-import { holdCheck, pairRatioInserts } from "./hold.js";
 import { apiError, json, STATUS, unauthorized } from "./http.js";
 
-import type { Context, Handler } from "./app.js";
+import type { Handler } from "./app.js";
 
 interface SessionRow {
   readonly id: string;
-  readonly device_key: string;
-  readonly submitted_at: string;
-  readonly body: string;
+  readonly status: SessionStatus;
+  readonly record: string | null;
 }
 
 function notFound(what: string): Response {
   return apiError("not_found", `There's no ${what} with that id.`, STATUS.notFound);
-}
-
-/** The stored record and its GPU group. Stored records passed these checks when they came in. */
-function storedSession(
-  row: SessionRow,
-  context: Context,
-): { submission: SessionRecord; gpuGroup: GpuGroupId } {
-  const submission = sessionRecordSchema.parse(JSON.parse(row.body));
-  const gpuGroup = lookup(context.bundle.thorModels, submission.thorModel);
-  if (gpuGroup === undefined) {
-    throw new Error(`Session ${row.id} names a Thor model the catalog no longer has`);
-  }
-  return { submission, gpuGroup };
 }
 
 /** Wraps a handler so it runs only with the admin token. */
@@ -44,52 +23,68 @@ function adminOnly(handler: Handler): Handler {
   };
 }
 
+const heldPairsSchema = z.array(heldPairSchema);
+
 /** GET /v1/admin/held: each held session, with every pair next to the median that held it. */
-export const listHeld: Handler = adminOnly(async (_request, env, context) => {
+export const listHeld: Handler = adminOnly(async (_request, env) => {
   const { results } = await env.DB.prepare(
-    `SELECT sessions.id, sessions.device_key, sessions.submitted_at, sessions.body, devices.pseudonym
+    `SELECT sessions.id, sessions.submitted_at, sessions.record, sessions.hold_pairs,
+            devices.pseudonym
      FROM sessions JOIN devices ON devices.device_key = sessions.device_key
-     WHERE sessions.status = 'held' ORDER BY sessions.submitted_at, sessions.id`,
-  ).all<SessionRow & { pseudonym: string }>();
-  const held = await Promise.all(
-    results.map(async (row) => {
-      const { submission, gpuGroup } = storedSession(row, context);
-      const { pairs } = await holdCheck(env.DB, submission, gpuGroup, context.bundle);
+     WHERE sessions.status = 'held' AND sessions.record IS NOT NULL
+     ORDER BY sessions.submitted_at, sessions.id`,
+  ).all<{
+    id: string;
+    submitted_at: string;
+    record: string;
+    hold_pairs: string | null;
+    pseudonym: string;
+  }>();
+  return json(
+    results.map((row) => {
+      const record = sessionRecordSchema.parse(JSON.parse(row.record));
       return {
         id: row.id,
         device: row.pseudonym,
         submittedAt: row.submitted_at,
-        console: submission.console,
-        player: submission.player,
-        game: submission.game,
-        pairs,
+        console: record.console,
+        player: record.player,
+        game: record.game,
+        pairs: heldPairsSchema.parse(JSON.parse(row.hold_pairs ?? "[]")),
       };
     }),
   );
-  return json(held);
 });
 
 async function sessionRow(db: D1Database, id: string): Promise<SessionRow | null> {
   return db
-    .prepare("SELECT id, device_key, submitted_at, body FROM sessions WHERE id = ?")
+    .prepare("SELECT id, status, record FROM sessions WHERE id = ?")
     .bind(id)
     .first<SessionRow>();
 }
 
-/** POST /v1/admin/sessions/<id>/approve: accepts a held or hidden session. */
-export const approveSession: Handler = adminOnly(async (_request, env, context, [id = ""]) => {
+/**
+ * POST /v1/admin/sessions/<id>/approve: a held session, or a hidden one with a record,
+ * becomes accepted. One hidden before the hourly check reached it goes back to pending,
+ * so the check runs on it.
+ */
+export const approveSession: Handler = adminOnly(async (_request, env, _context, [id = ""]) => {
   const row = await sessionRow(env.DB, id);
   if (row === null) {
     return notFound("session");
   }
-  const { submission, gpuGroup } = storedSession(row, context);
-  const pairs = sessionPairs(scoreRuns(submission, context.bundle.runScoreWeights));
-  await env.DB.batch([
-    env.DB.prepare("UPDATE sessions SET status = 'accepted' WHERE id = ?").bind(id),
-    env.DB.prepare("DELETE FROM pair_ratios WHERE session_id = ?").bind(id),
-    ...pairRatioInserts(env.DB, id, submission, gpuGroup, pairs),
-  ]);
-  return json({ id, status: "accepted" });
+  const checked = row.record !== null;
+  const next: SessionStatus | null =
+    (row.status === "held" && checked) || (row.status === "hidden" && checked)
+      ? "accepted"
+      : row.status === "hidden"
+        ? "pending"
+        : null;
+  if (next === null) {
+    return apiError("conflict", `A ${row.status} session can't be approved.`, STATUS.conflict);
+  }
+  await env.DB.prepare("UPDATE sessions SET status = ? WHERE id = ?").bind(next, id).run();
+  return json({ id, status: next });
 });
 
 /** POST /v1/admin/sessions/<id>/hide: leaves a session out of scoring and the dataset. */
@@ -97,10 +92,7 @@ export const hideSession: Handler = adminOnly(async (_request, env, _context, [i
   if ((await sessionRow(env.DB, id)) === null) {
     return notFound("session");
   }
-  await env.DB.batch([
-    env.DB.prepare("UPDATE sessions SET status = 'hidden' WHERE id = ?").bind(id),
-    env.DB.prepare("DELETE FROM pair_ratios WHERE session_id = ?").bind(id),
-  ]);
+  await env.DB.prepare("UPDATE sessions SET status = 'hidden' WHERE id = ?").bind(id).run();
   return json({ id, status: "hidden" });
 });
 
