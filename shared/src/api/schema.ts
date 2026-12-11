@@ -39,6 +39,7 @@ export const API_ERROR_CODES = [
   "daily_limit",
   "over_budget",
   "registration_limit",
+  "rate_limited",
   "conflict",
   "unauthorized",
   "not_found",

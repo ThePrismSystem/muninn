@@ -10,6 +10,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   API,
   gzip,
+  newIp,
   newKeyPair,
   storeSession,
   testClient,
@@ -52,7 +53,8 @@ async function budgetUsed(kind: string): Promise<number> {
 }
 
 function getStatus(id: string): Promise<Response> {
-  return app.fetch(new Request(`${API}/v1/sessions/${id}`), env);
+  const headers = { "CF-Connecting-IP": newIp() };
+  return app.fetch(new Request(`${API}/v1/sessions/${id}`, { headers }), env);
 }
 
 describe("PUT /v1/sessions/<id>", () => {

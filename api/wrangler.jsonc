@@ -18,6 +18,11 @@
   "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions" }],
   // The share of R2's free tier this environment may use; staging takes 10.
   "vars": { "R2_BUDGET_PERCENT": "80" },
+  // Requests a network may make to the public routes each minute. The period must match
+  // LIMIT_PERIOD_SECONDS in src/app.ts. Each environment needs its own namespace id.
+  "ratelimits": [
+    { "name": "PUBLIC_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+  ],
   "env": {
     "staging": {
       "name": "muninn-api-staging",
@@ -33,6 +38,13 @@
       "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "853c33e3933949bfb4ec0d12663bc148" }],
       "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions-staging" }],
       "vars": { "R2_BUDGET_PERCENT": "10" },
+      "ratelimits": [
+        {
+          "name": "PUBLIC_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
     },
   },
 }

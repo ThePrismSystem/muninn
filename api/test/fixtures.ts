@@ -165,6 +165,8 @@ interface Device {
   readonly keys: TestKeyPair;
   readonly deviceKey: string;
   readonly androidId: string;
+  /** The address the device registered and uploads from. */
+  readonly ip: string;
 }
 
 /** A PUT whose body is signed by keys, as the app uploads a session. */
@@ -208,10 +210,11 @@ export interface TestClient {
 export function testClient(app: App, clock: () => Date): TestClient {
   async function newDevice(androidId = newAndroidId()): Promise<Device> {
     const keys = await newKeyPair();
+    const ip = newIp();
     const body = registrationBody(keys, androidId, clock());
-    const request = await signedPost("/v1/devices", body, keys, { "CF-Connecting-IP": newIp() });
+    const request = await signedPost("/v1/devices", body, keys, { "CF-Connecting-IP": ip });
     const { deviceKey } = registeredSchema.parse(await (await app.fetch(request, env)).json());
-    return { keys, deviceKey, androidId };
+    return { keys, deviceKey, androidId, ip };
   }
 
   async function put(
@@ -222,6 +225,7 @@ export function testClient(app: App, clock: () => Date): TestClient {
   ): Promise<Response> {
     const request = await signedPut(`/v1/sessions/${id}`, bytes, keys, {
       "Muninn-Device": device.deviceKey,
+      "CF-Connecting-IP": device.ip,
     });
     return app.fetch(request, env);
   }

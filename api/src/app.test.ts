@@ -2,7 +2,9 @@ import { apiErrorSchema } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 
-import { createRouter, type Route } from "./app.js";
+import { API, newIp } from "../test/fixtures.js";
+
+import { createApp, createRouter, type Route } from "./app.js";
 import { json } from "./http.js";
 
 import worker from "./index.js";
@@ -42,6 +44,74 @@ describe("createRouter", () => {
     expect(response.status).toBe(405);
     expect((await errorOf(response)).error).toBe("method_not_allowed");
     expect(response.headers.get("Allow")).toBe("POST");
+  });
+});
+
+const PER_MINUTE = 30;
+const ok = () => Promise.resolve(json({}));
+const limitedRouter = createRouter(
+  [
+    { method: "GET", path: /^\/v1\/limited$/, handler: ok, limited: true },
+    { method: "GET", path: /^\/v1\/open$/, handler: ok },
+  ],
+  { now: () => NOW },
+);
+
+function from(app: { fetch: typeof router.fetch }, ip: string, path: string, token?: string) {
+  const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+  if (token !== undefined) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return app.fetch(new Request(`${API}${path}`, { headers }), env);
+}
+
+/** A random /64, as a prefix to append an interface id to. */
+function newBlock(): string {
+  const groups = Array.from(crypto.getRandomValues(new Uint16Array(3)), (group) =>
+    group.toString(16),
+  );
+  return `2001:db8:${groups.join(":")}`;
+}
+
+describe("the rate limit", () => {
+  test("answers 429 once a network passes 30 requests a minute on a limited route", async () => {
+    const ip = newIp();
+    for (let index = 0; index < PER_MINUTE; index += 1) {
+      expect((await from(limitedRouter, ip, "/v1/limited")).status).toBe(200);
+    }
+    const over = await from(limitedRouter, ip, "/v1/limited");
+    expect(over.status).toBe(429);
+    expect((await errorOf(over)).error).toBe("rate_limited");
+    expect(over.headers.get("Retry-After")).toBe("60");
+    expect((await from(limitedRouter, newIp(), "/v1/limited")).status).toBe(200);
+  });
+
+  test("counts every address in an IPv6 /64 as one network", async () => {
+    const block = newBlock();
+    for (let index = 0; index < PER_MINUTE; index += 1) {
+      expect((await from(limitedRouter, `${block}::1`, "/v1/limited")).status).toBe(200);
+    }
+    expect((await from(limitedRouter, `${block}::2`, "/v1/limited")).status).toBe(429);
+  });
+
+  test("never counts a route without a limit", async () => {
+    const ip = newIp();
+    for (let index = 0; index <= PER_MINUTE; index += 1) {
+      expect((await from(limitedRouter, ip, "/v1/open")).status).toBe(200);
+    }
+  });
+
+  test("limits the public routes and leaves the token routes alone", async () => {
+    const app = createApp(() => NOW);
+    const ip = newIp();
+    const status = `/v1/sessions/${crypto.randomUUID()}`;
+    for (let index = 0; index < PER_MINUTE; index += 1) {
+      expect((await from(app, ip, status)).status).toBe(404);
+    }
+    expect((await from(app, ip, status)).status).toBe(429);
+    for (let index = 0; index <= PER_MINUTE; index += 1) {
+      expect((await from(app, ip, "/v1/intake/pending", env.INTAKE_TOKEN)).status).toBe(200);
+    }
   });
 });
 

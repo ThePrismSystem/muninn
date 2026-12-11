@@ -83,7 +83,9 @@ The hourly check refuses a session, with a list of issues, when:
   121.2 FPS (120 plus 1% for timestamp jitter)
 
 A device may send 20 sessions in 24 hours, refused ones included, and one IP address (an
-IPv6 /64) may register 3 new devices in 24 hours. An upload is capped at 1,000,000 bytes
+IPv6 /64) may register 3 new devices in 24 hours. Each network may also make 30 requests a
+minute to the endpoints that take no token (registration, upload and status); past that
+the Worker answers 429 `rate_limited` with `Retry-After: 60`. An upload is capped at 1,000,000 bytes
 gzipped and 1,500,000 unpacked, and a session at 12 runs.
 
 A session is held for the maintainer, not refused, when one of its driver pairs is more
@@ -113,6 +115,7 @@ Every error is `{ error, message, issues? }`:
 | `stale_signature`    | 401    | A registration's `signedAt` is over 10 minutes off      |
 | `daily_limit`        | 429    | The device has sent 20 sessions in 24 hours             |
 | `registration_limit` | 429    | The network has registered 3 new devices today          |
+| `rate_limited`       | 429    | The network sent over 30 requests in a minute           |
 | `conflict`           | 409    | Another device used this id, or its status forbids it   |
 | `over_budget`        | 503    | R2's share is used up; keep the session and retry later |
 | `unauthorized`       | 401    | A token endpoint without its token                      |

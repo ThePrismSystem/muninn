@@ -196,6 +196,9 @@ pending until it has.
   per-device medians, held outliers) carry the defense instead.
 - Each IP address can register at most 3 new devices a day. The Worker counts
   registrations under a keyed hash of the IP and keeps the count for 24 hours only.
+- Each network (an IPv4 address, or an IPv6 /64) can make 30 requests a minute to the
+  endpoints that take no token, counted by Cloudflare's rate limiter under the same keyed
+  hash. The token endpoints aren't counted, since the hourly check calls them in bursts.
 - Rooted Thors and Thors with an unlocked bootloader can submit, and their results count
   normally. Without attestation there's no reliable boot state to read, so the dataset
   doesn't mark them.

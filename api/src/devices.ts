@@ -44,10 +44,14 @@ function addressBlock(ip: string): string {
   return `${prefix.join(":")}::/64`;
 }
 
+/** The caller's network (its address, or its /64 for IPv6) as a keyed hash. */
+export function networkHash(request: Request, secret: string): Promise<string> {
+  return ipHash(addressBlock(request.headers.get("CF-Connecting-IP") ?? "unknown"), secret);
+}
+
 /** Counts a new device against its address; false when the address is at its limit. */
 async function countRegistration(request: Request, env: Env): Promise<boolean> {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const hash = await ipHash(addressBlock(ip), env.IP_HASH_SECRET);
+  const hash = await networkHash(request, env.IP_HASH_SECRET);
   const { keys } = await env.REGISTRATIONS.list({ prefix: `${hash}:` });
   if (keys.length >= DEVICES_PER_IP) {
     return false;
