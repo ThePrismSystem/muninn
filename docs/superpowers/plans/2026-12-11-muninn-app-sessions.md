@@ -378,7 +378,7 @@ WaitReason { OFFLINE, BUSY, DAILY_LIMIT, NEW_DEVICES, CLOCK }`.
   the hour."; accepted "Counted. It's in the results after tonight's update."; held "Held
   for review, because it's far from other owners' results."; refused "Refused: " plus each
   issue's `path` and `message` joined with "; "; hidden "Hidden by the maintainer.";
-  Failed "Couldn't be sent (<code>)."
+  Failed "Couldn't be sent (`<code>`)."
 
 - [ ] **Step 1: Write the failing tests** with a fake `Api` scripted per call and
       `SoftwareSigner`, in a temp dir.
@@ -510,9 +510,9 @@ Session, catalog: Catalog, weights: RunScoreWeights): SessionSummary` with rows 
     chips with "Add driver" (source, then release), target 30, 60 or Other, performance
     mode and fan, run order with `estimateMinutes`, and Start with the first issue's
     sentence beside it while any remain.
-  - Switch (AppRecordBetween's top screen): "Next: <driver>", the player's
+  - Switch (AppRecordBetween's top screen): `"Next: <driver>"`, the player's
     `customDrivers.steps` (stock: the player's steps with "choose the system driver"),
-    "Steps for <player> <writtenFor>.", the run order, and the cooldown readout with
+    `"Steps for <player> <writtenFor>."`, the run order, and the cooldown readout with
     "Ready when it's cool" and "Skip the wait" (the first driver has no wait).
   - Numbers: average FPS and 1% low fields (decimal keyboard), the four glitch answers
     from AppRecordBetween's bottom screen, each `NumbersIssue` as an inline sentence.
