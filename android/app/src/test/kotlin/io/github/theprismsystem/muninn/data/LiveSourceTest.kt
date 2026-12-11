@@ -1,0 +1,133 @@
+package io.github.theprismsystem.muninn.data
+
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class LiveSourceTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val server = TestServer().serveSample()
+    private val first = Instant.parse("2026-12-11T09:00:00Z")
+    private val later = Instant.parse("2026-12-11T10:30:00Z")
+
+    @After
+    fun stop() = server.close()
+
+    private fun TestScope.source(
+        dir: File = folder.root,
+        at: Instant = first,
+    ) = LiveSource(
+        fetcher = UrlConnectionFetcher(),
+        cacheDir = dir,
+        baseUrl = server.baseUrl,
+        clock = Clock.fixed(at, ZoneOffset.UTC),
+        io = StandardTestDispatcher(testScheduler),
+    )
+
+    @Test
+    fun cachesBothFilesWhenBothParse() =
+        runTest {
+            val updated = assertIs<RefreshResult.Updated>(source().refresh())
+            assertEquals(7, updated.data.dataset.results.size)
+            val reread = source().cached()
+            assertEquals(updated.data, reread)
+            assertEquals(first, source().lastChecked())
+        }
+
+    @Test
+    fun hasNoCacheBeforeTheFirstRefresh() =
+        runTest {
+            assertNull(source().cached())
+            assertNull(source().lastChecked())
+        }
+
+    @Test
+    fun reportsUnchangedOnNotModified() =
+        runTest {
+            source().refresh()
+            assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+            assertEquals(later, source().lastChecked())
+        }
+
+    @Test
+    fun readsTheCachedCopyOfAFileThatDidntChange() =
+        runTest {
+            source().refresh()
+            val dataset =
+                fixture(
+                    "sample/dataset.json",
+                ).replace("\"2026-12-11T03:00:00.000Z\"", "\"2026-12-12T03:00:00.000Z\"")
+            server.routes["/data/dataset.json"] = Served(TestServer.OK, dataset, "\"dataset-v2\"")
+            val updated = assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertEquals("2026-12-12T03:00:00.000Z", updated.data.dataset.generatedAt)
+            assertEquals(4, updated.data.catalog.consoles.size)
+        }
+
+    @Test
+    fun keepsTheCacheWhenTheCatalogFails() =
+        runTest {
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            server.serveSample(tag = "v2")
+            server.routes["/data/catalog.json"] = Served(TestServer.NOT_FOUND, "missing")
+            assertEquals(RefreshResult.Failed(Failure.UNREACHABLE), source(at = later).refresh())
+            assertEquals(cached, source().cached())
+            assertEquals(first, source().lastChecked())
+        }
+
+    @Test
+    fun keepsTheCacheForANewerFormat() =
+        runTest {
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            server.routes["/data/dataset.json"] = Served(TestServer.OK, """{"formatVersion": 2}""", "\"dataset-v2\"")
+            assertEquals(RefreshResult.Failed(Failure.NEWER_FORMAT), source(at = later).refresh())
+            assertEquals(cached, source().cached())
+        }
+
+    @Test
+    fun keepsTheCacheForBrokenJson() =
+        runTest {
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            server.routes["/data/catalog.json"] = Served(TestServer.OK, "{\"consoles\": [", "\"catalog-v2\"")
+            assertEquals(RefreshResult.Failed(Failure.BAD_DATA), source(at = later).refresh())
+            assertEquals(cached, source().cached())
+        }
+
+    @Test
+    fun failsWhenTheServerCantBeReachedWithNoCache() =
+        runTest {
+            server.close()
+            assertEquals(RefreshResult.Failed(Failure.UNREACHABLE), source().refresh())
+            assertNull(source().cached())
+        }
+
+    @Test
+    fun readsNoCacheFromAHalfWrittenFile() =
+        runTest {
+            File(folder.root, "dataset.json.tmp").writeText(fixture("sample/dataset.json").take(100))
+            assertNull(source().cached())
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            File(folder.root, "catalog.json.tmp").writeText("{")
+            assertEquals(cached, source().cached())
+        }
+
+    @Test
+    fun readsNoCacheFromAFileThatNoLongerParses() =
+        runTest {
+            source().refresh()
+            File(folder.root, "dataset.json").writeText("{")
+            assertNull(source().cached())
+        }
+}
