@@ -148,3 +148,13 @@ fun gamesFooter(hidden: Int): String =
 
 /** The game open on the top screen, which the bottom screen's list marks. */
 fun openGame(state: AppState): String? = (state.top as? Screen.Game)?.game
+
+/** Whether the results shown are cached ones a newer app would replace. */
+fun needsUpdate(data: DataState): Boolean = data is DataState.Ready && data.failure == Failure.NEWER_FORMAT
+
+/** The display for the bottom screen: a presentation display, else any other, never the app's own. */
+fun bottomDisplay(
+    presentation: List<Int>,
+    all: List<Int>,
+    own: Int,
+): Int? = presentation.firstOrNull { it != own } ?: all.firstOrNull { it != own }

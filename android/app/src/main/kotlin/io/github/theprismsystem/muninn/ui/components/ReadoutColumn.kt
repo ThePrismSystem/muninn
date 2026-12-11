@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -58,6 +59,8 @@ import io.github.theprismsystem.muninn.ui.theme.Space
  */
 private val PointTracking = (-0.44).em
 private const val SETTLE_FROM = 0.4f
+private val READOUT_MIN = 28.sp
+private val READOUT_STEP = 2.sp
 
 /**
  * The right column of a results screen: the answer, its number in gold when it is a
@@ -162,11 +165,18 @@ private fun ReadoutNumber(
                 append(text)
             }
         }
+    // A lead past 100% or a large font size would clip the readout; it steps down to fit instead.
     Text(
         tightened,
         style = MuninnType.readout,
         color = if (best) LocalSplitsColors.current.best else MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
+        autoSize =
+            TextAutoSize.StepBased(
+                minFontSize = READOUT_MIN,
+                maxFontSize = MuninnType.readout.fontSize,
+                stepSize = READOUT_STEP,
+            ),
         modifier =
             Modifier.padding(top = Space.readoutGap).graphicsLayer {
                 alpha = settle.value

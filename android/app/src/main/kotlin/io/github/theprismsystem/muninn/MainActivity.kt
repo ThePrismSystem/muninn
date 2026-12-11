@@ -4,6 +4,8 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
+import android.view.KeyEvent
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,9 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.theprismsystem.muninn.app.Action
+import io.github.theprismsystem.muninn.app.KeyGate
 import io.github.theprismsystem.muninn.app.MuninnViewModel
 import io.github.theprismsystem.muninn.app.SampleSources
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
+import io.github.theprismsystem.muninn.app.bottomDisplay
 import io.github.theprismsystem.muninn.app.detectGroup
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
@@ -56,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private val zone: ZoneId = ZoneId.systemDefault()
     private val displays by lazy { getSystemService(DisplayManager::class.java) }
     private var bottom: BottomScreenPresentation? = null
+    private val keys = KeyGate()
 
     /** Shows the bottom screen on the second display, or takes it down when that display goes. */
     private val displayListener =
@@ -69,6 +74,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The controller's keys reach the app here, ahead of Compose, so they work whether or not
+        // anything on screen has focus: Y on an empty results screen changes device, not Back.
+        val activity = window.callback
+        window.callback =
+            object : Window.Callback by activity {
+                override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+                    keys.onKey(
+                        event.keyCode,
+                        event.action == KeyEvent.ACTION_DOWN,
+                        model.state.value,
+                        model::act,
+                        repeat = event.repeatCount > 0,
+                    ) ||
+                        activity.dispatchKeyEvent(event)
+            }
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -96,8 +116,11 @@ class MainActivity : ComponentActivity() {
 
     /** The first presentation display, else any display but the built-in one. */
     private fun secondDisplay(): Display? =
-        displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
-            ?: displays.displays.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+        bottomDisplay(
+            presentation = displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).map { it.displayId },
+            all = displays.displays.map { it.displayId },
+            own = display?.displayId ?: Display.DEFAULT_DISPLAY,
+        )?.let(displays::getDisplay)
 
     private fun attachBottomScreen() {
         val display = secondDisplay()

@@ -13,9 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.Action
@@ -28,7 +25,7 @@ import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.deviceChoices
 import io.github.theprismsystem.muninn.app.focusedPanel
 import io.github.theprismsystem.muninn.app.hints
-import io.github.theprismsystem.muninn.app.onKey
+import io.github.theprismsystem.muninn.app.needsUpdate
 import io.github.theprismsystem.muninn.app.statusMessage
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.app.topResult
@@ -59,8 +56,7 @@ fun MuninnApp(
     Row(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .onPreviewKeyEvent { onKey(it.nativeKeyEvent.keyCode, it.type == KeyEventType.KeyDown, state, act) },
+            .background(MaterialTheme.colorScheme.background),
     ) {
         Rail(
             current = if (state.stack.last() == Screen.Data) RailItem.DATA else RailItem.RESULTS,
@@ -107,6 +103,7 @@ private fun TopScreen(
                         .releaseUrl
                 },
                 openLink = openLink,
+                onUpdate = if (needsUpdate(state.data)) ({ openLink(RELEASES_URL) }) else null,
             )
         }
         top is Screen.Game -> {
@@ -152,7 +149,15 @@ private fun ResultsScreen(
             stringResource(R.string.results_title),
             context = ready?.let { groupLine(it.data.catalog, state.group) },
             sample = ready?.sample == true,
-        ) { if (ready != null) changeDevice() }
+        ) {
+            if (needsUpdate(
+                    state.data,
+                )
+            ) {
+                TonalButton(stringResource(R.string.get_update), onClick = { openLink(RELEASES_URL) })
+            }
+            if (ready != null) changeDevice()
+        }
         val message = statusMessage(state.data, state.group)
         val top = state.stack.last()
         when {

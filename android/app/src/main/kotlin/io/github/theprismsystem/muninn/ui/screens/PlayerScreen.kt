@@ -33,6 +33,7 @@ import io.github.theprismsystem.muninn.ui.components.PlayerTabs
 import io.github.theprismsystem.muninn.ui.components.ReadoutColumn
 import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
 import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Size
@@ -48,6 +49,8 @@ fun PlayerScreen(
     act: (Action) -> Unit,
     releaseUrl: (String) -> String?,
     openLink: (String) -> Unit,
+    /** Set when cached results are older than this app can read: "Get the update". */
+    onUpdate: (() -> Unit)? = null,
 ) {
     Column {
         TitleRow(
@@ -55,7 +58,7 @@ fun PlayerScreen(
             context = groupLine,
             sample = sample,
             onTitle = { act(Action.ToConsoles) },
-        )
+        ) { onUpdate?.let { TonalButton(stringResource(R.string.get_update), onClick = it) } }
         PlayerTabs(
             view.tabs,
             onSelect = { act(Action.SwitchPlayer(it)) },

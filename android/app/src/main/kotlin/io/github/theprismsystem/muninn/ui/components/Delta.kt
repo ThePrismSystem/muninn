@@ -3,6 +3,7 @@ package io.github.theprismsystem.muninn.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import io.github.theprismsystem.muninn.results.Delta
 import io.github.theprismsystem.muninn.results.Trend
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
@@ -30,6 +32,8 @@ fun DeltaText(
     large: Boolean = false,
     best: Boolean = false,
     muted: Boolean = false,
+    /** Shrink the number to fit a fixed cell, as in the game table, rather than clip it. */
+    fit: Boolean = false,
 ) {
     val color = deltaColor(delta, best, muted)
     Row(
@@ -45,12 +49,14 @@ fun DeltaText(
                 modifier = Modifier.size(Size.triangle),
             )
         }
+        val style = if (large) MuninnType.largeDelta else MuninnType.delta
         Text(
             delta.text,
-            style = if (large) MuninnType.largeDelta else MuninnType.delta,
+            style = style,
             fontWeight = if (muted) FontWeight.Medium else null,
             color = color,
             maxLines = 1,
+            autoSize = if (fit) TextAutoSize.StepBased(minFontSize = FIT_MIN, maxFontSize = style.fontSize) else null,
         )
     }
 }
@@ -71,3 +77,5 @@ fun deltaColor(
         else -> MaterialTheme.colorScheme.onSurface
     }
 }
+
+private val FIT_MIN = 10.sp

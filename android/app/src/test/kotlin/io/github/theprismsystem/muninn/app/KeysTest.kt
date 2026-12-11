@@ -76,13 +76,62 @@ class KeysTest {
 
     @Test
     fun consumesTheKeysItOwnsAndActsOnlyWhenOnePressesThem() {
+        val gate = KeyGate()
         val acted = mutableListOf<Action>()
         val onEden = state(Screen.Consoles("switch"), eden, focused = K)
-        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_R1, down = true, onEden, acted::add))
-        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_R1, down = false, onEden, acted::add))
-        assertTrue(onKey(KeyEvent.KEYCODE_BUTTON_X, down = true, state(Screen.Data), acted::add))
-        assertEquals(false, onKey(KeyEvent.KEYCODE_DPAD_DOWN, down = true, onEden, acted::add))
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_R1, down = true, onEden, acted::add))
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_R1, down = false, onEden, acted::add))
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_X, down = true, state(Screen.Data), acted::add))
+        assertEquals(false, gate.onKey(KeyEvent.KEYCODE_DPAD_DOWN, down = true, onEden, acted::add))
         assertEquals(listOf<Action>(Action.NextPlayer), acted)
+    }
+
+    @Test
+    fun keepsAHeldKeyWhoseFirstPressItTook() {
+        val gate = KeyGate()
+        val acted = mutableListOf<Action>()
+        val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 2)
+        gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = true, picking, acted::add)
+        // Held down, A repeats after the pick has opened the game.
+        val opened = state(Screen.Consoles("switch"), eden, xenoblade, focused = K)
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = true, opened, acted::add, repeat = true))
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = false, opened, acted::add))
+        assertEquals(listOf<Action>(Action.ChoosePick), acted)
+    }
+
+    @Test
+    fun movesThePickAgainWhileTheDpadIsHeld() {
+        val gate = KeyGate()
+        val acted = mutableListOf<Action>()
+        val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 2)
+        gate.onKey(KeyEvent.KEYCODE_DPAD_DOWN, down = true, picking, acted::add)
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_DPAD_DOWN, down = true, picking, acted::add, repeat = true))
+        assertEquals(listOf<Action>(Action.MovePick(1), Action.MovePick(1)), acted)
+    }
+
+    @Test
+    fun forgetsAPressWhoseReleaseNeverCame() {
+        val gate = KeyGate()
+        val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 2)
+        gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = true, picking, act = {})
+        // The release went elsewhere; the next press of A belongs to Compose, and so does its release.
+        val opened = state(Screen.Consoles("switch"), eden, xenoblade, focused = K)
+        assertEquals(false, gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = true, opened, act = {}))
+        assertEquals(false, gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = false, opened, act = {}))
+    }
+
+    @Test
+    fun keepsTheReleaseOfAKeyWhosePressItTook() {
+        val gate = KeyGate()
+        val acted = mutableListOf<Action>()
+        val picking = state(Screen.Consoles("switch"), eden, focused = K, picking = 2)
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = true, picking, acted::add))
+        assertEquals(listOf<Action>(Action.ChoosePick), acted)
+        // The pick opened the game, so A no longer belongs to the app; its release still does.
+        val opened = state(Screen.Consoles("switch"), eden, xenoblade, focused = K)
+        assertTrue(gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = false, opened, acted::add))
+        assertEquals(false, gate.onKey(KeyEvent.KEYCODE_BUTTON_A, down = false, opened, acted::add))
+        assertEquals(listOf<Action>(Action.ChoosePick), acted)
     }
 
     @Test

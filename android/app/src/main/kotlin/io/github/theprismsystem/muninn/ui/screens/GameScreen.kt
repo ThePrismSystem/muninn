@@ -188,8 +188,8 @@ private fun GameRowItem(
         Measure(row.onePercentLowFps, MuninnType.number)
         Measure(row.stuttersPerMinute, MuninnType.number)
         Box(
-            Modifier.weight(LEAD_SHARE),
+            Modifier.weight(LEAD_SHARE).padding(start = Space.sm),
             contentAlignment = Alignment.CenterEnd,
-        ) { DeltaText(row.delta, best = row.best) }
+        ) { DeltaText(row.delta, best = row.best, fit = true) }
     }
 }

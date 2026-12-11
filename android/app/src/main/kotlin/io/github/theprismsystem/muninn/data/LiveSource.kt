@@ -68,7 +68,7 @@ class LiveSource(
                         Failure.UNREACHABLE,
                     )
                 dataset is FetchResult.NotModified && catalog is FetchResult.NotModified -> {
-                    markChecked()
+                    recordCheck()
                     RefreshResult.Unchanged
                 }
                 else -> store(dataset, catalog)
@@ -99,9 +99,10 @@ class LiveSource(
             }
         return data.fold(
             onSuccess = {
-                write(DATASET, dataset)
-                write(CATALOG, catalog)
-                markChecked()
+                recordCheck {
+                    write(DATASET, dataset)
+                    write(CATALOG, catalog)
+                }
                 RefreshResult.Updated(it)
             },
             onFailure = {
@@ -121,7 +122,19 @@ class LiveSource(
         if (result.etag == null) files.delete("$name.etag") else files.replace("$name.etag", result.etag)
     }
 
-    private fun markChecked() = files.replace(CHECKED, clock.millis().toString())
+    /**
+     * Writes what a check brought back, then when it happened. A disk that refuses the writes,
+     * full for one, leaves the cache as it was; the results in hand still show, and the next
+     * refresh tries again.
+     */
+    private fun recordCheck(writes: () -> Unit = {}) {
+        try {
+            writes()
+            files.replace(CHECKED, clock.millis().toString())
+        } catch (_: IOException) {
+            // The cache stays as it was.
+        }
+    }
 
     private fun parsed(
         dataset: String,
@@ -155,12 +168,17 @@ private class CacheFiles(
     ) {
         dir.mkdirs()
         val temporary = file("$name.tmp")
-        temporary.writeText(text)
-        Files.move(
-            temporary.toPath(),
-            file(name).toPath(),
-            StandardCopyOption.REPLACE_EXISTING,
-            StandardCopyOption.ATOMIC_MOVE,
-        )
+        try {
+            temporary.writeText(text)
+            Files.move(
+                temporary.toPath(),
+                file(name).toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (error: IOException) {
+            temporary.delete()
+            throw error
+        }
     }
 }

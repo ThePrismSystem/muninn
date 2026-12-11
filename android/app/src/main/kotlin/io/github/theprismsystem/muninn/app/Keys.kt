@@ -27,16 +27,34 @@ fun ownsKey(
     state: AppState,
 ): Boolean = keyCode in ALWAYS_OWNED || (state.picking != null && keyCode in PICK_KEYS)
 
-/** Handles one key event: true when the app consumes it, acting once on the press. */
-fun onKey(
-    keyCode: Int,
-    down: Boolean,
-    state: AppState,
-    act: (Action) -> Unit,
-): Boolean {
-    val owned = ownsKey(keyCode, state)
-    if (owned && down) keyAction(keyCode, state)?.let(act)
-    return owned
+/**
+ * Routes the controller's keys to the app. It also keeps the release of any key whose press
+ * it took: A that chooses a pick opens a game, and its release must not then press the row
+ * that takes focus there.
+ */
+class KeyGate {
+    private val held = mutableSetOf<Int>()
+
+    /** Handles one key event: true when the app consumes it, acting once on the press. */
+    fun onKey(
+        keyCode: Int,
+        down: Boolean,
+        state: AppState,
+        act: (Action) -> Unit,
+        repeat: Boolean = false,
+    ): Boolean {
+        val owned = ownsKey(keyCode, state)
+        // A key whose press the app took stays the app's while held and through its release, even
+        // once that press has changed the screen.
+        val taken = keyCode in held && (repeat || !down)
+        when {
+            !down -> held -= keyCode
+            owned -> held += keyCode
+            !repeat -> held -= keyCode
+        }
+        if (down && owned) keyAction(keyCode, state)?.let(act)
+        return owned || taken
+    }
 }
 
 /** The action a key takes on the current screen, or null when it takes none here. */

@@ -48,6 +48,37 @@ class LiveSourceTest {
         }
 
     @Test
+    fun showsNewResultsWhenTheCacheCantBeWritten() =
+        runTest {
+            val locked = folder.newFolder("locked").apply { setWritable(false) }
+            val updated = assertIs<RefreshResult.Updated>(source(locked).refresh())
+            assertEquals(7, updated.data.dataset.results.size)
+            assertNull(source(locked).cached())
+            assertEquals(emptyList(), locked.list()?.toList())
+        }
+
+    @Test
+    fun keepsTheCacheWhenTheCheckCantBeRecorded() =
+        runTest {
+            source().refresh()
+            folder.root.setWritable(false)
+            try {
+                assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+                assertEquals(first, source().lastChecked())
+                assertEquals(
+                    7,
+                    source()
+                        .cached()
+                        ?.dataset
+                        ?.results
+                        ?.size,
+                )
+            } finally {
+                folder.root.setWritable(true)
+            }
+        }
+
+    @Test
     fun hasNoCacheBeforeTheFirstRefresh() =
         runTest {
             assertNull(source().cached())

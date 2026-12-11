@@ -198,3 +198,27 @@ class OpenGameTest {
         assertEquals(null, openGame(appState(ready, stack = listOf(Screen.Player("switch", "eden-duo")))))
     }
 }
+
+class UpdateNoticeTest {
+    @Test
+    fun asksForAnUpdateWhenTheResultsShownAreOlderThanTheLatest() {
+        val cached = DataState.Ready(sample, sample = false, lastChecked = null, failure = Failure.NEWER_FORMAT)
+        assertEquals(true, needsUpdate(cached))
+        assertEquals(false, needsUpdate(cached.copy(failure = Failure.UNREACHABLE)))
+        assertEquals(false, needsUpdate(cached.copy(failure = null)))
+        // With nothing cached the status screen already says so.
+        assertEquals(false, needsUpdate(DataState.Failed(Failure.NEWER_FORMAT)))
+    }
+}
+
+class BottomDisplayTest {
+    @Test
+    fun picksAPresentationDisplayElseAnyOtherButNeverTheAppsOwn() {
+        assertEquals(2, bottomDisplay(presentation = listOf(2), all = listOf(0, 2), own = 0))
+        assertEquals(3, bottomDisplay(presentation = emptyList(), all = listOf(0, 3), own = 0))
+        assertEquals(0, bottomDisplay(presentation = emptyList(), all = listOf(0, 2), own = 2))
+        // The app moved to the bottom screen: its panel goes to the other one, never over the app.
+        assertEquals(0, bottomDisplay(presentation = listOf(2), all = listOf(0, 2), own = 2))
+        assertEquals(null, bottomDisplay(presentation = emptyList(), all = listOf(0), own = 0))
+    }
+}

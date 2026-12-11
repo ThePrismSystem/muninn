@@ -15,6 +15,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
@@ -39,6 +40,9 @@ class Focusable(
     focusedState: State<Boolean>,
 ) {
     val focused by focusedState
+
+    /** A confirm key went down here, so its release presses; a release alone does nothing. */
+    internal var pressed = false
 }
 
 @Composable
@@ -71,11 +75,16 @@ fun Modifier.control(
         if (!enabled) disabled()
     }.onKeyEvent { event ->
         val confirm = enabled && event.key in ConfirmKeys
-        if (confirm && event.type == KeyEventType.KeyUp) onClick()
+        if (confirm && event.type == KeyEventType.KeyDown) focusable.pressed = true
+        if (confirm && event.type == KeyEventType.KeyUp && focusable.pressed) {
+            focusable.pressed = false
+            onClick()
+        }
         confirm
     }.pointerInput(enabled, onClick) {
         if (enabled) detectTapGestures(onTap = { onClick() })
-    }.focusable(enabled, focusable.interaction)
+    }.onFocusChanged { if (!it.isFocused) focusable.pressed = false }
+        .focusable(enabled, focusable.interaction)
 
 /** The fill, edge and edge width a control shows, given whether it holds focus. */
 @Immutable
