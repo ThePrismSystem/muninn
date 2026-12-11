@@ -5,16 +5,15 @@
   "compatibility_date": "2026-12-01",
   // Invocation logs would hold each request's IP address.
   "observability": { "enabled": false },
-  // The ids are filled in when the databases and namespaces are created.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "muninn",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d9f4c7e3-05b3-46fc-a153-cfc0c1c6924f",
       "migrations_dir": "migrations",
     },
   ],
-  "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000000" }],
+  "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "4c025f1e405843a1bd6677eb5b25adae" }],
   // Session files, gzipped as uploaded. Private: only the Worker reads it.
   "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions" }],
   // The share of R2's free tier this environment may use; staging takes 10.
@@ -27,11 +26,11 @@
         {
           "binding": "DB",
           "database_name": "muninn-staging",
-          "database_id": "00000000-0000-0000-0000-000000000001",
+          "database_id": "e6e9472b-5391-4b35-bc80-fa9b9afc70ba",
           "migrations_dir": "migrations",
         },
       ],
-      "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "00000000000000000000000000000001" }],
+      "kv_namespaces": [{ "binding": "REGISTRATIONS", "id": "853c33e3933949bfb4ec0d12663bc148" }],
       "r2_buckets": [{ "binding": "SESSIONS", "bucket_name": "muninn-sessions-staging" }],
       "vars": { "R2_BUDGET_PERCENT": "10" },
     },
