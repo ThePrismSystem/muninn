@@ -27,8 +27,9 @@ describe("formatNumber", () => {
 });
 
 describe("formatUpdated", () => {
-  test("gives the UTC time of the build", () => {
-    expect(formatUpdated("2026-12-11T03:07:00.000Z")).toBe("updated 03:07 UTC");
+  test("gives the UTC date and time of the build, so a stale build shows its age", () => {
+    expect(formatUpdated("2026-12-11T03:07:00.000Z")).toBe("updated 11 Dec 2026, 03:07 UTC");
+    expect(formatUpdated("2027-01-02T23:59:00.000Z")).toBe("updated 2 Jan 2027, 23:59 UTC");
   });
 });
 

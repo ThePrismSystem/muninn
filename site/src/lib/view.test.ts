@@ -212,9 +212,9 @@ describe("playerView", () => {
       { label: "Peanuts Native", href: "/adreno-740/switch/peanuts-native/", current: false },
     ]);
     expect(view.devices).toBe(7);
-    expect(view.updated).toBe("updated 03:00 UTC");
+    expect(view.updated).toBe("updated 11 Dec 2026, 03:00 UTC");
     expect(view.preview).toEqual({
-      title: "Eden Duo on Adreno 740: use K11MCH1 AdrenoTools drivers v26.1.0 (+14.2%)",
+      title: "Eden Duo (Switch) on Adreno 740: use K11MCH1 AdrenoTools drivers v26.1.0 (+14.2%)",
       description: "Faster than stock in all 30 games, backed by 6 devices.",
     });
     expect(view.consoleHref).toBe("/#switch");
@@ -233,7 +233,9 @@ describe("playerView", () => {
       },
     });
     expect(stockView.games[0]?.best).toBe("Stock");
-    expect(stockView.preview.title).toBe("Peanuts Native on Adreno 740: stock is fine here");
+    expect(stockView.preview.title).toBe(
+      "Peanuts Native (Switch) on Adreno 740: stock is fine here",
+    );
   });
 
   test("says what an unranked player needs, with no table or graph", () => {
@@ -343,6 +345,13 @@ describe("playerView", () => {
     );
   });
 
+  test("names the console in the link preview, so one player's consoles read apart", () => {
+    const wii = playerView(data, result("adreno-740", "wii", "dolphin")).preview.title;
+    const gamecube = playerView(data, result("adreno-740", "gamecube", "dolphin")).preview.title;
+    expect(wii).toMatch(/^Dolphin \(Wii\) on Adreno 740: /);
+    expect(gamecube).toMatch(/^Dolphin \(GameCube\) on Adreno 740: /);
+  });
+
   test("says its one game when a driver has only one", () => {
     const dolphin = playerView(data, result("adreno-740", "wii", "dolphin"));
     expect(dolphin.readout.sentence).toBe(
@@ -380,7 +389,7 @@ describe("gameView", () => {
     expect(view.rows.find((row) => row.stock)?.averageFps).toBe("30.0");
     expect(weab).toMatchObject({ unverified: true, maintainerTested: false });
     expect(view.preview.title).toBe(
-      "Xenoblade Chronicles 3 in Eden Duo on Adreno 740: use Mr. Purple Turnip T22 (+15.0%)",
+      "Xenoblade Chronicles 3 in Eden Duo (Switch) on Adreno 740: use Mr. Purple Turnip T22 (+15.0%)",
     );
     expect(view.playerHref).toBe("/adreno-740/switch/eden-duo/");
   });

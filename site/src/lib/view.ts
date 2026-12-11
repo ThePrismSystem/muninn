@@ -486,7 +486,14 @@ function pageBase(
     kind: player.kind,
     readout,
     updated: formatUpdated(data.dataset.generatedAt),
-    preview: { title: previewTitle(subject, gpu, readout), description: readout.sentence },
+    preview: {
+      title: previewTitle(
+        `${subject} (${consoleName(result.console, data.catalog)})`,
+        gpu,
+        readout,
+      ),
+      description: readout.sentence,
+    },
     groupLinks: groupLinks(data, group, target),
   };
 }

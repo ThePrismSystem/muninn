@@ -140,6 +140,11 @@ p {
   color: var(--muted);
 }
 
+/* Keeps the date and time on one line when the meta line wraps. */
+.splits-meta .updated {
+  white-space: nowrap;
+}
+
 .splits ul {
   margin: 0;
   padding: 0;

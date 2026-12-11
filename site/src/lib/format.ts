@@ -28,8 +28,12 @@ export function formatNumber(value: number | null, digits: number): string {
   return value === null ? "n/a" : value.toFixed(digits);
 }
 
+/** When the dataset was built, as "updated 11 Dec 2026, 03:07 UTC". */
 export function formatUpdated(iso: string): string {
-  return `updated ${new Date(iso).toISOString().slice(TIME_START, TIME_END)} UTC`;
+  const date = new Date(iso);
+  const time = date.toISOString().slice(TIME_START, TIME_END);
+  const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  return `updated ${String(date.getUTCDate())} ${month} ${String(date.getUTCFullYear())}, ${time} UTC`;
 }
 
 export function plural(count: number, word: string): string {

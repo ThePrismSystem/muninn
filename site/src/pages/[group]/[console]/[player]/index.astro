@@ -68,7 +68,8 @@ function details(row: (typeof view.splits)[number]): string[] {
       <section class="splits" aria-label="Splits against stock">
         {view.splits.length > 0 && (
           <p class="splits-meta" id="splits-title">
-            Splits against stock · Vulkan · {plural(view.devices, "device")} · {view.updated}
+            Splits against stock · Vulkan · {plural(view.devices, "device")} ·{" "}
+            <span class="updated">{view.updated}</span>
           </p>
         )}
         {view.splits.length > 0 && (
