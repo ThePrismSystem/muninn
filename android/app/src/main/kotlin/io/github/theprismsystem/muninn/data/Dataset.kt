@@ -75,22 +75,35 @@ sealed interface Recommendation {
     data object NotRanked : Recommendation
 }
 
+/** What a driver's standing against stock carries, across a player's games or in one game. */
+interface DriverStanding {
+    /** "stock" or "<source>@<release>". */
+    val driver: String
+
+    /** Against stock: 0.12 means 12% faster. Null when not linked to stock. */
+    val percent: Double?
+    val ranked: Boolean
+    val forThisGpu: Boolean
+    val devices: Int
+    val models: List<String>
+    val maintainerTested: Boolean
+    val unverified: Boolean
+}
+
 /** A driver across a player's games. Its percent is the geometric mean of its ranked games. */
 @Serializable
 data class DriverSummary(
-    /** "stock" or "<source>@<release>". */
-    val driver: String,
-    /** Against stock: 0.12 means 12% faster. Null when not linked to stock. */
-    val percent: Double?,
-    val ranked: Boolean,
-    val forThisGpu: Boolean,
-    val devices: Int,
-    val models: List<String>,
-    val maintainerTested: Boolean,
-    val unverified: Boolean,
+    override val driver: String,
+    override val percent: Double?,
+    override val ranked: Boolean,
+    override val forThisGpu: Boolean,
+    override val devices: Int,
+    override val models: List<String>,
+    override val maintainerTested: Boolean,
+    override val unverified: Boolean,
     val games: Int,
     val flaggedGames: List<String>,
-)
+) : DriverStanding
 
 @Serializable
 data class GameResult(
@@ -101,20 +114,20 @@ data class GameResult(
 /** A driver in one game. */
 @Serializable
 data class GameDriverResult(
-    val driver: String,
-    val percent: Double?,
-    val ranked: Boolean,
-    val forThisGpu: Boolean,
-    val devices: Int,
-    val models: List<String>,
-    val maintainerTested: Boolean,
-    val unverified: Boolean,
+    override val driver: String,
+    override val percent: Double?,
+    override val ranked: Boolean,
+    override val forThisGpu: Boolean,
+    override val devices: Int,
+    override val models: List<String>,
+    override val maintainerTested: Boolean,
+    override val unverified: Boolean,
     val flagged: Boolean,
     val minorGlitchDevices: Int,
     val averageFps: Double?,
     val onePercentLowFps: Double?,
     val stuttersPerMinute: Double?,
-)
+) : DriverStanding
 
 /** The dataset with the catalog it names things from. */
 data class ResultsData(

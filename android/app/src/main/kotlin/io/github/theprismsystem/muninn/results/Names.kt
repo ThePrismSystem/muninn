@@ -18,7 +18,8 @@ data class PlayerName(
     val kind: PlayerKind?,
 )
 
-private const val STOCK = "stock"
+/** The Thor's built-in driver, the reference every lead is measured against. */
+internal const val STOCK = "stock"
 private const val MODEL_PREFIX = "Thor "
 
 /** "stock", or "<source>@<release>" named by its source and linked to its release. */
