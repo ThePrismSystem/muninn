@@ -247,10 +247,28 @@ describe("gameView", () => {
       stuttersPerMinute: "n/a",
     });
     expect(view.rows.find((row) => row.stock)?.averageFps).toBe("30.0");
+    expect(weab).toMatchObject({ unverified: true, maintainerTested: false });
     expect(view.preview.title).toBe(
       "Xenoblade Chronicles 3 in Eden Duo on Adreno 740: use Mr. Purple Turnip T22 (+15.0%)",
     );
     expect(view.playerHref).toBe("/adreno-740/switch/eden-duo/");
+  });
+
+  test("marks a maintainer-tested driver in one game", () => {
+    const tested: PlayerResult = {
+      ...eden,
+      games: eden.games.map((game) => ({
+        ...game,
+        drivers: game.drivers.map((driver) =>
+          driver.driver === P ? { ...driver, maintainerTested: true } : driver,
+        ),
+      })),
+    };
+    const view = gameView(data, tested, "xenoblade-chronicles-3");
+    expect(view.rows.find((row) => row.driver === P)).toMatchObject({
+      maintainerTested: true,
+      unverified: false,
+    });
   });
 
   test("notes minor glitches without flagging them", () => {

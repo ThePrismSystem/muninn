@@ -9,6 +9,13 @@ export interface GraphGeometry {
   readonly width: number;
   readonly height: number;
   readonly stockY: number;
+  /** The plotting area inside the axis labels. */
+  readonly plot: {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  };
   readonly gridlines: readonly { y: number; label: string }[];
   readonly ticks: readonly { x: number; label: string }[];
   readonly line: string;
@@ -89,6 +96,12 @@ export function deltaGraph(
     width: size.width,
     height: size.height,
     stockY,
+    plot: {
+      left: PAD.left,
+      right: size.width - PAD.right,
+      top: PAD.top,
+      bottom: size.height - PAD.bottom,
+    },
     gridlines,
     ticks: points.map((point, index) => ({ x: x(index), label: String(point.number) })),
     line,

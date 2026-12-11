@@ -1,0 +1,294 @@
+---
+import { plural } from "../lib/format.js";
+import { deltaGraph } from "../lib/graph.js";
+import type { PlayerView } from "../lib/view.js";
+
+interface Props {
+  graphs: PlayerView["graphs"];
+  selected: string | null;
+}
+
+const { graphs, selected } = Astro.props;
+const SIZE = { width: 460, height: 184 } as const;
+/* Room a game number needs on the x axis, in viewBox units at the phone font size. */
+const TICK_ROOM = 28;
+const AXIS_BASELINE = 4;
+const TICK_BASELINE = 6;
+const POINT = 3.5;
+const BEST_POINT = 5;
+
+function listNumbers(numbers: readonly number[]): string {
+  const text = numbers.map(String);
+  return text.length <= 1
+    ? text.join("")
+    : `${text.slice(0, -1).join(", ")} and ${text.at(-1) ?? ""}`;
+}
+
+const plots = graphs.map((series, index) => {
+  const geometry = deltaGraph(series.points, SIZE);
+  const spacing = (geometry.plot.right - geometry.plot.left) / Math.max(series.points.length, 1);
+  const step = Math.max(1, Math.ceil(TICK_ROOM / spacing));
+  const measured = series.points.filter((point) => point.percent !== null);
+  const ahead = measured.filter((point) => (point.percent ?? 0) >= 0).length;
+  const best = series.points.filter((point) => point.best).map((point) => point.number);
+  const summary = `${series.label} against stock: ahead in ${String(ahead)} of ${plural(measured.length, "game")}, behind in ${String(measured.length - ahead)}.`;
+  const bestText =
+    best.length === 0
+      ? ""
+      : ` Best driver in ${best.length === 1 ? "game" : "games"} ${listNumbers(best)}.`;
+  return {
+    series,
+    geometry,
+    id: `graph-${String(index)}`,
+    ticks: geometry.ticks.filter((_, tick) => tick % step === 0),
+    label: summary + bestText,
+  };
+});
+---
+
+<section class="graphs" aria-labelledby="graph-title">
+  <h2 id="graph-title">One driver, game by game</h2>
+  <fieldset class="pick">
+    <legend class="visually-hidden">Driver to draw</legend>
+    {plots.map(({ series, geometry: g, id, ticks, label }) => (
+      <div class="choice">
+        <input type="radio" name="graph-driver" id={id} checked={series.driver === selected} />
+        <label for={id}>{series.label}</label>
+        <figure class="plot">
+          <svg viewBox={`0 0 ${String(g.width)} ${String(g.height)}`} role="img" aria-label={label}>
+            <defs>
+              <clipPath id={`${id}-above`}>
+                <rect x="0" y="0" width={g.width} height={g.stockY} />
+              </clipPath>
+              <clipPath id={`${id}-below`}>
+                <rect x="0" y={g.stockY} width={g.width} height={g.height - g.stockY} />
+              </clipPath>
+            </defs>
+            {g.gridlines.map((line) => (
+              <line
+                class:list={["grid", { stock: line.label === "stock" }]}
+                x1={g.plot.left}
+                x2={g.plot.right}
+                y1={line.y}
+                y2={line.y}
+              />
+            ))}
+            {g.gridlines.map((line) => (
+              <text
+                class:list={["axis", { "stock-label": line.label === "stock" }]}
+                x="0"
+                y={line.y + AXIS_BASELINE}
+              >
+                {line.label}
+              </text>
+            ))}
+            {g.area !== "" && (
+              <>
+                <path class="area ahead" d={g.area} clip-path={`url(#${id}-above)`} />
+                <path class="area behind" d={g.area} clip-path={`url(#${id}-below)`} />
+                <path class="line ahead" d={g.line} clip-path={`url(#${id}-above)`} />
+                <path class="line behind" d={g.line} clip-path={`url(#${id}-below)`} />
+              </>
+            )}
+            {g.points.map((point) => (
+              <circle
+                class:list={["point", point.best ? "best" : point.trend]}
+                cx={point.x}
+                cy={point.y}
+                r={point.best ? BEST_POINT : POINT}
+              />
+            ))}
+            {ticks.map((tick) => (
+              <text class="tick" x={tick.x} y={g.height - TICK_BASELINE} text-anchor="middle">
+                {tick.label}
+              </text>
+            ))}
+          </svg>
+          <figcaption>
+            Games are numbered as in the table above. Gold points are games where {series.short} is
+            the best driver.
+          </figcaption>
+        </figure>
+      </div>
+    ))}
+  </fieldset>
+</section>
+
+<style>
+  .graphs {
+    margin-top: var(--space-section);
+  }
+
+  h2 {
+    font-size: 22px;
+    line-height: 1.15;
+    font-weight: 800;
+    font-stretch: 108%;
+  }
+
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .choice {
+    display: contents;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 0 14px;
+    border: 1px solid var(--seam-strong);
+    border-radius: var(--radius-control);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--soft);
+    cursor: pointer;
+  }
+
+  label:hover {
+    color: var(--text);
+    border-color: var(--outline);
+  }
+
+  input:checked + label {
+    padding-inline: 13px;
+    border: 2px solid var(--text);
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  input:focus-visible + label {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .plot {
+    display: none;
+    order: 1;
+    flex: 1 0 100%;
+    margin: var(--space-sm) 0 0;
+  }
+
+  input:checked ~ .plot {
+    display: block;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 680px;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grid,
+  .line {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .grid {
+    stroke: var(--seam);
+    stroke-width: 1;
+  }
+
+  .grid.stock {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+  }
+
+  /* The SVG scales with the page; these steps keep axis text near 12px on screen. */
+  text {
+    font-size: 8.5px;
+  }
+
+  @media (max-width: 760px) {
+    text {
+      font-size: 10.5px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    text {
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    text {
+      font-size: 16px;
+    }
+  }
+
+  .axis,
+  .tick {
+    fill: var(--muted);
+    font-family: var(--font-numbers);
+  }
+
+  .stock-label {
+    fill: var(--text);
+    font-family: var(--font-words);
+    font-weight: 700;
+  }
+
+  .area {
+    fill-opacity: 0.14;
+  }
+
+  .area.ahead {
+    fill: var(--green);
+  }
+
+  .area.behind {
+    fill: var(--red);
+  }
+
+  .line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .line.ahead {
+    stroke: var(--green);
+  }
+
+  .line.behind {
+    stroke: var(--red);
+  }
+
+  .point.ahead {
+    fill: var(--green);
+  }
+
+  .point.behind {
+    fill: var(--red);
+  }
+
+  .point.best {
+    fill: var(--gold);
+  }
+
+  figcaption {
+    margin-top: var(--space-sm);
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

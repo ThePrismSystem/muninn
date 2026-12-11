@@ -149,6 +149,8 @@ interface GameDriverRow {
   readonly best: boolean;
   readonly stock: boolean;
   readonly flagged: boolean;
+  readonly maintainerTested: boolean;
+  readonly unverified: boolean;
   readonly minorGlitches: string | null;
   readonly averageFps: string;
   readonly onePercentLowFps: string;
@@ -172,6 +174,9 @@ export type LinkTarget =
       readonly player: string;
       readonly game: string;
     };
+
+/** Game rows shown before "Show all". */
+export const GAMES_SHOWN = 6;
 
 const ROW_DIGITS = 1;
 const CELL_DIGITS = 0;
@@ -565,6 +570,8 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
       averageFps: formatNumber(entry.averageFps, ROW_DIGITS),
       onePercentLowFps: formatNumber(entry.onePercentLowFps, ROW_DIGITS),
       stuttersPerMinute: formatNumber(entry.stuttersPerMinute, ROW_DIGITS),
+      maintainerTested: entry.maintainerTested,
+      unverified: entry.unverified,
       releaseUrl: name.releaseUrl,
     };
   });

@@ -1,0 +1,128 @@
+---
+import type { GetStaticPaths } from "astro";
+
+import Contribute from "../../../../../components/Contribute.astro";
+import MethodNote from "../../../../../components/MethodNote.astro";
+import Readout from "../../../../../components/Readout.astro";
+import SampleTag from "../../../../../components/SampleTag.astro";
+import SplitRow from "../../../../../components/SplitRow.astro";
+import Base from "../../../../../layouts/Base.astro";
+import { loadSiteData } from "../../../../../lib/data.js";
+import { plural } from "../../../../../lib/format.js";
+import { paths } from "../../../../../lib/names.js";
+import { gameView } from "../../../../../lib/view.js";
+
+export const getStaticPaths = (() =>
+  loadSiteData().dataset.results.flatMap((result) =>
+    result.games.map((entry) => ({
+      params: {
+        group: result.gpuGroup,
+        console: result.console,
+        player: result.player,
+        game: entry.game,
+      },
+      props: { result, game: entry.game },
+    })),
+  )) satisfies GetStaticPaths;
+
+const { result, game } = Astro.props;
+const data = loadSiteData();
+const view = gameView(data, result, game);
+const home = paths.home(view.group);
+
+function details(row: (typeof view.rows)[number]): string[] {
+  if (row.stock) {
+    return ["reference run"];
+  }
+  return [
+    plural(row.devices, "device"),
+    ...(row.unverified ? ["unverified"] : []),
+    ...(row.maintainerTested ? ["maintainer-tested"] : []),
+    ...(row.minorGlitches === null ? [] : [row.minorGlitches]),
+  ];
+}
+---
+
+<Base
+  title={view.preview.title}
+  description={view.preview.description}
+  path={paths.game(view.group, view.console, view.player, view.game)}
+  home={home}
+  groupLinks={view.groupLinks}
+>
+  <main class="wrap result">
+    <p class="crumbs">
+      <a href={home}>Consoles</a>
+      {" / "}
+      <a href={view.consoleHref}>{view.consoleName}</a>
+      {" / "}
+      <a href={view.playerHref}>{view.name}</a>
+      {` · ${view.gpu}`}
+    </p>
+    <div class="heading">
+      <h1>{view.title}</h1>
+      {data.sample && <SampleTag />}
+    </div>
+    <div class="board">
+      <Readout readout={view.readout} />
+      <section class="splits" aria-label="Splits against stock">
+        {view.rows.length > 0 && (
+          <p class="splits-meta" id="splits-title">
+            Splits against stock in this game · Vulkan · {view.updated}
+          </p>
+        )}
+        {view.rows.length > 0 && (
+          <ul role="list">
+            {view.rows.map((row) => (
+              <SplitRow
+                label={row.label}
+                details={details(row)}
+                releaseUrl={row.releaseUrl}
+                delta={row.delta}
+                best={row.best}
+                flag={row.flagged ? "Crashes or breaks this game" : null}
+              >
+                <p class="stats">
+                  <span>
+                    Average fps <span class="mono">{row.averageFps}</span>
+                  </span>
+                  <span>
+                    1% low <span class="mono">{row.onePercentLowFps}</span>
+                  </span>
+                  <span>
+                    Stutters a minute <span class="mono">{row.stuttersPerMinute}</span>
+                  </span>
+                </p>
+              </SplitRow>
+            ))}
+          </ul>
+        )}
+        {view.unranked.length > 0 && (
+          <p class="unranked-note">
+            Not ranked yet: {view.unranked.map((note) => `${note.label} ${note.reason}.`).join(" ")}
+          </p>
+        )}
+      </section>
+    </div>
+    <section class="closing" aria-label="About these results">
+      <MethodNote />
+      <Contribute />
+    </section>
+  </main>
+</Base>
+
+<style>
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-md);
+    flex-basis: 100%;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .stats .mono {
+    margin-left: 2px;
+    color: var(--soft);
+  }
+</style>

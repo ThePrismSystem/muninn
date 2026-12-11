@@ -85,3 +85,80 @@ p {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Result pages: the player and game pages share their frame. */
+.result {
+  padding-block: var(--space-xl) 64px;
+}
+
+.crumbs {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.crumbs a {
+  color: var(--muted);
+}
+
+.crumbs a:hover {
+  color: var(--text);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) 14px;
+  margin-top: 10px;
+}
+
+.heading h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 112%;
+  overflow-wrap: anywhere;
+}
+
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  gap: 28px var(--space-section);
+  margin-top: var(--space-xl);
+}
+
+.splits {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+.splits-meta {
+  margin-bottom: var(--space-sm);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.splits ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--seam);
+}
+
+.unranked-note {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xl) var(--space-section);
+  margin-top: var(--space-section);
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--seam);
+}

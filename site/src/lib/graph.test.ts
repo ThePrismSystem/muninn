@@ -27,6 +27,21 @@ describe("deltaGraph", () => {
     ]);
   });
 
+  test("gives the plot box inside the axis labels", () => {
+    const { plot } = deltaGraph(points(0.1), SIZE);
+    expect(plot.left).toBeGreaterThan(0);
+    expect(plot.right).toBeLessThan(SIZE.width);
+    expect(plot.top).toBeGreaterThanOrEqual(0);
+    expect(plot.bottom).toBeLessThan(SIZE.height);
+    const graph = deltaGraph(points(0.1, -0.2), SIZE);
+    expect(graph.gridlines[0]?.y).toBe(graph.plot.top);
+    expect(graph.gridlines.at(-1)?.y).toBe(graph.plot.bottom);
+    for (const tick of graph.ticks) {
+      expect(tick.x).toBeGreaterThan(graph.plot.left);
+      expect(tick.x).toBeLessThan(graph.plot.right);
+    }
+  });
+
   test("spaces games evenly and numbers them", () => {
     const graph = deltaGraph(points(0.1, 0.2, 0.05), SIZE);
     expect(graph.ticks.map((tick) => tick.label)).toEqual(["1", "2", "3"]);

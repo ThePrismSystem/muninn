@@ -11,15 +11,23 @@ interface Props {
 const { delta, size, best = false } = Astro.props;
 const UP = "M6 1.5l5 8H1z";
 const DOWN = "M6 10.5l5-8H1z";
+/* A mono decimal point takes a whole cell; at readout size it's pulled in. */
+const [whole = delta.text, fraction] = size === "readout" ? delta.text.split(".") : [delta.text];
 ---
 
 <span class:list={["delta", "mono", size, best ? "best" : delta.trend]}>
-  {delta.trend !== "even" && (
+  {size !== "readout" && delta.trend !== "even" && (
     <svg viewBox="0 0 12 12" aria-hidden="true">
       <path d={delta.trend === "ahead" ? UP : DOWN} fill="currentColor" />
     </svg>
   )}
-  {delta.text}
+  {whole}
+  {fraction !== undefined && (
+    <>
+      <span class="point">.</span>
+      {fraction}
+    </>
+  )}
 </span>
 
 <style>
@@ -54,9 +62,8 @@ const DOWN = "M6 10.5l5-8H1z";
     gap: 0.12em;
   }
 
-  .readout svg {
-    width: 0.36em;
-    height: 0.36em;
+  .point {
+    margin-inline: -0.2em;
   }
 
   @media (min-width: 900px) {

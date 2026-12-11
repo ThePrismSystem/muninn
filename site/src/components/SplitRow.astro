@@ -1,0 +1,80 @@
+---
+import type { Delta as DeltaValue } from "../lib/format.js";
+import Delta from "./Delta.astro";
+import GlitchFlag from "./GlitchFlag.astro";
+
+interface Props {
+  label: string;
+  /** Device count, or "reference run" for stock, then any labels. */
+  details: readonly string[];
+  releaseUrl: string | null;
+  delta: DeltaValue | null;
+  best: boolean;
+  flag: string | null;
+}
+
+const { label, details, releaseUrl, delta, best, flag } = Astro.props;
+---
+
+<li class="split">
+  <div class="who">
+    <span class="name">{label}</span>
+    {flag !== null && <GlitchFlag text={flag} />}
+    <span class="meta">
+      {details.join(" · ")}
+      {releaseUrl !== null && (
+        <>
+          {" · "}
+          <a href={releaseUrl}>
+            release page<span class="visually-hidden"> for {label}</span>
+          </a>
+        </>
+      )}
+    </span>
+    <slot />
+  </div>
+  {delta === null ? <span class="na">n/a</span> : <Delta delta={delta} size="row" best={best} />}
+</li>
+
+<style>
+  .split {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: 48px;
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--seam);
+  }
+
+  .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-sm);
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .meta a {
+    color: var(--blue);
+  }
+
+  .na {
+    flex: none;
+    font-family: var(--font-numbers);
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

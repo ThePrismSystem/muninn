@@ -1,0 +1,140 @@
+---
+import type { GetStaticPaths } from "astro";
+
+import Contribute from "../../../../components/Contribute.astro";
+import DeltaGraph from "../../../../components/DeltaGraph.astro";
+import GameTable from "../../../../components/GameTable.astro";
+import MethodNote from "../../../../components/MethodNote.astro";
+import Readout from "../../../../components/Readout.astro";
+import SampleTag from "../../../../components/SampleTag.astro";
+import SplitRow from "../../../../components/SplitRow.astro";
+import TypeTag from "../../../../components/TypeTag.astro";
+import Base from "../../../../layouts/Base.astro";
+import { loadSiteData } from "../../../../lib/data.js";
+import { plural } from "../../../../lib/format.js";
+import { paths } from "../../../../lib/names.js";
+import { playerView } from "../../../../lib/view.js";
+
+export const getStaticPaths = (() =>
+  loadSiteData().dataset.results.map((result) => ({
+    params: { group: result.gpuGroup, console: result.console, player: result.player },
+    props: { result },
+  }))) satisfies GetStaticPaths;
+
+const { result } = Astro.props;
+const data = loadSiteData();
+const view = playerView(data, result);
+const home = paths.home(view.group);
+
+function details(row: (typeof view.splits)[number]): string[] {
+  if (row.stock) {
+    return ["reference run"];
+  }
+  return [
+    plural(row.devices, "device"),
+    ...(row.unverified ? ["unverified"] : []),
+    ...(row.maintainerTested ? ["maintainer-tested"] : []),
+  ];
+}
+---
+
+<Base
+  title={view.preview.title}
+  description={view.preview.description}
+  path={paths.player(view.group, view.console, view.player)}
+  home={home}
+  groupLinks={view.groupLinks}
+>
+  <main class="wrap result">
+    <p class="crumbs">
+      <a href={home}>Consoles</a> / <a href={view.consoleHref}>{view.consoleName}</a> · {view.gpu}
+    </p>
+    <div class="heading">
+      <h1>{view.name}</h1>
+      <TypeTag kind={view.kind} />
+      {data.sample && <SampleTag />}
+    </div>
+    {view.tabs.length > 1 && (
+      <nav class="tabs" aria-label={`${view.consoleName} players`}>
+        {view.tabs.map((tab) => (
+          <a href={tab.href} aria-current={tab.current ? "page" : undefined}>
+            {tab.label}
+          </a>
+        ))}
+      </nav>
+    )}
+    <div class="board">
+      <Readout readout={view.readout} />
+      <section class="splits" aria-label="Splits against stock">
+        {view.splits.length > 0 && (
+          <p class="splits-meta" id="splits-title">
+            Splits against stock · Vulkan · {plural(view.devices, "device")} · {view.updated}
+          </p>
+        )}
+        {view.splits.length > 0 && (
+          <ul role="list">
+            {view.splits.map((row) => (
+              <SplitRow
+                label={row.label}
+                details={details(row)}
+                releaseUrl={row.releaseUrl}
+                delta={row.delta}
+                best={row.best}
+                flag={row.flag}
+              />
+            ))}
+          </ul>
+        )}
+        {view.unranked.length > 0 && (
+          <p class="unranked-note">
+            Not ranked yet: {view.unranked.map((note) => `${note.label} ${note.reason}.`).join(" ")}
+          </p>
+        )}
+      </section>
+    </div>
+    {view.columns.length > 0 && <GameTable view={view} />}
+    {view.graphs.length > 0 && view.games.length > 1 && (
+      <DeltaGraph graphs={view.graphs} selected={view.selected} />
+    )}
+    <section class="closing" aria-label="About these results">
+      <MethodNote />
+      <Contribute />
+    </section>
+  </main>
+</Base>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: var(--space-xs);
+    margin-top: 18px;
+    border-bottom: 1px solid var(--seam);
+    overflow-x: auto;
+    font-size: 15px;
+    scrollbar-width: thin;
+  }
+
+  .tabs a {
+    flex: none;
+    padding: 10px 14px 7px;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .tabs a:hover {
+    color: var(--text);
+  }
+
+  .tabs a[aria-current="page"] {
+    border-bottom-color: var(--blue);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .tabs a:focus-visible {
+    outline-offset: -2px;
+  }
+</style>
