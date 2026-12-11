@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T08:05:48+00:00",
+  "generatedAt": "2026-12-11T17:54:16+00:00",
   "title": "Design System: Muninn",
   "extensions": {
     "colorMeta": {
@@ -598,6 +598,26 @@
       "type-tag": {
         "displayName": "Type Tag",
         "purpose": "\"Emulator\" or \"Native port\" inside the player type tag."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Muninn at the top of the app rail."
+      },
+      "panel-heading": {
+        "displayName": "Panel Heading",
+        "purpose": "The driver name heading the driver panel."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "The name on a choice card."
+      },
+      "number": {
+        "displayName": "Number",
+        "purpose": "Frame rate and stutter columns in the app's game table."
+      },
+      "graph-label": {
+        "displayName": "Graph Label",
+        "purpose": "The app delta graph's axis labels."
       }
     },
     "shadows": [
@@ -617,18 +637,28 @@
         "name": "focus-web-outline",
         "value": "outline: 2px solid var(--blue); outline-offset: 2px",
         "purpose": "Website :focus-visible on every control."
+      },
+      {
+        "name": "focus-quiet",
+        "value": "focus kept, drawn at rest",
+        "purpose": "While the bottom screen's game picker holds the D-pad, the top screen's focus draws at rest so only one place on the two screens looks selected."
+      },
+      {
+        "name": "focus-pill-app",
+        "value": "2dp focus-blue border, 2dp gap, space always reserved",
+        "purpose": "App primary button focus; the reserved space keeps focus from moving the layout."
       }
     ],
     "motion": [
       {
         "name": "number-settle",
-        "value": "300ms ease-out",
-        "purpose": "Numbers settle to their value on load. From the direction contract; static mocks cannot show it."
+        "value": "300ms FastOutSlowIn, alpha 0.4 to 1, rising 10dp",
+        "purpose": "The app readout number settles into place when the answer changes."
       },
       {
         "name": "focus-move",
         "value": "120ms fade",
-        "purpose": "Focus moves between controls. From the direction contract."
+        "purpose": "Focus fill and border fade in and out on every app control."
       },
       {
         "name": "timer-digits",
@@ -754,9 +784,9 @@
       "name": "Navigation Rail",
       "kind": "nav",
       "refersTo": "rail-indicator",
-      "description": "App rail: Results, Record, Data with a blue pill indicator.",
-      "html": "<nav class=\"ds-rail\"><span class=\"ds-wm\">Muninn</span><a href=\"#\" aria-current=\"page\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 12h11M4 18h7\"/></svg></span>Results</a><a href=\"#\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"currentColor\"/></svg></span>Record</a></nav>",
-      "css": ".ds-rail{width:84px;background:#07080A;border-right:1px solid #1C2129;display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0;font-family:'Archivo',system-ui,sans-serif;}.ds-wm{font-size:14px;font-weight:800;font-stretch:112%;color:#E8ECF0}.ds-rail a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#8A939D;text-decoration:none}.ds-ind{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}.ds-rail a[aria-current]{color:#E8ECF0;font-weight:700}.ds-rail a[aria-current] .ds-ind{background:#0E2236;color:#2FA8FF}.ds-rail a:focus-visible{outline:none}.ds-rail a:focus-visible .ds-ind{box-shadow:0 0 0 2px #2FA8FF}"
+      "description": "App rail: Results and Data with a blue pill indicator; Record joins when recording ships. Entering the rail lands on the current destination.",
+      "html": "<nav class=\"ds-rail\"><span class=\"ds-wm\">Muninn</span><a href=\"#\" aria-current=\"page\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 12h11M4 18h7\"/></svg></span>Results</a><a href=\"#\"><span class=\"ds-ind\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 6a7 3 0 1 0 14 0a7 3 0 1 0 -14 0\"/><path d=\"M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3\"/></svg></span>Data</a></nav>",
+      "css": ".ds-rail{width:84px;background:#07080A;border-right:1px solid #1C2129;display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0;font-family:'Archivo',system-ui,sans-serif;}.ds-wm{font-size:14px;font-weight:800;font-stretch:112%;color:#E8ECF0}.ds-rail a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#8A939D;text-decoration:none}.ds-ind{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}.ds-rail a[aria-current]{color:#E8ECF0;font-weight:700}.ds-rail a[aria-current] .ds-ind{background:#0E2236;color:#2FA8FF}.ds-rail a:focus-visible{outline:none}.ds-rail a:focus-visible .ds-ind{background:#0E2236;outline:2px solid #2FA8FF;outline-offset:-2px}"
     },
     {
       "name": "Button Legend",
@@ -805,6 +835,54 @@
       "description": "Dashed tag shown only on sample builds; the dashed stroke marks data that is not live.",
       "html": "<span class=\"ds-sample\">Sample data</span>",
       "css": ".ds-sample{display:inline-block;font:400 12px/1.4 'Archivo',system-ui,sans-serif;color:#8A939D;border:1px dashed #3A414C;border-radius:6px;padding:1px 6px;white-space:nowrap}"
+    },
+    {
+      "name": "Tonal Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Small action such as Change device or Release page, with an optional trailing icon.",
+      "html": "<button class=\"ds-tonal\">Release page<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v6H4V6h6\"/></svg></button>",
+      "css": ".ds-tonal{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;background:#12151A;color:#E8ECF0;border:1px solid #2A313C;border-radius:8px;font:600 13px 'Archivo',system-ui,sans-serif;transition:background .12s,border-color .12s}.ds-tonal:focus-visible{outline:none;background:#0E2236;border:2px solid #2FA8FF;padding:0 11px}"
+    },
+    {
+      "name": "Title Row Switcher",
+      "kind": "nav",
+      "refersTo": "title-switcher",
+      "description": "Player screen title row: the console switcher with a chevron, then the GPU group line.",
+      "html": "<div class=\"ds-title\"><button class=\"ds-switch\">Switch<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9l6 6 6-6\"/></svg></button><span class=\"ds-ctx\">Adreno 740 · Thor Base, Pro, Max</span></div>",
+      "css": ".ds-title{display:flex;align-items:baseline;gap:12px;height:34px;font-family:'Archivo',system-ui,sans-serif}.ds-switch{display:inline-flex;align-items:center;gap:6px;margin-left:-6px;padding:0 6px;background:transparent;color:#E8ECF0;border:2px solid transparent;border-radius:6px;font-size:20px;font-weight:800;font-stretch:112%;transition:background .12s,border-color .12s}.ds-switch:focus-visible{outline:none;background:#0E2236;border-color:#2FA8FF}.ds-ctx{font-size:13px;color:#8A939D}"
+    },
+    {
+      "name": "Player Tabs",
+      "kind": "nav",
+      "refersTo": "player-tab-current",
+      "description": "A console's players; the current one underlined in focus blue, the type as a bare label.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\" aria-selected=\"true\">Eden Duo<span>Emulator</span></button><button class=\"ds-tab\">Peanuts Native<span>Native port</span></button></div>",
+      "css": ".ds-tabs{display:flex;gap:4px;border-bottom:1px solid #1C2129;font-family:'Archivo',system-ui,sans-serif}.ds-tab{display:inline-flex;align-items:baseline;gap:8px;padding:8px 14px 9px;background:transparent;border:2px solid transparent;border-radius:6px;color:#8A939D;font-size:15px;font-weight:600}.ds-tab span{font-size:11px;font-weight:500;color:#8A939D}.ds-tab[aria-selected=true]{color:#E8ECF0;font-weight:700;background:linear-gradient(#2FA8FF,#2FA8FF) bottom/100% 3px no-repeat}.ds-tab:focus-visible{outline:none;background:#0E2236;border-color:#2FA8FF}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "text-link",
+      "description": "Underlined soft link, shifted left by its padding so its words align with the column.",
+      "html": "<a class=\"ds-link\" href=\"#\">How these scores work</a>",
+      "css": ".ds-link{display:inline-block;margin-left:-6px;padding:1px 6px;color:#C3CAD2;font:400 13px/19px 'Archivo',system-ui,sans-serif;text-decoration:underline;border:2px solid transparent;border-radius:4px}.ds-link:focus-visible{outline:none;background:#0E2236;border-color:#2FA8FF}"
+    },
+    {
+      "name": "Choice Card",
+      "kind": "card",
+      "refersTo": "choice-card",
+      "description": "A 68dp card with a bold name over a muted detail and a check on the chosen one.",
+      "html": "<button class=\"ds-choice\" aria-pressed=\"true\"><span><b>Adreno 740</b><small>Thor Base, Pro, Max</small></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button>",
+      "css": ".ds-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;width:360px;min-height:68px;padding:8px 16px;background:#12151A;color:#E8ECF0;border:1px solid #2A313C;border-radius:10px;text-align:left;font-family:'Archivo',system-ui,sans-serif;transition:background .12s,border-color .12s}.ds-choice b{display:block;font-size:16px;font-weight:700}.ds-choice small{display:block;font-size:13px;color:#8A939D}.ds-choice:focus-visible{outline:none;background:#0E2236;border:2px solid #2FA8FF;padding:7px 15px}"
+    },
+    {
+      "name": "Driver Panel Game Row",
+      "kind": "custom",
+      "refersTo": "game-row",
+      "description": "Bottom screen game list row; the game open on top in focus blue at 700.",
+      "html": "<div class=\"ds-games\"><div class=\"ds-game\"><span class=\"ds-n\">8</span><span class=\"ds-t\">Fire Emblem Engage</span><span class=\"ds-d\">▲ +18%</span></div><div class=\"ds-game ds-open\"><span class=\"ds-n\">9</span><span class=\"ds-t\">Hades</span><span class=\"ds-d\">▲ +16%</span></div></div>",
+      "css": ".ds-games{width:560px;font-family:'Archivo',system-ui,sans-serif}.ds-game{display:flex;align-items:center;height:34px;padding:0 12px;border-top:1px solid #1C2129;color:#E8ECF0;font-size:14px}.ds-n{width:20px;font:400 12px 'Azeret Mono',monospace;color:#8A939D}.ds-t{flex:1}.ds-d{font:700 15px 'Azeret Mono',monospace;color:#E2B02A}.ds-open .ds-n,.ds-open .ds-t{color:#2FA8FF;font-weight:700}"
     }
   ],
   "narrative": {
@@ -853,6 +931,16 @@
         "name": "The Seams Not Shadows Rule",
         "body": "Separate things with a 1 dp seam or a tonal step. If something seems to need a shadow, it probably needs a seam.",
         "section": "elevation"
+      },
+      {
+        "name": "The Count Holds Its Noun Rule",
+        "body": "A count and its noun (\"6 devices\", \"of 30 games\") are joined by a no-break space (U+00A0), so a line never ends between them.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flow Not Truncate Rule",
+        "body": "When a row runs out of width, its caption moves to a second line rather than being cut short. A driver name may end in an ellipsis; a device count never does.",
+        "section": "layout"
       }
     ],
     "dos": [
@@ -862,7 +950,10 @@
       "**Do** show the face-button legend along the bottom of the top screen, listing only the live actions.",
       "**Do** keep split rows unboxed, separated by 1 dp seams; only the focused row gets a fill and border.",
       "**Do** pair every glitch-orange mark with the warning triangle icon and words.",
-      "**Do** keep the primary button chalk white with timer black text."
+      "**Do** keep the primary button chalk white with timer black text.",
+      "**Do** keep one selection across both screens: while the bottom screen holds the D-pad, the top screen's focus draws at rest.",
+      "**Do** join a count and its noun with a no-break space.",
+      "**Do** let a row's caption flow to a second line rather than cut it short."
     ],
     "donts": [
       "**Don't** use gold for anything except the best or recommended driver.",
@@ -870,7 +961,8 @@
       "**Don't** add shadows. Use a seam or a tonal step.",
       "**Don't** put results in cards or draw progress bars for scores.",
       "**Don't** use uppercase labels, eyebrows or kickers above titles.",
-      "**Don't** map behind-red to the Material error role or use it for errors."
+      "**Don't** map behind-red to the Material error role or use it for errors.",
+      "**Don't** draw ripples on app controls. The blue focus treatment is the state Muninn shows."
     ]
   }
 }
