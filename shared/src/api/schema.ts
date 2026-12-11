@@ -26,8 +26,8 @@ export type Registration = z.infer<typeof registrationSchema>;
 
 export const registeredSchema = z.strictObject({ deviceKey });
 
-/** POST /v1/sessions answers with the stored status; a retry can find a hidden one. */
-export const acceptedSchema = z.strictObject({ id: z.uuid(), status: z.enum(SESSION_STATUSES) });
+/** How a session upload, a retry or a reported result answers: the session's status. */
+export const receivedSchema = z.strictObject({ id: z.uuid(), status: z.enum(SESSION_STATUSES) });
 
 export const API_ERROR_CODES = [
   "invalid_json",
@@ -38,6 +38,7 @@ export const API_ERROR_CODES = [
   "stale_signature",
   "invalid_session",
   "daily_limit",
+  "over_budget",
   "registration_limit",
   "conflict",
   "unauthorized",
@@ -105,3 +106,17 @@ export const intakeResultSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("refused"), issues: z.array(issueSchema).min(1) }),
 ]);
 export type IntakeResult = z.infer<typeof intakeResultSchema>;
+
+/** GET /v1/intake/pending: one page of sessions waiting for the hourly check, and the id
+ *  to ask for the next page after. */
+export const pendingPageSchema = z.strictObject({
+  sessions: z.array(pendingSessionSchema),
+  next: z.uuid().nullable(),
+});
+
+/** GET /v1/sessions/<id>: a session's status, and why it was refused. */
+export const sessionStatusSchema = z.strictObject({
+  id: z.uuid(),
+  status: z.enum(SESSION_STATUSES),
+  issues: z.array(issueSchema).optional(),
+});

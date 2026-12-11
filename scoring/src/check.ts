@@ -15,11 +15,22 @@ import { sessionIssues, type RuleCatalog } from "./rules.js";
 
 const FRESH_MINUTES = 10;
 const MINUTE_MS = 60_000;
-/** Enough to show what's wrong, while keeping a refused session's row small. */
+/** Enough to show what's wrong while keeping a refusal small: Zod's messages can echo a
+ *  session's own keys, which a hostile session can make megabytes long. */
 const MAX_ISSUES = 20;
+const MAX_ISSUE_CHARS = 200;
+
+function cut(text: string): string {
+  return text.length > MAX_ISSUE_CHARS ? text.slice(0, MAX_ISSUE_CHARS) : text;
+}
 
 function refused(issues: readonly Issue[]): IntakeResult {
-  return { status: "refused", issues: issues.slice(0, MAX_ISSUES) };
+  return {
+    status: "refused",
+    issues: issues
+      .slice(0, MAX_ISSUES)
+      .map((issue) => ({ path: cut(issue.path), message: cut(issue.message) })),
+  };
 }
 
 function whole(message: string): IntakeResult {

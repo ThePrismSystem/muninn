@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
+import { runIntake } from "./intake.js";
 import {
   buildDataset,
   publishedCatalog,
@@ -23,12 +24,15 @@ import {
   withKnownReleases,
 } from "./publish.js";
 import { discoverReleases, type Fetcher } from "./releases.js";
+import { ruleCatalog } from "./rules.js";
 
 const USAGE = `Usage:
   score releases --catalog <dir> --out <file>
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
   score games (--dat <file> | --gametdb <file>) --source <text> --out <file>
   score export --api <url> --out <file>                 (MUNINN_EXPORT_TOKEN)
+  score intake --api <url> --catalog <dir> --config <file>
+                                     (MUNINN_EXPORT_TOKEN, MUNINN_INTAKE_TOKEN)
   score held --api <url>                                (MUNINN_ADMIN_TOKEN)
   score approve|hide-session --api <url> --session <id> (MUNINN_ADMIN_TOKEN)
   score hide-device|show-device --api <url> --device <pseudonym> (MUNINN_ADMIN_TOKEN)`;
@@ -52,6 +56,7 @@ const REQUIRED = {
   build: ["export", "catalog", "config", "releases", "out"],
   games: ["source", "out"],
   export: ["api", "out"],
+  intake: ["api", "catalog", "config"],
   held: ["api"],
   approve: ["api", "session"],
   "hide-session": ["api", "session"],
@@ -147,6 +152,32 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     const exported = await exportRuns(access(options, deps, "MUNINN_EXPORT_TOKEN"), deps.now());
     writeJson(required(options, "out"), exported, false);
     deps.stdout(`Wrote ${String(exported.sessions.length)} sessions.`);
+    return;
+  }
+  if (command === "intake") {
+    const exportAccess = access(options, deps, "MUNINN_EXPORT_TOKEN");
+    const intakeAccess = access(options, deps, "MUNINN_INTAKE_TOKEN");
+    const catalog = loadCatalog(required(options, "catalog"));
+    const config = scoringConfigSchema.parse(readJson(required(options, "config")));
+    const summary = await runIntake(
+      exportAccess,
+      intakeAccess,
+      ruleCatalog(catalog, config),
+      deps.now(),
+    );
+    const checked = summary.accepted + summary.held + summary.refused;
+    deps.stdout(
+      `Checked ${String(checked)} session(s): ${String(summary.accepted)} accepted, ${String(summary.held)} held, ${String(summary.refused)} refused.`,
+    );
+    for (const failure of summary.failed) {
+      deps.stdout(`${failure.id} failed: ${failure.reason}`);
+    }
+    if (summary.outOfBudget) {
+      throw new Error("Stopped: the R2 read budget is used up.");
+    }
+    if (summary.failed.length > 0) {
+      throw new Error(`${String(summary.failed.length)} session(s) failed; they stay pending.`);
+    }
     return;
   }
   if (command === "held") {

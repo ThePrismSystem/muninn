@@ -46,6 +46,7 @@ function deps(): CliDeps & { readonly out: string[]; readonly errors: string[] }
         status: 200,
         headers: new Headers(),
         json: () => Promise.resolve([]),
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
       }),
     env: {},
     now: () => new Date("2026-12-10T04:00:00.000Z"),
@@ -88,6 +89,7 @@ function respond(body: unknown, status = 200): Promise<HttpResponse> {
     status,
     headers: new Headers(),
     json: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
   });
 }
 
@@ -121,8 +123,43 @@ function fakeApi(
 const API = "https://api.test";
 const EXPORT_ENV = { MUNINN_EXPORT_TOKEN: "export-token" };
 const ADMIN_ENV = { MUNINN_ADMIN_TOKEN: "admin-token" };
+const INTAKE_ENV = { ...EXPORT_ENV, MUNINN_INTAKE_TOKEN: "intake-token" };
+const EMPTY_EXPORT = {
+  "GET /v1/export/sessions?after=": { sessions: [], next: null },
+  "GET /v1/export/hidden-devices": { hiddenDevices: [] },
+};
+const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
 
 describe("main", () => {
+  test("intake needs the intake token", async () => {
+    const api = fakeApi({}, EXPORT_ENV);
+    expect(await main(INTAKE_ARGS, api)).toBe(2);
+    expect(api.errors.join("\n")).toContain("set MUNINN_INTAKE_TOKEN to call the API");
+  });
+
+  test("intake prints what it checked", async () => {
+    const api = fakeApi(
+      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [], next: null } },
+      INTAKE_ENV,
+    );
+    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(api.out).toEqual(["Checked 0 session(s): 0 accepted, 0 held, 0 refused."]);
+    expect(api.calls.find((call) => call.url.includes("/intake/"))?.authorization).toBe(
+      "Bearer intake-token",
+    );
+  });
+
+  test("intake exits 1 when a session fails", async () => {
+    const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
+    const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
+    const api = fakeApi(
+      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [pending], next: null } },
+      INTAKE_ENV,
+    );
+    expect(await main(INTAKE_ARGS, api)).toBe(1);
+    expect(api.out.some((line) => line.startsWith(`${id} failed:`))).toBe(true);
+  });
+
   test("build writes the dataset, sessions, runs and catalog", async () => {
     const dir = tempDir();
     const sessions = [1, 2, 3].map((number) =>

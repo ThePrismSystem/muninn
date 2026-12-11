@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  acceptedSchema,
+  receivedSchema,
   apiErrorSchema,
   exportPageSchema,
   heldSessionSchema,
@@ -82,7 +82,7 @@ describe("responses", () => {
 
   test("a submission answers with any stored status, hidden included", () => {
     for (const status of ["accepted", "held", "hidden"]) {
-      expect(acceptedSchema.safeParse({ id: session.id, status }).success).toBe(true);
+      expect(receivedSchema.safeParse({ id: session.id, status }).success).toBe(true);
     }
   });
 

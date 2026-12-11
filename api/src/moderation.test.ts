@@ -1,5 +1,5 @@
 import {
-  acceptedSchema,
+  receivedSchema,
   apiErrorSchema,
   exportPageSchema,
   heldSessionSchema,
@@ -63,7 +63,7 @@ async function heldSession(): Promise<{ id: string; device: Device }> {
   const device = await newDevice();
   const session = versus(15, 60, release);
   const response = await submit(device, session);
-  expect(acceptedSchema.parse(await response.json()).status).toBe("held");
+  expect(receivedSchema.parse(await response.json()).status).toBe("held");
   return { id: session.id, device };
 }
 
@@ -155,7 +155,7 @@ describe("moderation", () => {
   test("approving a held session adds its ratios to the medians", async () => {
     const { id } = await heldSession();
     const response = await post(`/v1/admin/sessions/${id}/approve`, env.ADMIN_TOKEN);
-    expect(acceptedSchema.parse(await response.json())).toEqual({ id, status: "accepted" });
+    expect(receivedSchema.parse(await response.json())).toEqual({ id, status: "accepted" });
     expect(await statusOf(id)).toBe("accepted");
     expect(await pairRows(id)).toBe(1);
   });
@@ -165,7 +165,7 @@ describe("moderation", () => {
     await submit(await newDevice(), session);
     expect(await pairRows(session.id)).toBe(1);
     const hidden = await post(`/v1/admin/sessions/${session.id}/hide`, env.ADMIN_TOKEN);
-    expect(acceptedSchema.parse(await hidden.json()).status).toBe("hidden");
+    expect(receivedSchema.parse(await hidden.json()).status).toBe("hidden");
     expect(await pairRows(session.id)).toBe(0);
     await post(`/v1/admin/sessions/${session.id}/approve`, env.ADMIN_TOKEN);
     expect(await statusOf(session.id)).toBe("accepted");

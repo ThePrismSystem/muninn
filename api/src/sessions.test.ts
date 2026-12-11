@@ -1,6 +1,6 @@
 import {
   MAX_BODY_BYTES,
-  acceptedSchema,
+  receivedSchema,
   apiErrorSchema,
   toRecord,
   type Submission,
@@ -36,7 +36,7 @@ async function errorOf(response: Response) {
 async function statusOf(device: Device, session: Submission): Promise<string> {
   const response = await submit(device, session);
   expect(response.status).toBe(201);
-  return acceptedSchema.parse(await response.json()).status;
+  return receivedSchema.parse(await response.json()).status;
 }
 
 const PLUS_20 = [50, 60] as const;
@@ -51,7 +51,7 @@ describe("POST /v1/sessions", () => {
       const body = JSON.stringify(signed);
       const response = await app.fetch(await sessionRequest(device, body), env);
       expect(response.status).toBe(201);
-      expect(acceptedSchema.parse(await response.json())).toEqual({
+      expect(receivedSchema.parse(await response.json())).toEqual({
         id: session.id,
         status: "accepted",
       });
@@ -218,7 +218,7 @@ describe("POST /v1/sessions", () => {
     expect((await app.fetch(first, env)).status).toBe(201);
     const second = await app.fetch(retry, env);
     expect(second.status).toBe(200);
-    expect(acceptedSchema.parse(await second.json())).toEqual({
+    expect(receivedSchema.parse(await second.json())).toEqual({
       id: session.id,
       status: "accepted",
     });

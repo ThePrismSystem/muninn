@@ -53,7 +53,6 @@ export {
   API_ERROR_CODES,
   MAX_BODY_BYTES,
   MAX_UPLOAD_BYTES,
-  acceptedSchema,
   apiErrorSchema,
   exportPageSchema,
   heldPairSchema,
@@ -61,7 +60,10 @@ export {
   hiddenDevicesSchema,
   intakeResultSchema,
   issueSchema,
+  pendingPageSchema,
   pendingSessionSchema,
+  receivedSchema,
+  sessionStatusSchema,
   registeredSchema,
   registrationSchema,
 } from "./api/schema.js";

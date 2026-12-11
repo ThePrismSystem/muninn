@@ -114,6 +114,21 @@ describe("checkSession", () => {
     expect(result.status === "refused" && result.issues[0]?.message).toMatch(/1,500,000 bytes/);
   });
 
+  test("keeps at most 20 issues of at most 200 characters each", () => {
+    const noisy = Object.fromEntries(
+      Array.from({ length: 30 }, (_unused, index) => [`${"k".repeat(1000)}${String(index)}`, 1]),
+    );
+    const runs = Array.from({ length: 30 }, () => ({ ...noisy }));
+    const bytes = gzip(JSON.stringify({ ...valid, ...noisy, runs }));
+    const result = checkSession(pendingFor(valid), bytes, testRules, [], NONE);
+    expect(result.status).toBe("refused");
+    const issues = result.status === "refused" ? result.issues : [];
+    expect(issues.length).toBeLessThanOrEqual(20);
+    expect(issues.every((issue) => issue.path.length <= 200 && issue.message.length <= 200)).toBe(
+      true,
+    );
+  });
+
   test("accepts a session signed 9 minutes before it arrived", () => {
     expect(check({ ...valid, signedAt: minutesFromArrival(-9) }).status).toBe("accepted");
   });

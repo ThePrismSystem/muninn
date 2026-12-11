@@ -7,6 +7,7 @@ export interface HttpResponse {
   readonly status: number;
   readonly headers: { get(name: string): string | null };
   json(): Promise<unknown>;
+  arrayBuffer(): Promise<ArrayBuffer>;
 }
 
 /** Pages of 100 releases to read before giving up: 5,000 releases. */
@@ -25,7 +26,7 @@ function nextPage(link: string | null): string | null {
 
 export type Fetcher = (
   url: string,
-  init: { method?: string; headers: Record<string, string> },
+  init: { method?: string; headers: Record<string, string>; body?: string },
 ) => Promise<HttpResponse>;
 
 /** The fields used from GitHub's list-releases response. */

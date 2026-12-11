@@ -35,6 +35,7 @@ function respond(status: number, body: unknown, link: string | null = null): Htt
     status,
     headers: new Headers(link === null ? {} : { Link: link }),
     json: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
   };
 }
 
@@ -159,6 +160,7 @@ describe("discoverReleases", () => {
         status: 200,
         headers: new Headers(),
         json: () => Promise.reject(new SyntaxError("bad JSON")),
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
       });
     await expect(discoverReleases([k11], garbled)).rejects.toThrow(
       /K11MCH1\/AdrenoToolsDrivers.*bad JSON/,
