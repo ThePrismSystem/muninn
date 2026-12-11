@@ -9,7 +9,8 @@ related_targets: []
 
 ## Scope
 
-The read-only results website, built with Astro on Cloudflare Pages. Platform: web.
+The read-only results website, built with Astro and served as Workers static assets.
+Platform: web.
 Visitor mode: Operate. Phone first, desktop second.
 
 ## Audience, task and constraints

@@ -11,10 +11,10 @@ concurrency:
   group: nightly
   cancel-in-progress: false
 
-# Exports the checked sessions from the API, scores them and publishes the
-# dataset as static files on the site Worker (site/wrangler.jsonc). Skips until the
-# CLOUDFLARE_ACCOUNT_ID repository variable is set. The site build joins this
-# job once the site exists.
+# Exports the checked sessions from the API, scores them, builds the website from
+# the new dataset and publishes both as static files on the site Worker
+# (site/wrangler.jsonc). Skips until the CLOUDFLARE_ACCOUNT_ID repository variable
+# is set.
 jobs:
   publish:
     name: publish
@@ -51,7 +51,13 @@ jobs:
           pnpm --filter @muninn/scoring score build
           --export "$RUNNER_TEMP/export.json" --catalog "$GITHUB_WORKSPACE/catalog"
           --config "$GITHUB_WORKSPACE/scoring/config.json"
-          --releases "$RUNNER_TEMP/releases.json" --out "$GITHUB_WORKSPACE/site/dist/data"
+          --releases "$RUNNER_TEMP/releases.json" --out "$RUNNER_TEMP/data"
+      - name: Build the site
+        env:
+          MUNINN_DATA_DIR: ${{ runner.temp }}/data
+        run: pnpm --filter @muninn/site build
+      - name: Add the dataset to the site
+        run: cp -R "$RUNNER_TEMP/data" "$GITHUB_WORKSPACE/site/dist/data"
       - name: Publish the site
         working-directory: api
         env:

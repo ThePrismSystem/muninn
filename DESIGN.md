@@ -52,6 +52,12 @@ typography:
     fontWeight: 700
     lineHeight: 0.9
     letterSpacing: "-0.04em"
+  timer-readout-web-wide:
+    fontFamily: "Azeret Mono, monospace"
+    fontSize: "88px"
+    fontWeight: 700
+    lineHeight: 0.9
+    letterSpacing: "-0.04em"
   delta-large:
     fontFamily: "Azeret Mono, monospace"
     fontSize: "22px"
@@ -79,6 +85,26 @@ typography:
     fontSize: "17px"
     fontWeight: 700
     lineHeight: 1.3
+  title-web:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.3
+  closing-title-web:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 800
+    lineHeight: 1.3
+  player-name-web:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+    lineHeight: 1.3
+  intro-web:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.55
   split-name:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "15px"
@@ -104,6 +130,11 @@ typography:
     fontFamily: "Azeret Mono, monospace"
     fontSize: "12px"
     fontWeight: 400
+  type-tag:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 600
+    lineHeight: 1.4
   key-cap:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "10px"
@@ -188,6 +219,52 @@ components:
     rounded: "{rounded.choice}"
     padding: "0 16px"
     height: "68px"
+  group-switch:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "34px"
+  group-switch-selected:
+    backgroundColor: "{colors.seam-strong}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.label}"
+    padding: "0 12px"
+    height: "34px"
+  button-tonal-web:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "34px"
+  graph-chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-soft}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 14px"
+    height: "34px"
+  graph-chip-selected:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 13px"
+    height: "34px"
+  tag-type:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.type-tag}"
+    rounded: "{rounded.tag}"
+    padding: "1px 6px"
+  tag-sample:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.row}"
+    padding: "1px 6px"
 ---
 
 # Design System: Muninn
@@ -277,11 +354,13 @@ The website follows the visitor's system setting. Light swaps each role for a da
 - **Web Display** (Archivo 800, clamp 32 to 48, wdth 112, line height 1): the player name on a website page.
 - **Headline** (Archivo 800, 24 to 26, wdth 108, line height 1.15): a game name or an interrupting state such as "Shizuku isn't running". Website section heads use 22.
 - **Screen Title** (Archivo 800, 20, wdth 112): the console switcher and screen names in the top row. The wordmark uses the same face and width.
-- **Title** (Archivo 700, 17 to 18, line height 1.3): "Use [driver]" over the readout, and the driver name heading the bottom screen.
+- **Title** (Archivo 700, 17 to 18, line height 1.3): "Use [driver]" over the readout, and the driver name heading the bottom screen. The site sets the readout title at 18 (title-web) and the closing headings ("How these scores work", "Add your runs") at 18 in weight 800 (closing-title-web).
+- **Web Player Name / Intro** (Archivo 16; 700 at line height 1.3 for player names in the home page's console lists, 400 at 1.55 in soft text for the home intro).
 - **Split Name / Delta** (Archivo 700 and Azeret Mono 700, both 15): a split row. The tab label uses the same size.
 - **Body** (Archivo 400, 14, line height 1.45 to 1.5; the site uses 15 at 1.5 to 1.6): sentences, game lists, form rows.
 - **Label** (Archivo, 13): context lines, metadata, button text on tonal and segmented controls.
 - **Caption / Small Data** (Archivo or Azeret Mono 400, 12): device counts, legend text, fps detail, table headers.
+- **Type Tag** (Archivo 600, 11, line height 1.4): "Emulator" or "Native port" in the player type tag.
 - **Key Cap** (Archivo 800, 10): the letter inside a face-button glyph in the legend.
 
 ### Named Rules
@@ -358,7 +437,7 @@ One driver's lead over stock, game by game. A 1.5 dp muted stock line labeled "s
 
 - **Rail (app):** 84 dp, rail-black with a seam on the right. Muninn wordmark at the top, then Results, Record and Data as 22 dp line icons over 12 dp labels. Active: focus-fill pill indicator, focus-blue icon, chalk label at 700. Inactive: muted.
 - **Player tabs:** 15 at 700 for the active tab with a 3 dp focus-blue underline; inactive tabs in muted at 600. The player type ("Emulator", "Native port") follows each tab label in 11 muted.
-- **Website header:** wordmark, three text links, and the GPU group as a segmented control.
+- **Website header:** wordmark, three text links, and the GPU group switch (see Website components).
 
 ### Face-button legend
 
@@ -374,7 +453,18 @@ A 36 dp strip with a top seam along the bottom of the top screen. Each hint is a
 
 ### Data status tag
 
-"Sample data" in 11 muted text inside a 1 dp dashed outline with 6 dp corners, at the right of the title row. The dashed stroke marks data that is not live.
+"Sample data" in 11 muted text inside a 1 dp dashed outline with 6 dp corners, at the right of the title row. The dashed stroke marks data that is not live. On the website the same tag (12px, 1px dashed outline stroke, 6px corners) appears only on sample builds.
+
+### Website components
+
+The site carries the app's components into a browser: links and native inputs replace focus traversal, and every switch works without client JavaScript.
+
+- **GPU group switch:** links styled as a segmented control in the header. A 1px strong seam outline with 8px corners and strong seam dividers between segments, 34px tall, 13px text. The current group carries `aria-current="page"` and takes the neutral strong seam fill, chalk text at weight 700; others are muted and lift to chalk on hover. The focus outline sits inside the segment.
+- **By-game table:** a numbered list of games as a table under a 22px section head and a muted caption. Each row leads with the game number in muted mono and the game name as a link in text color with a strong seam underline. The Best column leads with the best driver's gold delta, then its short name; a column per ranked driver follows, right aligned. A missing value is "n/a" in muted mono at 13. A flagged cell shows "Breaks" with the warning icon in glitch orange, without the flag's border so the column stays quiet. Rows sit on 1px seams. Past the first 6 games, the rest hide behind a "Show all [n] games" checkbox drawn as a web tonal button (panel fill, 1px strong seam, 34px, 13 at weight 600; the border lifts to outline on hover) that flips to "Show the first 6".
+- **Table scroll:** the table scrolls sideways inside its own focusable box. With two or more driver columns it takes a minimum width (480px plus 110px per driver) and a muted "Swipe the table sideways" hint shows below 900px; with one driver column it fits a phone and shows no hint.
+- **Driver graph switch:** a row of radio chips above the delta graph, 34px tall with 8px corners, 13 at weight 600. Unselected: transparent with a 1px strong seam border and soft text; hover lifts to chalk and an outline border. Selected: a 2px text color border on panel fill, chalk text at weight 700. CSS sibling selectors show one SVG graph per driver; the page ships no script. Focus draws the blue ring around the chip.
+- **Web split row:** 48px minimum, unboxed on 1px seams. After the name, a muted 13 detail line joins the device count (or "reference run"), "unverified" and "maintainer-tested" with middle dots, and ends with a blue "release page" link. A glitch flag sits inline after the name. A row with no delta shows "n/a" in muted mono.
+- **Web readout:** "Use [driver]" at title-web, then the number at 64 (88 from 900px) with no triangle; the number is gold for a recommended driver and chalk for stock. The mono decimal point is pulled in by -0.2em on each side so it does not take a whole cell. Under it, the soft sentence, a "Get it from [repository]" link, then a seam and a "Next best" row: a 12 muted label over the driver name, its glitch flag when it has one, and its delta on the right. "How these scores work" closes the column as a link.
 
 ## Do's and Don'ts
 

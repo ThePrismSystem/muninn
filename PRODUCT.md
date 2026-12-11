@@ -13,8 +13,8 @@ that.
 
 - App: Kotlin with Jetpack Compose, min SDK 33, Shizuku for frame capture. (Delegated:
   chosen because the Thor runs Android 13 and Compose is the current native toolkit.)
-- Website: Astro static pages with React islands for charts, on Cloudflare Pages. (The
-  maintainer chose Astro.)
+- Website: Astro static pages with no client JavaScript, served as Workers static
+  assets. (The maintainer chose Astro.)
 - Backend: Cloudflare Worker and D1, with a nightly GitHub Action for scoring. (The
   maintainer chose Cloudflare.)
 

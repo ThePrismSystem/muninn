@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T22:33:29+00:00",
+  "generatedAt": "2026-12-11T08:05:48+00:00",
   "title": "Design System: Muninn",
   "extensions": {
     "colorMeta": {
@@ -525,7 +525,7 @@
       },
       "timer-readout-web": {
         "displayName": "Timer Readout Web",
-        "purpose": "The answer number on the website; 64 on phone, 88 from 900px."
+        "purpose": "The answer number on the website on a phone; timer-readout-web-wide takes over from 900px."
       },
       "delta-large": {
         "displayName": "Delta Large",
@@ -574,6 +574,30 @@
       "key-cap": {
         "displayName": "Key Cap",
         "purpose": "Letter inside a face-button glyph."
+      },
+      "timer-readout-web-wide": {
+        "displayName": "Timer Readout Web Wide",
+        "purpose": "The website readout number from 900px. No triangle; the decimal point is pulled in by -0.2em."
+      },
+      "title-web": {
+        "displayName": "Title Web",
+        "purpose": "\"Use [driver]\" over the website readout."
+      },
+      "closing-title-web": {
+        "displayName": "Closing Title Web",
+        "purpose": "Closing headings on result pages: \"How these scores work\" and \"Add your runs\"."
+      },
+      "player-name-web": {
+        "displayName": "Player Name Web",
+        "purpose": "Player names in the home page console lists."
+      },
+      "intro-web": {
+        "displayName": "Intro Web",
+        "purpose": "The home page intro, in soft text."
+      },
+      "type-tag": {
+        "displayName": "Type Tag",
+        "purpose": "\"Emulator\" or \"Native port\" inside the player type tag."
       }
     },
     "shadows": [
@@ -741,6 +765,46 @@
       "description": "Face-button hints along the bottom of the top screen.",
       "html": "<div class=\"ds-legend\"><span><b>A</b>Open driver</span><span><b>X</b>Console</span><span><b class=\"ds-wide\">L1 R1</b>Player</span></div>",
       "css": ".ds-legend{display:flex;align-items:center;gap:18px;height:36px;border-top:1px solid #1C2129;background:#0A0C0F;padding:0 12px;font-family:'Archivo',system-ui,sans-serif;font-size:12px;color:#8A939D}.ds-legend span{display:inline-flex;align-items:center;gap:6px}.ds-legend b{width:18px;height:18px;border-radius:9px;border:1.5px solid #8A939D;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#E8ECF0;box-sizing:border-box}.ds-legend b.ds-wide{width:auto;border-radius:5px;padding:0 5px}"
+    },
+    {
+      "name": "GPU Group Switch",
+      "kind": "nav",
+      "refersTo": "group-switch-selected",
+      "description": "Header links styled as a segmented control; the current group has aria-current and a neutral fill.",
+      "html": "<nav class=\"ds-group\" aria-label=\"Thor model\"><a href=\"#\" aria-current=\"page\">Adreno 740</a><a href=\"#\">Adreno 750</a></nav>",
+      "css": ".ds-group{display:flex;width:max-content;border:1px solid #2A313C;border-radius:8px;overflow:hidden;font-family:'Archivo',system-ui,sans-serif;font-size:13px}.ds-group a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;color:#8A939D;text-decoration:none;white-space:nowrap}.ds-group a+a{border-left:1px solid #2A313C}.ds-group a:hover{color:#E8ECF0}.ds-group a[aria-current=page]{background:#2A313C;color:#E8ECF0;font-weight:700}.ds-group a:focus-visible{outline:2px solid #2FA8FF;outline-offset:-2px}"
+    },
+    {
+      "name": "By-game Table",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Numbered games; the Best column leads with the gold delta; a column per ranked driver; n/a in muted mono; a Breaks flag; a Show all tonal button.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th>Game</th><th>Best</th><th class=\"n\">Turnip</th><th class=\"n\">Mesa</th></tr></thead><tbody><tr><th><span class=\"no\">1</span><a href=\"#\">Mario Kart 8</a></th><td><span class=\"gold\">+12.4%</span> Turnip</td><td class=\"n gold\">+12.4%</td><td class=\"n\"><span class=\"brk\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M12 3l10 18H2z\"/><path d=\"M12 10v4.5\"/><path d=\"M12 17.6v.1\"/></svg>Breaks</span></td></tr><tr><th><span class=\"no\">2</span><a href=\"#\">Zelda TotK</a></th><td><span class=\"gold\">+4.1%</span> Mesa</td><td class=\"n\"><span class=\"na\">n/a</span></td><td class=\"n gold\">+4.1%</td></tr></tbody></table><button class=\"ds-more\">Show all 9 games</button></div>",
+      "css": ".ds-table{font-family:'Archivo',system-ui,sans-serif;color:#E8ECF0}.ds-table table{width:100%;border-collapse:collapse;font-size:14px}.ds-table th,.ds-table td{padding:11px 12px 11px 0;border-bottom:1px solid #1C2129;text-align:left}.ds-table thead th{padding:0 12px 8px 0;font-size:12px;font-weight:500;color:#8A939D}.ds-table tbody th,.ds-table td{font-weight:600}.ds-table .n{text-align:right}.ds-table .no{display:inline-block;min-width:2.2em;font-family:'Azeret Mono',monospace;font-weight:400;color:#8A939D}.ds-table a{color:#E8ECF0;text-decoration-color:#2A313C}.ds-table a:hover{text-decoration-color:currentColor}.ds-table .gold{font-family:'Azeret Mono',monospace;font-weight:700;color:#E2B02A}.ds-table .na{font-family:'Azeret Mono',monospace;font-size:13px;font-weight:400;color:#8A939D}.ds-table .brk{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#FF8A3D}.ds-table .brk svg{width:11px;height:11px}.ds-more{margin-top:14px;min-height:34px;padding:0 12px;border:1px solid #2A313C;border-radius:8px;background:#12151A;color:#E8ECF0;font:600 13px 'Archivo',system-ui,sans-serif;cursor:pointer}.ds-more:hover{border-color:#3A414C}.ds-more:focus-visible{outline:2px solid #2FA8FF;outline-offset:2px}"
+    },
+    {
+      "name": "Driver Graph Switch",
+      "kind": "chip",
+      "refersTo": "graph-chip-selected",
+      "description": "Radio chips that pick which driver the delta graph draws; selected has a 2px text color border on panel fill. CSS only.",
+      "html": "<fieldset class=\"ds-pick\"><input type=\"radio\" name=\"ds-g\" id=\"ds-g1\" checked><label for=\"ds-g1\">KIMCHI Turnip</label><input type=\"radio\" name=\"ds-g\" id=\"ds-g2\"><label for=\"ds-g2\">Mesa Turnip</label></fieldset>",
+      "css": ".ds-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}.ds-pick input{position:absolute;opacity:0;pointer-events:none}.ds-pick label{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border:1px solid #2A313C;border-radius:8px;font:600 13px/1.3 'Archivo',system-ui,sans-serif;color:#C3CAD2;cursor:pointer}.ds-pick label:hover{color:#E8ECF0;border-color:#3A414C}.ds-pick input:checked+label{padding-inline:13px;border:2px solid #E8ECF0;background:#12151A;color:#E8ECF0;font-weight:700}.ds-pick input:focus-visible+label{outline:2px solid #2FA8FF;outline-offset:2px}"
+    },
+    {
+      "name": "Player Type Tag",
+      "kind": "chip",
+      "refersTo": "tag-type",
+      "description": "Emulator or Native port after the player name.",
+      "html": "<span class=\"ds-type\">Emulator</span>",
+      "css": ".ds-type{font:600 11px/1.4 'Archivo',system-ui,sans-serif;color:#8A939D;border:1px solid #2A313C;border-radius:4px;padding:1px 6px;white-space:nowrap}"
+    },
+    {
+      "name": "Sample Data Tag",
+      "kind": "chip",
+      "refersTo": "tag-sample",
+      "description": "Dashed tag shown only on sample builds; the dashed stroke marks data that is not live.",
+      "html": "<span class=\"ds-sample\">Sample data</span>",
+      "css": ".ds-sample{display:inline-block;font:400 12px/1.4 'Archivo',system-ui,sans-serif;color:#8A939D;border:1px dashed #3A414C;border-radius:6px;padding:1px 6px;white-space:nowrap}"
     }
   ],
   "narrative": {
