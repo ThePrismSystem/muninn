@@ -63,9 +63,9 @@ class SessionHintTest {
     }
 
     @Test
-    fun submitsOrChangesAnAnswerWhenDone() {
+    fun choosesARunOrSubmitsWhenDone() {
         assertEquals(
-            listOf(Hint("A", "Submit"), Hint("X", "Change an answer")),
+            listOf(choose, back),
             sessionHints(SessionState(session = session(Step.Done, runs = 2))),
         )
     }

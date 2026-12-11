@@ -38,7 +38,7 @@ import io.github.theprismsystem.muninn.ui.theme.Size
 
 private val IndicatorShape = RoundedCornerShape(Radius.railIndicator)
 
-/** The 84 dp navigation rail: the wordmark, then Results and Data. Plan 6 adds Record. */
+/** The 84 dp navigation rail: the wordmark, then Results, Record and Data. */
 @Composable
 fun Rail(
     current: RailItem,
@@ -68,9 +68,15 @@ fun Rail(
             modifier = Modifier.padding(bottom = Size.railLabelGap),
         )
         RailItem.entries.forEach { item ->
+            val (icon, label) =
+                when (item) {
+                    RailItem.RESULTS -> MuninnIcons.results to R.string.rail_results
+                    RailItem.RECORD -> MuninnIcons.record to R.string.rail_record
+                    RailItem.DATA -> MuninnIcons.data to R.string.rail_data
+                }
             RailButton(
-                if (item == RailItem.RESULTS) MuninnIcons.results else MuninnIcons.data,
-                stringResource(if (item == RailItem.RESULTS) R.string.rail_results else R.string.rail_data),
+                icon,
+                stringResource(label),
                 active = current == item,
                 onClick = { onSelect(item) },
                 modifier = if (current == item) Modifier.focusRequester(currentItem) else Modifier,

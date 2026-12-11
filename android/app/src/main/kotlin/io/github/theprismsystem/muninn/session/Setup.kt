@@ -28,7 +28,7 @@ data class Setup(
     val player: String? = null,
     val game: String? = null,
     val renderer: Renderer = Renderer.VULKAN,
-    val drivers: List<DriverRef> = emptyList(),
+    val drivers: List<DriverRef> = listOf(UNREAD_STOCK),
     val targetFps: Double? = null,
     val performanceMode: String? = null,
     val fanSetting: String? = null,

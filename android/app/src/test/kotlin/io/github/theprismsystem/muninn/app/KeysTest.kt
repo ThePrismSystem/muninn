@@ -315,7 +315,7 @@ class KeysTest {
     }
 
     @Test
-    fun endsASessionWithSelectAndChangesAnAnswerWithX() {
+    fun endsASessionWithSelectAndLeavesXAlone() {
         val acted = mutableListOf<SessionAction>()
         val stock = StockDriver("V@0762.10")
         val k11 = CustomDriver("k11mch1", "v26.1.0")
@@ -344,8 +344,9 @@ class KeysTest {
         val done = SessionState(session = switching.copy(step = Step.Done))
         routeSessionKey(KeyEvent.KEYCODE_BUTTON_SELECT, true, true, SessionState(session = switching), act)
         routeSessionKey(KeyEvent.KEYCODE_BUTTON_X, true, true, SessionState(session = switching), act)
-        routeSessionKey(KeyEvent.KEYCODE_BUTTON_X, true, true, done, act)
-        assertEquals(listOf(SessionAction.EndEarly, SessionAction.ChangeAnswer(0)), acted)
+        // Done changes an answer from the run's own row, so X is left to the results screens.
+        assertFalse(routeSessionKey(KeyEvent.KEYCODE_BUTTON_X, true, true, done, act))
+        assertEquals(listOf<SessionAction>(SessionAction.EndEarly), acted)
     }
 
     @Test

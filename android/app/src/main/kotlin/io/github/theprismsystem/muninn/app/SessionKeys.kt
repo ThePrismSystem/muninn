@@ -4,9 +4,8 @@ import android.view.KeyEvent
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.canEnd
 
-/** Keys the Record screens own: Start starts, Select ends, X changes an answer. */
-private val SESSION_KEYS =
-    setOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_X)
+/** Keys the Record screens own: Start starts and Select ends. */
+private val SESSION_KEYS = setOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT)
 
 /** What one of the Record screens' keys does now, or null when it does nothing here. */
 fun sessionKeyAction(
@@ -22,7 +21,6 @@ fun sessionKeyAction(
                 session?.step is Step.Switch &&
                     session.canEnd()
             }
-        KeyEvent.KEYCODE_BUTTON_X -> SessionAction.ChangeAnswer(0).takeIf { session?.step == Step.Done }
         else -> null
     }
 }

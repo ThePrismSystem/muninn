@@ -14,7 +14,6 @@ fun sessionHints(state: SessionState): List<Hint> {
             listOfNotNull(CHOOSE, BACK, Hint("Start", "Start session").takeIf { state.issues.isEmpty() })
         session == null -> listOf(CHOOSE, BACK)
         session.step is Step.Switch -> listOfNotNull(CHOOSE, Hint("Select", "End session").takeIf { session.canEnd() })
-        session.step == Step.Done -> listOf(Hint("A", "Submit"), Hint("X", "Change an answer"))
         else -> listOf(CHOOSE, BACK)
     }
 }

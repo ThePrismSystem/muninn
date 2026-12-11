@@ -1,0 +1,57 @@
+package io.github.theprismsystem.muninn.app
+
+import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.results.formatTime
+import io.github.theprismsystem.muninn.results.playerOf
+import io.github.theprismsystem.muninn.submit.Sent
+import io.github.theprismsystem.muninn.submit.SentState
+import io.github.theprismsystem.muninn.submit.statusText
+import java.time.Instant
+import java.time.ZoneId
+
+private val CATALOG_LOADING = StatusMessage("Loading the driver catalog", "The first time takes a few seconds.", null)
+
+private val CATALOG_FAILED =
+    StatusMessage(
+        "Couldn't load the driver catalog",
+        "Muninn needs it to set up a session. Check the connection, then try again.",
+        StatusAction.RETRY,
+    )
+
+/** What Record says in place of a session while the catalog loads or after it failed. */
+fun catalogStatus(state: SessionState): StatusMessage? =
+    when {
+        state.data != null -> null
+        state.catalogFailure != null && !state.loading -> CATALOG_FAILED
+        else -> CATALOG_LOADING
+    }
+
+/** A session in the outbox, as the Record screen lists it. */
+data class SentRow(
+    val id: String,
+    val game: String,
+    val detail: String,
+    val status: String,
+    val canDiscard: Boolean,
+)
+
+fun sentRows(
+    sent: List<Sent>,
+    catalog: Catalog?,
+    zone: ZoneId,
+): List<SentRow> =
+    sent.map { item ->
+        val submission = item.submission
+        val game = catalog?.games?.find { it.id == submission.game }?.title ?: submission.game
+        val player = catalog?.playerOf(submission.player)?.name ?: submission.player
+        SentRow(
+            id = submission.id,
+            game = game,
+            detail = "$player · ${formatTime(Instant.ofEpochMilli(item.addedAt), zone)}",
+            status = statusText(item.state),
+            canDiscard = item.state is SentState.Failed,
+        )
+    }
+
+/** "Send now" shows while a session waits and nothing is being sent. */
+fun canSendNow(state: SessionState): Boolean = !state.sending && state.sent.any { it.state is SentState.Waiting }

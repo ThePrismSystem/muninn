@@ -72,6 +72,11 @@ class SetupTest {
     }
 
     @Test
+    fun startsWithStockChosen() {
+        assertEquals(listOf<DriverRef>(UNREAD_STOCK), Setup().drivers)
+    }
+
+    @Test
     fun namesEachMissingChoice() {
         val missing =
             listOf(

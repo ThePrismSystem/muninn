@@ -21,11 +21,14 @@ import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.KeyGate
 import io.github.theprismsystem.muninn.app.MuninnViewModel
 import io.github.theprismsystem.muninn.app.SampleSources
+import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.SessionEnv
 import io.github.theprismsystem.muninn.app.SessionViewModel
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.app.bottomDisplay
 import io.github.theprismsystem.muninn.app.detectGroup
+import io.github.theprismsystem.muninn.app.routeSessionKey
+import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
@@ -119,13 +122,20 @@ class MainActivity : ComponentActivity() {
         window.callback =
             object : Window.Callback by activity {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-                    keys.onKey(
+                    routeSessionKey(
                         event.keyCode,
-                        event.action == KeyEvent.ACTION_DOWN,
-                        model.state.value,
-                        model::act,
-                        repeat = event.repeatCount > 0,
+                        press = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0,
+                        onRecord = model.state.value.top == Screen.Record,
+                        state = sessions.state.value,
+                        act = sessions::act,
                     ) ||
+                        keys.onKey(
+                            event.keyCode,
+                            event.action == KeyEvent.ACTION_DOWN,
+                            model.state.value,
+                            model::act,
+                            repeat = event.repeatCount > 0,
+                        ) ||
                         activity.dispatchKeyEvent(event)
             }
         enableEdgeToEdge()
@@ -136,7 +146,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act, zone)
+                val sessionState by sessions.state.collectAsStateWithLifecycle()
+                MuninnApp(state, model::act, zone, sessionState, sessions::act)
             }
         }
     }
@@ -170,7 +181,8 @@ class MainActivity : ComponentActivity() {
                 BottomScreenPresentation(this, it) {
                     MuninnTheme {
                         val state by model.state.collectAsStateWithLifecycle()
-                        BottomScreen(state, model::act, zone)
+                        val sessionState by sessions.state.collectAsStateWithLifecycle()
+                        BottomScreen(state, model::act, zone, sessionState)
                     }
                 }.apply { show() }
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,6 +72,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** Fill the column it sits in, as at the foot of a Record screen's right column. */
+    wide: Boolean = false,
 ) {
     val focusable = rememberFocusable()
     val colors = LocalSplitsColors.current
@@ -83,6 +86,7 @@ fun PrimaryButton(
     ) {
         Box(
             Modifier
+                .then(if (wide) Modifier.fillMaxWidth() else Modifier)
                 .height(Size.primaryButton)
                 .background(
                     if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
