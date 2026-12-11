@@ -32,10 +32,3 @@ auditConfig:
     # eslint-plugin-import-x calls makeRe, which minimatch 11 removed. Remove
     # this entry once import-x accepts minimatch 11.
     - GHSA-g3hv-75wg-m249
-
-minimumReleaseAgeExclude:
-  - "@astrojs/internal-helpers@0.14.0"
-  - "@astrojs/markdown-satteri@0.5.0"
-  - "@astrojs/runtime@0.1.4"
-  - "@astrojs/vite-plugin-astro@0.1.5"
-  - astro@7.5.0
