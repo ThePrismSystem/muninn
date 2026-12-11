@@ -46,9 +46,18 @@ Gradle comes from the wrapper in `android/`. A new part adds its jobs to
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
 GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
 and `games` builds a games list from a No-Intro DAT (`--dat`) or a GameTDB database
-(`--gametdb`). Paths are relative to `scoring/`,
-so pass absolute ones. The scoring settings are in `scoring/config.json`. The nightly
-workflow that runs it arrives with the API.
+(`--gametdb`). Paths are relative to `scoring/`, so pass absolute ones. The scoring
+settings are in `scoring/config.json`.
+
+The same CLI talks to the API. `export` writes the run export the nightly job scores
+(`MUNINN_EXPORT_TOKEN`). The moderation commands take `MUNINN_ADMIN_TOKEN`: `held` lists
+held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
+`show-device` take `--device <pseudonym>`. All of them take `--api <url>`.
+
+`api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
+`.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
+`main`, and `nightly.yml` exports, scores and publishes the dataset to the R2 bucket
+`muninn-dataset`. Both skip until the repository's Cloudflare variables are set.
 
 ## Writing and design
 

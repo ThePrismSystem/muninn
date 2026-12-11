@@ -47,5 +47,7 @@ local.properties
 *.keystore
 .wrangler/
 api/src/generated/
+# Wrangler's local secrets.
+.dev.vars*
 .astro/
 .superpowers/
