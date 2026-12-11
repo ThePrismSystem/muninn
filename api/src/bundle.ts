@@ -21,6 +21,14 @@ export const workerBundleSchema = z.strictObject({
 });
 export type WorkerBundle = z.infer<typeof workerBundleSchema>;
 
+/**
+ * A record entry by key, never one inherited from Object.prototype: a slug such as
+ * "constructor" would otherwise find a built-in.
+ */
+export function lookup<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 export function workerBundle(catalog: Catalog, config: ScoringConfig): WorkerBundle {
   const games: Record<string, string[]> = {};
   for (const game of catalog.games) {

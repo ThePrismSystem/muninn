@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import {
   API,
   recordedSubmission,
+  signBody,
   signedPost,
   testBundle,
   testClient,
@@ -138,6 +139,52 @@ describe("POST /v1/sessions", () => {
         status,
         code,
       });
+    }
+  });
+
+  test("refuses an object property as a Thor model, even with every run crashed", async () => {
+    const device = await newDevice();
+    const session = typedSubmission({ thorModel: "constructor" }, [0, 0]);
+    session.runs = session.runs.map((run) => ({ ...run, glitches: "crashed" }));
+    const response = await submit(device, session);
+    expect(response.status).toBe(422);
+    expect((await errorOf(response)).issues?.map((issue) => issue.path)).toEqual(["thorModel"]);
+  });
+
+  test("answers two copies of one session sent at once as a submission and a retry", async () => {
+    const device = await newDevice();
+    const session = typedSubmission();
+    const body = JSON.stringify({
+      ...session,
+      deviceKey: device.deviceKey,
+      signedAt: now.toISOString(),
+    });
+    const request = await sessionRequest(device, body);
+    const responses = await Promise.all([app.fetch(request.clone(), env), app.fetch(request, env)]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+  });
+
+  test("refuses a body that isn't UTF-8 JSON, so the stored text is always the signed bytes", async () => {
+    const device = await newDevice();
+    const text = JSON.stringify({
+      ...typedSubmission(),
+      deviceKey: device.deviceKey,
+      signedAt: now.toISOString(),
+    });
+    const encoded = new TextEncoder().encode(text);
+    for (const bytes of [
+      new Uint8Array([...encoded.slice(0, -2), 0xff, ...encoded.slice(-2)]),
+      new Uint8Array([0xef, 0xbb, 0xbf, ...encoded]),
+    ]) {
+      const signature = await signBody(bytes.buffer, device.keys);
+      const request = new Request(`${API}/v1/sessions`, {
+        method: "POST",
+        body: bytes,
+        headers: { "Muninn-Signature": signature, "Muninn-Device": device.deviceKey },
+      });
+      const response = await app.fetch(request, env);
+      expect(response.status).toBe(400);
+      expect((await errorOf(response)).error).toBe("invalid_json");
     }
   });
 

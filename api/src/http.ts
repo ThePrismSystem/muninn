@@ -69,7 +69,13 @@ export async function readBody(request: Request): Promise<Body | Response> {
   if (bytes.byteLength > MAX_BODY_BYTES) {
     return tooLarge();
   }
-  return { bytes, text: new TextDecoder().decode(bytes) };
+  try {
+    // Fatal and keeping any BOM, so the text stored is exactly the bytes that were signed.
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    return { bytes, text: decoder.decode(bytes) };
+  } catch {
+    return apiError("invalid_json", "The body isn't UTF-8.", STATUS.badRequest);
+  }
 }
 
 /** The body parsed with schema, or a 400 naming what's wrong. */

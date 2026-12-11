@@ -1,6 +1,6 @@
 import { driverId, type Issue, type Submission } from "@muninn/shared";
 
-import type { WorkerBundle } from "./bundle.js";
+import { lookup, type WorkerBundle } from "./bundle.js";
 
 /** The panel's top refresh rate. */
 const MAX_FPS = 120;
@@ -18,14 +18,14 @@ function catalogIssues(submission: Submission, bundle: WorkerBundle): Issue[] {
   const issue = (path: string, message: string): void => {
     issues.push({ path, message });
   };
-  if (bundle.thorModels[submission.thorModel] === undefined) {
+  if (lookup(bundle.thorModels, submission.thorModel) === undefined) {
     issue("thorModel", "isn't a Thor model in the catalog");
   }
-  const games = bundle.games[submission.console];
+  const games = lookup(bundle.games, submission.console);
   if (games === undefined) {
     issue("console", "isn't a console in the catalog");
   }
-  const player = bundle.players[submission.player];
+  const player = lookup(bundle.players, submission.player);
   if (player === undefined) {
     issue("player", "isn't a player in the catalog");
   } else if (!player.consoles.includes(submission.console)) {
@@ -33,7 +33,7 @@ function catalogIssues(submission: Submission, bundle: WorkerBundle): Issue[] {
   } else if (!player.vulkan) {
     issue("player", "doesn't render with Vulkan, so the driver makes no difference");
   }
-  const gameIsPort = bundle.players[submission.game]?.kind === "native-port";
+  const gameIsPort = lookup(bundle.players, submission.game)?.kind === "native-port";
   if (games !== undefined && !games.includes(submission.game)) {
     issue("game", "isn't one of this console's games");
   } else if (player?.kind === "native-port" && submission.game !== submission.player) {

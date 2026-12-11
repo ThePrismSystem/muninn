@@ -63,6 +63,10 @@ describe("the catalog", () => {
     ["a game the console doesn't list", { game: "beta-saga" }, "game"],
     ["an emulator running a native port", { game: "peanuts-native" }, "game"],
     ["a native port running another game", { player: "peanuts-native" }, "game"],
+    ["an object property as a Thor model", { thorModel: "constructor" }, "thorModel"],
+    ["an object property as a console", { console: "constructor" }, "console"],
+    ["an object property as a player", { player: "constructor" }, "player"],
+    ["an object property as a game", { game: "constructor" }, "game"],
   ])("refuses %s", (_name, overrides: Partial<TypedSubmission>, path) => {
     expect(paths(typedSubmission(overrides))).toContain(path);
   });

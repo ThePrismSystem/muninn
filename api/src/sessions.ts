@@ -1,5 +1,6 @@
 import { submissionSchema, type SessionStatus } from "@muninn/shared";
 
+import { lookup } from "./bundle.js";
 import { verifySignature } from "./crypto.js";
 import { holdCheck, pairRatioInserts } from "./hold.js";
 import {
@@ -20,6 +21,24 @@ const DEVICE_HEADER = "Muninn-Device";
 /** Sessions one device may submit in a day. */
 const SESSIONS_PER_DAY = 20;
 const DAY_MS = 86_400_000;
+
+/** The answer for a session id already stored: its status for its own device, else 409. */
+async function storedAnswer(
+  db: D1Database,
+  id: string,
+  deviceKey: string,
+): Promise<Response | null> {
+  const stored = await db
+    .prepare("SELECT device_key, status FROM sessions WHERE id = ?")
+    .bind(id)
+    .first<{ device_key: string; status: SessionStatus }>();
+  if (stored === null) {
+    return null;
+  }
+  return stored.device_key === deviceKey
+    ? json({ id, status: stored.status })
+    : apiError("conflict", "Another device already sent a session with this id.", STATUS.conflict);
+}
 
 /** POST /v1/sessions: checks a signed session and stores it as accepted or held. */
 export const submitSession: Handler = async (request, env, context) => {
@@ -58,17 +77,9 @@ export const submitSession: Handler = async (request, env, context) => {
       [{ path: "deviceKey", message: `doesn't match the ${DEVICE_HEADER} header` }],
     );
   }
-  const stored = await env.DB.prepare("SELECT device_key, status FROM sessions WHERE id = ?")
-    .bind(submission.id)
-    .first<{ device_key: string; status: SessionStatus }>();
+  const stored = await storedAnswer(env.DB, submission.id, deviceKey);
   if (stored !== null) {
-    return stored.device_key === deviceKey
-      ? json({ id: submission.id, status: stored.status })
-      : apiError(
-          "conflict",
-          "Another device already sent a session with this id.",
-          STATUS.conflict,
-        );
+    return stored;
   }
   const now = context.now();
   const stale = staleSignature(submission.signedAt, now);
@@ -96,17 +107,26 @@ export const submitSession: Handler = async (request, env, context) => {
       STATUS.tooMany,
     );
   }
-  const gpuGroup = context.bundle.thorModels[submission.thorModel];
+  const gpuGroup = lookup(context.bundle.thorModels, submission.thorModel);
   if (gpuGroup === undefined) {
     throw new Error("sessionIssues let an unknown Thor model through");
   }
   const { hold, pairs } = await holdCheck(env.DB, submission, gpuGroup, context.bundle);
   const status: SessionStatus = hold ? "held" : "accepted";
-  await env.DB.batch([
-    env.DB.prepare(
-      "INSERT INTO sessions (id, device_key, submitted_at, status, body) VALUES (?, ?, ?, ?, ?)",
-    ).bind(submission.id, deviceKey, now.toISOString(), status, body.text),
-    ...(hold ? [] : pairRatioInserts(env.DB, submission.id, submission, gpuGroup, pairs)),
-  ]);
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO sessions (id, device_key, submitted_at, status, body) VALUES (?, ?, ?, ?, ?)",
+      ).bind(submission.id, deviceKey, now.toISOString(), status, body.text),
+      ...(hold ? [] : pairRatioInserts(env.DB, submission.id, submission, gpuGroup, pairs)),
+    ]);
+  } catch (error) {
+    // A copy sent at the same moment won the insert: answer this one as its retry.
+    const raced = await storedAnswer(env.DB, submission.id, deviceKey);
+    if (raced === null) {
+      throw error;
+    }
+    return raced;
+  }
   return json({ id: submission.id, status }, STATUS.created);
 };

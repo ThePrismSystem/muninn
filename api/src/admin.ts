@@ -6,6 +6,7 @@ import {
   type Submission,
 } from "@muninn/shared";
 
+import { lookup } from "./bundle.js";
 import { holdCheck, pairRatioInserts } from "./hold.js";
 import { apiError, json, STATUS, unauthorized } from "./http.js";
 
@@ -28,7 +29,7 @@ function storedSession(
   context: Context,
 ): { submission: Submission; gpuGroup: GpuGroupId } {
   const submission = submissionSchema.parse(JSON.parse(row.body));
-  const gpuGroup = context.bundle.thorModels[submission.thorModel];
+  const gpuGroup = lookup(context.bundle.thorModels, submission.thorModel);
   if (gpuGroup === undefined) {
     throw new Error(`Session ${row.id} names a Thor model the catalog no longer has`);
   }
