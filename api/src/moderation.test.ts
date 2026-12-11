@@ -163,6 +163,16 @@ describe("moderation", () => {
     expect(await statusOf(record.id)).toBe(expected);
   });
 
+  test("approving a refused session that was hidden answers 409 and keeps its issues", async () => {
+    const device = await newDevice();
+    const id = crypto.randomUUID();
+    const issues = [{ path: "game", message: "isn't in the catalog" }];
+    await storeSession({ device, status: "hidden", submittedAt: now, record: null, issues, id });
+    const response = await post(`/v1/admin/sessions/${id}/approve`, env.ADMIN_TOKEN);
+    expect(response.status).toBe(409);
+    expect(await statusOf(id)).toBe("hidden");
+  });
+
   test.each(["pending", "accepted", "refused"] as const)(
     "approving a %s session answers 409",
     async (status) => {

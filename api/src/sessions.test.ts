@@ -168,6 +168,25 @@ describe("PUT /v1/sessions/<id>", () => {
     expect(await budgetUsed("storage")).toBe(0);
   });
 
+  test.each([
+    ["the storage reservation", 0],
+    ["the upload reservation", 1],
+  ])("removes the row and frees the bytes when D1 fails during %s", async (_name, failing) => {
+    const device = await newDevice();
+    const batch = env.DB.batch.bind(env.DB);
+    let calls = 0;
+    vi.spyOn(env.DB, "batch").mockImplementation((statements) => {
+      calls += 1;
+      return calls - 1 === failing ? Promise.reject(new Error("D1 is down")) : batch(statements);
+    });
+    const session = typedSubmission();
+    await expect(send(device, session)).rejects.toThrow("D1 is down");
+    vi.restoreAllMocks();
+    expect((await getStatus(session.id)).status).toBe(404);
+    expect(await budgetUsed("storage")).toBe(0);
+    expect(await stored(session.id)).toBeNull();
+  });
+
   test("takes two copies sent at once as an upload and a retry", async () => {
     const device = await newDevice();
     const session = typedSubmission({ deviceKey: device.deviceKey, signedAt: START.toISOString() });

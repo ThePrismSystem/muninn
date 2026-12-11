@@ -9,6 +9,7 @@ interface SessionRow {
   readonly id: string;
   readonly status: SessionStatus;
   readonly record: string | null;
+  readonly issues: string | null;
 }
 
 function notFound(what: string): Response {
@@ -58,7 +59,7 @@ export const listHeld: Handler = adminOnly(async (_request, env) => {
 
 async function sessionRow(db: D1Database, id: string): Promise<SessionRow | null> {
   return db
-    .prepare("SELECT id, status, record FROM sessions WHERE id = ?")
+    .prepare("SELECT id, status, record, issues FROM sessions WHERE id = ?")
     .bind(id)
     .first<SessionRow>();
 }
@@ -66,7 +67,8 @@ async function sessionRow(db: D1Database, id: string): Promise<SessionRow | null
 /**
  * POST /v1/admin/sessions/<id>/approve: a held session, or a hidden one with a record,
  * becomes accepted. One hidden before the hourly check reached it goes back to pending,
- * so the check runs on it.
+ * so the check runs on it. One refused before it was hidden stays as it is: its file is
+ * gone.
  */
 export const approveSession: Handler = adminOnly(async (_request, env, _context, [id = ""]) => {
   const row = await sessionRow(env.DB, id);
@@ -77,7 +79,7 @@ export const approveSession: Handler = adminOnly(async (_request, env, _context,
   const next: SessionStatus | null =
     (row.status === "held" && checked) || (row.status === "hidden" && checked)
       ? "accepted"
-      : row.status === "hidden"
+      : row.status === "hidden" && row.issues === null
         ? "pending"
         : null;
   if (next === null) {

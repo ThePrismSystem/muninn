@@ -103,22 +103,26 @@ export const receiveSession: Handler = async (request, env, context, [id = ""]) 
       )
     );
   }
-  if (!(await reserveBytes(env, bytes.byteLength))) {
-    await forget(env, id);
-    return overBudget();
-  }
-  if (!(await reserveOperation(env, "class-a", now))) {
-    await releaseBytes(env, bytes.byteLength);
-    await forget(env, id);
-    return overBudget();
-  }
+  // Anything failing from here on takes the row and its reservation back, so a retry
+  // never finds a pending row with no file behind it.
+  let reserved = false;
   try {
+    reserved = await reserveBytes(env, bytes.byteLength);
+    if (!reserved || !(await reserveOperation(env, "class-a", now))) {
+      await forget(env, id);
+      if (reserved) {
+        await releaseBytes(env, bytes.byteLength);
+      }
+      return overBudget();
+    }
     await env.SESSIONS.put(rawKey(id), bytes, {
       httpMetadata: { contentType: "application/gzip" },
     });
   } catch (error) {
     await forget(env, id);
-    await releaseBytes(env, bytes.byteLength);
+    if (reserved) {
+      await releaseBytes(env, bytes.byteLength);
+    }
     throw error;
   }
   return json({ id, status: "pending" }, STATUS.accepted);
