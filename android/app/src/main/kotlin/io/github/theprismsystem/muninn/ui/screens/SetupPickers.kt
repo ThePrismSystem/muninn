@@ -44,7 +44,7 @@ internal fun SetupPicker(
     state: SessionState,
     catalog: Catalog,
     onPicker: (Picker?) -> Unit,
-    edit: (Setup) -> Unit,
+    edit: EditSetup,
     modifier: Modifier,
 ) {
     BackHandler { onPicker(if (picker is Picker.Releases) Picker.Sources else null) }
@@ -54,7 +54,7 @@ internal fun SetupPicker(
             Picker.Player -> PlayerPicker(setup, catalog, edit, onDone = { onPicker(null) })
             Picker.Game ->
                 GamePicker(setup, catalog, onPick = { game ->
-                    edit(setup.copy(game = game))
+                    edit { it.copy(game = game) }
                     onPicker(null)
                 })
             Picker.Sources -> {
@@ -78,7 +78,7 @@ internal fun SetupPicker(
                             choice.label,
                             null,
                             chosen = setup.drivers.any { driverId(it) == driverId(choice.ref) },
-                            onClick = { edit(setup.toggle(choice.ref)) },
+                            onClick = { edit { it.toggle(choice.ref) } },
                             modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                         )
                     }
@@ -91,7 +91,7 @@ internal fun SetupPicker(
 private fun PlayerPicker(
     setup: Setup,
     catalog: Catalog,
-    edit: (Setup) -> Unit,
+    edit: EditSetup,
     onDone: () -> Unit,
 ) {
     PickList(stringResource(R.string.choose_player), Picker.Player) { first ->
@@ -101,7 +101,7 @@ private fun PlayerPicker(
                 null,
                 chosen = setup.player == choice.player.id && setup.console == choice.console.id,
                 onClick = {
-                    edit(setup.withPlayer(choice))
+                    edit { it.withPlayer(choice) }
                     onDone()
                 },
                 modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,

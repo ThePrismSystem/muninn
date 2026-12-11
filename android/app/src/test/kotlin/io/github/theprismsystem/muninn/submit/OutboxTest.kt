@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,6 +32,44 @@ class OutboxTest {
     private fun pending() = ApiResult.Ok(Received("pending"))
 
     private fun sentState(outbox: Outbox) = outbox.all().single().state
+
+    @Test
+    fun keepsASessionWaitingWhenTheKeystoreFails() {
+        val outbox = Outbox(folder.root, api, FailingSigner(), Identity(folder.root), { androidId }, clock)
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.SIGNING), sentState(outbox))
+    }
+
+    @Test
+    fun listsTheRestWhenAFileCantBeRead() {
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.add(draft.copy(id = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"))
+        val locked = File(folder.root, "outbox/${draft.id}.json")
+        locked.setReadable(false)
+        try {
+            assertEquals(listOf("6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"), outbox.all().map { it.submission.id })
+        } finally {
+            locked.setReadable(true)
+        }
+    }
+
+    @Test
+    fun leavesASessionAsItWasWhenTheDiskRefusesTheWrite() {
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += pending()
+        val outbox = outbox()
+        outbox.add(draft)
+        val dir = File(folder.root, "outbox")
+        dir.setWritable(false)
+        try {
+            outbox.sendWaiting()
+            assertEquals(SentState.Waiting(), sentState(outbox))
+        } finally {
+            dir.setWritable(true)
+        }
+    }
 
     @Test
     fun registersOnceThenUploadsWithTheDeviceKeyStamped() {

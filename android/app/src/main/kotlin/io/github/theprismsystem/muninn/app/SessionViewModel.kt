@@ -29,7 +29,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Runs typed sessions and the outbox. It builds against the live catalog, never the sample,
- * since the API checks every id against the published one. Actions run one at a time.
+ * since the API checks every id against the published one. Session actions run one at a time;
+ * sending runs on its own, so a slow network never holds them up.
  */
 class SessionViewModel(
     private val live: LiveSource,
@@ -41,6 +42,7 @@ class SessionViewModel(
     private val mutable = MutableStateFlow(SessionState(loading = true))
     val state: StateFlow<SessionState> = mutable.asStateFlow()
     private val lock = Mutex()
+    private val sendLock = Mutex()
 
     init {
         launch {
@@ -48,27 +50,32 @@ class SessionViewModel(
             mutable.update { it.copy(session = session) }
             loadCatalog()
             readDevice()
-            sync()
         }
+        launch(sendLock) { sync() }
     }
 
-    private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { lock.withLock { block() } }
+    /** Runs [block] after the work already queued on [on]: session actions, or the outbox's on its own lock. */
+    private fun launch(
+        on: Mutex = lock,
+        block: suspend () -> Unit,
+    ) {
+        viewModelScope.launch { on.withLock { block() } }
     }
 
     fun act(action: SessionAction) {
         when (action) {
-            is SessionAction.Edit -> launch { edit(action.setup) }
+            is SessionAction.Edit -> launch { edit(action.change) }
             SessionAction.OpenSetup -> mutable.update { it.copy(setupOpen = true) }
             SessionAction.CloseSetup -> mutable.update { it.copy(setupOpen = false) }
             SessionAction.Start -> launch { start() }
             SessionAction.Submit -> launch { finish(submit = true) }
+            SessionAction.AskDiscard -> mutable.update { it.copy(confirmingDiscard = it.session != null) }
             SessionAction.Discard -> launch { finish(submit = false) }
-            SessionAction.SendNow -> launch { sync() }
+            SessionAction.SendNow -> launch(sendLock) { sync() }
             SessionAction.RetryCatalog -> launch { loadCatalog() }
             SessionAction.ReadDevice -> launch { readDevice() }
             is SessionAction.DiscardSent ->
-                launch {
+                launch(sendLock) {
                     val sent = withContext(env.io) { outbox.discard(action.id).let { outbox.all() } }
                     mutable.update { it.copy(sent = sent) }
                 }
@@ -110,7 +117,8 @@ class SessionViewModel(
         return player?.let { withContext(env.io) { facts.installedVersion(it.packages) } }
     }
 
-    private suspend fun edit(setup: Setup) {
+    private suspend fun edit(change: (Setup) -> Setup) {
+        val setup = change(state.value.setup)
         val installed = installedFor(setup)
         mutable.update { it.copy(setup = setup, installedVersion = installed).checked() }
     }
@@ -141,24 +149,27 @@ class SessionViewModel(
         val next = action.toFlow(temp)?.let(session::after) ?: session
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
         if (next != session) withContext(env.io) { store.save(next) }
-        mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp) }
+        mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp, confirmingDiscard = false) }
     }
 
     /** Ends the session: into the outbox and sent when [submit], else thrown away. */
     private suspend fun finish(submit: Boolean) {
-        val session = state.value.session ?: return
+        val session = state.value.session
+        // A session that left Done (an answer being changed) isn't finished, so Submit keeps it.
+        if (session == null || submit && session.step != Step.Done) return
         withContext(env.io) {
-            if (submit && session.step == Step.Done) outbox.add(session.toSubmission())
+            if (submit) outbox.add(session.toSubmission())
             store.clear()
         }
-        mutable.update { it.copy(session = null, numbersIssues = emptyList()) }
-        if (submit) sync()
+        mutable.update { it.copy(session = null, numbersIssues = emptyList(), confirmingDiscard = false) }
+        if (submit) launch(sendLock) { sync() }
     }
 
+    /** Sends what waits and checks what was sent. The outbox keeps every failure to itself. */
     private suspend fun sync() {
         mutable.update { it.copy(sending = true) }
         val sent =
-            withContext(env.io) {
+            withContext(env.net) {
                 outbox.sendWaiting()
                 outbox.refreshStatuses()
             }

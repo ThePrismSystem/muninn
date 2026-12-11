@@ -4,9 +4,24 @@ import io.github.theprismsystem.muninn.data.AtomicFiles
 import io.github.theprismsystem.muninn.session.TypedSubmission
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.time.Clock
 
 private const val SUFFIX = ".json"
+
+/** One send; a keystore or network failure leaves the session waiting rather than ending the sync. */
+private fun Sender.attempt(submission: TypedSubmission): SentState =
+    try {
+        send(submission)
+    } catch (_: GeneralSecurityException) {
+        SentState.Waiting(WaitReason.SIGNING)
+    } catch (_: ProviderException) {
+        SentState.Waiting(WaitReason.SIGNING)
+    } catch (_: IOException) {
+        SentState.Waiting(WaitReason.OFFLINE)
+    }
 
 /**
  * Finished sessions, one file each, kept until the API has them and has checked them. Sends
@@ -28,12 +43,20 @@ class Outbox(
     private fun write(sent: Sent) =
         files.replace(sent.submission.id + SUFFIX, Json.encodeToString(Sent.serializer(), sent))
 
+    /** Saves where a session stands; if the disk refuses, the old state stays and the next sync tries again. */
+    private fun keep(sent: Sent) {
+        try {
+            write(sent)
+        } catch (_: IOException) {
+        }
+    }
+
     private fun stored(): List<Sent> =
         files
             .names()
             .filter { it.endsWith(SUFFIX) }
             .mapNotNull { name ->
-                files.read(name)?.let { runCatching { Json.decodeFromString(Sent.serializer(), it) }.getOrNull() }
+                runCatching { files.read(name)?.let { Json.decodeFromString(Sent.serializer(), it) } }.getOrNull()
             }
 
     private fun oldestFirst() = stored().sortedWith(compareBy<Sent> { it.addedAt }.thenBy { it.submission.id })
@@ -49,7 +72,7 @@ class Outbox(
     fun sendWaiting(): List<Sent> {
         oldestFirst()
             .filter { it.state is SentState.Waiting }
-            .forEach { write(it.copy(state = sender.send(it.submission), updatedAt = now())) }
+            .forEach { keep(it.copy(state = sender.attempt(it.submission), updatedAt = now())) }
         return all()
     }
 
@@ -60,7 +83,7 @@ class Outbox(
             .forEach { sent ->
                 val result = sender.status(sent.submission.id)
                 if (result is ApiResult.Ok) {
-                    write(
+                    keep(
                         sent.copy(
                             state = SentState.Received(result.value.status, result.value.issues),
                             updatedAt = now(),

@@ -13,10 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -40,7 +37,6 @@ import io.github.theprismsystem.muninn.ui.components.GlitchFlag
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.ReadoutNumber
 import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
-import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
 import io.github.theprismsystem.muninn.ui.components.seamBelow
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
@@ -61,6 +57,7 @@ private const val FINE = "Fine"
 fun DoneScreen(
     session: Session,
     data: ResultsData,
+    confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
     val catalog = data.catalog
@@ -80,7 +77,7 @@ fun DoneScreen(
                     }
                 }
             },
-            right = { Verdict(summary, catalog.playerOf(session.info.player).name, act) },
+            right = { Verdict(summary, catalog.playerOf(session.info.player).name, confirming, act) },
         )
     }
 }
@@ -163,10 +160,10 @@ private fun SummaryLine(
 private fun Verdict(
     summary: SessionSummary,
     player: String,
+    confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
     val submit = remember { FocusRequester() }
-    var confirming by remember { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxHeight()) {
         FadingColumn(Modifier.weight(1f)) {
@@ -197,10 +194,11 @@ private fun Verdict(
             modifier = Modifier.padding(top = Space.md).focusRequester(submit),
             wide = true,
         )
-        TextLink(
-            stringResource(if (confirming) R.string.discard_again else R.string.discard),
-            onClick = { if (confirming) act(SessionAction.Discard) else confirming = true },
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+        DiscardLink(
+            stringResource(R.string.discard),
+            confirming,
+            act,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
         )
     }
     LaunchedEffect(Unit) { submit.requestFocus() }

@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.submit
 
+import java.security.KeyStoreException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -32,6 +33,15 @@ class FakeApi : Api {
         asked += id
         return statuses.removeFirstOrNull() ?: ApiResult.Unreachable("no answer queued")
     }
+}
+
+/** A keystore that refuses every use, as a broken one would. */
+class FailingSigner : Signer {
+    override fun publicKey(): ByteArray = throw KeyStoreException("refused")
+
+    override fun sign(bytes: ByteArray): ByteArray = throw KeyStoreException("refused")
+
+    override fun reset(): Unit = throw KeyStoreException("refused")
 }
 
 /** A clock the test moves by hand. */

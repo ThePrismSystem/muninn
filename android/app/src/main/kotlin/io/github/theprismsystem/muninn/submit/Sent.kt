@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** Why a session hasn't gone yet; each passes on its own, so the outbox tries again. */
 @Serializable
-enum class WaitReason { OFFLINE, BUSY, DAILY_LIMIT, NEW_DEVICES, CLOCK }
+enum class WaitReason { OFFLINE, BUSY, DAILY_LIMIT, NEW_DEVICES, CLOCK, SIGNING }
 
 /** Where a finished session stands. */
 @Serializable

@@ -1,10 +1,11 @@
 package io.github.theprismsystem.muninn.app
 
 import android.view.KeyEvent
+import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.canEnd
 
-/** Keys the Record screens own: Start starts and Select ends. */
+/** Keys the Record screens own: Start starts, and Select ends a session or throws it away. */
 private val SESSION_KEYS = setOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT)
 
 /** What one of the Record screens' keys does now, or null when it does nothing here. */
@@ -16,12 +17,25 @@ fun sessionKeyAction(
     return when (keyCode) {
         KeyEvent.KEYCODE_BUTTON_START ->
             SessionAction.Start.takeIf { session == null && state.setupOpen && state.issues.isEmpty() }
-        KeyEvent.KEYCODE_BUTTON_SELECT ->
-            SessionAction.EndEarly.takeIf {
-                session?.step is Step.Switch &&
-                    session.canEnd()
-            }
+        KeyEvent.KEYCODE_BUTTON_SELECT -> session?.let { selectAction(it, state.confirmingDiscard) }
         else -> null
+    }
+}
+
+/**
+ * Select once two drivers have run ends the session on the switch screen. Before that it
+ * throws the session away, on a second press, from the switch or numbers screen.
+ */
+private fun selectAction(
+    session: Session,
+    confirming: Boolean,
+): SessionAction? {
+    val step = session.step
+    return when {
+        session.canEnd() -> SessionAction.EndEarly.takeIf { step is Step.Switch }
+        step !is Step.Switch && step !is Step.Playing -> null
+        confirming -> SessionAction.Discard
+        else -> SessionAction.AskDiscard
     }
 }
 

@@ -87,6 +87,7 @@
     <string name="privacy_line">Muninn sends these numbers with the Thor model, its Android build, the player\'s version and the temperatures. The server keeps only a keyed hash of this Thor\'s ID.</string>
     <string name="submit_session">Submit session</string>
     <string name="discard_again">Press again to discard</string>
+    <string name="discard_session">Discard session</string>
     <string name="before_you_start">Before you start</string>
     <string name="installed_line">%1$s %2$s is installed</string>
     <string name="not_installed_line">%1$s isn\'t installed</string>

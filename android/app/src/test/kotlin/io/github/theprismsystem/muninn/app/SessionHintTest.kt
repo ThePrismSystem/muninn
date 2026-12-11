@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import android.view.KeyEvent
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.Session
@@ -48,8 +49,25 @@ class SessionHintTest {
     }
 
     @Test
+    fun asksThenDiscardsWithSelectBeforeTwoDriversHaveRun() {
+        val switching = SessionState(session = session(Step.Switch(1), runs = 1))
+        val playing = SessionState(session = session(Step.Playing(0, 33.8)))
+        assertEquals(SessionAction.AskDiscard, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_SELECT, switching))
+        assertEquals(SessionAction.AskDiscard, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_SELECT, playing))
+        assertEquals(
+            SessionAction.Discard,
+            sessionKeyAction(KeyEvent.KEYCODE_BUTTON_SELECT, switching.copy(confirmingDiscard = true)),
+        )
+        assertEquals(listOf(choose, Hint("Select", "Discard session")), sessionHints(switching))
+        assertEquals(
+            listOf(choose, Hint("Select", "Press again to discard")),
+            sessionHints(switching.copy(confirmingDiscard = true)),
+        )
+        assertEquals(listOf(choose, back, Hint("Select", "Discard session")), sessionHints(playing))
+    }
+
+    @Test
     fun offersEndingOnlyOnceTwoDriversHaveRun() {
-        assertEquals(listOf(choose), sessionHints(SessionState(session = session(Step.Switch(1), runs = 1))))
         assertEquals(
             listOf(choose, Hint("Select", "End session")),
             sessionHints(SessionState(session = session(Step.Switch(2), runs = 2))),
@@ -58,7 +76,10 @@ class SessionHintTest {
 
     @Test
     fun goesBackFromTheNumbers() {
-        assertEquals(listOf(choose, back), sessionHints(SessionState(session = session(Step.Playing(0, 33.8)))))
+        assertEquals(
+            listOf(choose, back),
+            sessionHints(SessionState(session = session(Step.Playing(2, 33.8), runs = 2))),
+        )
         assertEquals(listOf(choose, back), sessionHints(SessionState(session = session(Step.Edit(0), runs = 2))))
     }
 

@@ -10,6 +10,7 @@ private fun waitingText(reason: WaitReason?): String =
         WaitReason.DAILY_LIMIT -> "Waiting to send. This Thor has sent 20 sessions today."
         WaitReason.NEW_DEVICES -> "Waiting to send. Too many new devices signed up from this network today."
         WaitReason.CLOCK -> "Waiting to send. Check the Thor's date and time."
+        WaitReason.SIGNING -> "Waiting to send. Muninn couldn't sign it on this Thor, so it tries again later."
     }
 
 private fun receivedText(state: SentState.Received): String =

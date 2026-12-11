@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import io.github.theprismsystem.muninn.DeviceOnly
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.KeyStoreException
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 
@@ -43,7 +44,8 @@ class KeystoreSigner(
     private fun entry(): KeyStore.PrivateKeyEntry {
         val store = keyStore()
         if (!store.containsAlias(alias)) generate()
-        return keyStore().getEntry(alias, null) as KeyStore.PrivateKeyEntry
+        return keyStore().getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+            ?: throw KeyStoreException("$alias isn't a private key")
     }
 
     override fun publicKey(): ByteArray = entry().certificate.publicKey.encoded

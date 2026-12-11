@@ -673,6 +673,8 @@ How to change the driver in this player, from the catalog: a title ("Switch Eden
 
 The right column waits for the Thor to cool to within one degree of where the session started. It shows the battery temperature at readout size in chalk, one sentence on what it is waiting for, the primary button disabled as "Ready when it's cool", and a "Skip the wait" text link under it. Focus goes to the button when it can start, and to the link while it can't.
 
+Under the right column's button on the switch and numbers screens, a "Discard session" text link throws the session away. Its first press turns it into "Press again to discard", and any other step clears that. Until two drivers have run, Select does the same and the legend names it; after that, Select ends the session on the switch screen.
+
 ### Session summary (app)
 
 When the last run is in, a table of every run in the game table's frame: driver 32%, average fps and 1% low at 12% each, how it looked at 24% (the glitch flag wraps to two lines there instead of cutting), and the lead at 20%. Each row is a button that reopens its run to change the answer. The right column is a readout: "[driver] was fastest", the lead in gold (chalk when stock was fastest), where the session counts and how typed sessions are weighed, and what Muninn sends. Submit session sits at its foot with focus, and a Discard text link under it asks once more ("Press again to discard").

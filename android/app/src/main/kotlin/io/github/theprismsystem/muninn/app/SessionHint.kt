@@ -1,7 +1,7 @@
 package io.github.theprismsystem.muninn.app
 
+import android.view.KeyEvent
 import io.github.theprismsystem.muninn.session.Step
-import io.github.theprismsystem.muninn.session.canEnd
 
 private val CHOOSE = Hint("A", "Choose")
 private val BACK = Hint("B", "Back")
@@ -13,7 +13,16 @@ fun sessionHints(state: SessionState): List<Hint> {
         session == null && state.setupOpen ->
             listOfNotNull(CHOOSE, BACK, Hint("Start", "Start session").takeIf { state.issues.isEmpty() })
         session == null -> listOf(CHOOSE, BACK)
-        session.step is Step.Switch -> listOfNotNull(CHOOSE, Hint("Select", "End session").takeIf { session.canEnd() })
+        session.step is Step.Switch -> listOfNotNull(CHOOSE, selectHint(state))
+        session.step is Step.Playing -> listOfNotNull(CHOOSE, BACK, selectHint(state))
         else -> listOf(CHOOSE, BACK)
     }
 }
+
+private fun selectHint(state: SessionState): Hint? =
+    when (sessionKeyAction(KeyEvent.KEYCODE_BUTTON_SELECT, state)) {
+        SessionAction.EndEarly -> Hint("Select", "End session")
+        SessionAction.AskDiscard -> Hint("Select", "Discard session")
+        SessionAction.Discard -> Hint("Select", "Press again to discard")
+        else -> null
+    }

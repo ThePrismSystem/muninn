@@ -33,6 +33,7 @@ import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.sentRows
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
+import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
 import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.components.seamBelow
@@ -69,7 +70,7 @@ fun RecordScreen(
             when (session.step) {
                 is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
                 is Step.Playing, is Step.Edit -> NumbersScreen(session, state, data.catalog, act)
-                Step.Done -> DoneScreen(session, data, act)
+                Step.Done -> DoneScreen(session, data, state.confirmingDiscard, act)
             }
         state.setupOpen && data != null -> SetupScreen(state, data.catalog, act)
         else -> RecordHome(state, act, zone)
@@ -188,4 +189,19 @@ private fun SentLine(
             )
         }
     }
+}
+
+/** Throws the session away on a second press; the first turns the link into the question. */
+@Composable
+internal fun DiscardLink(
+    label: String,
+    confirming: Boolean,
+    act: (SessionAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextLink(
+        if (confirming) stringResource(R.string.discard_again) else label,
+        onClick = { act(if (confirming) SessionAction.Discard else SessionAction.AskDiscard) },
+        modifier = modifier,
+    )
 }

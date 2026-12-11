@@ -17,17 +17,21 @@ import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.UNREAD_STOCK
 import io.github.theprismsystem.muninn.submit.ApiResult
+import io.github.theprismsystem.muninn.submit.FailingSigner
 import io.github.theprismsystem.muninn.submit.FakeApi
 import io.github.theprismsystem.muninn.submit.Identity
 import io.github.theprismsystem.muninn.submit.MovableClock
 import io.github.theprismsystem.muninn.submit.Outbox
 import io.github.theprismsystem.muninn.submit.Received
 import io.github.theprismsystem.muninn.submit.SentState
+import io.github.theprismsystem.muninn.submit.Signer
 import io.github.theprismsystem.muninn.submit.SoftwareSigner
 import io.github.theprismsystem.muninn.submit.WaitReason
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -38,6 +42,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,6 +57,8 @@ class SessionViewModelTest {
     private val facts = FakeDeviceFacts()
     private val api = FakeApi()
     private var online = true
+    private var signer: Signer = SoftwareSigner()
+    private var net: CoroutineDispatcher = dispatcher
     private val fetcher =
         Fetcher { url, _ ->
             val name = url.substringAfterLast('/')
@@ -83,8 +90,8 @@ class SessionViewModelTest {
 
     private fun model(): SessionViewModel {
         val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
-        val outbox = Outbox(dir("submit"), api, SoftwareSigner(), Identity(dir("submit")), facts::androidId, clock)
-        val env = SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher)
+        val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
+        val env = SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher, net)
         return SessionViewModel(live, facts, store(), outbox, env).also { settle() }
     }
 
@@ -96,7 +103,7 @@ class SessionViewModelTest {
             }
         }
 
-    private fun started() = model().run(SessionAction.Edit(ready), SessionAction.Start)
+    private fun started() = model().run(SessionAction.Edit { ready }, SessionAction.Start)
 
     @Test
     fun opensWithTheLiveCatalogAndTheDetectedThor() {
@@ -124,7 +131,7 @@ class SessionViewModelTest {
         facts.installed = emptyMap()
         val issues =
             model()
-                .run(SessionAction.Edit(ready))
+                .run(SessionAction.Edit { ready })
                 .state.value.issues
         assertTrue(SetupIssue.NotAThor in issues)
         assertTrue(SetupIssue.NotInstalled("Eden Duo") in issues)
@@ -132,7 +139,7 @@ class SessionViewModelTest {
 
     @Test
     fun startsOnlyWithoutIssues() {
-        val blocked = model().run(SessionAction.Edit(ready.copy(targetFps = null)), SessionAction.Start)
+        val blocked = model().run(SessionAction.Edit { ready.copy(targetFps = null) }, SessionAction.Start)
         assertNull(blocked.state.value.session)
         assertNull(store().load())
     }
@@ -153,7 +160,7 @@ class SessionViewModelTest {
     @Test
     fun readsTheStockVersionOnlyWhenStockIsInTheSession() {
         val custom = ready.copy(drivers = listOf(k11, CustomDriver("purple-turnip", "T22")))
-        model().run(SessionAction.Edit(custom), SessionAction.Start)
+        model().run(SessionAction.Edit { custom }, SessionAction.Start)
         assertEquals(0, facts.glReads)
     }
 
@@ -242,6 +249,72 @@ class SessionViewModelTest {
                 .single()
                 .state,
         )
+    }
+
+    @Test
+    fun submitKeepsASessionThatLeftDone() {
+        val model = done().run(SessionAction.ChangeAnswer(0), SessionAction.Submit)
+        assertNotNull(model.state.value.session)
+        assertNotNull(store().load())
+        assertEquals(emptyList(), model.state.value.sent)
+    }
+
+    @Test
+    fun keepsEveryEditMadeBeforeTheLastOneLanded() {
+        val model = model()
+        model.act(SessionAction.Edit { it.copy(fanSetting = FAN_SETTINGS.last()) })
+        model.act(SessionAction.Edit { it.copy(performanceMode = PERFORMANCE_MODES.first()) })
+        settle()
+        assertEquals(FAN_SETTINGS.last(), model.state.value.setup.fanSetting)
+        assertEquals(PERFORMANCE_MODES.first(), model.state.value.setup.performanceMode)
+    }
+
+    @Test
+    fun editsWhileTheOutboxIsSending() {
+        api.registrations += ApiResult.Ok("d".repeat(64))
+        done().run(SessionAction.Submit)
+        // Requests wait on their own dispatcher until the test lets them through.
+        val network = StandardTestDispatcher(TestCoroutineScheduler())
+        net = network
+        api.uploads += ApiResult.Ok(Received("pending"))
+        val reopened = model()
+        assertTrue(reopened.state.value.sending)
+        reopened.run(SessionAction.Edit { ready })
+        assertEquals(ready, reopened.state.value.setup)
+        network.scheduler.advanceUntilIdle()
+        settle()
+        assertEquals(
+            SentState.Received("pending"),
+            reopened.state.value.sent
+                .single()
+                .state,
+        )
+        assertFalse(reopened.state.value.sending)
+    }
+
+    @Test
+    fun keepsRunningWhenTheKeystoreFails() {
+        signer = FailingSigner()
+        val model = done().run(SessionAction.Submit)
+        assertEquals(
+            SentState.Waiting(WaitReason.SIGNING),
+            model.state.value.sent
+                .single()
+                .state,
+        )
+        assertFalse(model.state.value.sending)
+    }
+
+    @Test
+    fun asksOnceThenDiscardsASessionInProgress() {
+        val model = started().run(SessionAction.AskDiscard)
+        assertTrue(model.state.value.confirmingDiscard)
+        model.run(SessionAction.SkipWait)
+        assertFalse(model.state.value.confirmingDiscard)
+        model.run(SessionAction.AskDiscard, SessionAction.Discard)
+        assertNull(model.state.value.session)
+        assertNull(store().load())
+        assertFalse(model.state.value.confirmingDiscard)
     }
 
     @Test

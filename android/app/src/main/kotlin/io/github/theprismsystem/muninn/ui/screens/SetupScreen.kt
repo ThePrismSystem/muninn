@@ -17,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -102,7 +101,7 @@ fun SetupScreen(
     var picker by remember { mutableStateOf<Picker?>(null) }
     var opener by remember { mutableStateOf<Picker>(Picker.Player) }
     val focus = remember { SetupFocus() }
-    val edit = { setup: Setup -> act(SessionAction.Edit(setup)) }
+    val edit: EditSetup = { change -> act(SessionAction.Edit(change)) }
     Column {
         TitleRow(stringResource(R.string.new_session))
         RecordColumns(
@@ -129,7 +128,7 @@ private fun SetupForm(
     catalog: Catalog,
     focus: SetupFocus,
     onPick: (Picker) -> Unit,
-    edit: (Setup) -> Unit,
+    edit: EditSetup,
     modifier: Modifier,
 ) {
     val console = catalog.consoles.find { it.id == setup.console }?.name
@@ -148,20 +147,22 @@ private fun SetupForm(
             Modifier.focusRequester(focus.game),
         )
         FormLine(stringResource(R.string.renderer)) {
-            Segmented(RENDERERS, setup.renderer.ordinal, { edit(setup.copy(renderer = Renderer.entries[it])) })
+            Segmented(RENDERERS, setup.renderer.ordinal, { index ->
+                edit { it.copy(renderer = Renderer.entries[index]) }
+            })
         }
         DriversLine(setup, catalog, focus.drivers, onAdd = { onPick(Picker.Sources) }, edit)
         TargetLine(setup, edit)
         FormLine(stringResource(R.string.performance_mode)) {
-            Segmented(PERFORMANCE_MODES, PERFORMANCE_MODES.indexOf(setup.performanceMode), {
-                edit(setup.copy(performanceMode = PERFORMANCE_MODES[it]))
+            Segmented(PERFORMANCE_MODES, PERFORMANCE_MODES.indexOf(setup.performanceMode), { index ->
+                edit { it.copy(performanceMode = PERFORMANCE_MODES[index]) }
             })
         }
         FormLine(stringResource(R.string.fan)) {
             Segmented(
                 FAN_SETTINGS,
                 FAN_SETTINGS.indexOf(setup.fanSetting),
-                { edit(setup.copy(fanSetting = FAN_SETTINGS[it])) },
+                { index -> edit { it.copy(fanSetting = FAN_SETTINGS[index]) } },
             )
         }
     }
@@ -195,6 +196,9 @@ private fun FormRow(
     }
 }
 
+/** How the setup screens change the setup: a change applied to the setup as it stands then. */
+internal typealias EditSetup = ((Setup) -> Setup) -> Unit
+
 /** A setup row with its own control; the control moves under the label when they don't fit side by side. */
 @Composable
 private fun FormLine(
@@ -222,7 +226,7 @@ private fun DriversLine(
     catalog: Catalog,
     addFocus: FocusRequester,
     onAdd: () -> Unit,
-    edit: (Setup) -> Unit,
+    edit: EditSetup,
 ) {
     Column(
         Modifier
@@ -243,13 +247,13 @@ private fun DriversLine(
             DriverChip(
                 catalog.driverName(driverId(UNREAD_STOCK)).label,
                 chosen = setup.drivers.any { it is StockDriver },
-                onClick = { edit(setup.toggle(UNREAD_STOCK)) },
+                onClick = { edit { it.toggle(UNREAD_STOCK) } },
             )
             setup.drivers.filterIsInstance<CustomDriver>().forEach { ref ->
                 DriverChip(catalog.driverName(driverId(ref)).label, chosen = true, onClick = {
                     // The chip leaves with the driver, so focus moves on to Add driver.
                     addFocus.requestFocus()
-                    edit(setup.toggle(ref))
+                    edit { it.toggle(ref) }
                 })
             }
             AddChip(stringResource(R.string.add_driver), onAdd, Modifier.focusRequester(addFocus))
@@ -261,16 +265,15 @@ private fun DriversLine(
 @Composable
 private fun TargetLine(
     setup: Setup,
-    edit: (Setup) -> Unit,
+    edit: EditSetup,
 ) {
     val target = setup.targetFps
     var other by remember { mutableStateOf(target != null && target !in PRESET_TARGETS) }
     val typed = rememberTextFieldState(target?.takeIf { it !in PRESET_TARGETS }?.let(::plainNumber).orEmpty())
     val field = remember { FocusRequester() }
-    val current by rememberUpdatedState(setup)
-    // Typing the other target edits the setup as the owner types, from the setup as it is then.
+    // Typing the other target edits the setup as the owner types.
     LaunchedEffect(typed) {
-        snapshotFlow { typed.text.toString() }.drop(1).collect { edit(current.copy(targetFps = parseFps(it))) }
+        snapshotFlow { typed.text.toString() }.drop(1).collect { text -> edit { it.copy(targetFps = parseFps(text)) } }
     }
     val selected = if (other) PRESET_TARGETS.size else PRESET_TARGETS.indexOf(target)
     val label = stringResource(R.string.target_frame_rate)
@@ -282,7 +285,7 @@ private fun TargetLine(
             }
             Segmented(options, selected, { index ->
                 other = index == PRESET_TARGETS.size
-                edit(setup.copy(targetFps = PRESET_TARGETS.getOrNull(index) ?: parseFps(typed.text.toString())))
+                edit { it.copy(targetFps = PRESET_TARGETS.getOrNull(index) ?: parseFps(typed.text.toString())) }
             })
         }
     }

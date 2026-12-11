@@ -74,7 +74,7 @@ fun SwitchScreen(
                 FadingColumn(Modifier.weight(1f)) { SwitchSteps(session, catalog) }
                 RunList(runLines(session, catalog), Modifier.padding(top = Space.md))
             },
-            right = { Cooldown(session, temp, first, cool, act) },
+            right = { Cooldown(session, temp, first, cool, state.confirmingDiscard, act) },
         )
     }
 }
@@ -121,6 +121,7 @@ private fun Cooldown(
     temp: Double?,
     first: Boolean,
     cool: Boolean,
+    confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
     val ready = remember { FocusRequester() }
@@ -154,6 +155,12 @@ private fun Cooldown(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm).focusRequester(skip),
             )
         }
+        DiscardLink(
+            stringResource(R.string.discard_session),
+            confirming,
+            act,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+        )
     }
     LaunchedEffect(cool) { if (cool) ready.requestFocus() else skip.requestFocus() }
 }

@@ -21,6 +21,8 @@ data class SessionEnv(
     val newId: () -> String,
     val clock: Clock,
     val io: CoroutineDispatcher,
+    /** Where requests to the API run, apart from the disk work on [io]. */
+    val net: CoroutineDispatcher = io,
 )
 
 /** The Record screens' state: the live catalog, the Thor, the setup, the session and the outbox. */
@@ -39,11 +41,14 @@ data class SessionState(
     val batteryPercent: Int? = null,
     val sent: List<Sent> = emptyList(),
     val sending: Boolean = false,
+    /** Discard was pressed once on a session; the next press throws it away. */
+    val confirmingDiscard: Boolean = false,
 )
 
 sealed interface SessionAction {
-    data class Edit(
-        val setup: Setup,
+    /** A change to the setup, applied to the setup as it stands when the change runs. */
+    class Edit(
+        val change: (Setup) -> Setup,
     ) : SessionAction
 
     data object OpenSetup : SessionAction
@@ -71,6 +76,9 @@ sealed interface SessionAction {
     data object Back : SessionAction
 
     data object Submit : SessionAction
+
+    /** The first press of Discard during a session, which asks for a second. */
+    data object AskDiscard : SessionAction
 
     data object Discard : SessionAction
 

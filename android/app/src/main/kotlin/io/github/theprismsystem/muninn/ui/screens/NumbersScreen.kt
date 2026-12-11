@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -101,6 +102,14 @@ fun NumbersScreen(
                     modifier = Modifier.padding(top = Space.md),
                     wide = true,
                 )
+                if (session.step is Step.Playing) {
+                    DiscardLink(
+                        stringResource(R.string.discard_session),
+                        state.confirmingDiscard,
+                        act,
+                        Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+                    )
+                }
             },
         )
     }
