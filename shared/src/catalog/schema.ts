@@ -62,6 +62,16 @@ export const thorModelSchema = z.strictObject({
   ramGb: z.int().positive(),
 });
 
+/** A driver release found on GitHub. */
+export const releaseSchema = z.strictObject({
+  tag: text,
+  name: text,
+  publishedAt: z.iso.datetime(),
+  prerelease: z.boolean(),
+  url: z.url(),
+});
+export type Release = z.infer<typeof releaseSchema>;
+
 export const rawCatalogSchema = z.strictObject({
   consoles: z.array(consoleSchema),
   players: z.array(playerSchema),

@@ -14,7 +14,8 @@
     "score": "tsx src/cli.ts"
   },
   "dependencies": {
-    "@muninn/shared": "workspace:*"
+    "@muninn/shared": "workspace:*",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "tsx": "4.23.15"

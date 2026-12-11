@@ -6,6 +6,7 @@ export {
   driverSourceSchema,
   playerSchema,
   rawCatalogSchema,
+  releaseSchema,
   thorModelSchema,
 } from "./catalog/schema.js";
 export type {
@@ -15,6 +16,7 @@ export type {
   GpuFamily,
   GpuGroupId,
   Player,
+  Release,
   ThorModel,
 } from "./catalog/schema.js";
 export { CatalogError, validateCatalog } from "./catalog/validate.js";
