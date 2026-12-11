@@ -25,8 +25,10 @@ ID, whose old key stops working. Register again after a reinstall. The server ke
 only `deviceKey`, a keyed hash of the Android ID.
 
 `POST /v1/sessions` takes a session: `submissionSchema`, with the `Muninn-Device` header
-set to the device key. The answer is 201 `{ id, status }`, where status is `accepted` or
-`held`. Resending a stored id from the same device answers 200 with its current status,
+set to the device key, which must match the body's `deviceKey`. The session `id` is a
+lowercase UUID. Free-text fields such as `gpu` and `playerVersion` take 1 to 100
+characters, with no control or invisible characters and no spaces at either end. The
+answer is 201 `{ id, status }`, where status is `accepted` or `held`. Resending a stored id from the same device answers 200 with its current status,
 which can also be `hidden`.
 
 The export and moderation endpoints need a bearer token and are called by the `score`
@@ -49,6 +51,7 @@ A session is refused with 422 `invalid_session` and a list of issues when:
 - its Thor model, console, player, game or driver source isn't in the catalog, the
   player doesn't run the console or render with Vulkan, or a custom driver is used in
   a player that can't load one
+- a native port's game isn't the port itself, or an emulator's game is a native port
 - it has fewer than two different drivers, or run orders other than 0 to n - 1
 - a typed run averages over 120 FPS, its 1% low is above its average, or it averages 0
   FPS without being marked crashed

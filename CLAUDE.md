@@ -57,7 +57,8 @@ held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-dev
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
 `main`, and `nightly.yml` exports, scores and publishes the dataset to the R2 bucket
-`muninn-dataset`. Both skip until the repository's Cloudflare variables are set.
+`muninn-dataset`. They skip until the repository variables `CLOUDFLARE_ACCOUNT_ID` and
+`MUNINN_API_URL` are set.
 
 ## Writing and design
 

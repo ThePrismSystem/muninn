@@ -498,8 +498,8 @@ An accepted session's pairs go into `pair_ratios` in the same batch as the sessi
       Job `deploy-staging`, then `deploy-production` (needs it), each in a GitHub
       environment of the same name: install, `pnpm --filter @muninn/api bundle`,
       `wrangler d1 migrations apply <database> --remote` (with `--env staging` for
-      staging), `wrangler deploy`, with
-      `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+      staging), `wrangler deploy`, with the `CLOUDFLARE_API_TOKEN` secret and the
+      `CLOUDFLARE_ACCOUNT_ID` variable given only to the wrangler steps.
 - [ ] **Step 2:** `nightly.yml`: daily cron and `workflow_dispatch`, one job:
       `score releases`, `score export` (variable `MUNINN_API_URL`, secret
       `MUNINN_EXPORT_TOKEN`), `score build`, then `wrangler r2 object put --remote`
@@ -523,8 +523,9 @@ Stop and ask before each step; nothing here runs without their go-ahead.
       their ids in `wrangler.jsonc`.
 - [ ] Create R2 bucket `muninn-dataset` with public read access.
 - [ ] Set the four Worker secrets in both environments, each a fresh random value.
-- [ ] Add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `MUNINN_EXPORT_TOKEN`
-      secrets, the `MUNINN_API_URL` variable and the two environments on GitHub; run
+- [ ] Add the `CLOUDFLARE_API_TOKEN` and `MUNINN_EXPORT_TOKEN` secrets, the
+      `CLOUDFLARE_ACCOUNT_ID` and `MUNINN_API_URL` repository variables (the workflows
+      skip until they're set), and the two environments on GitHub; run
       `apply-settings.sh` for the new required checks.
 - [ ] Run the deploy workflow, then the nightly workflow once, and check that
       `catalog.json` is readable from the bucket's public address.
