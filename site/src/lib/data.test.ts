@@ -17,6 +17,10 @@ afterEach(() => {
 });
 
 describe("loadSiteData", () => {
+  test("reads each directory once", () => {
+    expect(loadSiteData(SAMPLE_DATA_DIR)).toBe(loadSiteData(SAMPLE_DATA_DIR));
+  });
+
   test("reads the sample data when MUNINN_DATA_DIR isn't set", () => {
     vi.stubEnv("MUNINN_DATA_DIR", "");
     const data = loadSiteData();

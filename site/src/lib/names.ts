@@ -28,7 +28,7 @@ export function driverName(driver: string, catalog: PublishedCatalog): DriverNam
   }
   const listed = catalog.releases[source.id]?.find((entry) => entry.tag === release);
   return {
-    label: `${source.name} ${release}`,
+    label: release === "" ? source.name : `${source.name} ${release}`,
     short: source.name,
     releaseUrl: listed?.url ?? `https://github.com/${source.repository}/releases`,
     repository: source.repository,

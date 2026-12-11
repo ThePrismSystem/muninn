@@ -38,6 +38,15 @@ describe("driverName", () => {
     );
   });
 
+  test("names a driver id with no release by its source alone", () => {
+    expect(driverName("k11mch1", catalog)).toEqual({
+      label: "K11MCH1 AdrenoTools drivers",
+      short: "K11MCH1 AdrenoTools drivers",
+      releaseUrl: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
+      repository: "K11MCH1/AdrenoToolsDrivers",
+    });
+  });
+
   test("falls back to the id for a source the catalog lacks", () => {
     expect(driverName("ghost@1", catalog)).toEqual({
       label: "ghost@1",
@@ -65,6 +74,14 @@ describe("catalog names", () => {
     expect(groupLabel("adreno-740", catalog)).toBe("Thor Base, Pro, Max");
     expect(groupLabel("adreno-650", catalog)).toBe("Thor Lite");
     expect(gpuName("adreno-740", catalog)).toBe("Adreno 740");
+    const renamed = {
+      ...catalog,
+      thorModels: catalog.thorModels.map((model) => ({
+        ...model,
+        name: model.name.replace("Thor ", ""),
+      })),
+    };
+    expect(groupLabel("adreno-740", renamed)).toBe("Base, Pro, Max");
     const bare = { ...catalog, thorModels: [] };
     expect(groupLabel("adreno-650", bare)).toBe("adreno-650");
     expect(gpuName("adreno-650", bare)).toBe("adreno-650");

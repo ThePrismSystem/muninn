@@ -61,6 +61,12 @@ describe("deltaGraph", () => {
     ]);
   });
 
+  test("keeps the coarsest step for a lead past every step", () => {
+    const labels = deltaGraph(points(60), SIZE).gridlines.map((line) => line.label);
+    expect(labels[0]).toBe("+6000%");
+    expect(labels).toHaveLength(7);
+  });
+
   test("spaces games evenly and numbers them", () => {
     const graph = deltaGraph(points(0.1, 0.2, 0.05), SIZE);
     expect(graph.ticks.map((tick) => tick.label)).toEqual(["1", "2", "3"]);

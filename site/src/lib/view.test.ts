@@ -99,6 +99,41 @@ describe("homeView", () => {
   });
 });
 
+function renamed(result: PlayerResult, from: string, to: string): PlayerResult {
+  const swap = <T extends { driver: string }>(entry: T): T =>
+    entry.driver === from ? { ...entry, driver: to } : entry;
+  return {
+    ...result,
+    recommendation:
+      result.recommendation.kind === "driver" && result.recommendation.driver === from
+        ? { kind: "driver", driver: to }
+        : result.recommendation,
+    drivers: result.drivers.map(swap),
+    games: result.games.map((game) => ({ ...game, drivers: game.drivers.map(swap) })),
+  };
+}
+
+describe("homeView order", () => {
+  test("lists consoles the catalog lacks after the known ones, in the order they came", () => {
+    const strays: SiteData = {
+      ...data,
+      dataset: {
+        ...data.dataset,
+        results: [
+          { ...peanuts, console: "n64", player: "mupen" },
+          { ...peanuts, console: "arcade", player: "cabinet" },
+          peanuts,
+        ],
+      },
+    };
+    expect(homeView(strays, "adreno-740").map((section) => section.console)).toEqual([
+      "switch",
+      "n64",
+      "arcade",
+    ]);
+  });
+});
+
 describe("playerView", () => {
   const view = playerView(data, eden);
 
@@ -237,6 +272,77 @@ describe("playerView", () => {
     ]);
   });
 
+  test("says how many games the recommended driver wins when it doesn't win them all", () => {
+    const [first, ...rest] = eden.games;
+    if (first === undefined) {
+      throw new Error("eden has no games in the sample");
+    }
+    const lost: PlayerResult = {
+      ...eden,
+      games: [
+        {
+          ...first,
+          drivers: first.drivers.map((driver) =>
+            driver.driver === K ? { ...driver, percent: -0.02 } : driver,
+          ),
+        },
+        ...rest,
+      ],
+    };
+    expect(playerView(data, lost).readout.sentence).toBe(
+      "Faster than stock in 29 of 30 games, backed by 6 devices.",
+    );
+  });
+
+  test("gives no source link for a recommended driver the catalog doesn't know", () => {
+    const ghost = renamed(eden, K, "ghost@1");
+    expect(playerView(data, ghost).readout).toMatchObject({ title: "Use ghost@1", source: null });
+    expect(gameView(data, ghost, "hades").readout).toMatchObject({
+      title: "Use ghost@1",
+      source: null,
+    });
+  });
+
+  test("treats a ranked driver with no lead over stock as not ranked", () => {
+    const unlinked: PlayerResult = {
+      ...eden,
+      drivers: eden.drivers.map((driver) =>
+        driver.driver === W ? { ...driver, percent: null } : driver,
+      ),
+    };
+    const view = playerView(data, unlinked);
+    expect(view.splits.map((row) => row.driver)).not.toContain(W);
+    expect(view.unranked).toContainEqual({
+      label: "Weab-chan Turnip CI r5",
+      reason: "isn't ranked yet",
+    });
+  });
+
+  test("names a game's best driver even when it isn't one of the player's columns", () => {
+    const unlinked: PlayerResult = {
+      ...eden,
+      recommendation: { kind: "stock" },
+      drivers: eden.drivers.map((driver) =>
+        driver.driver === K ? { ...driver, percent: null } : driver,
+      ),
+    };
+    const view = playerView(data, unlinked);
+    expect(view.columns.map((column) => column.driver)).not.toContain(K);
+    expect(view.games.find((row) => row.game === "hades")?.best).toBe(
+      "K11MCH1 AdrenoTools drivers",
+    );
+  });
+
+  test("fails loudly when a recommendation names a driver its result doesn't list", () => {
+    const broken: PlayerResult = {
+      ...eden,
+      drivers: eden.drivers.filter((driver) => driver.driver !== K),
+    };
+    expect(() => playerView(data, broken)).toThrow(
+      `eden-duo on adreno-740 recommends ${K}, which isn't among its ranked drivers`,
+    );
+  });
+
   test("says its one game when a driver has only one", () => {
     const dolphin = playerView(data, result("adreno-740", "wii", "dolphin"));
     expect(dolphin.readout.sentence).toBe(
@@ -311,6 +417,21 @@ describe("gameView", () => {
       flag: "Crashes or breaks this game",
     });
     expect(gameView(data, eden, "xenoblade-chronicles-3").readout.runnerUp?.flag).toBeNull();
+  });
+
+  test("says stock is fine in a game no driver beats by the margin", () => {
+    const view = gameView(data, peanuts, "peanuts-native");
+    expect(view.readout).toMatchObject({
+      title: "Stock is fine here",
+      best: false,
+      sentence: "No driver beats stock by 3% or more in this game yet.",
+    });
+  });
+
+  test("says not ranked yet for a game the result doesn't have", () => {
+    const view = gameView(data, eden, "missing-game");
+    expect(view.readout.title).toBe("Not ranked yet");
+    expect(view.rows).toEqual([]);
   });
 
   test("says not ranked yet for a game no driver is ranked in", () => {
