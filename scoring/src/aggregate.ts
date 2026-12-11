@@ -1,4 +1,4 @@
-import type { PairObservation } from "./pairs.js";
+import type { PairObservation } from "@muninn/shared";
 import type { GpuGroupId, ScoringConfig } from "@muninn/shared";
 
 const DAY_MS = 86_400_000;

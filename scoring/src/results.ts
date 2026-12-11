@@ -1,9 +1,7 @@
-import { GPU_GROUP_FAMILY } from "@muninn/shared";
+import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
-import { sessionPairs } from "./pairs.js";
-import { scoreRuns, type ScoredRun } from "./score.js";
 
 import type {
   Catalog,
@@ -13,6 +11,7 @@ import type {
   PlayerResult,
   Recommendation,
   RunExport,
+  ScoredRun,
   ScoringConfig,
   Session,
 } from "@muninn/shared";

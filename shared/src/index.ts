@@ -43,6 +43,12 @@ export type {
   Session,
   TypedSession,
 } from "./runs/schema.js";
+export { recordedMetrics } from "./scoring/metrics.js";
+export type { RecordedMetrics } from "./scoring/metrics.js";
+export { runScore, scoreRuns } from "./scoring/score.js";
+export type { RunScoreWeights, ScoringInput, ScoredRun } from "./scoring/score.js";
+export { sessionPairs } from "./scoring/pairs.js";
+export type { PairObservation } from "./scoring/pairs.js";
 export { scoringConfigSchema } from "./dataset/config.js";
 export type { ScoringConfig } from "./dataset/config.js";
 export { datasetSchema } from "./dataset/schema.js";

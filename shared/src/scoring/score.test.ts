@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { runScore, scoreRuns } from "./score.js";
 
-import type { RecordedSession, TypedSession } from "@muninn/shared";
+import type { RecordedSession, TypedSession } from "../runs/schema.js";
 
 const HALF = { average: 0.5, onePercentLow: 0.5 };
 const FRAME_NS = 16_666_667;

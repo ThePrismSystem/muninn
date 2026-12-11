@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 
-import { datasetSchema, publishedCatalogSchema } from "@muninn/shared";
+import { datasetSchema, publishedCatalogSchema, scoreRuns } from "@muninn/shared";
 
 import { buildResults } from "./results.js";
-import { scoreRuns } from "./score.js";
 
 import type {
   Catalog,

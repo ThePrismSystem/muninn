@@ -1,4 +1,9 @@
-import { driverId, type GlitchAnswer, type Session } from "@muninn/shared";
+import {
+  driverId,
+  type GlitchAnswer,
+  type RecordedSession,
+  type TypedSession,
+} from "../runs/schema.js";
 
 import { recordedMetrics } from "./metrics.js";
 
@@ -53,7 +58,12 @@ function usableScore(glitches: GlitchAnswer, score: number): number | null {
  * Measures and scores each run of a session. In a typed session where any run lacks a
  * 1% low, every run is scored on its average alone, so all its runs compare alike.
  */
-export function scoreRuns(session: Session, weights: RunScoreWeights): ScoredRun[] {
+/** The parts of a session, stored or submitted, that its scores come from. */
+export type ScoringInput =
+  | Pick<RecordedSession, "entry" | "runs" | "targetFps">
+  | Pick<TypedSession, "entry" | "runs" | "targetFps">;
+
+export function scoreRuns(session: ScoringInput, weights: RunScoreWeights): ScoredRun[] {
   if (session.entry === "typed") {
     const averageOnly = session.runs.some((run) => run.onePercentLowFps === null);
     return session.runs.map((run) => ({
