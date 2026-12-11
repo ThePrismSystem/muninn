@@ -82,13 +82,16 @@ The project has failed, even if everything runs, if:
 
 ### Backend
 
-| Option                                                                                                                          | Trade-off                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site runs on Cloudflare Pages | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which signature checks should fit. The paid plan is $5 a month if they don't. |
-| Supabase: an Edge Function into Postgres                                                                                        | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                        |
-| GitHub only: submissions saved as files in a data repo                                                                          | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                            |
+| Option                                                                                                                                       | Trade-off                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare: a Worker takes submissions into D1, a nightly GitHub Action scores and publishes, the site is static files on Cloudflare Workers | All TypeScript on one platform, and the free tier doesn't pause. The free plan caps a request at 10 ms of CPU, which signature checks should fit. The paid plan is $5 a month if they don't. |
+| Supabase: an Edge Function into Postgres                                                                                                     | Real Postgres and a dashboard for moderation. Free projects pause after a week without activity, and the site needs separate hosting.                                                        |
+| GitHub only: submissions saved as files in a data repo                                                                                       | Every result is versioned in git. It still needs a server to hold the GitHub token, and git is a poor database once runs number in the thousands.                                            |
 
-The maintainer chose Cloudflare.
+The maintainer chose Cloudflare. Checking a 12-run recorded session in the Worker then
+took about 40 ms of CPU, four times the free plan's limit, so the Worker only checks who
+sent a session and stores it. An hourly GitHub Action, which has no CPU limit, runs the
+other checks (see Architecture).
 
 ### Website
 
@@ -153,12 +156,15 @@ Device key, Thor model, GPU, Android build, console, player and version, rendere
 driver (repository and release, or stock with its reported driver version), target
 frame rate, performance mode, fan setting, start and end temperature, the raw frame
 timestamps for recorded runs, the derived metrics, the glitch answer, and whether the
-run was recorded or typed.
+run was recorded or typed. The frame timestamps are kept compressed in a private R2
+bucket, one file per session, and never published. Everything else is in D1.
 
 ## Validation
 
 The server is the authority. The app checks the same rules early so people can fix
-mistakes before submitting.
+mistakes before submitting. The Worker checks the signature, the device and the daily
+limit when a session arrives. The hourly check runs the rules below, and a session is
+pending until it has.
 
 - No frame rate above the panel's refresh rate (120 Hz on the top screen).
 - The 1% low can't exceed the average.
@@ -190,6 +196,9 @@ mistakes before submitting.
   per-device medians, held outliers) carry the defense instead.
 - Each IP address can register at most 3 new devices a day. The Worker counts
   registrations under a keyed hash of the IP and keeps the count for 24 hours only.
+- Each network (an IPv4 address, or an IPv6 /64) can make 30 requests a minute to the
+  endpoints that take no token, counted by Cloudflare's rate limiter under the same keyed
+  hash. The token endpoints aren't counted, since the hourly check calls them in bursts.
 - Rooted Thors and Thors with an unlocked bootloader can submit, and their results count
   normally. Without attestation there's no reliable boot state to read, so the dataset
   doesn't mark them.
@@ -201,7 +210,9 @@ mistakes before submitting.
 
 ## Scoring
 
-The nightly job recalculates everything from the raw runs.
+The hourly check computes each run's metrics (step 1) from its frame timestamps and
+stores them. If step 1 changes, a script recomputes the stored metrics from the raw files
+in R2. The nightly job recalculates everything after step 1 from the stored metrics.
 
 1. **Run metrics.** From the frame timestamps, compute average FPS and the 1% low.
    Compute the 1% low over fixed slices of time, not over raw frames, so fast stretches
@@ -271,7 +282,7 @@ impeccable skill and all copy through the humanizer skill.
 - Android application ID: `io.github.theprismsystem.muninn`. The release signing key
   scopes the Android ID the app sees, so a new key would give every device a new device
   key. Neither the application ID nor the signing key changes after the first release.
-- Website: `muninn.pages.dev`. API: the Worker's `workers.dev` address, with a separate
+- Website: the `muninn-thor` Worker's `workers.dev` address, serving static files only. API: the Worker's `workers.dev` address, with a separate
   staging Worker. A custom domain can be added later, with the `pages.dev` address
   redirected to it.
 
@@ -279,18 +290,36 @@ impeccable skill and all copy through the humanizer skill.
 
 ```text
 android/   Kotlin, Jetpack Compose, min SDK 33, Shizuku
-api/       Cloudflare Worker (TypeScript), D1
-scoring/   TypeScript, run nightly by GitHub Actions
-site/      Astro static site with React islands, Cloudflare Pages
+api/       Cloudflare Worker (TypeScript), D1, R2
+scoring/   TypeScript, run hourly and nightly by GitHub Actions
+site/      Astro static site with React islands, Workers static assets
 catalog/   Consoles, players, drivers, games and Thor models, as reviewed JSON
 shared/    Submission and dataset schemas used by api, scoring and site
 ```
 
-- **Data flow:** the app submits to the Worker, which validates and writes to D1. A
-  nightly Action exports D1, runs the scoring, publishes the dataset (JSON and CSV) to a
-  public R2 bucket, and rebuilds the site. The app reads the same published dataset and
-  caches it for offline use. Nothing reads D1 directly except the Worker and the nightly
-  job.
+- **Data flow:** the app compresses each session with gzip and signs the compressed
+  bytes. The Worker checks the signature, the device and the daily limit, stores the bytes
+  unread in a private R2 bucket, marks the session pending in D1, and answers that it was
+  received. It never reads the body, so it fits the free plan's 10 ms of CPU. An hourly
+  Action takes the pending sessions, runs every check in Validation, computes the run
+  metrics, and reports each session back to the Worker as accepted, held or refused. The
+  app asks the Worker for a session's status. A nightly Action exports the session
+  details and metrics, runs the scoring, and publishes the dataset (JSON and CSV) as
+  static files on the site Worker, which serves static files without request limits, rebuilding
+  the site with them. The app reads the same published dataset and caches
+  it for offline use. Only the Worker reads D1 and the private bucket; the Actions go
+  through its token-protected endpoints.
+- **Raw data:** the published dataset carries each run's metrics but no frame
+  timestamps. The website offers a session's raw data through a one-time download link
+  that the API issues, so the maintainer controls how often raw files are served. How
+  the site stops one visitor from asking for thousands of links is decided with the
+  site.
+- **R2 budget:** R2 bills past its free tier of 10 GB-month of storage, 1 million Class A
+  operations (uploads) and 10 million Class B operations (reads) a month. The Worker is
+  the only thing that touches R2. Before each upload it reserves the operation and the
+  bytes, and before each read the operation, against counters in D1. Production may use
+  80% of each allowance and staging 10%; past that the Worker answers 503 and never calls
+  R2. Deletes are free, and a refused session's file is deleted.
 - **Catalog:** consoles, players (name, kind, package names, the consoles they run,
   renderers, whether they load custom drivers, how to switch drivers), drivers, games and
   Thor models are JSON files in `catalog/`. Players and consoles are many to many.

@@ -1,0 +1,11 @@
+// The results website: static files only, with no code and no bindings, served by a
+// Worker on its workers.dev address. The nightly job builds the dataset into dist/data
+// and deploys this folder with `wrangler deploy --config ../site/wrangler.jsonc`.
+{
+  "$schema": "../api/node_modules/wrangler/config-schema.json",
+  "name": "muninn-thor",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // Invocation logs would hold each request's IP address.
+  "observability": { "enabled": false },
+}

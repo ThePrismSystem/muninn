@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 
+import { toRecord } from "@muninn/shared";
+
 import type {
   Catalog,
   GlitchAnswer,
-  RecordedSession,
   RunExport,
   ScoringConfig,
   Session,
-  TypedSession,
+  Submission,
 } from "@muninn/shared";
 
 const NS_PER_SECOND = 1e9;
@@ -115,6 +116,7 @@ function sessionFields(spec: SessionSpec) {
   return {
     id: randomUUID(),
     deviceKey: spec.device,
+    signedAt: SUBMITTED_AT,
     submittedAt: SUBMITTED_AT,
     status: spec.status ?? "accepted",
     thorModel: spec.thorModel ?? "thor-pro",
@@ -142,7 +144,7 @@ function runFields(run: RunSpec, order: number) {
 }
 
 /** A typed session; with no 1% low, a run's score is its frame rate over 60. */
-export function typedSession(spec: SessionSpec): TypedSession {
+export function typedSession(spec: SessionSpec): Session {
   return {
     ...sessionFields(spec),
     entry: "typed",
@@ -150,14 +152,16 @@ export function typedSession(spec: SessionSpec): TypedSession {
       ...runFields(run, order),
       averageFps: run.fps,
       onePercentLowFps: null,
+      stuttersPerMinute: null,
     })),
   };
 }
 
-/** A recorded session with a steady 60-second capture at each run's frame rate. */
-export function recordedSession(spec: SessionSpec): RecordedSession {
-  return {
-    ...sessionFields(spec),
+/** A recorded session measured from a steady 60-second capture at each run's frame rate. */
+export function recordedSession(spec: SessionSpec): Session {
+  const { submittedAt, status, ...fields } = sessionFields(spec);
+  const submission: Submission = {
+    ...fields,
     entry: "recorded",
     runs: spec.runs.map((run, order) => {
       const frames = run.fps === 0 ? 0 : Math.round(run.fps * CAPTURE_SECONDS) + 1;
@@ -168,6 +172,7 @@ export function recordedSession(spec: SessionSpec): RecordedSession {
       };
     }),
   };
+  return { ...toRecord(submission), submittedAt, status };
 }
 
 export function runExport(

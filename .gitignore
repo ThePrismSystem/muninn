@@ -46,5 +46,7 @@ local.properties
 *.jks
 *.keystore
 .wrangler/
+# Wrangler's local secrets.
+.dev.vars*
 .astro/
 .superpowers/

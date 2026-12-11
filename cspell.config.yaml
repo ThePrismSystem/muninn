@@ -17,6 +17,8 @@ words:
   - apos
   - gametdb
   - switchtdb
+  - miniflare
+  - workerd
   - vitest
   - pnpm
   - tsconfig

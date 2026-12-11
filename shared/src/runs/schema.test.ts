@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { driverId, runExportSchema, sessionSchema } from "./schema.js";
+import { MAX_RUNS, driverId, runExportSchema, sessionSchema, submissionSchema } from "./schema.js";
 
 const runBase = { order: 0, startTempC: 38.5, endTempC: 41, glitches: "none" };
 
 const recorded = {
   id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
   deviceKey: "a".repeat(64),
+  signedAt: "2026-12-01T09:59:58Z",
   submittedAt: "2026-12-01T10:00:00Z",
   status: "accepted",
   entry: "recorded",
@@ -52,21 +53,43 @@ const typed = {
   ],
 };
 
+/** The stored forms: each run's metrics in place of its frame times. */
+const measured = { averageFps: 60, onePercentLowFps: 58, stuttersPerMinute: 0 };
+const storedRecorded = {
+  ...recorded,
+  runs: recorded.runs.map((run) => ({
+    ...Object.fromEntries(Object.entries(run).filter(([key]) => key !== "frameTimesNs")),
+    ...measured,
+  })),
+};
+const storedTyped = {
+  ...typed,
+  runs: typed.runs.map((run) => ({ ...run, stuttersPerMinute: null })),
+};
+
 describe("sessionSchema", () => {
   test("accepts a recorded and a typed session", () => {
-    expect(sessionSchema.safeParse(recorded).success).toBe(true);
-    expect(sessionSchema.safeParse(typed).success).toBe(true);
+    expect(sessionSchema.safeParse(storedRecorded).success).toBe(true);
+    expect(sessionSchema.safeParse(storedTyped).success).toBe(true);
   });
 
   test.each([
     [
-      "a typed run carrying frame times",
-      { ...typed, runs: [{ ...typed.runs[0], frameTimesNs: [0, 1] }, typed.runs[1]] },
+      "a run carrying frame times",
+      {
+        ...storedRecorded,
+        runs: [{ ...storedRecorded.runs[0], frameTimesNs: [0, 1] }, storedRecorded.runs[1]],
+      },
     ],
-    ["a misspelled key", { ...recorded, plyer: "eden-duo" }],
-    ["the OpenGL renderer", { ...recorded, renderer: "opengl" }],
-    ["a single run", { ...recorded, runs: [recorded.runs[0]] }],
-    ["a target above the panel's 120 Hz", { ...recorded, targetFps: 144 }],
+    ["a pending status", { ...storedRecorded, status: "pending" }],
+    ["a misspelled key", { ...storedRecorded, plyer: "eden-duo" }],
+    ["the OpenGL renderer", { ...storedRecorded, renderer: "opengl" }],
+    ["a single run", { ...storedRecorded, runs: [storedRecorded.runs[0]] }],
+    ["a target above the panel's 120 Hz", { ...storedRecorded, targetFps: 144 }],
+    [
+      "more than MAX_RUNS runs",
+      { ...storedRecorded, runs: manyRuns(storedRecorded.runs[0], MAX_RUNS + 1) },
+    ],
   ])("rejects %s", (_name, session) => {
     expect(sessionSchema.safeParse(session).success).toBe(false);
   });
@@ -74,10 +97,94 @@ describe("sessionSchema", () => {
   test("an export holds sessions and hidden devices", () => {
     const parsed = runExportSchema.safeParse({
       exportedAt: "2026-12-10T03:00:00Z",
-      sessions: [recorded, typed],
+      sessions: [storedRecorded, storedTyped],
       hiddenDevices: ["b".repeat(64)],
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+function manyRuns(run: object | undefined, count: number) {
+  return Array.from({ length: count }, (_unused, order) => ({ ...run, order }));
+}
+
+const STORED_ONLY = new Set(["status", "submittedAt"]);
+
+function submissionOf(session: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(session).filter(([key]) => !STORED_ONLY.has(key)));
+}
+
+describe("submissionSchema", () => {
+  function withFrames(frames: readonly unknown[]) {
+    const submission = submissionOf(recorded);
+    return {
+      ...submission,
+      runs: [{ ...recorded.runs[0], frameTimesNs: frames }, recorded.runs[1]],
+    };
+  }
+
+  test.each([
+    ["a negative frame time", [0, -1]],
+    ["a fractional frame time", [0, 1.5]],
+    ["a frame time past 2^53", [0, 2 ** 53]],
+    ["a string among the frame times", [0, "1"]],
+  ])("rejects %s with one issue for the whole list", (_name, frames) => {
+    const result = submissionSchema.safeParse(withFrames(frames));
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "runs.0.frameTimesNs",
+    ]);
+  });
+
+  test("accepts a recorded and a typed submission", () => {
+    expect(submissionSchema.safeParse(submissionOf(recorded)).success).toBe(true);
+    expect(submissionSchema.safeParse(submissionOf(typed)).success).toBe(true);
+  });
+
+  test.each([
+    ["a status", { ...submissionOf(recorded), status: "accepted" }],
+    ["a submittedAt", { ...submissionOf(recorded), submittedAt: "2026-12-01T10:00:00Z" }],
+    ["no signedAt", { ...submissionOf(recorded), signedAt: undefined }],
+    [
+      "more than MAX_RUNS runs",
+      { ...submissionOf(recorded), runs: manyRuns(recorded.runs[0], MAX_RUNS + 1) },
+    ],
+    ["a 101-character GPU name", { ...submissionOf(recorded), gpu: "x".repeat(101) }],
+    ["a newline in the player version", { ...submissionOf(recorded), playerVersion: "1.4\n.1" }],
+    ["a blank fan setting", { ...submissionOf(recorded), fanSetting: "   " }],
+    ["spaces around the build", { ...submissionOf(recorded), androidBuild: " AYN-13 " }],
+    [
+      "a right-to-left override in the GPU name",
+      { ...submissionOf(recorded), gpu: "Adreno\u202E047" },
+    ],
+    [
+      "a zero-width space in the version",
+      { ...submissionOf(recorded), playerVersion: "1.4\u200B.1" },
+    ],
+    ["an uppercase session id", { ...submissionOf(recorded), id: recorded.id.toUpperCase() }],
+    [
+      "a release with a control character",
+      {
+        ...submissionOf(recorded),
+        runs: [
+          recorded.runs[0],
+          {
+            ...recorded.runs[1],
+            driver: { kind: "custom", source: "purple-turnip", release: "v1\u0007" },
+          },
+        ],
+      },
+    ],
+  ])("rejects %s", (_name, submission) => {
+    expect(submissionSchema.safeParse(submission).success).toBe(false);
+  });
+
+  test("accepts MAX_RUNS runs and a 100-character label", () => {
+    const submission = {
+      ...submissionOf(recorded),
+      gpu: "x".repeat(100),
+      runs: manyRuns(recorded.runs[0], MAX_RUNS),
+    };
+    expect(submissionSchema.safeParse(submission).success).toBe(true);
   });
 });
 

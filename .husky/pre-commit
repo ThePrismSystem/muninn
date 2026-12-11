@@ -1,1 +1,8 @@
 pnpm lint-staged
+
+# CI scans the whole history too, but on a public repo a pushed secret is already out.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "gitleaks isn't installed, so this commit wasn't scanned for secrets." >&2
+fi

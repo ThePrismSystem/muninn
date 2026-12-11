@@ -29,8 +29,14 @@ function release(tag: string, publishedAt: string | null, changes: Record<string
   };
 }
 
-function respond(status: number, body: unknown): HttpResponse {
-  return { ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) };
+function respond(status: number, body: unknown, link: string | null = null): HttpResponse {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers(link === null ? {} : { Link: link }),
+    json: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+  };
 }
 
 interface Call {
@@ -49,6 +55,36 @@ function fakeFetcher(bodies: Record<string, HttpResponse>): { fetcher: Fetcher; 
 }
 
 describe("discoverReleases", () => {
+  test("follows GitHub's next links past the first 100 releases", async () => {
+    const page2 = "https://api.github.com/repositories/1/releases?per_page=100&page=2";
+    const page3 = "https://api.github.com/repositories/1/releases?per_page=100&page=3";
+    const pages: Record<string, HttpResponse> = {
+      "https://api.github.com/repos/MrPurple666/purple-turnip/releases?per_page=100": respond(
+        200,
+        [release("v3", "2026-11-03T00:00:00Z")],
+        `<${page2}>; rel="next", <${page3}>; rel="last"`,
+      ),
+      [page2]: respond(200, [release("v2", "2026-11-02T00:00:00Z")], `<${page3}>; rel="next"`),
+      [page3]: respond(200, [release("v1", "2026-11-01T00:00:00Z")], `<${page2}>; rel="prev"`),
+    };
+    const calls: string[] = [];
+    const fetcher: Fetcher = (url) => {
+      calls.push(url);
+      return Promise.resolve(pages[url] ?? respond(404, {}));
+    };
+    const releases = await discoverReleases([purple], fetcher);
+    expect(releases["purple-turnip"]?.map((found) => found.tag)).toEqual(["v3", "v2", "v1"]);
+    expect(calls).toHaveLength(3);
+  });
+
+  test("stops at a page limit rather than following links forever", async () => {
+    const loop = "https://api.github.com/repos/MrPurple666/purple-turnip/releases?per_page=100";
+    const fetcher: Fetcher = () => Promise.resolve(respond(200, [], `<${loop}>; rel="next"`));
+    await expect(discoverReleases([purple], fetcher)).rejects.toThrow(
+      /MrPurple666\/purple-turnip.*pages/,
+    );
+  });
+
   test("lists each source's published releases, newest first", async () => {
     const { fetcher, calls } = fakeFetcher({
       "MrPurple666/purple-turnip": respond(200, [
@@ -122,7 +158,9 @@ describe("discoverReleases", () => {
       Promise.resolve({
         ok: true,
         status: 200,
+        headers: new Headers(),
         json: () => Promise.reject(new SyntaxError("bad JSON")),
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
       });
     await expect(discoverReleases([k11], garbled)).rejects.toThrow(
       /K11MCH1\/AdrenoToolsDrivers.*bad JSON/,

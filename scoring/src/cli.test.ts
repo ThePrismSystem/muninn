@@ -3,11 +3,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { datasetSchema, gamesFileSchema, publishedCatalogSchema } from "@muninn/shared";
+import {
+  datasetSchema,
+  gamesFileSchema,
+  publishedCatalogSchema,
+  runExportSchema,
+} from "@muninn/shared";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { type CliDeps, main } from "./cli.js";
+import { type CliDeps, filesOverLimit, main } from "./cli.js";
 import { device, runExport, typedSession } from "./testing/fixtures.js";
+
+import type { HttpResponse } from "./releases.js";
 
 const CATALOG = fileURLToPath(new URL("../../catalog", import.meta.url));
 const CONFIG = fileURLToPath(new URL("../config.json", import.meta.url));
@@ -33,7 +40,14 @@ function deps(): CliDeps & { readonly out: string[]; readonly errors: string[] }
   return {
     out,
     errors,
-    fetcher: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) }),
+    fetcher: () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: () => Promise.resolve([]),
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+      }),
     env: {},
     now: () => new Date("2026-12-10T04:00:00.000Z"),
     stdout: (line) => out.push(line),
@@ -45,7 +59,117 @@ function readJson(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
+const V1_RELEASE = {
+  tag: "v1",
+  name: "v1",
+  publishedAt: "2026-11-01T00:00:00Z",
+  prerelease: false,
+  url: "https://github.com/MrPurple666/purple-turnip/releases/tag/v1",
+};
+
+function buildArgs(dir: string): string[] {
+  return [
+    "build",
+    "--export",
+    path.join(dir, "export.json"),
+    "--catalog",
+    CATALOG,
+    "--config",
+    CONFIG,
+    "--releases",
+    path.join(dir, "releases.json"),
+    "--out",
+    path.join(dir, "out"),
+  ];
+}
+
+function respond(body: unknown, status = 200): Promise<HttpResponse> {
+  return Promise.resolve({
+    ok: status < 400,
+    status,
+    headers: new Headers(),
+    json: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+  });
+}
+
+interface Call {
+  readonly method: string;
+  readonly url: string;
+  readonly authorization: string | undefined;
+}
+
+/** A fake API that records each call and answers from routes, keyed by "METHOD path". */
+function fakeApi(
+  routes: Readonly<Record<string, unknown>>,
+  env: Readonly<Record<string, string>>,
+): CliDeps & { readonly out: string[]; readonly errors: string[]; readonly calls: Call[] } {
+  const base = deps();
+  const calls: Call[] = [];
+  return {
+    ...base,
+    calls,
+    env,
+    fetcher: (url, init) => {
+      const method = init.method ?? "GET";
+      calls.push({ method, url, authorization: init.headers.Authorization });
+      const { pathname, search } = new URL(url);
+      const key = `${method} ${pathname}${search}`;
+      return key in routes ? respond(routes[key]) : respond({ error: "not_found" }, 404);
+    },
+  };
+}
+
+const API = "https://api.test";
+const EXPORT_ENV = { MUNINN_EXPORT_TOKEN: "export-token" };
+const ADMIN_ENV = { MUNINN_ADMIN_TOKEN: "admin-token" };
+const INTAKE_ENV = { ...EXPORT_ENV, MUNINN_INTAKE_TOKEN: "intake-token" };
+const EMPTY_EXPORT = {
+  "GET /v1/export/sessions?after=": { sessions: [], next: null },
+  "GET /v1/export/hidden-devices": { hiddenDevices: [] },
+};
+const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
+
+describe("filesOverLimit", () => {
+  test("names each file in a folder over the size limit", () => {
+    const dir = tempDir();
+    writeFileSync(path.join(dir, "small.json"), "12345");
+    writeFileSync(path.join(dir, "big.json"), "12345678901");
+    expect(filesOverLimit(dir, 10)).toEqual(["big.json (11 bytes)"]);
+    expect(filesOverLimit(dir, 11)).toEqual([]);
+  });
+});
+
 describe("main", () => {
+  test("intake needs the intake token", async () => {
+    const api = fakeApi({}, EXPORT_ENV);
+    expect(await main(INTAKE_ARGS, api)).toBe(2);
+    expect(api.errors.join("\n")).toContain("set MUNINN_INTAKE_TOKEN to call the API");
+  });
+
+  test("intake prints what it checked", async () => {
+    const api = fakeApi(
+      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [], next: null } },
+      INTAKE_ENV,
+    );
+    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(api.out).toEqual(["Checked 0 session(s): 0 accepted, 0 held, 0 refused."]);
+    expect(api.calls.find((call) => call.url.includes("/intake/"))?.authorization).toBe(
+      "Bearer intake-token",
+    );
+  });
+
+  test("intake exits 1 when a session fails", async () => {
+    const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
+    const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
+    const api = fakeApi(
+      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [pending], next: null } },
+      INTAKE_ENV,
+    );
+    expect(await main(INTAKE_ARGS, api)).toBe(1);
+    expect(api.out.some((line) => line.startsWith(`${id} failed:`))).toBe(true);
+  });
+
   test("build writes the dataset, sessions, runs and catalog", async () => {
     const dir = tempDir();
     const sessions = [1, 2, 3].map((number) =>
@@ -58,25 +182,13 @@ describe("main", () => {
       }),
     );
     writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport(sessions)));
-    writeFileSync(path.join(dir, "releases.json"), JSON.stringify({ "purple-turnip": [] }));
+    writeFileSync(
+      path.join(dir, "releases.json"),
+      JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
+    );
     const out = path.join(dir, "out");
     const io = deps();
-    const code = await main(
-      [
-        "build",
-        "--export",
-        path.join(dir, "export.json"),
-        "--catalog",
-        CATALOG,
-        "--config",
-        CONFIG,
-        "--releases",
-        path.join(dir, "releases.json"),
-        "--out",
-        out,
-      ],
-      io,
-    );
+    const code = await main(buildArgs(dir), io);
     expect(io.errors).toEqual([]);
     expect(code).toBe(0);
     for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
@@ -86,8 +198,153 @@ describe("main", () => {
     expect(dataset.generatedAt).toBe("2026-12-10T04:00:00.000Z");
     expect(dataset.results[0]?.recommendation).toEqual({ kind: "driver", driver: PURPLE });
     const catalog = publishedCatalogSchema.parse(readJson(path.join(out, "catalog.json")));
-    expect(catalog.releases).toEqual({ "purple-turnip": [] });
+    expect(catalog.releases).toEqual({ "purple-turnip": [V1_RELEASE] });
     expect(readFileSync(path.join(out, "sessions.json"), "utf8")).not.toContain(device(1));
+  });
+
+  test("build leaves out sessions naming a release the driver source never published", async () => {
+    const dir = tempDir();
+    const known = [1, 2, 3].map((number) =>
+      typedSession({
+        device: device(number),
+        runs: [
+          { driver: "stock", fps: 40 },
+          { driver: PURPLE, fps: 44 },
+        ],
+      }),
+    );
+    const madeUp = typedSession({
+      device: device(4),
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: "purple-turnip@totally-real", fps: 90 },
+      ],
+    });
+    writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport([...known, madeUp])));
+    writeFileSync(
+      path.join(dir, "releases.json"),
+      JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
+    );
+    const io = deps();
+    expect(await main(buildArgs(dir), io)).toBe(0);
+    const published = readJson(path.join(dir, "out", "sessions.json")) as { id: string }[];
+    expect(published.map((session) => session.id).sort()).toEqual(
+      known.map((session) => session.id).sort(),
+    );
+    expect(readFileSync(path.join(dir, "out", "dataset.json"), "utf8")).not.toContain(
+      "totally-real",
+    );
+    expect(io.out.join("\n")).toContain("Left out 1 session");
+  });
+
+  test("export pages through the API and writes a run export", async () => {
+    const [first, second, third] = [1, 2, 3].map((number) =>
+      typedSession({
+        device: device(number),
+        runs: [
+          { driver: "stock", fps: 40 },
+          { driver: PURPLE, fps: 44 },
+        ],
+      }),
+    );
+    const io = fakeApi(
+      {
+        "GET /v1/export/sessions?after=": { sessions: [first], next: first?.id },
+        [`GET /v1/export/sessions?after=${first?.id ?? ""}`]: {
+          sessions: [second],
+          next: second?.id,
+        },
+        [`GET /v1/export/sessions?after=${second?.id ?? ""}`]: { sessions: [third], next: null },
+        "GET /v1/export/hidden-devices": { hiddenDevices: [device(9)] },
+      },
+      EXPORT_ENV,
+    );
+    const out = path.join(tempDir(), "export.json");
+    expect(await main(["export", "--api", API, "--out", out], io)).toBe(0);
+    const written = runExportSchema.parse(readJson(out));
+    expect(written.exportedAt).toBe("2026-12-10T04:00:00.000Z");
+    expect(written.sessions.map((session) => session.id)).toEqual([
+      first?.id,
+      second?.id,
+      third?.id,
+    ]);
+    expect(written.hiddenDevices).toEqual([device(9)]);
+    expect(io.calls.every((call) => call.authorization === "Bearer export-token")).toBe(true);
+    expect(io.out.join("\n")).toContain("3 sessions");
+  });
+
+  test("export fails naming the endpoint that refused it", async () => {
+    const io = fakeApi({}, EXPORT_ENV);
+    const out = path.join(tempDir(), "export.json");
+    expect(await main(["export", "--api", API, "--out", out], io)).toBe(1);
+    expect(io.errors.join("\n")).toContain("GET /v1/export/sessions");
+    expect(io.errors.join("\n")).toContain("404");
+    expect(existsSync(out)).toBe(false);
+  });
+
+  test("each moderation command calls its endpoint with the admin token", async () => {
+    const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
+    const pseudonym = "0123456789abcdef";
+    const io = fakeApi(
+      {
+        "GET /v1/admin/held": [
+          {
+            id,
+            device: pseudonym,
+            submittedAt: "2026-12-10T03:00:00Z",
+            console: "switch",
+            player: "eden-duo",
+            game: "alpha-quest",
+            pairs: [
+              { a: PURPLE, b: "stock", logRatio: Math.log(4), medianLogRatio: Math.log(1.2) },
+            ],
+          },
+        ],
+        [`POST /v1/admin/sessions/${id}/approve`]: { id, status: "accepted" },
+        [`POST /v1/admin/sessions/${id}/hide`]: { id, status: "hidden" },
+        [`POST /v1/admin/devices/${pseudonym}/hide`]: { device: pseudonym, hidden: true },
+        [`POST /v1/admin/devices/${pseudonym}/show`]: { device: pseudonym, hidden: false },
+      },
+      ADMIN_ENV,
+    );
+    const commands = [
+      ["held", "--api", API],
+      ["approve", "--api", API, "--session", id],
+      ["hide-session", "--api", API, "--session", id],
+      ["hide-device", "--api", API, "--device", pseudonym],
+      ["show-device", "--api", API, "--device", pseudonym],
+    ];
+    for (const command of commands) {
+      expect(await main(command, io)).toBe(0);
+    }
+    expect(io.errors).toEqual([]);
+    expect(io.calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
+      "GET /v1/admin/held",
+      `POST /v1/admin/sessions/${id}/approve`,
+      `POST /v1/admin/sessions/${id}/hide`,
+      `POST /v1/admin/devices/${pseudonym}/hide`,
+      `POST /v1/admin/devices/${pseudonym}/show`,
+    ]);
+    expect(io.calls.every((call) => call.authorization === "Bearer admin-token")).toBe(true);
+    expect(io.out[0]).toContain(id);
+    expect(io.out[0]).toContain("4.00");
+    expect(io.out[0]).toContain("1.20");
+    expect(io.out.slice(1)).toEqual([
+      `${id} accepted`,
+      `${id} hidden`,
+      `${pseudonym} hidden`,
+      `${pseudonym} shown`,
+    ]);
+  });
+
+  test("API commands need their token and --api", async () => {
+    const io = deps();
+    expect(await main(["export", "--api", API, "--out", "export.json"], io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("MUNINN_EXPORT_TOKEN");
+    expect(await main(["held", "--api", API], io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("MUNINN_ADMIN_TOKEN");
+    expect(await main(["approve", "--session", "x"], { ...io, env: ADMIN_ENV })).toBe(2);
+    expect(io.errors.join("\n")).toContain("--api is required");
   });
 
   test("releases writes what discovery finds", async () => {

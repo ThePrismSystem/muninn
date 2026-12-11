@@ -20,6 +20,8 @@ describe("devicePseudonym", () => {
   test("is a short, stable hex name that isn't the key", () => {
     const key = device(1);
     expect(devicePseudonym(key)).toMatch(/^[0-9a-f]{16}$/);
+    // The API names devices with the same value for this key.
+    expect(devicePseudonym("a".repeat(64))).toBe("ffe054fe7ae0cb6d");
     expect(devicePseudonym(key)).toBe(devicePseudonym(key));
     expect(devicePseudonym(key)).not.toBe(key.slice(0, 16));
     expect(devicePseudonym(device(2))).not.toBe(devicePseudonym(key));

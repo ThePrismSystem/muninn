@@ -1,0 +1,70 @@
+name: intake
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Checks the sessions each API has stored since the last run. Both jobs skip
+# until the CLOUDFLARE_ACCOUNT_ID repository variable is set; each environment
+# holds its own API address and tokens.
+jobs:
+  intake-staging:
+    name: intake (staging)
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    concurrency:
+      group: intake-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check pending sessions
+        env:
+          MUNINN_API_URL: ${{ vars.MUNINN_API_URL }}
+          MUNINN_EXPORT_TOKEN: ${{ secrets.MUNINN_EXPORT_TOKEN }}
+          MUNINN_INTAKE_TOKEN: ${{ secrets.MUNINN_INTAKE_TOKEN }}
+        run: >-
+          pnpm --filter @muninn/scoring score intake --api "$MUNINN_API_URL"
+          --catalog "$GITHUB_WORKSPACE/catalog" --config "$GITHUB_WORKSPACE/scoring/config.json"
+
+  intake-production:
+    name: intake (production)
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    concurrency:
+      group: intake-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check pending sessions
+        env:
+          MUNINN_API_URL: ${{ vars.MUNINN_API_URL }}
+          MUNINN_EXPORT_TOKEN: ${{ secrets.MUNINN_EXPORT_TOKEN }}
+          MUNINN_INTAKE_TOKEN: ${{ secrets.MUNINN_INTAKE_TOKEN }}
+        run: >-
+          pnpm --filter @muninn/scoring score intake --api "$MUNINN_API_URL"
+          --catalog "$GITHUB_WORKSPACE/catalog" --config "$GITHUB_WORKSPACE/scoring/config.json"

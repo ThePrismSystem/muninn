@@ -21,35 +21,44 @@ export function recordedMetrics(
   frameTimesNs: readonly number[],
   targetFps: number,
 ): RecordedMetrics | null {
-  const intervals: number[] = [];
+  // A typed array sorts numerically in native code, far faster than a comparator.
+  const intervals = new Float64Array(Math.max(frameTimesNs.length - 1, 0));
+  let count = 0;
+  let spanNs = 0;
+  let stutters = 0;
   let previous: number | undefined;
   for (const time of frameTimesNs) {
     if (previous !== undefined && time > previous) {
-      intervals.push(time - previous);
+      const gap = time - previous;
+      intervals[count] = gap;
+      count += 1;
+      spanNs += gap;
+      if (gap * targetFps > STUTTER_FACTOR * NS_PER_SECOND) {
+        stutters += 1;
+      }
     }
     previous = time;
   }
-  if (intervals.length === 0) {
+  if (count === 0) {
     return null;
   }
-  const spanNs = intervals.reduce((sum, gap) => sum + gap, 0);
   const durationS = spanNs / NS_PER_SECOND;
 
-  const slowestFirst = [...intervals].sort((a, b) => b - a);
+  const ascending = intervals.subarray(0, count).sort();
   let covered = 0;
   let lowInterval = 0;
-  for (const gap of slowestFirst) {
-    covered += gap;
-    lowInterval = gap;
+  for (let index = count - 1; index >= 0; index -= 1) {
+    lowInterval = ascending[index] ?? 0;
+    covered += lowInterval;
     if (covered * PERCENT >= spanNs * LOW_PERCENT) {
       break;
     }
   }
 
   return {
-    averageFps: intervals.length / durationS,
+    averageFps: count / durationS,
     onePercentLowFps: NS_PER_SECOND / lowInterval,
-    stutters: intervals.filter((gap) => gap * targetFps > STUTTER_FACTOR * NS_PER_SECOND).length,
+    stutters,
     durationS,
   };
 }

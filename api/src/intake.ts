@@ -1,0 +1,118 @@
+import { intakeResultSchema } from "@muninn/shared";
+
+import { releaseBytes, reserveOperation } from "./budget.js";
+import { apiError, json, parseBody, readBody, STATUS, unauthorized } from "./http.js";
+import { overBudget, rawKey } from "./sessions.js";
+
+import type { Handler } from "./app.js";
+
+const PAGE_SIZE = 50;
+/** A session is listed only once its upload has long finished, so the hourly check never
+ *  reads a row whose file is still on its way into R2. */
+const SETTLE_MS = 300_000;
+/** A record is a few kilobytes and a refusal at most 20 short issues. */
+const MAX_RESULT_BYTES = 65_536;
+
+/** Wraps a handler so it runs only with the intake token. */
+function intakeOnly(handler: Handler): Handler {
+  return (request, env, context, params) => {
+    const denied = unauthorized(request, env.INTAKE_TOKEN);
+    return denied === null ? handler(request, env, context, params) : Promise.resolve(denied);
+  };
+}
+
+/** GET /v1/intake/pending?after=<id>: one page of settled pending sessions, by id. */
+export const listPending: Handler = intakeOnly(async (request, env, context) => {
+  const after = new URL(request.url).searchParams.get("after") ?? "";
+  const settled = new Date(context.now().getTime() - SETTLE_MS).toISOString();
+  const { results } = await env.DB.prepare(
+    `SELECT id, device_key, submitted_at FROM sessions
+     WHERE status = 'pending' AND submitted_at <= ? AND id > ?
+     ORDER BY id LIMIT ?`,
+  )
+    .bind(settled, after, PAGE_SIZE + 1)
+    .all<{ id: string; device_key: string; submitted_at: string }>();
+  const page = results.slice(0, PAGE_SIZE);
+  return json({
+    sessions: page.map((row) => ({
+      id: row.id,
+      deviceKey: row.device_key,
+      submittedAt: row.submitted_at,
+    })),
+    next: results.length > PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
+  });
+});
+
+/** GET /v1/intake/sessions/<id>/raw: the stored gzip bytes, within the read budget. */
+export const rawSession: Handler = intakeOnly(async (_request, env, context, [id = ""]) => {
+  if (!(await reserveOperation(env, "class-b", context.now()))) {
+    return overBudget();
+  }
+  const object = await env.SESSIONS.get(rawKey(id));
+  if (object === null) {
+    return apiError("not_found", "There's no file for that session.", STATUS.notFound);
+  }
+  return new Response(object.body, { headers: { "Content-Type": "application/gzip" } });
+});
+
+function notPending(): Response {
+  return apiError("conflict", "The session isn't pending any more.", STATUS.conflict);
+}
+
+/**
+ * POST /v1/intake/sessions/<id>: records what the hourly check found. A refusal updates
+ * the row first, then deletes the file and frees its bytes, so a lost race changes
+ * nothing.
+ */
+export const reportResult: Handler = intakeOnly(async (request, env, _context, [id = ""]) => {
+  const body = await readBody(request, MAX_RESULT_BYTES);
+  if (body instanceof Response) {
+    return body;
+  }
+  const result = parseBody(body.text, intakeResultSchema);
+  if (result instanceof Response) {
+    return result;
+  }
+  const row = await env.DB.prepare(
+    "SELECT device_key, status, raw_bytes FROM sessions WHERE id = ?",
+  )
+    .bind(id)
+    .first<{ device_key: string; status: string; raw_bytes: number }>();
+  if (row === null) {
+    return apiError("not_found", "There's no session with that id.", STATUS.notFound);
+  }
+  if (row.status !== "pending") {
+    return notPending();
+  }
+  if (result.status === "refused") {
+    const updated = await env.DB.prepare(
+      "UPDATE sessions SET status = 'refused', issues = ? WHERE id = ? AND status = 'pending'",
+    )
+      .bind(JSON.stringify(result.issues), id)
+      .run();
+    if (updated.meta.changes === 0) {
+      return notPending();
+    }
+    await env.SESSIONS.delete(rawKey(id));
+    await releaseBytes(env, row.raw_bytes);
+    return json({ id, status: "refused" });
+  }
+  const { record } = result;
+  if (record.id !== id || record.deviceKey !== row.device_key) {
+    return apiError("invalid_body", "The record isn't this session's.", STATUS.badRequest, [
+      { path: "record", message: "must have this session's id and device" },
+    ]);
+  }
+  const updated = await env.DB.prepare(
+    `UPDATE sessions SET status = ?, record = ?, hold_pairs = ?
+     WHERE id = ? AND status = 'pending'`,
+  )
+    .bind(
+      result.status,
+      JSON.stringify(record),
+      result.status === "held" ? JSON.stringify(result.pairs) : null,
+      id,
+    )
+    .run();
+  return updated.meta.changes === 0 ? notPending() : json({ id, status: result.status });
+});
