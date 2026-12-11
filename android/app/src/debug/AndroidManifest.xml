@@ -3,17 +3,14 @@
 
     <!-- Repeats the main manifest's setting so a scanner reading this file alone sees it. -->
     <application android:allowBackup="false">
-        <!-- Debug builds only: checks what key attestation the device returns. It has its
-             own launcher icon so it runs from a sideloaded APK without adb. -->
+        <!-- Debug builds only: checks what key attestation the device returns. The spec
+             records the Thor's answer, so it has no launcher icon of its own, which would
+             take the app's place as the package's launch activity. Run it with
+             adb shell am start -n io.github.theprismsystem.muninn.debug/io.github.theprismsystem.muninn.attestation.ProbeActivity -->
         <activity
             android:name=".attestation.ProbeActivity"
             android:exported="true"
-            android:label="Muninn probe">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:label="Muninn probe" />
     </application>
 
 </manifest>
