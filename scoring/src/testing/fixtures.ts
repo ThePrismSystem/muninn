@@ -115,6 +115,7 @@ function sessionFields(spec: SessionSpec) {
   return {
     id: randomUUID(),
     deviceKey: spec.device,
+    signedAt: SUBMITTED_AT,
     submittedAt: SUBMITTED_AT,
     status: spec.status ?? "accepted",
     thorModel: spec.thorModel ?? "thor-pro",

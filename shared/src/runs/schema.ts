@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-import { deviceKey, slug, text } from "../fields.js";
+import { deviceKey, label, slug } from "../fields.js";
 
 /** The panel's top refresh rate. No target can be faster. */
 const MAX_TARGET_FPS = 120;
+
+/** Most runs in one session: stock and every custom driver a player is likely to have. */
+export const MAX_RUNS = 12;
 
 export const GLITCH_ANSWERS = ["none", "minor", "major", "crashed"] as const;
 export type GlitchAnswer = (typeof GLITCH_ANSWERS)[number];
@@ -12,8 +15,8 @@ export type GlitchAnswer = (typeof GLITCH_ANSWERS)[number];
 export const SESSION_STATUSES = ["accepted", "held", "hidden"] as const;
 
 export const driverRefSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("stock"), version: text }),
-  z.strictObject({ kind: z.literal("custom"), source: slug, release: text }),
+  z.strictObject({ kind: z.literal("stock"), version: label }),
+  z.strictObject({ kind: z.literal("custom"), source: slug, release: label }),
 ]);
 export type DriverRef = z.infer<typeof driverRefSchema>;
 
@@ -37,36 +40,54 @@ const typedRunSchema = z.strictObject({
   onePercentLowFps: z.number().nonnegative().nullable(),
 });
 
-const sessionFields = {
+/** The fields the app sends and signs. */
+const submissionFields = {
   id: z.uuid(),
   deviceKey,
-  submittedAt: z.iso.datetime(),
-  status: z.enum(SESSION_STATUSES),
+  signedAt: z.iso.datetime(),
   thorModel: slug,
-  gpu: text,
-  androidBuild: text,
+  gpu: label,
+  androidBuild: label,
   console: slug,
   player: slug,
-  playerVersion: text,
+  playerVersion: label,
   renderer: z.literal("vulkan"),
   game: slug,
   targetFps: z.number().positive().max(MAX_TARGET_FPS),
-  performanceMode: text,
-  fanSetting: text,
+  performanceMode: label,
+  fanSetting: label,
 };
 
-/** A stored session, as the Worker exports it. Typed entry is its own flow, so the
- *  entry mode belongs to the whole session. */
+/** The fields the Worker adds when it stores a submission. */
+const storedFields = {
+  submittedAt: z.iso.datetime(),
+  status: z.enum(SESSION_STATUSES),
+};
+
+const recordedRuns = z.array(recordedRunSchema).min(2).max(MAX_RUNS);
+const typedRuns = z.array(typedRunSchema).min(2).max(MAX_RUNS);
+
+/** A session as the app sends it. Typed entry is its own flow, so the entry mode
+ *  belongs to the whole session. */
+export const submissionSchema = z.discriminatedUnion("entry", [
+  z.strictObject({ ...submissionFields, entry: z.literal("recorded"), runs: recordedRuns }),
+  z.strictObject({ ...submissionFields, entry: z.literal("typed"), runs: typedRuns }),
+]);
+export type Submission = z.infer<typeof submissionSchema>;
+
+/** A stored session, as the Worker exports it. */
 export const sessionSchema = z.discriminatedUnion("entry", [
   z.strictObject({
-    ...sessionFields,
+    ...submissionFields,
+    ...storedFields,
     entry: z.literal("recorded"),
-    runs: z.array(recordedRunSchema).min(2),
+    runs: recordedRuns,
   }),
   z.strictObject({
-    ...sessionFields,
+    ...submissionFields,
+    ...storedFields,
     entry: z.literal("typed"),
-    runs: z.array(typedRunSchema).min(2),
+    runs: typedRuns,
   }),
 ]);
 export type Session = z.infer<typeof sessionSchema>;

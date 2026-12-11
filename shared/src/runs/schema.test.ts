@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { driverId, runExportSchema, sessionSchema } from "./schema.js";
+import { MAX_RUNS, driverId, runExportSchema, sessionSchema, submissionSchema } from "./schema.js";
 
 const runBase = { order: 0, startTempC: 38.5, endTempC: 41, glitches: "none" };
 
 const recorded = {
   id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
   deviceKey: "a".repeat(64),
+  signedAt: "2026-12-01T09:59:58Z",
   submittedAt: "2026-12-01T10:00:00Z",
   status: "accepted",
   entry: "recorded",
@@ -67,6 +68,7 @@ describe("sessionSchema", () => {
     ["the OpenGL renderer", { ...recorded, renderer: "opengl" }],
     ["a single run", { ...recorded, runs: [recorded.runs[0]] }],
     ["a target above the panel's 120 Hz", { ...recorded, targetFps: 144 }],
+    ["more than MAX_RUNS runs", { ...recorded, runs: manyRuns(MAX_RUNS + 1) }],
   ])("rejects %s", (_name, session) => {
     expect(sessionSchema.safeParse(session).success).toBe(false);
   });
@@ -78,6 +80,58 @@ describe("sessionSchema", () => {
       hiddenDevices: ["b".repeat(64)],
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+function manyRuns(count: number) {
+  return Array.from({ length: count }, (_unused, order) => ({ ...recorded.runs[0], order }));
+}
+
+const STORED_ONLY = new Set(["status", "submittedAt"]);
+
+function submissionOf(session: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(session).filter(([key]) => !STORED_ONLY.has(key)));
+}
+
+describe("submissionSchema", () => {
+  test("accepts a recorded and a typed submission", () => {
+    expect(submissionSchema.safeParse(submissionOf(recorded)).success).toBe(true);
+    expect(submissionSchema.safeParse(submissionOf(typed)).success).toBe(true);
+  });
+
+  test.each([
+    ["a status", { ...submissionOf(recorded), status: "accepted" }],
+    ["a submittedAt", { ...submissionOf(recorded), submittedAt: "2026-12-01T10:00:00Z" }],
+    ["no signedAt", { ...submissionOf(recorded), signedAt: undefined }],
+    ["more than MAX_RUNS runs", { ...submissionOf(recorded), runs: manyRuns(MAX_RUNS + 1) }],
+    ["a 101-character GPU name", { ...submissionOf(recorded), gpu: "x".repeat(101) }],
+    ["a newline in the player version", { ...submissionOf(recorded), playerVersion: "1.4\n.1" }],
+    ["a blank fan setting", { ...submissionOf(recorded), fanSetting: "   " }],
+    ["spaces around the build", { ...submissionOf(recorded), androidBuild: " AYN-13 " }],
+    [
+      "a release with a control character",
+      {
+        ...submissionOf(recorded),
+        runs: [
+          recorded.runs[0],
+          {
+            ...recorded.runs[1],
+            driver: { kind: "custom", source: "purple-turnip", release: "v1\u0007" },
+          },
+        ],
+      },
+    ],
+  ])("rejects %s", (_name, submission) => {
+    expect(submissionSchema.safeParse(submission).success).toBe(false);
+  });
+
+  test("accepts MAX_RUNS runs and a 100-character label", () => {
+    const submission = {
+      ...submissionOf(recorded),
+      gpu: "x".repeat(100),
+      runs: manyRuns(MAX_RUNS),
+    };
+    expect(submissionSchema.safeParse(submission).success).toBe(true);
   });
 });
 

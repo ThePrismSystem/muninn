@@ -29,11 +29,13 @@ export { CatalogError, validateCatalog } from "./catalog/validate.js";
 export type { CatalogIssue } from "./catalog/validate.js";
 export {
   GLITCH_ANSWERS,
+  MAX_RUNS,
   SESSION_STATUSES,
   driverId,
   driverRefSchema,
   runExportSchema,
   sessionSchema,
+  submissionSchema,
 } from "./runs/schema.js";
 export type {
   DriverRef,
@@ -41,8 +43,21 @@ export type {
   RecordedSession,
   RunExport,
   Session,
+  Submission,
   TypedSession,
 } from "./runs/schema.js";
+export {
+  API_ERROR_CODES,
+  MAX_BODY_BYTES,
+  acceptedSchema,
+  apiErrorSchema,
+  exportPageSchema,
+  heldSessionSchema,
+  hiddenDevicesSchema,
+  registeredSchema,
+  registrationSchema,
+} from "./api/schema.js";
+export type { ApiErrorCode, ExportPage, HeldSession, Issue, Registration } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
 export { runScore, scoreRuns } from "./scoring/score.js";

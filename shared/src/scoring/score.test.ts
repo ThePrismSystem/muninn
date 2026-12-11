@@ -29,6 +29,7 @@ describe("runScore", () => {
 const sessionBase = {
   id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
   deviceKey: "a".repeat(64),
+  signedAt: "2026-12-01T09:59:58Z",
   submittedAt: "2026-12-01T10:00:00Z",
   status: "accepted",
   thorModel: "thor-pro",
