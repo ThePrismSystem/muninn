@@ -25,10 +25,13 @@ android {
     }
 
     buildTypes {
+        // Debug builds send sessions to staging, so test data stays out of the published results.
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "API_URL", "\"https://muninn-api-staging.theprismsystem965.workers.dev\"")
         }
         release {
+            buildConfigField("String", "API_URL", "\"https://muninn-api.theprismsystem965.workers.dev\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -37,6 +40,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // The site's fixtures, read in place: tests check the app against the same data as the
