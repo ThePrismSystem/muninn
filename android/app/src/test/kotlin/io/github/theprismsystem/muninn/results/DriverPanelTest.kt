@@ -14,7 +14,7 @@ class DriverPanelTest {
         assertEquals("K11MCH1 AdrenoTools drivers v26.1.0", panel.heading)
         assertEquals("Switch · Eden Duo · Adreno 740", panel.breadcrumb)
         assertEquals("K11MCH1/AdrenoToolsDrivers · release v26.1.0", panel.sourceLine)
-        assertEquals("https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0", panel.releaseUrl)
+        assertEquals("https://github.com/K11MCH1/AdrenoToolsDrivers/releases", panel.releaseUrl)
         assertEquals(view.graphs.single { it.driver == K }.points, panel.graph)
         assertNull(panel.note)
         assertEquals(view.games.map { it.number }, panel.games.map { it.number })

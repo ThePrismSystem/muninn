@@ -167,7 +167,7 @@ class PlayerViewTest {
                 source =
                     Source(
                         repository = "K11MCH1/AdrenoToolsDrivers",
-                        url = "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
+                        url = "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
                     ),
                 runnerUp =
                     RunnerUp(

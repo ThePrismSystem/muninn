@@ -356,7 +356,7 @@
         "name": "KIMCHI Turnip v26.1.0",
         "publishedAt": "2026-11-20T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0"
+        "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
       }
     ],
     "purple-turnip": [
@@ -365,14 +365,14 @@
         "name": "T22",
         "publishedAt": "2026-11-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/MrPurple666/purple-turnip/releases/tag/T22"
+        "url": "https://github.com/MrPurple666/purple-turnip/releases"
       },
       {
         "tag": "T21",
         "name": "T21",
         "publishedAt": "2026-10-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/MrPurple666/purple-turnip/releases/tag/T21"
+        "url": "https://github.com/MrPurple666/purple-turnip/releases"
       }
     ],
     "weab-chan-turnip-ci": [],
@@ -382,7 +382,7 @@
         "name": "v1",
         "publishedAt": "2026-09-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/whitebelyash/freedreno_turnip-CI/releases/tag/v1"
+        "url": "https://github.com/whitebelyash/freedreno_turnip-CI/releases"
       }
     ]
   }

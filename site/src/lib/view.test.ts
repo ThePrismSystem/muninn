@@ -145,7 +145,7 @@ describe("playerView", () => {
       sentence: "Faster than stock in all 30 games, backed by 6 devices.",
       source: {
         repository: "K11MCH1/AdrenoToolsDrivers",
-        url: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
+        url: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
       },
       runnerUp: {
         label: "Mr. Purple Turnip T22",
