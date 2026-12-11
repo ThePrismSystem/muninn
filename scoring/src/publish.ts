@@ -1,0 +1,124 @@
+import { createHash } from "node:crypto";
+
+import { datasetSchema, publishedCatalogSchema } from "@muninn/shared";
+
+import { buildResults } from "./results.js";
+import { scoreRuns } from "./score.js";
+
+import type {
+  Catalog,
+  Dataset,
+  PublishedCatalog,
+  Release,
+  RunExport,
+  ScoringConfig,
+  Session,
+} from "@muninn/shared";
+
+const PSEUDONYM_LENGTH = 16;
+const CSV_COLUMNS = [
+  "session",
+  "device",
+  "submitted_at",
+  "entry",
+  "thor_model",
+  "gpu_group",
+  "console",
+  "player",
+  "player_version",
+  "game",
+  "driver",
+  "target_fps",
+  "glitches",
+  "average_fps",
+  "one_percent_low_fps",
+  "stutters_per_minute",
+  "run_score",
+] as const;
+const CSV_LINE_END = "\r\n";
+
+/** The published name for a device: the start of the SHA-256 of its device key. */
+export function devicePseudonym(deviceKey: string): string {
+  return createHash("sha256").update(deviceKey).digest("hex").slice(0, PSEUDONYM_LENGTH);
+}
+
+type WithoutDeviceKey<T> = T extends unknown
+  ? Omit<T, "deviceKey"> & { readonly device: string }
+  : never;
+type PublishedSession = WithoutDeviceKey<Session>;
+
+function visible(runExport: RunExport): Session[] {
+  const hidden = new Set(runExport.hiddenDevices);
+  return runExport.sessions.filter(
+    (session) => session.status === "accepted" && !hidden.has(session.deviceKey),
+  );
+}
+
+/** Accepted sessions from visible devices, each device named by its pseudonym. */
+export function publishedSessions(runExport: RunExport): PublishedSession[] {
+  return visible(runExport).map((session): PublishedSession => {
+    const { deviceKey, ...rest } = session;
+    return { ...rest, device: devicePseudonym(deviceKey) };
+  });
+}
+
+function csvCell(value: string | number | null): string {
+  const text = value === null ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** One row per run of each published session, as RFC 4180 CSV with a header row. */
+export function runsCsv(runExport: RunExport, catalog: Catalog, config: ScoringConfig): string {
+  const groupOf = new Map(catalog.thorModels.map((model) => [model.id, model.gpuGroup]));
+  const rows = visible(runExport).flatMap((session) =>
+    scoreRuns(session, config.runScoreWeights).map((run) => [
+      session.id,
+      devicePseudonym(session.deviceKey),
+      session.submittedAt,
+      session.entry,
+      session.thorModel,
+      groupOf.get(session.thorModel) ?? null,
+      session.console,
+      session.player,
+      session.playerVersion,
+      session.game,
+      run.driver,
+      session.targetFps,
+      run.glitches,
+      run.averageFps,
+      run.onePercentLowFps,
+      run.stuttersPerMinute,
+      run.score,
+    ]),
+  );
+  return [CSV_COLUMNS, ...rows].map((row) => row.map(csvCell).join(",") + CSV_LINE_END).join("");
+}
+
+/** The scored dataset, checked against its schema. */
+export function buildDataset(
+  runExport: RunExport,
+  catalog: Catalog,
+  config: ScoringConfig,
+  generatedAt: Date,
+): Dataset {
+  return datasetSchema.parse({
+    formatVersion: 1,
+    generatedAt: generatedAt.toISOString(),
+    license: "CC-BY-4.0",
+    config,
+    results: buildResults(runExport, catalog, config),
+  });
+}
+
+/** The catalog with each source's releases, checked against its schema. */
+export function publishedCatalog(
+  catalog: Catalog,
+  releases: Readonly<Record<string, Release[]>>,
+  generatedAt: Date,
+): PublishedCatalog {
+  return publishedCatalogSchema.parse({
+    generatedAt: generatedAt.toISOString(),
+    ...catalog,
+    releases,
+  });
+}

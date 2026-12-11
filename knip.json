@@ -6,7 +6,6 @@
       "project": ["src/**/*.ts"]
     },
     "scoring": {
-      "entry": ["src/cli.ts"],
       "project": ["src/**/*.ts"]
     }
   }

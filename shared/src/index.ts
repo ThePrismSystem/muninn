@@ -6,6 +6,7 @@ export {
   driverSourceSchema,
   gamesFileSchema,
   playerSchema,
+  publishedCatalogSchema,
   rawCatalogSchema,
   releaseSchema,
   thorModelSchema,
@@ -20,6 +21,7 @@ export type {
   GpuFamily,
   GpuGroupId,
   Player,
+  PublishedCatalog,
   Release,
   ThorModel,
 } from "./catalog/schema.js";

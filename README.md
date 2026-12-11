@@ -12,7 +12,9 @@ website with the same results.
 
 ## Status
 
-Being built plan by plan. The design is in
+Being built plan by plan. The catalog and the scoring that turns driver comparisons
+into rankings are built. The Android app is a skeleton so far, and the API, the website
+and recording in the app come next. The design is in
 [docs/superpowers/specs/2026-12-10-muninn-design.md](docs/superpowers/specs/2026-12-10-muninn-design.md)
 and the plans are in [docs/superpowers/plans/](docs/superpowers/plans/).
 

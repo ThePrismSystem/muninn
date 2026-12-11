@@ -92,6 +92,17 @@ export const rawCatalogSchema = z.strictObject({
   games: z.record(slug, gamesFileSchema).default({}),
 });
 
+/** The catalog as the nightly job publishes it, with each source's releases. */
+export const publishedCatalogSchema = z.strictObject({
+  generatedAt: z.iso.datetime(),
+  consoles: z.array(consoleSchema),
+  players: z.array(playerSchema),
+  driverSources: z.array(driverSourceSchema),
+  thorModels: z.array(thorModelSchema),
+  games: z.array(z.strictObject({ id: slug, title: text, console: slug, nativePort: z.boolean() })),
+  releases: z.record(slug, z.array(releaseSchema)),
+});
+
 export type Console = z.infer<typeof consoleSchema>;
 export type Player = z.infer<typeof playerSchema>;
 export type DriverSource = z.infer<typeof driverSourceSchema>;
@@ -109,3 +120,4 @@ export interface CatalogGame {
 }
 
 export type Catalog = Omit<RawCatalog, "games"> & { readonly games: CatalogGame[] };
+export type PublishedCatalog = z.infer<typeof publishedCatalogSchema>;

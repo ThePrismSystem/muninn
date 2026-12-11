@@ -38,6 +38,13 @@ The TypeScript steps live in `scripts/lib/typescript-steps.sh`. The Android step
 JDK 17 and `ANDROID_HOME`; Gradle comes from the wrapper in `android/`. A new part adds its
 jobs to `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
+`scoring/` turns an export of stored sessions into the published dataset. Run it with
+`pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
+GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
+and `games` builds a games list from a No-Intro DAT. Paths are relative to `scoring/`,
+so pass absolute ones. The scoring settings are in `scoring/config.json`. The nightly
+workflow that runs it arrives with the API.
+
 ## Writing and design
 
 - Run all prose through the humanizer skill before it lands: README, docs, specs, app
