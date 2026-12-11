@@ -181,10 +181,18 @@ class BottomScreenTest {
     }
 
     @Test
-    fun countsTheGamesBelowTheBottomScreensList() {
-        assertEquals("3\u00A0more games · touch a game or press Y to open it", gamesFooter(hidden = 3))
-        assertEquals("1\u00A0more game · touch a game or press Y to open it", gamesFooter(hidden = 1))
-        assertEquals("Touch a game or press Y to open it", gamesFooter(hidden = 0))
+    fun saysHowToOpenAGameFromTheBottomScreensList() {
+        val ready = DataState.Ready(sample, sample = true, lastChecked = null, failure = null)
+        val eden = Screen.Player("switch", "eden-duo")
+        val onPlayer = appState(ready, stack = listOf(Screen.Consoles("switch"), eden), focusedDriver = "stock")
+        assertEquals("3\u00A0more games · touch a game or press Y to pick one", gamesFooter(3, onPlayer))
+        assertEquals("Touch a game or press Y to pick one", gamesFooter(0, onPlayer))
+        assertEquals(
+            "1\u00A0more game · press A to open the highlighted game",
+            gamesFooter(1, onPlayer.copy(picking = 2)),
+        )
+        val onGame = onPlayer.copy(stack = onPlayer.stack + Screen.Game("switch", "eden-duo", "xenoblade-chronicles-3"))
+        assertEquals("Touch a game to open it", gamesFooter(0, onGame))
     }
 }
 

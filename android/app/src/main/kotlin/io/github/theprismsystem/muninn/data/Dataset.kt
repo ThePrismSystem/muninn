@@ -25,6 +25,7 @@ data class Dataset(
     val generatedAt: String,
     val license: String,
     val config: ScoringConfig,
+    @Serializable(with = KnownResults::class)
     val results: List<PlayerResult>,
 )
 

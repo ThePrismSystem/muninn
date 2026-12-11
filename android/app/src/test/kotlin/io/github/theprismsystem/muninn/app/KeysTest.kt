@@ -17,6 +17,7 @@ private fun state(
     vararg stack: Screen,
     focused: String? = null,
     picking: Int? = null,
+    onDriver: Boolean = focused != null,
 ) = AppState(
     data = DataState.Ready(sample, sample = true, lastChecked = null, failure = null),
     group = GpuGroup.ADRENO_740,
@@ -26,6 +27,7 @@ private fun state(
     bottomScreen = true,
     useSample = true,
     canUseSample = true,
+    driverFocused = onDriver,
 )
 
 /** The key codes the legend names for each hint key. */
@@ -176,6 +178,18 @@ class KeysTest {
                 it.key !=
                     "B"
             },
+        )
+    }
+
+    @Test
+    fun namesTheReleasePageOnlyWhileADriverHasFocus() {
+        assertEquals(
+            listOf(Hint("X", "Console"), Hint("L1 R1", "Player"), Hint("Y", "Pick a game")),
+            hints(state(Screen.Consoles("switch"), eden, focused = K, onDriver = false)),
+        )
+        assertEquals(
+            listOf(Hint("A", "Open game"), Hint("B", "Cancel")),
+            hints(state(Screen.Consoles("switch"), eden, focused = K, picking = 2)),
         )
     }
 

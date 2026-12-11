@@ -136,15 +136,19 @@ fun focusedPanel(
     }
 }
 
-/** The line under the bottom screen's games, counting those below the fold. */
-fun gamesFooter(hidden: Int): String =
-    if (hidden ==
-        0
-    ) {
-        "Touch a game or press Y to open it"
-    } else {
-        "${plural(hidden, "more game")} · touch a game or press Y to open it"
-    }
+/** The line under the bottom screen's games: how many sit below the fold, and how to open one from here. */
+fun gamesFooter(
+    hidden: Int,
+    state: AppState,
+): String {
+    val how =
+        when {
+            state.picking != null -> "press A to open the highlighted game"
+            liveKeys(state).y == Action.StartPicking -> "touch a game or press Y to pick one"
+            else -> "touch a game to open it"
+        }
+    return if (hidden == 0) how.replaceFirstChar { it.uppercase() } else "${plural(hidden, "more game")} · $how"
+}
 
 /** The game open on the top screen, which the bottom screen's list marks. */
 fun openGame(state: AppState): String? = (state.top as? Screen.Game)?.game

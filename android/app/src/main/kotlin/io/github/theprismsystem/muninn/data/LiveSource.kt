@@ -2,6 +2,8 @@ package io.github.theprismsystem.muninn.data
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -43,6 +45,7 @@ class LiveSource(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val files = CacheFiles(cacheDir)
+    private val refreshing = Mutex()
 
     private fun read(name: String): String? = files.read(name)
 
@@ -56,22 +59,25 @@ class LiveSource(
     /** When a refresh last reached the server and came back with usable data. */
     fun lastChecked(): Instant? = read(CHECKED)?.trim()?.toLongOrNull()?.let(Instant::ofEpochMilli)
 
+    /** One at a time: a refresh started while another runs waits for it, so two never write the cache at once. */
     suspend fun refresh(): RefreshResult =
-        withContext(io) {
-            // Send ETags only while the cache still parses, so a 304 always has usable data behind it.
-            val usable = cached() != null
-            val dataset = fetch(DATASET, usable)
-            val catalog = fetch(CATALOG, usable)
-            when {
-                dataset is FetchResult.Failed || catalog is FetchResult.Failed ->
-                    RefreshResult.Failed(
-                        Failure.UNREACHABLE,
-                    )
-                dataset is FetchResult.NotModified && catalog is FetchResult.NotModified -> {
-                    recordCheck()
-                    RefreshResult.Unchanged
+        refreshing.withLock {
+            withContext(io) {
+                // Send ETags only while the cache still parses, so a 304 always has usable data behind it.
+                val usable = cached() != null
+                val dataset = fetch(DATASET, usable)
+                val catalog = fetch(CATALOG, usable)
+                when {
+                    dataset is FetchResult.Failed || catalog is FetchResult.Failed ->
+                        RefreshResult.Failed(
+                            Failure.UNREACHABLE,
+                        )
+                    dataset is FetchResult.NotModified && catalog is FetchResult.NotModified -> {
+                        recordCheck()
+                        RefreshResult.Unchanged
+                    }
+                    else -> store(dataset, catalog)
                 }
-                else -> store(dataset, catalog)
             }
         }
 

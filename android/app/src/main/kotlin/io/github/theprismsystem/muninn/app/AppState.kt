@@ -37,6 +37,8 @@ data class AppState(
     val useSample: Boolean,
     /** Whether this build carries the sample, which only debug builds do. */
     val canUseSample: Boolean,
+    /** Whether a driver row holds focus now, rather than a tab, link or the rail. */
+    val driverFocused: Boolean = false,
 )
 
 sealed interface Action {
@@ -59,6 +61,9 @@ sealed interface Action {
     data class FocusDriver(
         val driver: String,
     ) : Action
+
+    /** Focus left the driver rows for a tab, a link or the rail. */
+    data object LeaveDrivers : Action
 
     data class ChooseGroup(
         val group: GpuGroup,

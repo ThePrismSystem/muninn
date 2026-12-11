@@ -34,8 +34,10 @@ private fun dataHints(state: AppState): List<Hint> =
     }
 
 private fun screenHints(state: AppState): List<Hint> {
+    // While the bottom screen picks, A opens the pick and B cancels it; nothing else is live.
+    if (state.picking != null) return listOf(Hint("A", "Open game"), Hint("B", "Cancel"))
     val live = liveKeys(state)
-    val release = Hint("A", "Release page").takeIf { releaseUrl(state) != null }
+    val release = Hint("A", "Release page").takeIf { state.driverFocused && releaseUrl(state) != null }
     return when (state.top) {
         is Screen.Consoles ->
             listOfNotNull(

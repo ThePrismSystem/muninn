@@ -12,6 +12,7 @@ data class Catalog(
     val consoles: List<ConsoleEntry>,
     val players: List<PlayerEntry>,
     val driverSources: List<DriverSource>,
+    @Serializable(with = KnownThorModels::class)
     val thorModels: List<ThorModel>,
     val games: List<CatalogGame>,
     /** Each driver source's releases, keyed by source id. */
@@ -38,7 +39,8 @@ enum class PlayerKind {
 data class PlayerEntry(
     val id: String,
     val name: String,
-    val kind: PlayerKind,
+    /** Null for a kind added after this version, which then shows no type label. */
+    val kind: PlayerKind? = null,
     val consoles: List<String>,
     val packages: List<String>,
     val renderers: List<String>,

@@ -1,5 +1,9 @@
 package io.github.theprismsystem.muninn.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -11,9 +15,16 @@ import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+
+/** How long the first fetch waits for a second refresh to show up beside it. */
+private const val OVERLAP_WINDOW_MS = 300L
 
 class LiveSourceTest {
     @get:Rule
@@ -76,6 +87,41 @@ class LiveSourceTest {
             } finally {
                 folder.root.setWritable(true)
             }
+        }
+
+    @Test
+    fun runsOneRefreshAtATime() =
+        runBlocking {
+            val inside = AtomicInteger()
+            val overlapped = AtomicBoolean(false)
+            val firstIn = CountDownLatch(1)
+            val another = CountDownLatch(1)
+            val firstCall = AtomicBoolean(true)
+            val real = UrlConnectionFetcher()
+            val fetcher =
+                Fetcher { url, etag ->
+                    if (inside.incrementAndGet() > 1) {
+                        overlapped.set(true)
+                        another.countDown()
+                    }
+                    try {
+                        // The first fetch holds on long enough for a second refresh to reach its own.
+                        if (firstCall.getAndSet(false)) {
+                            firstIn.countDown()
+                            another.await(OVERLAP_WINDOW_MS, TimeUnit.MILLISECONDS)
+                        }
+                        real.get(url, etag)
+                    } finally {
+                        inside.decrementAndGet()
+                    }
+                }
+            val source =
+                LiveSource(fetcher, folder.root, server.baseUrl, Clock.fixed(first, ZoneOffset.UTC), Dispatchers.IO)
+            val one = async(Dispatchers.Default) { source.refresh() }
+            firstIn.await()
+            val two = async(Dispatchers.Default) { source.refresh() }
+            awaitAll(one, two)
+            assertEquals(false, overlapped.get())
         }
 
     @Test

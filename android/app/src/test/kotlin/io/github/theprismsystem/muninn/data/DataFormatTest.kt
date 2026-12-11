@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Reads one of the site's fixtures, which the app's tests share with the site's. */
@@ -32,6 +33,7 @@ class DataFormatTest {
         val catalog = strict.decodeFromString(Catalog.serializer(), fixture("sample/catalog.json"))
         assertEquals(4, catalog.consoles.size)
         assertEquals(4, catalog.players.size)
+        assertEquals(4, catalog.thorModels.size)
         assertEquals(37, catalog.games.size)
         assertEquals(
             "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.1.0",
@@ -71,6 +73,41 @@ class DataFormatTest {
                 sample.substring(firstDriver)
         val dataset = DataFormat.parseDataset(extended)
         assertEquals(7, dataset.results.size)
+    }
+
+    @Test
+    fun leavesOutResultsItCantRead() {
+        val sample = fixture("sample/dataset.json")
+        val newGroup = sample.replaceFirst("\"gpuGroup\": \"adreno-650\"", "\"gpuGroup\": \"adreno-830\"")
+        assertEquals(6, DataFormat.parseDataset(newGroup).results.size)
+        val newKind = sample.replaceFirst("\"kind\": \"none\"", "\"kind\": \"two-drivers\"")
+        assertEquals(6, DataFormat.parseDataset(newKind).results.size)
+    }
+
+    @Test
+    fun readsAPlayerOfANewKindWithoutItsKind() {
+        val catalog = fixture("sample/catalog.json").replaceFirst("\"kind\": \"native-port\"", "\"kind\": \"recomp\"")
+        val players = DataFormat.parseCatalog(catalog).players
+        assertEquals(4, players.size)
+        assertNull(players.single { it.id == "peanuts-native" }.kind)
+    }
+
+    @Test
+    fun leavesOutAThorModelOfAGroupItDoesntKnow() {
+        val catalog =
+            fixture(
+                "sample/catalog.json",
+            ).replace("\"gpuGroup\": \"adreno-650\"", "\"gpuGroup\": \"adreno-830\"")
+        assertEquals(3, DataFormat.parseCatalog(catalog).thorModels.size)
+    }
+
+    @Test
+    fun refusesATimestampItCantRead() {
+        val sample =
+            fixture(
+                "sample/dataset.json",
+            ).replace("\"generatedAt\": \"2026-12-11T03:00:00.000Z\"", "\"generatedAt\": \"last night\"")
+        assertFailsWith<BadDataException> { DataFormat.parseDataset(sample) }
     }
 
     @Test

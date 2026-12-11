@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
-import io.github.theprismsystem.muninn.app.gamesFooter
 import io.github.theprismsystem.muninn.results.DriverPanel
 import io.github.theprismsystem.muninn.results.PanelGame
 import io.github.theprismsystem.muninn.results.graphSummary
@@ -56,13 +55,15 @@ fun DriverPanelScreen(
     openLink: (String) -> Unit,
     modifier: Modifier = Modifier,
     picking: Int? = null,
-    /** On the bottom screen: a footer counting the games below, and no focus to take. */
-    bottom: Boolean = false,
+    /** On the bottom screen: the line under the games, given how many sit below the fold. The
+     *  list takes no focus there. */
+    footer: ((hidden: Int) -> String)? = null,
     sample: Boolean = false,
     /** The game open on the top screen, marked in the list. */
     open: String? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val bottom = footer != null
     Column(modifier) {
         if (!bottom) {
             Row(
@@ -107,7 +108,7 @@ fun DriverPanelScreen(
                 )
             }
         }
-        GameList(panel.games, picking, open, bottom, onGame, Modifier.weight(1f).padding(top = Space.readoutGap))
+        GameList(panel.games, picking, open, footer, onGame, Modifier.weight(1f).padding(top = Space.readoutGap))
     }
 }
 
@@ -116,10 +117,11 @@ private fun GameList(
     games: List<PanelGame>,
     picking: Int?,
     open: String?,
-    bottom: Boolean,
+    footer: ((hidden: Int) -> String)?,
     onGame: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val bottom = footer != null
     val list = rememberLazyListState()
     val first = remember { FocusRequester() }
     val hidden by remember(games) {
@@ -144,7 +146,7 @@ private fun GameList(
                 )
             }
         }
-        if (bottom) Footer(gamesFooter(hidden))
+        footer?.let { Footer(it(hidden)) }
     }
     // The pick, else the open game, stays in view as either moves.
     val keep = picking ?: games.indexOfFirst { it.game == open }.takeIf { it >= 0 }

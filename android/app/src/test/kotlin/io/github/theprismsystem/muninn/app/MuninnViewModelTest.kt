@@ -387,6 +387,15 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun tracksWhetherADriverHasFocus() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.FocusDriver(P))
+        assertEquals(true, vm.now.driverFocused)
+        vm.acts(Action.LeaveDrivers)
+        assertEquals(false, vm.now.driverFocused)
+        assertEquals(P, vm.now.focusedDriver)
+    }
+
+    @Test
     fun backCancelsAPick() {
         val vm =
             model(

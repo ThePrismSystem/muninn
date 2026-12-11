@@ -99,7 +99,8 @@ internal fun AppState.after(
         Action.RailResults -> railResults(zone)
         Action.RailData -> railData()
         Action.ToConsoles -> toConsoles()
-        is Action.FocusDriver -> copy(focusedDriver = action.driver)
+        is Action.FocusDriver -> copy(focusedDriver = action.driver, driverFocused = true)
+        Action.LeaveDrivers -> copy(driverFocused = false)
         is Action.ChooseGroup -> chooseGroup(action.group, zone)
         is Action.BottomScreen -> copy(bottomScreen = action.attached, picking = picking.takeIf { action.attached })
         Action.Refresh, is Action.UseSample -> this

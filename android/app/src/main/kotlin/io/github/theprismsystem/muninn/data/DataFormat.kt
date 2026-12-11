@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** The published data is newer than this app can read. */
 class NewerFormatException(
@@ -21,10 +23,12 @@ class BadDataException(
 object DataFormat {
     const val SUPPORTED_FORMAT_VERSION = 1
 
-    // Fields added to the dataset later don't stop an older app reading it.
+    // Fields added to the dataset later don't stop an older app reading it, and an enum value
+    // added later reads as the property's default.
     private val json =
         Json {
             ignoreUnknownKeys = true
+            coerceInputValues = true
             classDiscriminator = "kind"
         }
 
@@ -35,7 +39,14 @@ object DataFormat {
         if (version != null && version > SUPPORTED_FORMAT_VERSION) {
             throw NewerFormatException(version)
         }
-        return decode(Dataset.serializer(), element)
+        val dataset = decode(Dataset.serializer(), element)
+        // Checked here, so a timestamp the screens can't read is bad data, not a crash while drawing.
+        try {
+            Instant.parse(dataset.generatedAt)
+        } catch (error: DateTimeParseException) {
+            throw BadDataException(error)
+        }
+        return dataset
     }
 
     fun parseCatalog(text: String): Catalog = decode(Catalog.serializer(), parse(text))

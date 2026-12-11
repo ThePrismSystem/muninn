@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,7 +83,12 @@ private fun Splits(
 ) {
     val first = remember(view.player) { FocusRequester() }
     val start = focusStart(view.splits.map { it.driver } + view.unranked.map { it.driver }, focusedDriver)
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    // Focus leaving the rows for a tab, a link or the rail takes "A Release page" off the legend.
+    Column(
+        modifier
+            .onFocusChanged { if (!it.hasFocus) act(Action.LeaveDrivers) }
+            .verticalScroll(rememberScrollState()),
+    ) {
         Text(
             view.meta,
             style = MuninnType.label,

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -99,7 +100,12 @@ private fun DriverTable(
 ) {
     val first = remember(view.game) { FocusRequester() }
     val start = focusStart(view.rows.map { it.driver } + view.unranked.map { it.driver }, focusedDriver)
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    // Focus leaving the rows for a tab, a link or the rail takes "A Release page" off the legend.
+    Column(
+        modifier
+            .onFocusChanged { if (!it.hasFocus) act(Action.LeaveDrivers) }
+            .verticalScroll(rememberScrollState()),
+    ) {
         if (view.rows.isNotEmpty()) TableHeader()
         view.rows.forEach { row ->
             GameRowItem(row, act, openLink, if (row.driver == start) Modifier.focusRequester(first) else Modifier)
