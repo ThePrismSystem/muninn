@@ -3,7 +3,7 @@ import {
   sessionPairs,
   type GpuGroupId,
   type PairObservation,
-  type Submission,
+  type SessionRecord,
 } from "@muninn/shared";
 
 import type { WorkerBundle } from "./bundle.js";
@@ -35,7 +35,7 @@ interface RatioRow {
 
 async function medianLogRatio(
   db: D1Database,
-  submission: Submission,
+  submission: SessionRecord,
   gpuGroup: GpuGroupId,
   pair: { a: string; b: string },
   minDevices: number,
@@ -74,7 +74,7 @@ async function medianLogRatio(
  */
 export async function holdCheck(
   db: D1Database,
-  submission: Submission,
+  submission: SessionRecord,
   gpuGroup: GpuGroupId,
   bundle: WorkerBundle,
 ): Promise<{ hold: boolean; pairs: CheckedPair[] }> {
@@ -96,7 +96,7 @@ export async function holdCheck(
 export function pairRatioInserts(
   db: D1Database,
   sessionId: string,
-  submission: Submission,
+  submission: SessionRecord,
   gpuGroup: GpuGroupId,
   pairs: readonly PairObservation[],
 ): D1PreparedStatement[] {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { runScore, scoreRuns } from "./score.js";
+import { runScore, scoreRuns, toRecord } from "./score.js";
 
-import type { RecordedSession, TypedSession } from "../runs/schema.js";
+import type { Submission } from "../runs/schema.js";
 
 const HALF = { average: 0.5, onePercentLow: 0.5 };
 const FRAME_NS = 16_666_667;
@@ -30,8 +30,6 @@ const sessionBase = {
   id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
   deviceKey: "a".repeat(64),
   signedAt: "2026-12-01T09:59:58Z",
-  submittedAt: "2026-12-01T10:00:00Z",
-  status: "accepted",
   thorModel: "thor-pro",
   gpu: "Adreno (TM) 740",
   androidBuild: "AYN-Thor-13-20240101",
@@ -49,7 +47,7 @@ const steady = Array.from({ length: 3601 }, (_, index) => index * FRAME_NS);
 
 describe("scoreRuns", () => {
   test("scores recorded runs and leaves crashed and unmeasurable ones out", () => {
-    const session: RecordedSession = {
+    const session: Submission = {
       ...sessionBase,
       entry: "recorded",
       runs: [
@@ -73,7 +71,7 @@ describe("scoreRuns", () => {
         },
       ],
     };
-    const [stock, crashed, tooShort] = scoreRuns(session, HALF);
+    const [stock, crashed, tooShort] = scoreRuns(toRecord(session), HALF);
     expect(stock?.driver).toBe("stock");
     expect(stock?.score).toBeCloseTo(1, 4);
     expect(stock?.stuttersPerMinute).toBe(0);
@@ -89,7 +87,7 @@ describe("scoreRuns", () => {
   });
 
   test("scores every run of a typed session on its average when one lacks a 1% low", () => {
-    const session: TypedSession = {
+    const session: Submission = {
       ...sessionBase,
       entry: "typed",
       runs: [
@@ -109,14 +107,14 @@ describe("scoreRuns", () => {
         },
       ],
     };
-    const [stock, custom] = scoreRuns(session, HALF);
+    const [stock, custom] = scoreRuns(toRecord(session), HALF);
     expect(stock?.score).toBe(1);
     expect(custom?.score).toBeCloseTo(50 / 60, 10);
     expect(stock?.onePercentLowFps).toBe(30);
   });
 
   test("scores typed runs without stutters", () => {
-    const session: TypedSession = {
+    const session: Submission = {
       ...sessionBase,
       entry: "typed",
       runs: [
@@ -136,7 +134,7 @@ describe("scoreRuns", () => {
         },
       ],
     };
-    const [stock, custom] = scoreRuns(session, HALF);
+    const [stock, custom] = scoreRuns(toRecord(session), HALF);
     expect(stock).toMatchObject({
       score: 0.75,
       averageFps: 45,
@@ -144,5 +142,82 @@ describe("scoreRuns", () => {
       stuttersPerMinute: null,
     });
     expect(custom?.score).toBe(1);
+  });
+});
+
+describe("toRecord", () => {
+  const recorded: Submission = {
+    ...sessionBase,
+    entry: "recorded",
+    runs: [
+      {
+        ...runBase,
+        driver: { kind: "stock", version: "744" },
+        glitches: "none",
+        frameTimesNs: steady,
+      },
+      {
+        ...runBase,
+        order: 1,
+        driver: { kind: "custom", source: "purple-turnip", release: "v1" },
+        glitches: "crashed",
+        frameTimesNs: [0],
+      },
+    ],
+  };
+
+  test("keeps the session's fields", () => {
+    expect(toRecord(recorded)).toMatchObject({
+      id: sessionBase.id,
+      deviceKey: sessionBase.deviceKey,
+      game: "alpha-quest",
+      entry: "recorded",
+    });
+  });
+
+  test("measures a recorded run and drops its frame times", () => {
+    const { runs } = toRecord(recorded);
+    expect(runs[0]?.averageFps).toBeCloseTo(60, 4);
+    expect(runs[0]?.onePercentLowFps).toBeCloseTo(60, 4);
+    expect(runs[0]?.stuttersPerMinute).toBe(0);
+    expect(runs.some((run) => "frameTimesNs" in run)).toBe(false);
+  });
+
+  test("measures a run with fewer than two frames as nulls", () => {
+    expect(toRecord(recorded).runs[1]).toMatchObject({
+      glitches: "crashed",
+      averageFps: null,
+      onePercentLowFps: null,
+      stuttersPerMinute: null,
+    });
+  });
+
+  test("copies a typed run's numbers, with no stutters", () => {
+    const typed: Submission = {
+      ...sessionBase,
+      entry: "typed",
+      runs: [
+        {
+          ...runBase,
+          driver: { kind: "stock", version: "744" },
+          glitches: "none",
+          averageFps: 55,
+          onePercentLowFps: 48,
+        },
+        {
+          ...runBase,
+          order: 1,
+          driver: { kind: "custom", source: "purple-turnip", release: "v1" },
+          glitches: "none",
+          averageFps: 50,
+          onePercentLowFps: null,
+        },
+      ],
+    };
+    expect(toRecord(typed).runs[0]).toMatchObject({
+      averageFps: 55,
+      onePercentLowFps: 48,
+      stuttersPerMinute: null,
+    });
   });
 });

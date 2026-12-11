@@ -37,6 +37,7 @@ const session = {
       glitches: "none",
       averageFps: 48,
       onePercentLowFps: null,
+      stuttersPerMinute: null,
     },
     {
       driver: { kind: "custom", source: "purple-turnip", release: "v25.1.0" },
@@ -46,6 +47,7 @@ const session = {
       glitches: "minor",
       averageFps: 55,
       onePercentLowFps: 40,
+      stuttersPerMinute: null,
     },
   ],
 };

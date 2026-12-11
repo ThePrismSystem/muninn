@@ -30,22 +30,24 @@ export type { CatalogIssue } from "./catalog/validate.js";
 export {
   GLITCH_ANSWERS,
   MAX_RUNS,
+  EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
   driverRefSchema,
   runExportSchema,
+  sessionRecordSchema,
   sessionSchema,
   submissionSchema,
 } from "./runs/schema.js";
 export type {
   DriverRef,
   GlitchAnswer,
-  RecordedSession,
+  MeasuredRun,
   RunExport,
   Session,
+  SessionRecord,
   SessionStatus,
   Submission,
-  TypedSession,
 } from "./runs/schema.js";
 export {
   API_ERROR_CODES,
@@ -61,7 +63,7 @@ export {
 export type { ApiErrorCode, ExportPage, HeldSession, Issue, Registration } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
-export { runScore, scoreRuns } from "./scoring/score.js";
+export { measureRuns, runScore, scoreRuns, toRecord } from "./scoring/score.js";
 export type { RunScoreWeights, ScoringInput, ScoredRun } from "./scoring/score.js";
 export { sessionPairs } from "./scoring/pairs.js";
 export type { PairObservation } from "./scoring/pairs.js";

@@ -53,22 +53,43 @@ const typed = {
   ],
 };
 
+/** The stored forms: each run's metrics in place of its frame times. */
+const measured = { averageFps: 60, onePercentLowFps: 58, stuttersPerMinute: 0 };
+const storedRecorded = {
+  ...recorded,
+  runs: recorded.runs.map((run) => ({
+    ...Object.fromEntries(Object.entries(run).filter(([key]) => key !== "frameTimesNs")),
+    ...measured,
+  })),
+};
+const storedTyped = {
+  ...typed,
+  runs: typed.runs.map((run) => ({ ...run, stuttersPerMinute: null })),
+};
+
 describe("sessionSchema", () => {
   test("accepts a recorded and a typed session", () => {
-    expect(sessionSchema.safeParse(recorded).success).toBe(true);
-    expect(sessionSchema.safeParse(typed).success).toBe(true);
+    expect(sessionSchema.safeParse(storedRecorded).success).toBe(true);
+    expect(sessionSchema.safeParse(storedTyped).success).toBe(true);
   });
 
   test.each([
     [
-      "a typed run carrying frame times",
-      { ...typed, runs: [{ ...typed.runs[0], frameTimesNs: [0, 1] }, typed.runs[1]] },
+      "a run carrying frame times",
+      {
+        ...storedRecorded,
+        runs: [{ ...storedRecorded.runs[0], frameTimesNs: [0, 1] }, storedRecorded.runs[1]],
+      },
     ],
-    ["a misspelled key", { ...recorded, plyer: "eden-duo" }],
-    ["the OpenGL renderer", { ...recorded, renderer: "opengl" }],
-    ["a single run", { ...recorded, runs: [recorded.runs[0]] }],
-    ["a target above the panel's 120 Hz", { ...recorded, targetFps: 144 }],
-    ["more than MAX_RUNS runs", { ...recorded, runs: manyRuns(MAX_RUNS + 1) }],
+    ["a pending status", { ...storedRecorded, status: "pending" }],
+    ["a misspelled key", { ...storedRecorded, plyer: "eden-duo" }],
+    ["the OpenGL renderer", { ...storedRecorded, renderer: "opengl" }],
+    ["a single run", { ...storedRecorded, runs: [storedRecorded.runs[0]] }],
+    ["a target above the panel's 120 Hz", { ...storedRecorded, targetFps: 144 }],
+    [
+      "more than MAX_RUNS runs",
+      { ...storedRecorded, runs: manyRuns(storedRecorded.runs[0], MAX_RUNS + 1) },
+    ],
   ])("rejects %s", (_name, session) => {
     expect(sessionSchema.safeParse(session).success).toBe(false);
   });
@@ -76,15 +97,15 @@ describe("sessionSchema", () => {
   test("an export holds sessions and hidden devices", () => {
     const parsed = runExportSchema.safeParse({
       exportedAt: "2026-12-10T03:00:00Z",
-      sessions: [recorded, typed],
+      sessions: [storedRecorded, storedTyped],
       hiddenDevices: ["b".repeat(64)],
     });
     expect(parsed.success).toBe(true);
   });
 });
 
-function manyRuns(count: number) {
-  return Array.from({ length: count }, (_unused, order) => ({ ...recorded.runs[0], order }));
+function manyRuns(run: object | undefined, count: number) {
+  return Array.from({ length: count }, (_unused, order) => ({ ...run, order }));
 }
 
 const STORED_ONLY = new Set(["status", "submittedAt"]);
@@ -123,7 +144,10 @@ describe("submissionSchema", () => {
     ["a status", { ...submissionOf(recorded), status: "accepted" }],
     ["a submittedAt", { ...submissionOf(recorded), submittedAt: "2026-12-01T10:00:00Z" }],
     ["no signedAt", { ...submissionOf(recorded), signedAt: undefined }],
-    ["more than MAX_RUNS runs", { ...submissionOf(recorded), runs: manyRuns(MAX_RUNS + 1) }],
+    [
+      "more than MAX_RUNS runs",
+      { ...submissionOf(recorded), runs: manyRuns(recorded.runs[0], MAX_RUNS + 1) },
+    ],
     ["a 101-character GPU name", { ...submissionOf(recorded), gpu: "x".repeat(101) }],
     ["a newline in the player version", { ...submissionOf(recorded), playerVersion: "1.4\n.1" }],
     ["a blank fan setting", { ...submissionOf(recorded), fanSetting: "   " }],
@@ -158,7 +182,7 @@ describe("submissionSchema", () => {
     const submission = {
       ...submissionOf(recorded),
       gpu: "x".repeat(100),
-      runs: manyRuns(MAX_RUNS),
+      runs: manyRuns(recorded.runs[0], MAX_RUNS),
     };
     expect(submissionSchema.safeParse(submission).success).toBe(true);
   });

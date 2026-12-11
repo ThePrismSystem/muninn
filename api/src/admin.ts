@@ -1,9 +1,9 @@
 import {
   scoreRuns,
   sessionPairs,
-  submissionSchema,
+  sessionRecordSchema,
   type GpuGroupId,
-  type Submission,
+  type SessionRecord,
 } from "@muninn/shared";
 
 import { lookup } from "./bundle.js";
@@ -23,12 +23,12 @@ function notFound(what: string): Response {
   return apiError("not_found", `There's no ${what} with that id.`, STATUS.notFound);
 }
 
-/** The stored submission and its GPU group. Stored bodies passed these checks when they came in. */
+/** The stored record and its GPU group. Stored records passed these checks when they came in. */
 function storedSession(
   row: SessionRow,
   context: Context,
-): { submission: Submission; gpuGroup: GpuGroupId } {
-  const submission = submissionSchema.parse(JSON.parse(row.body));
+): { submission: SessionRecord; gpuGroup: GpuGroupId } {
+  const submission = sessionRecordSchema.parse(JSON.parse(row.body));
   const gpuGroup = lookup(context.bundle.thorModels, submission.thorModel);
   if (gpuGroup === undefined) {
     throw new Error(`Session ${row.id} names a Thor model the catalog no longer has`);

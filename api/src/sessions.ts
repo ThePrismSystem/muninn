@@ -1,4 +1,4 @@
-import { submissionSchema, type SessionStatus } from "@muninn/shared";
+import { submissionSchema, toRecord, type SessionStatus } from "@muninn/shared";
 
 import { lookup } from "./bundle.js";
 import { verifySignature } from "./crypto.js";
@@ -111,14 +111,16 @@ export const submitSession: Handler = async (request, env, context) => {
   if (gpuGroup === undefined) {
     throw new Error("sessionIssues let an unknown Thor model through");
   }
-  const { hold, pairs } = await holdCheck(env.DB, submission, gpuGroup, context.bundle);
+  // Frame times stay out of D1: the stored record keeps each run's metrics.
+  const record = toRecord(submission);
+  const { hold, pairs } = await holdCheck(env.DB, record, gpuGroup, context.bundle);
   const status: SessionStatus = hold ? "held" : "accepted";
   try {
     await env.DB.batch([
       env.DB.prepare(
         "INSERT INTO sessions (id, device_key, submitted_at, status, body) VALUES (?, ?, ?, ?, ?)",
-      ).bind(submission.id, deviceKey, now.toISOString(), status, body.text),
-      ...(hold ? [] : pairRatioInserts(env.DB, submission.id, submission, gpuGroup, pairs)),
+      ).bind(submission.id, deviceKey, now.toISOString(), status, JSON.stringify(record)),
+      ...(hold ? [] : pairRatioInserts(env.DB, submission.id, record, gpuGroup, pairs)),
     ]);
   } catch (error) {
     // A copy sent at the same moment won the insert: answer this one as its retry.

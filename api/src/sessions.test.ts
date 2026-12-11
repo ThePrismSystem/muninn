@@ -1,4 +1,10 @@
-import { MAX_BODY_BYTES, acceptedSchema, apiErrorSchema, type Submission } from "@muninn/shared";
+import {
+  MAX_BODY_BYTES,
+  acceptedSchema,
+  apiErrorSchema,
+  toRecord,
+  type Submission,
+} from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 
@@ -38,14 +44,11 @@ const PLUS_40 = [60 / 1.4, 60] as const;
 const PLUS_300 = [15, 60] as const;
 
 describe("POST /v1/sessions", () => {
-  test("stores a valid recorded and typed session exactly as signed", async () => {
+  test("stores a valid recorded and typed session as its record, without frame times", async () => {
     const device = await newDevice();
     for (const session of [recordedSubmission(), typedSubmission()]) {
-      const body = JSON.stringify({
-        ...session,
-        deviceKey: device.deviceKey,
-        signedAt: now.toISOString(),
-      });
+      const signed = { ...session, deviceKey: device.deviceKey, signedAt: now.toISOString() };
+      const body = JSON.stringify(signed);
       const response = await app.fetch(await sessionRequest(device, body), env);
       expect(response.status).toBe(201);
       expect(acceptedSchema.parse(await response.json())).toEqual({
@@ -57,7 +60,12 @@ describe("POST /v1/sessions", () => {
       )
         .bind(session.id)
         .first();
-      expect(row).toEqual({ body, submitted_at: now.toISOString(), status: "accepted" });
+      expect({ ...row, body: JSON.parse(String(row?.body)) }).toEqual({
+        body: toRecord(signed),
+        submitted_at: now.toISOString(),
+        status: "accepted",
+      });
+      expect(String(row?.body)).not.toContain("frameTimesNs");
     }
   });
 

@@ -11,9 +11,16 @@ export const MAX_RUNS = 12;
 export const GLITCH_ANSWERS = ["none", "minor", "major", "crashed"] as const;
 export type GlitchAnswer = (typeof GLITCH_ANSWERS)[number];
 
-/** accepted counts; held waits for the maintainer; hidden is left out for good. */
-export const SESSION_STATUSES = ["accepted", "held", "hidden"] as const;
+/**
+ * pending waits for the hourly check; accepted counts; held waits for the maintainer;
+ * refused broke a rule; hidden is left out for good.
+ */
+export const SESSION_STATUSES = ["pending", "accepted", "held", "refused", "hidden"] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
+/** The statuses of a checked session the export sends. */
+export const EXPORTED_STATUSES = ["accepted", "held", "hidden"] as const;
+
+const ENTRY_MODES = ["recorded", "typed"] as const;
 
 export const driverRefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("stock"), version: label }),
@@ -68,10 +75,20 @@ const submissionFields = {
   fanSetting: label,
 };
 
+/** A run as stored: its metrics, never its frame times. */
+const measuredRunSchema = z.strictObject({
+  ...runFields,
+  averageFps: z.number().nonnegative().nullable(),
+  onePercentLowFps: z.number().nonnegative().nullable(),
+  /** Recorded runs only. */
+  stuttersPerMinute: z.number().nonnegative().nullable(),
+});
+export type MeasuredRun = z.infer<typeof measuredRunSchema>;
+
 /** The fields the Worker adds when it stores a submission. */
 const storedFields = {
   submittedAt: z.iso.datetime(),
-  status: z.enum(SESSION_STATUSES),
+  status: z.enum(EXPORTED_STATUSES),
 };
 
 const recordedRuns = z.array(recordedRunSchema).min(2).max(MAX_RUNS);
@@ -85,24 +102,20 @@ export const submissionSchema = z.discriminatedUnion("entry", [
 ]);
 export type Submission = z.infer<typeof submissionSchema>;
 
+const recordFields = {
+  ...submissionFields,
+  entry: z.enum(ENTRY_MODES),
+  runs: z.array(measuredRunSchema).min(2).max(MAX_RUNS),
+};
+
+/** A checked session as stored: the submission with each run's metrics in place of its
+ *  frame times, which stay in R2. */
+export const sessionRecordSchema = z.strictObject(recordFields);
+export type SessionRecord = z.infer<typeof sessionRecordSchema>;
+
 /** A stored session, as the Worker exports it. */
-export const sessionSchema = z.discriminatedUnion("entry", [
-  z.strictObject({
-    ...submissionFields,
-    ...storedFields,
-    entry: z.literal("recorded"),
-    runs: recordedRuns,
-  }),
-  z.strictObject({
-    ...submissionFields,
-    ...storedFields,
-    entry: z.literal("typed"),
-    runs: typedRuns,
-  }),
-]);
+export const sessionSchema = z.strictObject({ ...recordFields, ...storedFields });
 export type Session = z.infer<typeof sessionSchema>;
-export type RecordedSession = Extract<Session, { entry: "recorded" }>;
-export type TypedSession = Extract<Session, { entry: "typed" }>;
 
 export const runExportSchema = z.strictObject({
   exportedAt: z.iso.datetime(),
