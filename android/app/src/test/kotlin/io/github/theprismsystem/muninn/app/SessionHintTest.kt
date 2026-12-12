@@ -67,6 +67,21 @@ class SessionHintTest {
     }
 
     @Test
+    fun takesStartOnlyOnAnOpenSetupWithNoSession() {
+        val setup = SessionState(setupOpen = true)
+        assertEquals(SessionAction.Start, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_START, setup))
+        assertEquals(null, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_START, SessionState()))
+        assertEquals(
+            null,
+            sessionKeyAction(KeyEvent.KEYCODE_BUTTON_START, setup.copy(session = session(Step.Switch(0)))),
+        )
+        assertEquals(null, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_SELECT, SessionState()))
+        assertEquals(null, sessionKeyAction(KeyEvent.KEYCODE_BUTTON_A, setup))
+        assertEquals(SessionAction.Back, sessionBack(SessionState(session = session(Step.Edit(0), runs = 2))))
+        assertEquals(null, sessionBack(SessionState(session = session(Step.Done, runs = 2))))
+    }
+
+    @Test
     fun offersEndingOnlyOnceTwoDriversHaveRun() {
         assertEquals(
             listOf(choose, Hint("Select", "End session")),

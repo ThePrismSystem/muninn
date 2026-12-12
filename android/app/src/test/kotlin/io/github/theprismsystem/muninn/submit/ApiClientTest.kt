@@ -37,6 +37,15 @@ class ApiClientTest {
     }
 
     @Test
+    fun passesOnARegistrationTheApiRefusedOrNeverAnswered() {
+        server.answer(Answer(429, """{"error":"registration_limit","message":"Too many new devices."}"""))
+        val body = signedRegistration("3a5f00c2b1e4d697", signer, now)
+        assertEquals(ApiResult.Refused(429, "registration_limit", "Too many new devices."), client.register(body))
+        val port = ServerSocket(0).use { it.localPort }
+        assertIs<ApiResult.Unreachable>(ApiClient("http://127.0.0.1:$port").register(body))
+    }
+
+    @Test
     fun uploadsTheGzipBytesWithTheDeviceAndSignature() {
         server.answer(Answer(202, """{"id":"$id","status":"pending"}"""))
         val body = signedUpload(fixtureSubmission(), key, signer, now)

@@ -103,6 +103,20 @@ class FlowTest {
     }
 
     @Test
+    fun changesNothingWhenAnActionDoesntApply() {
+        val switching = session(k11, purple)
+        val playing = switching.after(FlowAction.Ready(33.8))
+        val done = switching.play("27.8").play("26.7")
+        assertEquals(playing, playing.after(FlowAction.Ready(33.8)))
+        assertEquals(switching, switching.after(FlowAction.Save("27.8", "", Glitches.NONE, 36.0)))
+        assertEquals(playing, playing.after(FlowAction.Save("27.8", "", null, 36.0)))
+        assertEquals(playing, playing.after(FlowAction.Save("fast", "", Glitches.NONE, 36.0)))
+        assertEquals(switching, switching.after(FlowAction.Back))
+        assertEquals(done, done.after(FlowAction.EndEarly))
+        assertEquals(playing, playing.after(FlowAction.ChangeAnswer(0)))
+    }
+
+    @Test
     fun goesBackOneStep() {
         val playing = session(k11, purple).after(FlowAction.Ready(33.8))
         assertEquals(Step.Switch(0), playing.after(FlowAction.Back).step)

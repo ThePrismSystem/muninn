@@ -95,6 +95,17 @@ class SessionSummaryTest {
     }
 
     @Test
+    fun hasNoLeadWhenEveryRunCrashed() {
+        val result = summary(run(k11, 0, 0.0, null, Glitches.CRASHED), run(purple, 1, 12.0, null, Glitches.MAJOR))
+        assertEquals(listOf("Major glitches", "Crashed"), result.rows.map { it.looked })
+        assertEquals(listOf("0.0%", null), result.rows.map { it.delta?.text })
+        val crashed = summary(run(k11, 0, 0.0, null, Glitches.CRASHED), run(purple, 1, 0.0, null, Glitches.CRASHED))
+        assertNull(crashed.best)
+        assertNull(crashed.lead)
+        assertEquals(listOf(null, null), crashed.rows.map { it.delta })
+    }
+
+    @Test
     fun putsACrashLastWithNoDelta() {
         val result =
             summary(run(stock, 0, 0.0, null, Glitches.CRASHED), run(k11, 1, 27.8, null), run(purple, 2, 26.7, null))

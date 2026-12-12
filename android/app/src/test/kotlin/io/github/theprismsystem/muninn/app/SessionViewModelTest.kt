@@ -318,6 +318,82 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun discardsASessionTheApiRefused() {
+        api.registrations += ApiResult.Ok("d".repeat(64))
+        api.uploads += ApiResult.Refused(400, "invalid_body", "The body isn't a session.")
+        val model = done().run(SessionAction.Submit)
+        val refused =
+            model.state.value.sent
+                .single()
+        assertEquals(SentState.Failed("invalid_body"), refused.state)
+        model.run(SessionAction.DiscardSent(refused.submission.id))
+        assertEquals(emptyList(), model.state.value.sent)
+    }
+
+    @Test
+    fun sendsAgainWhenAsked() {
+        api.registrations += ApiResult.Ok("d".repeat(64))
+        val model = done().run(SessionAction.Submit)
+        api.uploads += ApiResult.Ok(Received("pending"))
+        model.run(SessionAction.SendNow)
+        assertEquals(
+            SentState.Received("pending"),
+            model.state.value.sent
+                .single()
+                .state,
+        )
+    }
+
+    @Test
+    fun readsTheDeviceAgainWhenAsked() {
+        val model = model()
+        facts.temperature = 36.1
+        model.run(SessionAction.ReadDevice)
+        assertEquals(36.1, model.state.value.tempC)
+    }
+
+    @Test
+    fun ignoresSessionActionsWithoutASession() {
+        val model = model()
+        model.run(SessionAction.AskDiscard, SessionAction.Ready, SessionAction.Discard, SessionAction.Submit)
+        assertFalse(model.state.value.confirmingDiscard)
+        assertNull(model.state.value.session)
+        assertEquals(emptyList(), model.state.value.sent)
+    }
+
+    @Test
+    fun startsOnlyOneSessionAtATime() {
+        val model = started()
+        val first = model.state.value.session
+        model.run(SessionAction.Start)
+        assertEquals(first, model.state.value.session)
+    }
+
+    @Test
+    fun stepsBackAndEndsEarlyThroughTheFlow() {
+        val model = started().run(SessionAction.SkipWait, SessionAction.Back)
+        assertEquals(
+            Step.Switch(0),
+            model.state.value.session
+                ?.step,
+        )
+        model.run(
+            SessionAction.SkipWait,
+            SessionAction.Save("27.8", "", Glitches.NONE),
+            SessionAction.SkipWait,
+            SessionAction.Save("24.3", "", Glitches.NONE),
+            SessionAction.ChangeAnswer(1),
+            SessionAction.Back,
+            SessionAction.EndEarly,
+        )
+        assertEquals(
+            Step.Done,
+            model.state.value.session
+                ?.step,
+        )
+    }
+
+    @Test
     fun opensAndClosesSetup() {
         val model = model().run(SessionAction.OpenSetup)
         assertTrue(model.state.value.setupOpen)

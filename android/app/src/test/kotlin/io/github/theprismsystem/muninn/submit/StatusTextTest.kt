@@ -29,6 +29,10 @@ class StatusTextTest {
             "Waiting to send. Check the Thor's date and time.",
             statusText(SentState.Waiting(WaitReason.CLOCK)),
         )
+        assertEquals(
+            "Waiting to send. Muninn couldn't sign it on this Thor, so it tries again later.",
+            statusText(SentState.Waiting(WaitReason.SIGNING)),
+        )
     }
 
     @Test
@@ -40,6 +44,7 @@ class StatusTextTest {
             statusText(SentState.Received("held")),
         )
         assertEquals("Hidden by the maintainer.", statusText(SentState.Received("hidden")))
+        assertEquals("Sent", statusText(SentState.Received("a status from a newer API")))
         val issues = listOf(Issue("runs.0.averageFps", "is above the panel's 120 Hz"), Issue("game", "isn't known"))
         assertEquals(
             "Refused: runs.0.averageFps is above the panel's 120 Hz; game isn't known",
