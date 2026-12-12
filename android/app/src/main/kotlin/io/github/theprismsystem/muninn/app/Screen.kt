@@ -23,6 +23,9 @@ sealed interface Screen {
 
     data object Data : Screen
 
+    /** Typed sessions: starting one, running it, and the sessions sent. */
+    data object Record : Screen
+
     /** The driver panel and its game list on the top screen, for a device with no second display. */
     data class Games(
         val console: String,

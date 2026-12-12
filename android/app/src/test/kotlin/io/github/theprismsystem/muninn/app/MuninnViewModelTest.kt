@@ -428,4 +428,25 @@ class MuninnViewModelTest {
         assertEquals(listOf(Screen.Consoles(null)), vm.now.stack)
         assertNull(vm.now.picking)
     }
+
+    @Test
+    fun resumesASessionOnTheRecordScreen() {
+        val model = model(settings = InMemorySettings().apply { lastViewed = "switch" to "eden-duo" })
+        model.act(Action.ResumeSession)
+        assertEquals(listOf(Screen.Consoles(null), Screen.Record), model.state.value.stack)
+    }
+
+    @Test
+    fun opensRecordFromTheRailAndLeavesIt() {
+        val model = model(settings = InMemorySettings().apply { lastViewed = "switch" to "eden-duo" })
+        model.act(Action.RailRecord)
+        assertEquals(listOf(SWITCH, EDEN, Screen.Record), model.state.value.stack)
+        model.act(Action.RailRecord)
+        assertEquals(listOf(SWITCH, EDEN, Screen.Record), model.state.value.stack)
+        model.act(Action.RailData)
+        model.act(Action.RailRecord)
+        assertEquals(listOf(SWITCH, EDEN, Screen.Record), model.state.value.stack)
+        model.act(Action.RailResults)
+        assertEquals(listOf(SWITCH, EDEN), model.state.value.stack)
+    }
 }

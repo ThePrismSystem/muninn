@@ -1,0 +1,166 @@
+package io.github.theprismsystem.muninn.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.SessionAction
+import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.coolingText
+import io.github.theprismsystem.muninn.app.currentIndex
+import io.github.theprismsystem.muninn.app.driverCount
+import io.github.theprismsystem.muninn.app.runLines
+import io.github.theprismsystem.muninn.app.stepsNote
+import io.github.theprismsystem.muninn.app.stockNote
+import io.github.theprismsystem.muninn.app.switchHeading
+import io.github.theprismsystem.muninn.app.switchSteps
+import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.results.formatNumber
+import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.isCool
+import io.github.theprismsystem.muninn.ui.components.FadingColumn
+import io.github.theprismsystem.muninn.ui.components.PrimaryButton
+import io.github.theprismsystem.muninn.ui.components.ReadoutNumber
+import io.github.theprismsystem.muninn.ui.components.TextLink
+import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
+import io.github.theprismsystem.muninn.ui.theme.MuninnType
+import io.github.theprismsystem.muninn.ui.theme.Size
+import io.github.theprismsystem.muninn.ui.theme.Space
+import kotlinx.coroutines.delay
+
+/** How often the temperature is read again while the Thor cools between runs. */
+private const val TEMP_POLL_MS = 5_000L
+private const val TEMP_DIGITS = 1
+
+/** Between runs: how to switch the player to the next driver, and the cooldown before it starts. */
+@Composable
+fun SwitchScreen(
+    session: Session,
+    state: SessionState,
+    catalog: Catalog,
+    act: (SessionAction) -> Unit,
+) {
+    val index = session.currentIndex()
+    val first = index == 0
+    val temp = state.tempC
+    val cool = first || (temp != null && session.isCool(temp))
+    if (!cool) {
+        LaunchedEffect(session.id, index) {
+            while (true) {
+                delay(TEMP_POLL_MS)
+                act(SessionAction.ReadDevice)
+            }
+        }
+    }
+    Column {
+        TitleRow(driverCount(session))
+        RecordColumns(
+            left = {
+                FadingColumn(Modifier.weight(1f)) { SwitchSteps(session, catalog) }
+                RunList(runLines(session, catalog), Modifier.padding(top = Space.md))
+            },
+            right = { Cooldown(session, temp, first, cool, state.confirmingDiscard, act) },
+        )
+    }
+}
+
+@Composable
+private fun SwitchSteps(
+    session: Session,
+    catalog: Catalog,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(switchHeading(session, catalog), style = MuninnType.title)
+    stockNote(session)?.let {
+        Text(
+            it,
+            style = MuninnType.body,
+            color = LocalSplitsColors.current.textSoft,
+            modifier = Modifier.padding(top = Space.xs),
+        )
+    }
+    Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        switchSteps(session, catalog).forEachIndexed { number, step ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    "${number + 1}",
+                    style = MuninnType.number,
+                    color = muted,
+                    modifier = Modifier.width(Size.stepNumber),
+                )
+                Text(step, style = MuninnType.body, modifier = Modifier.padding(start = Space.xs))
+            }
+        }
+    }
+    Text(
+        stepsNote(session, catalog),
+        style = MuninnType.caption,
+        color = muted,
+        modifier = Modifier.padding(top = Space.md),
+    )
+}
+
+@Composable
+private fun Cooldown(
+    session: Session,
+    temp: Double?,
+    first: Boolean,
+    cool: Boolean,
+    confirming: Boolean,
+    act: (SessionAction) -> Unit,
+) {
+    val ready = remember { FocusRequester() }
+    val skip = remember { FocusRequester() }
+    val soft = LocalSplitsColors.current.textSoft
+    Column(Modifier.fillMaxHeight()) {
+        FadingColumn(Modifier.weight(1f)) {
+            Text(
+                stringResource(if (cool) R.string.first_run_title else R.string.cooling_down),
+                style = MuninnType.title,
+            )
+            if (!first) ReadoutNumber("${formatNumber(temp, TEMP_DIGITS)}°", best = false, key = "temperature")
+            Text(
+                if (cool) stringResource(R.string.first_run_body) else coolingText(session),
+                style = MuninnType.body,
+                color = soft,
+                modifier = Modifier.padding(top = Space.readoutGap),
+            )
+        }
+        Spacer(Modifier.padding(top = Space.md))
+        PrimaryButton(
+            stringResource(if (cool) R.string.start_run else R.string.ready_when_cool),
+            onClick = { act(SessionAction.Ready) },
+            enabled = cool,
+            modifier = Modifier.align(Alignment.CenterHorizontally).focusRequester(ready),
+        )
+        if (!cool) {
+            TextLink(
+                stringResource(R.string.skip_wait),
+                onClick = { act(SessionAction.SkipWait) },
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm).focusRequester(skip),
+            )
+        }
+        DiscardLink(
+            stringResource(R.string.discard_session),
+            confirming,
+            act,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+        )
+    }
+    LaunchedEffect(cool) { if (cool) ready.requestFocus() else skip.requestFocus() }
+}

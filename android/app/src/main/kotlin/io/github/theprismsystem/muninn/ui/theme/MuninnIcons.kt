@@ -41,7 +41,20 @@ private fun solidTriangle(
     .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
     .build()
 
+/** The comp's Record icon: a ring with a filled dot. */
+private fun recordIcon(): ImageVector =
+    ImageVector
+        .Builder("record", ICON_BOX.dp, ICON_BOX.dp, ICON_BOX, ICON_BOX)
+        .addPath(
+            pathData = addPathNodes("M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = STROKE,
+        ).addPath(pathData = addPathNodes("M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), fill = SolidColor(Color.Black))
+        .build()
+
 object MuninnIcons {
+    val record = recordIcon()
+    val plus = lineIcon("plus", STROKE_HEAVY, "M12 5v14M5 12h14")
     val results = lineIcon("results", STROKE, "M4 6h16M4 12h11M4 18h7")
     val data =
         lineIcon(

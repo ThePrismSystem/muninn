@@ -20,12 +20,16 @@ import io.github.theprismsystem.muninn.app.AppState
 import io.github.theprismsystem.muninn.app.DataState
 import io.github.theprismsystem.muninn.app.RELEASES_URL
 import io.github.theprismsystem.muninn.app.Screen
+import io.github.theprismsystem.muninn.app.SessionAction
+import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.StatusAction
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.deviceChoices
 import io.github.theprismsystem.muninn.app.focusedPanel
 import io.github.theprismsystem.muninn.app.hints
 import io.github.theprismsystem.muninn.app.needsUpdate
+import io.github.theprismsystem.muninn.app.sessionBack
+import io.github.theprismsystem.muninn.app.sessionHints
 import io.github.theprismsystem.muninn.app.statusMessage
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.app.topResult
@@ -50,17 +54,36 @@ fun MuninnApp(
     state: AppState,
     act: (Action) -> Unit,
     zone: ZoneId,
+    sessions: SessionState,
+    sessionAct: (SessionAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(enabled = state.stack.size > 1 || state.picking != null) { act(Action.Back) }
+    val onRecord = state.top == Screen.Record
+    val inSession = if (onRecord) sessionBack(sessions) else null
+    BackHandler(enabled = state.stack.size > 1 || state.picking != null || inSession != null) {
+        inSession?.let(sessionAct) ?: act(Action.Back)
+    }
     Row(
         modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
         Rail(
-            current = if (state.stack.last() == Screen.Data) RailItem.DATA else RailItem.RESULTS,
-            onSelect = { act(if (it == RailItem.DATA) Action.RailData else Action.RailResults) },
+            current =
+                when (state.top) {
+                    Screen.Data -> RailItem.DATA
+                    Screen.Record -> RailItem.RECORD
+                    else -> RailItem.RESULTS
+                },
+            onSelect = {
+                act(
+                    when (it) {
+                        RailItem.RESULTS -> Action.RailResults
+                        RailItem.RECORD -> Action.RailRecord
+                        RailItem.DATA -> Action.RailData
+                    },
+                )
+            },
         )
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(start = Size.mainSide, end = Size.mainSide, top = Size.mainTop),
@@ -68,9 +91,11 @@ fun MuninnApp(
             Box(Modifier.weight(1f)) {
                 CompositionLocalProvider(
                     LocalQuietFocus provides (state.picking != null),
-                ) { TopScreen(state, act, zone) }
+                ) {
+                    if (onRecord) RecordScreen(sessions, sessionAct, zone) else TopScreen(state, act, zone)
+                }
             }
-            Legend(hints(state))
+            Legend(if (onRecord) sessionHints(sessions) else hints(state))
         }
     }
 }

@@ -123,6 +123,15 @@ object Size {
 
     val triangle = 10.dp
     val flagIcon = 11.dp
+
+    /** Setup's form rows, and the session screens' fields and chips. */
+    val formRow = 50.dp
+    val chip = 32.dp
+    val field = 44.dp
+    val fieldWidth = 168.dp
+    val shortField = 88.dp
+    val stepNumber = 20.dp
+    val liveSplit = 48.dp
 }
 
 object Motion {

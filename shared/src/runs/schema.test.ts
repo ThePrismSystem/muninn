@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
 import { MAX_RUNS, driverId, runExportSchema, sessionSchema, submissionSchema } from "./schema.js";
@@ -194,5 +196,14 @@ describe("driverId", () => {
     expect(driverId({ kind: "custom", source: "purple-turnip", release: "v25.1.0" })).toBe(
       "purple-turnip@v25.1.0",
     );
+  });
+});
+
+describe("the app's typed session fixture", () => {
+  test("is a valid submission", () => {
+    const fixture: unknown = JSON.parse(
+      readFileSync(new URL("../../fixtures/submission-typed.json", import.meta.url), "utf8"),
+    );
+    expect(submissionSchema.safeParse(fixture).success).toBe(true);
   });
 });
