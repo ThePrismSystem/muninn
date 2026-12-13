@@ -105,6 +105,8 @@ fun SampleTag(modifier: Modifier = Modifier) {
 fun GlitchFlag(
     text: String,
     modifier: Modifier = Modifier,
+    /** Two where a narrow table cell would otherwise cut the words. */
+    maxLines: Int = 1,
 ) {
     val glitch = LocalSplitsColors.current.glitch
     Row(
@@ -115,6 +117,6 @@ fun GlitchFlag(
         horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         Icon(MuninnIcons.warning, contentDescription = null, tint = glitch, modifier = Modifier.size(Size.flagIcon))
-        Text(text, style = MuninnType.typeTag, color = glitch, maxLines = 1)
+        Text(text, style = MuninnType.typeTag, color = glitch, maxLines = maxLines)
     }
 }

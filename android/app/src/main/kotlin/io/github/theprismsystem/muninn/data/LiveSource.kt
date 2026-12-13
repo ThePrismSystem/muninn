@@ -7,8 +7,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.time.Clock
 import java.time.Instant
 
@@ -44,7 +42,7 @@ class LiveSource(
     private val clock: Clock,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val files = CacheFiles(cacheDir)
+    private val files = AtomicFiles(cacheDir)
     private val refreshing = Mutex()
 
     private fun read(name: String): String? = files.read(name)
@@ -153,38 +151,4 @@ class LiveSource(
         } catch (error: BadDataException) {
             Result.failure(error)
         }
-}
-
-/** The cache's files. Each write goes beside its file and is renamed into place, so a reader
- *  never sees half a file. */
-private class CacheFiles(
-    private val dir: File,
-) {
-    private fun file(name: String) = File(dir, name)
-
-    fun read(name: String): String? = file(name).takeIf { it.isFile }?.readText()
-
-    fun delete(name: String) {
-        file(name).delete()
-    }
-
-    fun replace(
-        name: String,
-        text: String,
-    ) {
-        dir.mkdirs()
-        val temporary = file("$name.tmp")
-        try {
-            temporary.writeText(text)
-            Files.move(
-                temporary.toPath(),
-                file(name).toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
-        } catch (error: IOException) {
-            temporary.delete()
-            throw error
-        }
-    }
 }

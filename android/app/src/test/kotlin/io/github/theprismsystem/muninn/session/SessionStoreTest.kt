@@ -1,0 +1,64 @@
+package io.github.theprismsystem.muninn.session
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+class SessionStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val session =
+        Session(
+            id = "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10",
+            info =
+                SessionInfo(
+                    "switch",
+                    "eden-duo",
+                    "alpha-quest",
+                    30.0,
+                    "High performance",
+                    "Smart",
+                    "thor-pro",
+                    "Adreno 740",
+                    "AYN-Thor-13-20240101",
+                    "1.4.1",
+                ),
+            order = listOf(CustomDriver("k11mch1", "v26.1.0"), StockDriver("V@0762.10")),
+            startTempC = 33.8,
+            runs = fixtureRuns().take(1),
+            step = Step.Playing(1, 34.6),
+        )
+
+    @Test
+    fun keepsASessionAcrossARestart() {
+        SessionStore(folder.root).save(session)
+        assertEquals(session, SessionStore(folder.root).load())
+    }
+
+    @Test
+    fun dropsAFileItCantRead() {
+        val store = SessionStore(folder.root)
+        store.save(session)
+        val file =
+            folder.root
+                .listFiles()
+                .orEmpty()
+                .single()
+        file.writeText(file.readText().take(40))
+        assertNull(store.load())
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun clearsTheSession() {
+        val store = SessionStore(folder.root)
+        store.save(session)
+        store.clear()
+        assertNull(store.load())
+        assertNull(SessionStore(folder.root).load())
+    }
+}

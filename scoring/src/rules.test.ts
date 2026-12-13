@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+
+import { submissionSchema } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
 import { sessionIssues } from "./rules.js";
@@ -43,6 +46,18 @@ describe("a valid session", () => {
   test("of each entry mode has no issues", () => {
     expect(sessionIssues(recordedSubmission(), testRules)).toEqual([]);
     expect(sessionIssues(typedSubmission(), testRules)).toEqual([]);
+  });
+
+  test("of the app's typed session fixture has no issues", () => {
+    const fixture = submissionSchema.parse(
+      JSON.parse(
+        readFileSync(
+          new URL("../../shared/fixtures/submission-typed.json", import.meta.url),
+          "utf8",
+        ),
+      ),
+    );
+    expect(sessionIssues(fixture, testRules)).toEqual([]);
   });
 
   test("on a native port names the port as its game", () => {

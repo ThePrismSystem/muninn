@@ -69,6 +69,20 @@ also read `site/fixtures/sample` in place as assets and open on it, and the Data
 switches between Sample and Live. Release builds carry no sample. Build it with
 `./gradlew assembleDebug` in `android/`.
 
+The Record tab runs typed sessions against the live catalog: the owner picks a player, a
+game and the drivers, switches each driver in the player, types in what its overlay showed
+and submits. The app signs each session and keeps it in an outbox under
+`noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
+builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
+survives the app closing.
+
+To try a session on the emulator, start it with `-memory 8192` and run `adb shell setprop
+debug.muninn.soc SM8550`: debug builds then read the chip as a Thor Base's. The player has
+to be installed, so build a stub APK with `aapt2` (a manifest with the player's package from
+the catalog, a launcher activity and a `versionName`), sign it with `apksigner` and the debug
+keystore, and install it. `adb shell dumpsys battery set temp 361` fakes a warm battery for the
+cooldown, and `adb shell dumpsys battery reset` undoes it.
+
 For layout checks there is a `muninn-thor` emulator: a 1920x1080 top screen at 320 dpi and
 a 1240x1080 second display for the bottom screen. Start it headless on a free port, for
 example `$ANDROID_HOME/emulator/emulator -avd muninn-thor -no-window -no-audio -no-snapshot

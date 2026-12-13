@@ -1,0 +1,53 @@
+package io.github.theprismsystem.muninn.session
+
+/** Whole or decimal digits only, so "NaN", "1e2" and "30f" never pass as numbers. */
+private val FPS = Regex("""\d+([.,]\d+)?""")
+
+/** A frame rate as typed, with "," read as the decimal mark; null when it isn't one. */
+fun parseFps(text: String): Double? =
+    text
+        .trim()
+        .takeIf(FPS::matches)
+        ?.replace(',', '.')
+        ?.toDouble()
+
+/** What stops a run's typed numbers from being saved, mirroring scoring/src/rules.ts. */
+sealed interface NumbersIssue {
+    data object AverageMissing : NumbersIssue
+
+    data object AverageTooHigh : NumbersIssue
+
+    data object ZeroNotCrashed : NumbersIssue
+
+    data object LowAboveAverage : NumbersIssue
+
+    data object LowInvalid : NumbersIssue
+
+    data object PickGlitches : NumbersIssue
+}
+
+private fun averageIssues(
+    average: Double?,
+    glitches: Glitches?,
+): List<NumbersIssue> =
+    listOfNotNull(
+        NumbersIssue.AverageMissing.takeIf { average == null },
+        NumbersIssue.AverageTooHigh.takeIf { average != null && average > MAX_TARGET_FPS },
+        NumbersIssue.ZeroNotCrashed.takeIf { average == 0.0 && glitches != null && glitches != Glitches.CRASHED },
+    )
+
+/** Everything wrong with one run's numbers; the 1% low may be left empty. */
+fun numbersIssues(
+    average: String,
+    low: String,
+    glitches: Glitches?,
+): List<NumbersIssue> {
+    val averageFps = parseFps(average)
+    val lowFps = parseFps(low)
+    return averageIssues(averageFps, glitches) +
+        listOfNotNull(
+            NumbersIssue.LowInvalid.takeIf { low.isNotBlank() && lowFps == null },
+            NumbersIssue.LowAboveAverage.takeIf { averageFps != null && lowFps != null && lowFps > averageFps },
+            NumbersIssue.PickGlitches.takeIf { glitches == null },
+        )
+}

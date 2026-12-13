@@ -374,6 +374,39 @@ components:
     width: "286px"
   readout-column-game:
     width: "236px"
+  setup-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.body}"
+    padding: "8px 12px"
+    height: "50px"
+  text-field:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.number}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "44px"
+    width: "168px"
+  text-field-focused:
+    backgroundColor: "{colors.focus-fill}"
+    textColor: "{colors.chalk}"
+    typography: "{typography.number}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "44px"
+  chip-add:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.control}"
+    padding: "0 12px 0 8px"
+    height: "32px"
+  live-split:
+    backgroundColor: "transparent"
+    textColor: "{colors.chalk}"
+    typography: "{typography.split-name}"
+    padding: "0 12px"
+    height: "48px"
 ---
 
 # Design System: Muninn
@@ -574,9 +607,11 @@ The app's readout column, 286 dp on the player screen and 236 dp on the game scr
 - A seam 16 dp down, then "Next best: [driver], [delta]" as one muted 13 sentence that wraps as text does, its delta in mono 700 with an inline triangle. The runner-up's glitch flag sits under it.
 - "How these scores work" is pinned at the foot of the column. Everything above it scrolls when a large font runs it long, and a 28 dp fade to the ground covers the bottom edge while more lies below, so the column never ends mid-line without a sign.
 
-### Live split timer (signature, bottom screen while recording)
+### Live split timer (signature, bottom screen during a session)
 
-Finished drivers as split rows with mono fps detail and their deltas, stock marked "reference", the driver now running as the focused blue split showing "fps so far". Under them, the run time in the live timer style, centered, then one sentence of guidance and a status line with the driver count and temperatures in mono.
+Finished drivers as split rows with their mono fps detail ("26.7 fps · low 18.8"), a crashed run as "Crashed" with the glitch flag, the driver now running as the focused blue split, and the drivers still to come with "after that" in muted. On the bottom screen each run is a 48 dp row. With one display the same list sits in the right column of the top screen, where the run now is focus-blue text instead of a focused split. Under the runs, a 36 dp status line with a top seam gives the driver count and the temperatures, with only the numbers in mono. Once recording ships, the run time sits under the runs in the live timer style, centered, with one sentence of guidance.
+
+Before the first run, the bottom screen lists what to check: whether the player is installed (with its version), and the battery level and temperature. Under them, "Pick a spot you can get back to" and a sentence on why.
 
 ### Delta graph (signature)
 
@@ -607,7 +642,7 @@ What a results screen shows in place of results: loading, a failure with its way
 
 ### Navigation
 
-- **Rail (app):** 84 dp, rail-black with a seam on the right. Muninn wordmark at the top, then Results and Data as 22 dp line icons over 12 dp labels; Record joins them when recording ships. Active: focus-fill pill indicator, focus-blue icon, chalk label at 700. Inactive: muted at 400. Focus draws the focus fill and 2 dp border on the 56 x 32 indicator pill. Moving into the rail from the screen lands on the current destination, wherever focus left from.
+- **Rail (app):** 84 dp, rail-black with a seam on the right. Muninn wordmark at the top, then Results, Record and Data as 22 dp line icons over 12 dp labels. Record's icon is a ring around a dot. Active: focus-fill pill indicator, focus-blue icon, chalk label at 700. Inactive: muted at 400. Focus draws the focus fill and 2 dp border on the 56 x 32 indicator pill. Moving into the rail from the screen lands on the current destination, wherever focus left from.
 - **Title row (app):** 34 dp at the top of the main column. The screen title in screen title style, then a muted 13 context line (the GPU group, "Adreno 740 · Thor Base, Pro, Max") on the same baseline, and at the right the Sample tag and any action, such as "Change device". When the cached results are older than this version of Muninn can read, "Get the update" joins them on the results and player screens, linking to Muninn's releases on GitHub. On the player screen the title is the console switcher: the console name with a 16 dp chevron, a control that goes back to the consoles list. It shifts left by its 6 dp padding so its words, not its focus frame, line up with the column, and focus draws the fill and border with 6 dp corners.
 - **Player tabs:** 15 at 700 for the active tab with a 3 dp focus-blue underline; inactive tabs in muted at 600. The player type ("Emulator", "Native port") follows each tab label in 11 muted. In the app the type is a bare type label at weight 500, without the tag's outline. Tabs sit 4 dp apart over a seam with 8 dp above, 9 below and 14 at the sides; a focused tab takes the focus fill and border with 6 dp corners. L1 and R1 move between players, and a tap or A picks one. When the players don't fit, the row scrolls sideways and keeps the current tab in view.
 - **Website header:** wordmark, three text links, and the GPU group switch (see Website components).
@@ -620,7 +655,33 @@ In the app the label sits 6 dp after its cap. A shoulder pair shares one hint, i
 
 ### Choice cards
 
-68 dp tall, 10 dp corners, a 16 bold name over a 13 muted description. Unfocused: panel fill with a 1 dp strong seam border. Focused: focus fill with a 2 dp focus-blue border. Used for the per-run glitch report and, in the app, for the device screen's GPU groups, 360 dp wide. The chosen card carries a 20 dp check icon at its right. The card grows past 68 dp when its text needs it, with 8 dp above and below.
+68 dp tall, 10 dp corners, a 16 bold name over a 13 muted description. Unfocused: panel fill with a 1 dp strong seam border. Focused: focus fill with a 2 dp focus-blue border. Used for the per-run glitch report, in a 2 by 2 grid under "How did it look?", and for the device screen's GPU groups, 360 dp wide. The chosen card carries a 20 dp check icon at its right. The card grows past 68 dp when its text needs it, with 8 dp above and below.
+
+### Setup rows (app)
+
+The new session screen is a list of rows over seams, each at least 50 dp tall. Player and game are split row frames: the label in muted body on the left, the choice on the right in split name, or "Choose" in muted while empty. A press opens a picker in place of the form, and closing it puts focus back on the row that opened it. A row with its own control (renderer, target frame rate, performance mode, fan) puts a segmented control at its right, and the control drops under its label when the two don't fit. The drivers row puts its chips in a flowing row under its label, stock first and chosen from the start, with Add driver last. Adding a driver is two steps: the source, then its release.
+
+The right column is the run order: the drivers in the order chosen, "About 6 minutes, cooldowns included.", then the first thing still missing ("Choose the fan setting.") over Start session, which stays disabled until nothing is.
+
+### Text fields (app)
+
+44 dp tall with 8 dp corners and 12 dp side padding. At rest, the panel fill and a 1 dp strong seam; focused, the focus fill and a 2 dp focus-blue border, with a focus-blue cursor and selection. A number field is 168 dp wide with its label above in muted 13 and the value in number style. The label names the field, so the box carries no placeholder. The target frame rate's Other field is 88 dp and sits in its row. The game search field uses body text with a muted placeholder ("Search games"). A problem with what was typed shows as one sentence under the fields.
+
+### Switch steps (app)
+
+How to change the driver in this player, from the catalog: a title ("Switch Eden Duo to the stock driver"), the steps numbered in a 20 dp muted column with body text, and "Steps for Eden Duo 1.4.1." in a muted caption. For stock, one sentence above the steps says which entry to choose. The run list sits at the foot of the column.
+
+The right column waits for the Thor to cool to within one degree of where the session started. It shows the battery temperature at readout size in chalk, one sentence on what it is waiting for, the primary button disabled as "Ready when it's cool", and a "Skip the wait" text link under it. Focus goes to the button when it can start, and to the link while it can't.
+
+Under the right column's button on the switch and numbers screens, a "Discard session" text link throws the session away. Its first press turns it into "Press again to discard", and any other step clears that. Until two drivers have run, Select does the same and the legend names it; after that, Select ends the session on the switch screen.
+
+### Session summary (app)
+
+When the last run is in, a table of every run in the game table's frame: driver 32%, average fps and 1% low at 12% each, how it looked at 24% (the glitch flag wraps to two lines there instead of cutting), and the lead at 20%. Each row is a button that reopens its run to change the answer. The right column is a readout: "[driver] was fastest", the lead in gold (chalk when stock was fastest), where the session counts and how typed sessions are weighed, and what Muninn sends. Submit session sits at its foot with focus, and a Discard text link under it asks once more ("Press again to discard").
+
+### Your sessions (app)
+
+The Record screen lists sent sessions as rows: the game in split name, then the player and the local date and time in a muted caption, then the status as one sentence ("Sent. Checked within the hour."). A session that couldn't go says why and carries a Discard text link. While sessions wait, a tonal "Send now" button sits beside the heading.
 
 ### Text link
 

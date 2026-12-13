@@ -15,10 +15,13 @@ import androidx.compose.ui.res.stringResource
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.AppState
+import io.github.theprismsystem.muninn.app.Screen
+import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.focusedPanel
 import io.github.theprismsystem.muninn.app.gamesFooter
 import io.github.theprismsystem.muninn.app.openGame
+import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.ui.components.rememberOpenLink
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
@@ -32,6 +35,7 @@ fun BottomScreen(
     state: AppState,
     act: (Action) -> Unit,
     zone: ZoneId,
+    sessions: SessionState,
     modifier: Modifier = Modifier,
 ) {
     val openLink = rememberOpenLink()
@@ -41,7 +45,9 @@ fun BottomScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(start = Size.bottomSide, end = Size.bottomSide, top = Size.bottomTop)
-    if (panel != null) {
+    if (state.top == Screen.Record) {
+        SessionCompanion(sessions, frame)
+    } else if (panel != null) {
         DriverPanelScreen(panel, onGame = {
             act(Action.PickGame(it))
         }, openLink, frame, state.picking, footer = { gamesFooter(it, state) }, open = openGame(state))

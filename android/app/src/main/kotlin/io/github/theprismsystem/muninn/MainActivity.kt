@@ -21,37 +21,76 @@ import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.KeyGate
 import io.github.theprismsystem.muninn.app.MuninnViewModel
 import io.github.theprismsystem.muninn.app.SampleSources
+import io.github.theprismsystem.muninn.app.Screen
+import io.github.theprismsystem.muninn.app.SessionEnv
+import io.github.theprismsystem.muninn.app.SessionViewModel
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.app.bottomDisplay
 import io.github.theprismsystem.muninn.app.detectGroup
+import io.github.theprismsystem.muninn.app.routeSessionKey
+import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
+import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
+import io.github.theprismsystem.muninn.session.SessionStore
+import io.github.theprismsystem.muninn.submit.ApiClient
+import io.github.theprismsystem.muninn.submit.Identity
+import io.github.theprismsystem.muninn.submit.KeystoreSigner
+import io.github.theprismsystem.muninn.submit.Outbox
 import io.github.theprismsystem.muninn.ui.screens.BottomScreen
 import io.github.theprismsystem.muninn.ui.screens.MuninnApp
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.time.Clock
 import java.time.ZoneId
+import java.util.UUID
+import kotlin.random.Random
 
 /** Builds the app's parts and shows the top screen full screen, as a handheld game would. */
 @DeviceOnly
 class MainActivity : ComponentActivity() {
+    /** One cache for both view models, so its refresh lock covers them both. */
+    private val live by lazy {
+        LiveSource(UrlConnectionFetcher(), File(noBackupFilesDir, "results"), DATA_URL, Clock.systemUTC())
+    }
+    private val sessionStore by lazy { SessionStore(File(noBackupFilesDir, "session")) }
+
     private val model: MuninnViewModel by viewModels {
         viewModelFactory {
             initializer {
                 MuninnViewModel(
-                    live =
-                        LiveSource(
-                            UrlConnectionFetcher(),
-                            File(noBackupFilesDir, "results"),
-                            DATA_URL,
-                            Clock.systemUTC(),
-                        ),
+                    live = live,
                     sample = SampleSources.of(applicationContext),
                     settings = SharedPrefsSettings(applicationContext),
                     detected = detectGroup(Build.SOC_MODEL),
                     zone = zone,
+                ).apply { if (sessionStore.load() != null) act(Action.ResumeSession) }
+            }
+        }
+    }
+
+    private val sessions: SessionViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val facts = AndroidDeviceFacts(applicationContext, readDebugSoc = BuildConfig.DEBUG)
+                val submit = File(noBackupFilesDir, "submit")
+                val clock = Clock.systemUTC()
+                SessionViewModel(
+                    live = live,
+                    facts = facts,
+                    store = sessionStore,
+                    outbox =
+                        Outbox(
+                            submit,
+                            ApiClient(BuildConfig.API_URL),
+                            KeystoreSigner(),
+                            Identity(submit),
+                            facts::androidId,
+                            clock,
+                        ),
+                    env = SessionEnv(Random.Default, { UUID.randomUUID().toString() }, clock, Dispatchers.IO),
                 )
             }
         }
@@ -74,19 +113,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Both view models are made here, together, so they share this activity's cache.
+        model.state
+        sessions.state
         // The controller's keys reach the app here, ahead of Compose, so they work whether or not
         // anything on screen has focus: Y on an empty results screen changes device, not Back.
         val activity = window.callback
         window.callback =
             object : Window.Callback by activity {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-                    keys.onKey(
+                    routeSessionKey(
                         event.keyCode,
-                        event.action == KeyEvent.ACTION_DOWN,
-                        model.state.value,
-                        model::act,
-                        repeat = event.repeatCount > 0,
+                        press = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0,
+                        onRecord = model.state.value.top == Screen.Record,
+                        state = sessions.state.value,
+                        act = sessions::act,
                     ) ||
+                        keys.onKey(
+                            event.keyCode,
+                            event.action == KeyEvent.ACTION_DOWN,
+                            model.state.value,
+                            model::act,
+                            repeat = event.repeatCount > 0,
+                        ) ||
                         activity.dispatchKeyEvent(event)
             }
         enableEdgeToEdge()
@@ -97,7 +146,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act, zone)
+                val sessionState by sessions.state.collectAsStateWithLifecycle()
+                MuninnApp(state, model::act, zone, sessionState, sessions::act)
             }
         }
     }
@@ -131,7 +181,8 @@ class MainActivity : ComponentActivity() {
                 BottomScreenPresentation(this, it) {
                     MuninnTheme {
                         val state by model.state.collectAsStateWithLifecycle()
-                        BottomScreen(state, model::act, zone)
+                        val sessionState by sessions.state.collectAsStateWithLifecycle()
+                        BottomScreen(state, model::act, zone, sessionState)
                     }
                 }.apply { show() }
             }
