@@ -224,6 +224,14 @@ class KeysTest {
     }
 
     @Test
+    fun offersSelectAndBackOnDebugInfo() {
+        assertEquals(
+            listOf(Hint("A", "Select"), Hint("B", "Back")),
+            hints(state(Screen.Consoles(null), Screen.Data, Screen.Debug)),
+        )
+    }
+
+    @Test
     fun offersARetryOnlyWhenOneCanHelp() {
         fun failed(failure: Failure) = state(Screen.Consoles("switch"), eden).copy(data = DataState.Failed(failure))
         assertEquals(listOf(Hint("A", "Try again")), hints(failed(Failure.UNREACHABLE)))

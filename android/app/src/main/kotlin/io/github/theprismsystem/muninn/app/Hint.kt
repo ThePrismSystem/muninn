@@ -21,7 +21,7 @@ private val UPDATE = Hint("A", "Get the update")
 fun hints(state: AppState): List<Hint> =
     when {
         state.picking != null -> listOf(Hint("A", "Open game"), Hint("B", "Cancel"))
-        state.top == Screen.Data -> listOf(Hint("A", "Select"), BACK)
+        state.top == Screen.Data || state.top == Screen.Debug -> listOf(Hint("A", "Select"), BACK)
         state.top == Screen.Device -> listOf(Hint("A", "Choose"), BACK)
         else -> dataHints(state)
     }

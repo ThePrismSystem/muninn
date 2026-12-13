@@ -22,6 +22,11 @@
     <string name="check_now">Check now</string>
     <string name="license_line">Results are published every night under CC BY 4.0.</string>
     <string name="data_page_link">See the data page</string>
+    <string name="debug_info">Debug info</string>
+    <string name="debug_context">Debug build</string>
+    <string name="debug_reading">Reading the device…</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
     <string name="data_source">Source</string>
     <string name="sample">Sample</string>
     <string name="live">Live</string>

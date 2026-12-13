@@ -1,5 +1,8 @@
 package io.github.theprismsystem.muninn
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -33,12 +36,15 @@ import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
+import io.github.theprismsystem.muninn.device.AndroidDeviceReader
+import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.submit.ApiClient
 import io.github.theprismsystem.muninn.submit.Identity
 import io.github.theprismsystem.muninn.submit.KeystoreSigner
 import io.github.theprismsystem.muninn.submit.Outbox
 import io.github.theprismsystem.muninn.ui.screens.BottomScreen
+import io.github.theprismsystem.muninn.ui.screens.DebugTools
 import io.github.theprismsystem.muninn.ui.screens.MuninnApp
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +62,7 @@ class MainActivity : ComponentActivity() {
         LiveSource(UrlConnectionFetcher(), File(noBackupFilesDir, "results"), DATA_URL, Clock.systemUTC())
     }
     private val sessionStore by lazy { SessionStore(File(noBackupFilesDir, "session")) }
+    private val facts by lazy { AndroidDeviceFacts(applicationContext, readDebugSoc = BuildConfig.DEBUG) }
 
     private val model: MuninnViewModel by viewModels {
         viewModelFactory {
@@ -74,7 +81,6 @@ class MainActivity : ComponentActivity() {
     private val sessions: SessionViewModel by viewModels {
         viewModelFactory {
             initializer {
-                val facts = AndroidDeviceFacts(applicationContext, readDebugSoc = BuildConfig.DEBUG)
                 val submit = File(noBackupFilesDir, "submit")
                 val clock = Clock.systemUTC()
                 SessionViewModel(
@@ -143,14 +149,41 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        val debug = debugTools()
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
                 val sessionState by sessions.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act, zone, sessionState, sessions::act)
+                MuninnApp(state, model::act, zone, sessionState, sessions::act, debug = debug)
             }
         }
     }
+
+    /** Debug info's reader, clipboard and share sheet, in debug builds only. */
+    private fun debugTools(): DebugTools? =
+        if (!BuildConfig.DEBUG) {
+            null
+        } else {
+            DebugTools(
+                build =
+                    BuildReport(
+                        packageName,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.BUILD_TYPE,
+                        BuildConfig.API_URL,
+                        DATA_URL,
+                    ),
+                readDevice = AndroidDeviceReader(this, facts)::read,
+                copy = { text ->
+                    getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText(getString(R.string.debug_info), text))
+                },
+                share = { text ->
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                    startActivity(Intent.createChooser(send, null))
+                },
+            )
+        }
 
     override fun onStart() {
         super.onStart()

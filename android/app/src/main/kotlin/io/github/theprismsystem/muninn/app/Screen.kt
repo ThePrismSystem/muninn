@@ -23,6 +23,9 @@ sealed interface Screen {
 
     data object Data : Screen
 
+    /** Debug builds only: what the app reads from the device and the catalog, to copy or share. */
+    data object Debug : Screen
+
     /** Typed sessions: starting one, running it, and the sessions sent. */
     data object Record : Screen
 

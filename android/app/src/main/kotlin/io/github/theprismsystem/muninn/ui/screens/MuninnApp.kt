@@ -57,6 +57,8 @@ fun MuninnApp(
     sessions: SessionState,
     sessionAct: (SessionAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** Debug info's needs; null in release builds. */
+    debug: DebugTools? = null,
 ) {
     val onRecord = state.top == Screen.Record
     val inSession = if (onRecord) sessionBack(sessions) else null
@@ -69,12 +71,7 @@ fun MuninnApp(
             .background(MaterialTheme.colorScheme.background),
     ) {
         Rail(
-            current =
-                when (state.top) {
-                    Screen.Data -> RailItem.DATA
-                    Screen.Record -> RailItem.RECORD
-                    else -> RailItem.RESULTS
-                },
+            current = railItem(state.top),
             onSelect = {
                 act(
                     when (it) {
@@ -92,11 +89,48 @@ fun MuninnApp(
                 CompositionLocalProvider(
                     LocalQuietFocus provides (state.picking != null),
                 ) {
-                    if (onRecord) RecordScreen(sessions, sessionAct, zone) else TopScreen(state, act, zone)
+                    when {
+                        onRecord -> RecordScreen(sessions, sessionAct, zone)
+                        state.top in SETTINGS -> SettingsScreen(state, act, zone, sessions, debug)
+                        else -> TopScreen(state, act, zone)
+                    }
                 }
             }
             Legend(if (onRecord) sessionHints(sessions) else hints(state))
         }
+    }
+}
+
+private fun railItem(top: Screen): RailItem =
+    when (top) {
+        Screen.Data, Screen.Debug -> RailItem.DATA
+        Screen.Record -> RailItem.RECORD
+        else -> RailItem.RESULTS
+    }
+
+private val SETTINGS = setOf(Screen.Device, Screen.Data, Screen.Debug)
+
+/** Device, Data and Debug info: the screens that work whether or not results have loaded. */
+@Composable
+private fun SettingsScreen(
+    state: AppState,
+    act: (Action) -> Unit,
+    zone: ZoneId,
+    sessions: SessionState,
+    debug: DebugTools?,
+) {
+    when (state.top) {
+        Screen.Device ->
+            DeviceScreen(deviceChoices((state.data as? DataState.Ready)?.data?.catalog, state.group), act)
+        Screen.Data ->
+            DataScreen(
+                dataView(state, zone),
+                state.useSample,
+                act,
+                rememberOpenLink(),
+                onDebug = debug?.let { { act(Action.Open(Screen.Debug)) } },
+            )
+        else -> debug?.let { DebugScreen(it, state, sessions) }
     }
 }
 
@@ -111,8 +145,6 @@ private fun TopScreen(
     val top = state.top
     val result = state.topResult
     when {
-        top == Screen.Device -> DeviceScreen(deviceChoices(ready?.data?.catalog, state.group), act)
-        top == Screen.Data -> DataScreen(dataView(state, zone), state.useSample, act, openLink)
         ready == null || result == null || statusMessage(state.data, state.group) != null -> ResultsScreen(state, act)
         top is Screen.Player -> {
             val view = remember(ready.data, result, zone) { playerView(ready.data, result, zone) }

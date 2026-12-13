@@ -66,8 +66,12 @@ the sample and from the empty dataset in `site/fixtures/empty`.
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
 results work offline; it asks again on launch and from Data > Check now. Debug builds
 also read `site/fixtures/sample` in place as assets and open on it, and the Data screen
-switches between Sample and Live. Release builds carry no sample. Build it with
-`./gradlew assembleDebug` in `android/`.
+switches between Sample and Live. Release builds carry no sample. Debug builds also have
+Data > Debug info, which lists what the app reads from the device and the catalog: the
+chip and what Muninn made of it, the displays, each catalog player and whether it's
+installed, every launchable app's package name, and the sessions sent or waiting. Copy
+and Share give the whole report as plain text. Build it with `./gradlew assembleDebug` in
+`android/`.
 
 The Record tab runs typed sessions against the live catalog: the owner picks a player, a
 game and the drivers, switches each driver in the player, types in what its overlay showed
