@@ -32,14 +32,14 @@ class AndroidDeviceFacts(
 
     private fun debugSoc(): String? =
         runCatching {
-            ProcessBuilder("getprop", "debug.muninn.soc")
+            ProcessBuilder("/system/bin/getprop", "debug.muninn.soc")
                 .start()
                 .inputStream
                 .bufferedReader()
                 .use { it.readText().trim() }
         }.getOrNull()?.ifEmpty { null }
 
-    override fun socModel(): String = debugSoc().takeIf { readDebugSoc } ?: Build.SOC_MODEL
+    override fun socModel(): String = (if (readDebugSoc) debugSoc() else null) ?: Build.SOC_MODEL
 
     override fun totalMemBytes(): Long {
         val memory = ActivityManager.MemoryInfo()
