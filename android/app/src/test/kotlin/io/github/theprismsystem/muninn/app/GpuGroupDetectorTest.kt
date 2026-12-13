@@ -14,6 +14,12 @@ class GpuGroupDetectorTest {
     }
 
     @Test
+    fun knowsTheChipsByTheirEmbeddedNames() {
+        assertEquals(GpuGroup.ADRENO_740, detectGroup("QCS8550"))
+        assertEquals(GpuGroup.ADRENO_650, detectGroup("QCS8250"))
+    }
+
+    @Test
     fun knowsNoOtherChip() {
         assertNull(detectGroup("SM8650"))
         assertNull(detectGroup(""))
