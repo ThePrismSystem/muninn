@@ -1,0 +1,120 @@
+package io.github.theprismsystem.muninn.ui.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.AppState
+import io.github.theprismsystem.muninn.app.DebugLine
+import io.github.theprismsystem.muninn.app.DebugSection
+import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.debugSections
+import io.github.theprismsystem.muninn.app.reportText
+import io.github.theprismsystem.muninn.device.BuildReport
+import io.github.theprismsystem.muninn.device.DeviceReport
+import io.github.theprismsystem.muninn.ui.components.FadingColumn
+import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
+import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.components.TonalButton
+import io.github.theprismsystem.muninn.ui.theme.MuninnType
+import io.github.theprismsystem.muninn.ui.theme.Size
+import io.github.theprismsystem.muninn.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val LabelWidth = 200.dp
+
+/** What Debug info needs from the activity. Release builds have none, so they never show it. */
+class DebugTools(
+    val build: BuildReport,
+    val readDevice: () -> DeviceReport,
+    val copy: (String) -> Unit,
+    val share: (String) -> Unit,
+)
+
+/** Debug builds only: the device, detection and catalog facts, read once when the screen opens. */
+@Composable
+fun DebugScreen(
+    tools: DebugTools,
+    state: AppState,
+    sessions: SessionState,
+) {
+    val sections by produceState<List<DebugSection>?>(null) {
+        value = withContext(Dispatchers.IO) { debugSections(tools.build, tools.readDevice(), state, sessions) }
+    }
+    DebugView(
+        sections,
+        onCopy = { sections?.let { tools.copy(reportText(it)) } },
+        onShare = { sections?.let { tools.share(reportText(it)) } },
+    )
+}
+
+@Composable
+private fun DebugView(
+    sections: List<DebugSection>?,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column {
+        TitleRow(stringResource(R.string.debug_info), context = stringResource(R.string.debug_context)) {
+            TonalButton(stringResource(R.string.copy), onClick = onCopy, modifier = Modifier.focusRequester(first))
+            TonalButton(stringResource(R.string.share), onClick = onShare)
+        }
+        if (sections == null) {
+            Text(
+                stringResource(R.string.debug_reading),
+                style = MuninnType.body,
+                color = muted,
+                modifier = Modifier.padding(top = Space.lg),
+            )
+        } else {
+            FadingColumn(Modifier.fillMaxWidth()) {
+                sections.forEach { section ->
+                    Text(
+                        section.title,
+                        style = MuninnType.title,
+                        modifier = Modifier.padding(top = Space.lg, bottom = Space.xs).semantics { heading() },
+                    )
+                    section.lines.forEach { DebugRow(it) }
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { first.requestFocus() }
+}
+
+/** A label and its value. Rows take focus only so the D-pad can scroll the report. */
+@Composable
+private fun DebugRow(line: DebugLine) {
+    SplitRowFrame(onClick = {}, Modifier.fillMaxWidth().heightIn(min = Size.compactRow), vertical = Space.xs) {
+        Text(
+            line.label,
+            style = MuninnType.label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(LabelWidth).padding(end = Space.md),
+        )
+        Text(
+            line.value,
+            style = if (line.mono) MuninnType.dataSmall else MuninnType.label,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}

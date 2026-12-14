@@ -267,6 +267,17 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun opensDebugInfoOverTheDataScreenAndLeavesItWithTheRail() {
+        val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
+        val vm = model(settings).acts(Action.RailData, Action.Open(Screen.Debug))
+        assertEquals(listOf(SWITCH, EDEN, Screen.Data, Screen.Debug), vm.now.stack)
+        assertEquals(listOf(SWITCH, EDEN, Screen.Data), vm.acts(Action.RailData).now.stack)
+        assertEquals(listOf(SWITCH, EDEN), vm.acts(Action.Open(Screen.Debug), Action.RailResults).now.stack)
+        val record = model(settings).acts(Action.RailData, Action.Open(Screen.Debug), Action.RailRecord)
+        assertEquals(listOf(SWITCH, EDEN, Screen.Record), record.now.stack)
+    }
+
+    @Test
     fun opensTheDataScreenOnceAndLeavesItForTheResults() {
         val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.RailData, Action.RailData)
         assertEquals(listOf(SWITCH, EDEN, Screen.Data), vm.now.stack)

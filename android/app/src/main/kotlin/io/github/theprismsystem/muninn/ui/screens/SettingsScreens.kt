@@ -26,6 +26,7 @@ import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.Segmented
 import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Size
@@ -74,6 +75,8 @@ fun DataScreen(
     useSample: Boolean,
     act: (Action) -> Unit,
     openLink: (String) -> Unit,
+    /** Opens Debug info; null in release builds, which don't have it. */
+    onDebug: (() -> Unit)? = null,
 ) {
     val first = remember { FocusRequester() }
     val soft = LocalSplitsColors.current.textSoft
@@ -114,6 +117,10 @@ fun DataScreen(
                     selected = if (useSample) 0 else 1,
                     onSelect = { act(Action.UseSample(it == 0)) },
                 )
+            }
+            onDebug?.let {
+                Spacer(Modifier.height(Space.sm))
+                TonalButton(stringResource(R.string.debug_info), onClick = it)
             }
         }
     }

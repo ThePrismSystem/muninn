@@ -13,6 +13,7 @@ class DeviceModelTest {
         assertEquals("thor-pro", detectModel("SM8550", 11_400_000_000, models)?.id)
         assertEquals("thor-max", detectModel("SM8550", 15_300_000_000, models)?.id)
         assertEquals("thor-lite", detectModel("SM8250", 7_600_000_000, models)?.id)
+        assertEquals("thor-max", detectModel("QCS8550", 16_000_000_000, models)?.id)
     }
 
     @Test
