@@ -57,6 +57,12 @@ describe("loadCatalog", () => {
     expect(catalog.games.some((game) => game.id === "peanuts-native")).toBe(false);
   });
 
+  test("gives every console in the committed catalog a games list", () => {
+    const catalog = loadCatalog(committedCatalog);
+    const withGames = new Set(catalog.games.map((game) => game.console));
+    expect(catalog.consoles.filter((entry) => !withGames.has(entry.id))).toEqual([]);
+  });
+
   test("names a games file that isn't valid JSON", () => {
     const dir = catalogCopy();
     writeFileSync(path.join(dir, "games", "switch.json"), "{");

@@ -1,4 +1,16 @@
 [
   { "id": "switch", "name": "Nintendo Switch" },
-  { "id": "3ds", "name": "Nintendo 3DS" }
+  { "id": "switch-2", "name": "Nintendo Switch 2" },
+  { "id": "3ds", "name": "Nintendo 3DS" },
+  { "id": "ds", "name": "Nintendo DS" },
+  { "id": "wii-u", "name": "Nintendo Wii U" },
+  { "id": "wii", "name": "Nintendo Wii" },
+  { "id": "gamecube", "name": "Nintendo GameCube" },
+  { "id": "ps3", "name": "Sony PlayStation 3" },
+  { "id": "ps2", "name": "Sony PlayStation 2" },
+  { "id": "ps1", "name": "Sony PlayStation" },
+  { "id": "vita", "name": "Sony PlayStation Vita" },
+  { "id": "psp", "name": "Sony PlayStation Portable" },
+  { "id": "xbox-360", "name": "Microsoft Xbox 360" },
+  { "id": "xbox", "name": "Microsoft Xbox" }
 ]
