@@ -5,6 +5,7 @@ import android.content.Intent
 import io.github.theprismsystem.muninn.BuildConfig
 import io.github.theprismsystem.muninn.DeviceOnly
 import io.github.theprismsystem.muninn.MainActivity
+import io.github.theprismsystem.muninn.app.MuninnDisplay
 import io.github.theprismsystem.muninn.app.RunView
 import io.github.theprismsystem.muninn.capture.FrameCapture
 import io.github.theprismsystem.muninn.capture.RunRecorder
@@ -30,8 +31,12 @@ object Recorders {
     /** What the bar and the live panel show for the run armed now. */
     val view = MutableStateFlow<RunView?>(null)
 
-    /** The display Muninn's activity is started on, or null while it's stopped; no overlay covers it. */
-    val muninnDisplay = MutableStateFlow<Int?>(null)
+    val muninnDisplay = MuninnDisplay()
+
+    /** Muninn's activity brought to the front, the one already running if there is one. */
+    fun backToMuninn(context: Context): Intent =
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
 
     fun get(context: Context): Parts = parts ?: synchronized(this) { parts ?: build(context.applicationContext) }
 
@@ -48,8 +53,7 @@ object Recorders {
             ) {
                 // Back to Muninn for the answer. Drawing over other apps lets it start an
                 // activity from the background.
-                val back = Intent(app, MainActivity::class.java)
-                app.startActivity(back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                app.startActivity(backToMuninn(app))
             }
         return Parts(recorder, capture).also { parts = it }
     }

@@ -26,7 +26,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.theprismsystem.muninn.BuildConfig
 import io.github.theprismsystem.muninn.DeviceOnly
-import io.github.theprismsystem.muninn.MainActivity
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.BarButton
 import io.github.theprismsystem.muninn.app.barCopy
@@ -91,7 +90,7 @@ class RunService :
             }
         }
         lifecycleScope.launch {
-            combine(parts.recorder.phase, Recorders.view, Recorders.muninnDisplay, ::Triple)
+            combine(parts.recorder.phase, Recorders.view, Recorders.muninnDisplay.current, ::Triple)
                 .collect { (phase, view, muninn) ->
                     if (phase == RunPhase.Idle || view == null) {
                         stopSelf()
@@ -128,7 +127,7 @@ class RunService :
         )
         val view = Recorders.view.value
         val open =
-            PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            PendingIntent.getActivity(this, 0, Recorders.backToMuninn(this), PendingIntent.FLAG_IMMUTABLE)
         val notification =
             Notification
                 .Builder(this, CHANNEL)
