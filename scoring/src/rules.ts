@@ -9,7 +9,6 @@ import {
 } from "@muninn/shared";
 
 interface RulePlayer {
-  readonly kind: "emulator" | "native-port";
   readonly consoles: readonly string[];
   readonly vulkan: boolean;
   readonly customDrivers: boolean;
@@ -19,7 +18,7 @@ interface RulePlayer {
 export interface RuleCatalog {
   readonly thorModels: Readonly<Record<string, GpuGroupId>>;
   readonly players: Readonly<Record<string, RulePlayer>>;
-  /** Each console's game ids, native ports included. */
+  /** Each console's game ids. */
   readonly games: Readonly<Record<string, readonly string[]>>;
   readonly driverSources: readonly string[];
   readonly runScoreWeights: RunScoreWeights;
@@ -45,7 +44,6 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
       catalog.players.map((player) => [
         player.id,
         {
-          kind: player.kind,
           consoles: player.consoles,
           vulkan: player.renderers.includes("vulkan"),
           customDrivers: player.customDrivers !== null,
@@ -90,13 +88,8 @@ function catalogIssues(submission: Submission, rules: RuleCatalog): Issue[] {
   } else if (!player.vulkan) {
     issue("player", "doesn't render with Vulkan, so the driver makes no difference");
   }
-  const gameIsPort = lookup(rules.players, submission.game)?.kind === "native-port";
   if (games !== undefined && !games.includes(submission.game)) {
     issue("game", "isn't one of this console's games");
-  } else if (player?.kind === "native-port" && submission.game !== submission.player) {
-    issue("game", "must be the native port itself");
-  } else if (player?.kind === "emulator" && gameIsPort) {
-    issue("game", "is a native port, which runs on its own");
   }
   submission.runs.forEach((run, index) => {
     if (run.driver.kind === "custom") {

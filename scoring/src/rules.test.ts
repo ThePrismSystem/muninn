@@ -60,10 +60,16 @@ describe("a valid session", () => {
     expect(sessionIssues(fixture, testRules)).toEqual([]);
   });
 
-  test("on a native port names the port as its game", () => {
-    expect(paths(typedSubmission({ player: "peanuts-native", game: "peanuts-native" }))).toEqual(
-      [],
-    );
+  test("runs a console game on a native port", () => {
+    expect(paths(typedSubmission({ player: "peanuts-native", game: "alpha-quest" }))).toEqual([]);
+  });
+
+  test("refuses a native port named as its own game", () => {
+    const submission = typedSubmission({ player: "peanuts-native", game: "peanuts-native" });
+    expect(sessionIssues(submission, testRules)).toContainEqual({
+      path: "game",
+      message: "isn't one of this console's games",
+    });
   });
 });
 
@@ -75,8 +81,6 @@ describe("the catalog", () => {
     ["a player that doesn't run the console", { console: "3ds", game: "beta-saga" }, "player"],
     ["a player without Vulkan", { console: "3ds", player: "gl-only", game: "beta-saga" }, "player"],
     ["a game the console doesn't list", { game: "beta-saga" }, "game"],
-    ["an emulator running a native port", { game: "peanuts-native" }, "game"],
-    ["a native port running another game", { player: "peanuts-native" }, "game"],
     ["an object property as a Thor model", { thorModel: "constructor" }, "thorModel"],
     ["an object property as a console", { console: "constructor" }, "console"],
     ["an object property as a player", { player: "constructor" }, "player"],

@@ -133,6 +133,12 @@ class SetupTest {
     }
 
     @Test
+    fun asksForAGameWhenASavedSetupNamesTheNativePortAsItsGame() {
+        val saved = Setup(console = "switch", player = "peanuts-native", game = "peanuts-native")
+        assertTrue(SetupIssue.PickGame in issues(saved))
+    }
+
+    @Test
     fun keepsTheGameWhenANativePortTakesOverOnTheSameConsole() {
         val port = catalog.player("peanuts-native").copy(customDrivers = CustomDrivers(listOf("x"), "1"))
         val switch = catalog.consoles.first { it.id == "switch" }

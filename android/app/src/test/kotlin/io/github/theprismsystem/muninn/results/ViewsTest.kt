@@ -521,7 +521,7 @@ class GameViewTest {
 
     @Test
     fun saysStockIsFineInAGameNoDriverBeatsByTheMargin() {
-        val readout = gameView(sample, peanuts, "peanuts-native", UTC).readout
+        val readout = gameView(sample, peanuts, "super-mario-odyssey", UTC).readout
         assertEquals("Stock is fine here", readout.title)
         assertEquals(false, readout.best)
         assertEquals("No driver beats stock by 3% or more in this game yet.", readout.sentence)

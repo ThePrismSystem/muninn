@@ -129,224 +129,182 @@
     {
       "id": "tears-of-the-kingdom",
       "title": "Tears of the Kingdom",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "super-mario-odyssey",
       "title": "Super Mario Odyssey",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "xenoblade-chronicles-3",
       "title": "Xenoblade Chronicles 3",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "mario-kart-8-deluxe",
       "title": "Mario Kart 8 Deluxe",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "metroid-prime-remastered",
       "title": "Metroid Prime Remastered",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "pokemon-scarlet",
       "title": "Pokemon Scarlet",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "splatoon-3",
       "title": "Splatoon 3",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "fire-emblem-engage",
       "title": "Fire Emblem Engage",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "kirby-and-the-forgotten-land",
       "title": "Kirby and the Forgotten Land",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "bayonetta-3",
       "title": "Bayonetta 3",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "luigi-s-mansion-3",
       "title": "Luigi's Mansion 3",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "astral-chain",
       "title": "Astral Chain",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "animal-crossing-new-horizons",
       "title": "Animal Crossing New Horizons",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "smash-bros-ultimate",
       "title": "Smash Bros Ultimate",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "pikmin-4",
       "title": "Pikmin 4",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "octopath-traveler-ii",
       "title": "Octopath Traveler II",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "hades",
       "title": "Hades",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "hollow-knight",
       "title": "Hollow Knight",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "celeste",
       "title": "Celeste",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "dead-cells",
       "title": "Dead Cells",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "monster-hunter-rise",
       "title": "Monster Hunter Rise",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "triangle-strategy",
       "title": "Triangle Strategy",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "mario-wonder",
       "title": "Mario Wonder",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "link-s-awakening",
       "title": "Link's Awakening",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "paper-mario",
       "title": "Paper Mario",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "donkey-kong-returns",
       "title": "Donkey Kong Returns",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "sonic-frontiers",
       "title": "Sonic Frontiers",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "witcher-3",
       "title": "Witcher 3",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "doom-eternal",
       "title": "Doom Eternal",
-      "console": "switch",
-      "nativePort": false
+      "console": "switch"
     },
     {
       "id": "persona-5-royal",
       "title": "Persona 5 Royal",
-      "console": "switch",
-      "nativePort": false
-    },
-    {
-      "id": "peanuts-native",
-      "title": "Peanuts Native",
-      "console": "switch",
-      "nativePort": true
+      "console": "switch"
     },
     {
       "id": "pokemon-x",
       "title": "Pokemon X",
-      "console": "3ds",
-      "nativePort": false
+      "console": "3ds"
     },
     {
       "id": "zelda-a-link-between-worlds",
       "title": "Zelda A Link Between Worlds",
-      "console": "3ds",
-      "nativePort": false
+      "console": "3ds"
     },
     {
       "id": "wind-waker",
       "title": "Wind Waker",
-      "console": "gamecube",
-      "nativePort": false
+      "console": "gamecube"
     },
     {
       "id": "metroid-prime",
       "title": "Metroid Prime",
-      "console": "gamecube",
-      "nativePort": false
+      "console": "gamecube"
     },
     {
       "id": "mario-galaxy",
       "title": "Mario Galaxy",
-      "console": "wii",
-      "nativePort": false
+      "console": "wii"
     },
     {
       "id": "xenoblade",
       "title": "Xenoblade",
-      "console": "wii",
-      "nativePort": false
+      "console": "wii"
     }
   ],
   "releases": {

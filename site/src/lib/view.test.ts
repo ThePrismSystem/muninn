@@ -429,7 +429,7 @@ describe("gameView", () => {
   });
 
   test("says stock is fine in a game no driver beats by the margin", () => {
-    const view = gameView(data, peanuts, "peanuts-native");
+    const view = gameView(data, peanuts, "super-mario-odyssey");
     expect(view.readout).toMatchObject({
       title: "Stock is fine here",
       best: false,

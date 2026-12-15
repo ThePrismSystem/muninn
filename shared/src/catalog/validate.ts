@@ -109,21 +109,13 @@ function customDriversWithoutVulkan(catalog: RawCatalog): CatalogIssue[] {
   );
 }
 
-function nativePortIds(catalog: RawCatalog, consoleId: string): Set<string> {
-  return new Set(
-    catalog.players
-      .filter((player) => player.kind === "native-port" && player.consoles.includes(consoleId))
-      .map((player) => player.id),
-  );
-}
-
 function gamesIssues(catalog: RawCatalog): CatalogIssue[] {
   const known = new Set(catalog.consoles.map((entry) => entry.id));
   return Object.entries(catalog.games).flatMap(([consoleId, file]) => {
     if (!known.has(consoleId)) {
       return [{ path: `games.${consoleId}`, message: `unknown console "${consoleId}"` }];
     }
-    const seen = nativePortIds(catalog, consoleId);
+    const seen = new Set<string>();
     return file.games.flatMap((game, index) => {
       if (seen.has(game.id)) {
         return [
@@ -139,23 +131,11 @@ function gamesIssues(catalog: RawCatalog): CatalogIssue[] {
   });
 }
 
-/** Each console's listed games, then its native ports, in catalog order. */
+/** Each console's listed games, in catalog order. */
 function catalogGames(catalog: RawCatalog): CatalogGame[] {
-  return catalog.consoles.flatMap((entry) => [
-    ...(catalog.games[entry.id]?.games ?? []).map((game) => ({
-      ...game,
-      console: entry.id,
-      nativePort: false,
-    })),
-    ...catalog.players
-      .filter((player) => player.kind === "native-port" && player.consoles.includes(entry.id))
-      .map((player) => ({
-        id: player.id,
-        title: player.name,
-        console: entry.id,
-        nativePort: true,
-      })),
-  ]);
+  return catalog.consoles.flatMap((entry) =>
+    (catalog.games[entry.id]?.games ?? []).map((game) => ({ ...game, console: entry.id })),
+  );
 }
 
 /** Parses raw catalog data and checks the references between its files. */
