@@ -31,6 +31,7 @@ import io.github.theprismsystem.muninn.app.switchSteps
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.formatNumber
 import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.isCool
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
@@ -56,7 +57,8 @@ fun SwitchScreen(
     act: (SessionAction) -> Unit,
 ) {
     val index = session.currentIndex()
-    val first = index == 0
+    // A driver recorded again waits for the cooldown, the first one included.
+    val first = index == 0 && (session.step as? Step.Switch)?.again != true
     val temp = state.tempC
     val cool = first || (temp != null && session.isCool(temp))
     if (!cool) {

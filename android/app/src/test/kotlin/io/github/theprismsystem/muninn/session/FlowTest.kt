@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.session
 
+import kotlinx.serialization.json.Json
 import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -144,5 +145,10 @@ class FlowTest {
         assertEquals(setOf(StockDriver("V@0762.10"), k11), started.order.toSet())
         assertEquals(Step.Switch(0), started.step)
         assertEquals(33.8, started.startTempC)
+    }
+
+    @Test
+    fun readsASwitchStepSavedBeforeRecordedSessions() {
+        assertEquals(Step.Switch(1), Json.decodeFromString(Step.serializer(), """{"type":"switch","index":1}"""))
     }
 }

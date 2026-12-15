@@ -31,6 +31,8 @@ import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.canSendNow
 import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.sentRows
+import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.TextLink
@@ -66,14 +68,26 @@ fun RecordScreen(
                 TitleRow(stringResource(R.string.record_title))
                 status?.let { StatusScreen(it, onAction = { act(SessionAction.RetryCatalog) }) }
             }
-        session != null && data != null ->
-            when (session.step) {
-                is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
-                is Step.Playing, is Step.Edit -> NumbersScreen(session, state, data.catalog, act)
-                Step.Done -> DoneScreen(session, data, state.confirmingDiscard, act)
-            }
+        session != null && data != null -> SessionScreen(session, state, data, act)
         state.setupOpen && data != null -> SetupScreen(state, data.catalog, act)
         else -> RecordHome(state, act, zone)
+    }
+}
+
+/** The screen for the step [session] is at. */
+@Composable
+private fun SessionScreen(
+    session: Session,
+    state: SessionState,
+    data: ResultsData,
+    act: (SessionAction) -> Unit,
+) {
+    when (session.step) {
+        is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
+        is Step.Playing, is Step.Edit -> NumbersScreen(session, state, data.catalog, act)
+        Step.Done -> DoneScreen(session, data, state.confirmingDiscard, act)
+        // Replaced by the answer screens in the next part of this change.
+        is Step.Captured -> Unit
     }
 }
 

@@ -62,6 +62,7 @@ fun Session.currentIndex(): Int =
         is Step.Switch -> at.index
         is Step.Playing -> at.index
         is Step.Edit -> at.index
+        is Step.Captured -> at.index
         Step.Done -> runs.size
     }
 

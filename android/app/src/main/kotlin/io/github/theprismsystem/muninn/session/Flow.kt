@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.session
 
+import io.github.theprismsystem.muninn.capture.RunCapture
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
@@ -26,11 +27,15 @@ data class SessionInfo(
 /** Where a session stands. */
 @Serializable
 sealed interface Step {
-    /** Switching the player to the driver at [index], and cooling down first after the first. */
+    /**
+     * Switching the player to the driver at [index], and cooling down first after the first, or
+     * before recording the same driver [again].
+     */
     @Serializable
     @SerialName("switch")
     data class Switch(
         val index: Int,
+        val again: Boolean = false,
     ) : Step
 
     /** Playing the driver at [index], started at [startTempC]; its numbers come next. */
@@ -39,6 +44,14 @@ sealed interface Step {
     data class Playing(
         val index: Int,
         val startTempC: Double,
+    ) : Step
+
+    /** A recorded run of the driver at [index] captured, waiting for the owner's answer. */
+    @Serializable
+    @SerialName("captured")
+    data class Captured(
+        val index: Int,
+        val capture: RunCapture,
     ) : Step
 
     @Serializable
@@ -99,12 +112,34 @@ sealed interface FlowAction {
     ) : FlowAction
 
     data object Back : FlowAction
+
+    /** A recorded run's capture came back. */
+    data class Captured(
+        val capture: RunCapture,
+    ) : FlowAction
+
+    /** The answer for a recorded run: the one just captured, or one being changed. */
+    data class Answer(
+        val glitches: Glitches,
+    ) : FlowAction
+
+    /** The run just captured crashed, however much of it was recorded. */
+    data object Crashed : FlowAction
+
+    /** Records the driver just captured again, after the cooldown. */
+    data object Again : FlowAction
 }
 
 fun Session.coolTarget(): Double = startTempC + COOL_TENTHS / TENTHS
 
 /** Within a degree of the start, compared in the battery's tenths of a degree. */
 fun Session.isCool(tempC: Double): Boolean = ((tempC - startTempC) * TENTHS).roundToInt() <= COOL_TENTHS
+
+/** A finished run's answers can change, except a recorded run's crash: it may not cover the minute. */
+private fun Session.canChange(index: Int): Boolean =
+    step == Step.Done &&
+        index in runs.indices &&
+        !(entry == Entry.RECORDED && runs[index].glitches == Glitches.CRASHED)
 
 /** Two runs on two different drivers are enough to send. */
 fun Session.canEnd(): Boolean = runs.map { driverId(it.driver) }.toSet().size >= 2
@@ -114,7 +149,7 @@ private fun Session.start(
     waited: Boolean,
 ): Session {
     val step = step as? Step.Switch ?: return this
-    val cool = step.index == 0 || !waited || isCool(tempC)
+    val cool = step.index == 0 && !step.again || !waited || isCool(tempC)
     return if (cool) copy(step = Step.Playing(step.index, tempC)) else this
 }
 
@@ -165,9 +200,10 @@ fun Session.after(action: FlowAction): Session =
     when (action) {
         is FlowAction.Ready -> start(action.tempC, waited = true)
         is FlowAction.SkipWait -> start(action.tempC, waited = false)
-        is FlowAction.Save -> save(action)
+        is FlowAction.Save -> if (entry == Entry.TYPED) save(action) else this
         FlowAction.EndEarly -> if (canEnd() && step != Step.Done) copy(step = Step.Done) else this
-        is FlowAction.ChangeAnswer ->
-            if (step == Step.Done && action.index in runs.indices) copy(step = Step.Edit(action.index)) else this
+        is FlowAction.ChangeAnswer -> if (canChange(action.index)) copy(step = Step.Edit(action.index)) else this
         FlowAction.Back -> back()
+        is FlowAction.Captured, is FlowAction.Answer, FlowAction.Crashed, FlowAction.Again ->
+            if (entry == Entry.RECORDED) recordedAfter(action) else this
     }
