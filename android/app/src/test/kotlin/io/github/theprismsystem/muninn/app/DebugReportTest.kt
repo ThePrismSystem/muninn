@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.device.AppReport
 import io.github.theprismsystem.muninn.device.BuildReport
@@ -85,7 +86,8 @@ class DebugReportTest {
     private fun sections(
         device: DeviceReport = thor,
         record: SessionState = sessions,
-    ) = debugSections(build, device, app, record)
+        capture: CaptureProbe? = null,
+    ) = debugSections(build, device, app, record, capture)
 
     private fun value(
         sections: List<DebugSection>,
@@ -98,10 +100,82 @@ class DebugReportTest {
             .single { it.label == label }
             .value
 
+    private val layer = "SurfaceView[dev.igawa6.edenduo/x](BLAST)#12"
+
+    private fun capture(probe: CaptureProbe?) = sections(capture = probe).single { it.title == "Frame capture" }.lines
+
+    @Test
+    fun saysItIsCheckingUntilTheProbeEnds() {
+        assertEquals(
+            listOf(DebugLine("Shizuku", "Checking, 2 seconds for each player that's drawing", mono = false)),
+            capture(null),
+        )
+    }
+
+    @Test
+    fun wordsEachShizukuStatus() {
+        val words =
+            mapOf(
+                ShizukuStatus.NOT_INSTALLED to "Not installed",
+                ShizukuStatus.NOT_RUNNING to "Installed, not running",
+                ShizukuStatus.OUTDATED to "Too old for Muninn, update it",
+                ShizukuStatus.NO_PERMISSION to "Running, Muninn isn't allowed yet",
+                ShizukuStatus.READY to "Ready",
+            )
+        for ((status, text) in words) {
+            assertEquals(text, capture(CaptureProbe(status, emptyList())).first { it.label == "Shizuku" }.value)
+        }
+    }
+
+    @Test
+    fun listsEachProbedPlayer() {
+        val lines = capture(CaptureProbe(ShizukuStatus.READY, listOf(PlayerProbe("Eden Duo", layer, 59.94))))
+        assertEquals(DebugLine("Eden Duo", "$layer, 59.9 fps over 2 s"), lines.single { it.label == "Eden Duo" })
+    }
+
+    @Test
+    fun wordsEachPlayerProbe() {
+        fun line(probe: PlayerProbe) =
+            capture(CaptureProbe(ShizukuStatus.READY, listOf(probe))).single {
+                it.label ==
+                    "P"
+            }
+        assertEquals(
+            "$layer, 30.0 fps over 2 s, some frames missed",
+            line(PlayerProbe("P", layer, 30.0, gaps = 2)).value,
+        )
+        assertEquals("$layer, too few frames to measure", line(PlayerProbe("P", layer, null)).value)
+        assertEquals(DebugLine("P", "No layer drawing now", mono = false), line(PlayerProbe("P", null, null)))
+    }
+
+    @Test
+    fun saysWhenNoPlayerIsInstalled() {
+        val lines = capture(CaptureProbe(ShizukuStatus.READY, emptyList()))
+        assertEquals(DebugLine("Players", "None of the catalog's players is installed", mono = false), lines.last())
+    }
+
+    @Test
+    fun saysWhenShizukuStopped() {
+        val lines =
+            capture(CaptureProbe(ShizukuStatus.READY, listOf(PlayerProbe("Eden Duo", layer, 60.0)), lost = true))
+        assertEquals(listOf("Shizuku", "Eden Duo", "Probe"), lines.map { it.label })
+        assertEquals(DebugLine("Probe", "Shizuku stopped answering", mono = false), lines.last())
+    }
+
     @Test
     fun listsTheSectionsInOrder() {
         assertEquals(
-            listOf("Detection", "Device", "Players", "Launchable apps", "Catalog", "Displays", "Sessions", "App"),
+            listOf(
+                "Detection",
+                "Frame capture",
+                "Device",
+                "Players",
+                "Launchable apps",
+                "Catalog",
+                "Displays",
+                "Sessions",
+                "App",
+            ),
             sections().map { it.title },
         )
     }

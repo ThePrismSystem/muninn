@@ -52,6 +52,31 @@ internal fun fixtureRuns(): List<TypedRun> =
         ),
     )
 
+/** The recorded fixture's session: the typed fixture's, with two runs captured at 2 FPS. */
+private fun recordedFixtureSubmission(): RecordedSubmission {
+    val typed = fixtureSubmission()
+    val frames = (0L..120L).map { it * 500_000_000L }
+    return RecordedSubmission(
+        id = "7b2e4d10-5c3a-4f8e-9a61-2d0c8b7e5f43",
+        deviceKey = typed.deviceKey,
+        signedAt = typed.signedAt,
+        thorModel = typed.thorModel,
+        gpu = typed.gpu,
+        androidBuild = typed.androidBuild,
+        console = typed.console,
+        player = typed.player,
+        playerVersion = typed.playerVersion,
+        game = typed.game,
+        targetFps = typed.targetFps,
+        performanceMode = typed.performanceMode,
+        fanSetting = typed.fanSetting,
+        runs =
+            typed.runs.map {
+                RecordedRun(it.driver, it.order, it.startTempC, it.endTempC, it.glitches, frameTimesNs = frames)
+            },
+    )
+}
+
 /** Numbers compared by value, so 30 and 30.0 match as they do in JavaScript. */
 private fun normalized(element: JsonElement): JsonElement =
     when (element) {
@@ -66,6 +91,13 @@ class SubmissionTest {
     fun encodesTheSharedFixture() {
         val expected = Json.parseToJsonElement(fixture("submission-typed.json"))
         val encoded = Json.parseToJsonElement(encodeSubmission(fixtureSubmission()))
+        assertEquals(normalized(expected), normalized(encoded))
+    }
+
+    @Test
+    fun encodesTheRecordedFixture() {
+        val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
+        val encoded = Json.parseToJsonElement(encodeSubmission(recordedFixtureSubmission()))
         assertEquals(normalized(expected), normalized(encoded))
     }
 

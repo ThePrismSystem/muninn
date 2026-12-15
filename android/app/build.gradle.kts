@@ -41,6 +41,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     // The site's fixtures, read in place: tests check the app against the same data as the
@@ -71,6 +72,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
@@ -90,7 +93,7 @@ kover {
                     "io.github.theprismsystem.muninn.DeviceOnly",
                     "androidx.compose.runtime.Composable",
                 )
-                classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*")
+                classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*", "*.IShellService*")
                 // Drawing only: design tokens, composables and the helpers they draw with. Logic
                 // lives in app/ and results/, where unit tests reach it.
                 packages("io.github.theprismsystem.muninn.ui")

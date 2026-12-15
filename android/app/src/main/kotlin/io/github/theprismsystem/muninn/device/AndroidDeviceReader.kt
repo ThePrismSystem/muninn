@@ -10,6 +10,7 @@ import android.util.DisplayMetrics
 import android.view.Display
 import io.github.theprismsystem.muninn.DeviceOnly
 import io.github.theprismsystem.muninn.app.bottomDisplay
+import io.github.theprismsystem.muninn.app.canHoldPresentation
 
 /**
  * Reads the debug report's device facts, in debug builds. It does GL and package work, so
@@ -44,7 +45,12 @@ class AndroidDeviceReader(
             batteryTempC = facts.batteryTempC(),
             displays = all.map { display(it, it.displayId in presentation) },
             ownDisplay = own,
-            bottomDisplay = bottomDisplay(presentation, all.map { it.displayId }, own),
+            bottomDisplay =
+                bottomDisplay(
+                    presentation,
+                    all.filter { canHoldPresentation(it.flags) }.map { it.displayId },
+                    own,
+                ),
             apps = launchable(),
         )
     }

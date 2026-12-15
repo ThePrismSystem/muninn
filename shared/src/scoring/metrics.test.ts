@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { recordedMetrics } from "./metrics.js";
@@ -39,5 +41,12 @@ describe("recordedMetrics", () => {
     expect(recordedMetrics([], 60)).toBeNull();
     expect(recordedMetrics([5], 60)).toBeNull();
     expect(recordedMetrics([5, 5], 60)).toBeNull();
+  });
+
+  it("matches the fixture the app checks too", () => {
+    const fixture = JSON.parse(
+      readFileSync(new URL("../../fixtures/recorded-metrics.json", import.meta.url), "utf8"),
+    ) as { targetFps: number; frameTimesNs: number[]; metrics: unknown };
+    expect(recordedMetrics(fixture.frameTimesNs, fixture.targetFps)).toEqual(fixture.metrics);
   });
 });

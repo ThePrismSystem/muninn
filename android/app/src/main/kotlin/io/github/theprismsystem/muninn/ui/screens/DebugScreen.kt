@@ -21,11 +21,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.AppState
+import io.github.theprismsystem.muninn.app.CaptureProbe
 import io.github.theprismsystem.muninn.app.DebugLine
 import io.github.theprismsystem.muninn.app.DebugSection
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.debugSections
 import io.github.theprismsystem.muninn.app.reportText
+import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.device.AppReport
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
@@ -44,6 +47,8 @@ private val LabelWidth = 200.dp
 class DebugTools(
     val build: BuildReport,
     val readDevice: () -> DeviceReport,
+    /** Checks Shizuku and captures each installed player for a moment. */
+    val probeCapture: suspend (Catalog?, List<AppReport>) -> CaptureProbe,
     val copy: (String) -> Unit,
     val share: (String) -> Unit,
 )
@@ -55,8 +60,14 @@ fun DebugScreen(
     state: AppState,
     sessions: SessionState,
 ) {
+    // The report shows at once; Frame capture fills in when the probe ends.
     val sections by produceState<List<DebugSection>?>(null) {
-        value = withContext(Dispatchers.IO) { debugSections(tools.build, tools.readDevice(), state, sessions) }
+        withContext(Dispatchers.IO) {
+            val device = tools.readDevice()
+            value = debugSections(tools.build, device, state, sessions, capture = null)
+            val capture = tools.probeCapture(sessions.data?.catalog, device.apps)
+            value = debugSections(tools.build, device, state, sessions, capture)
+        }
     }
     DebugView(
         sections,

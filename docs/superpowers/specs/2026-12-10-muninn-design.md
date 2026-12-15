@@ -340,7 +340,12 @@ shared/    Submission and dataset schemas used by api, scoring and site
   always picked from a list, never typed.
 - **Frame capture:** a Shizuku user service reads SurfaceFlinger's frame timestamps for
   the player's layer during the 60 seconds. It sits behind an interface, so tests use a
-  fake.
+  fake. The service runs only `dumpsys SurfaceFlinger --list` and
+  `dumpsys SurfaceFlinger --latency <layer>`. The app picks the player's layer that drew
+  the most frames in the last second, polls its latency every 250 ms and keeps each
+  actual present time once. Each poll returns the last 127 frames, so a poll that comes
+  too late misses frames; the app counts that as a gap so the missing time isn't read as
+  one slow frame. A run whose capture has a gap is recorded again instead of being sent.
 - **Releases:** tagged `v*` releases build a signed APK in CI and attach it to a GitHub
   Release. The signing key lives in repository secrets.
 

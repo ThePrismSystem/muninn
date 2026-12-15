@@ -25,17 +25,20 @@ data class DebugSection(
 /**
  * What the app reads from the device and the catalog, for a maintainer working out why it
  * behaves as it does on someone's Thor. Detection leads, since it decides what Record offers.
- * The Players and Catalog sections use the live catalog the Record tab runs on.
+ * The Players and Catalog sections use the live catalog the Record tab runs on. Frame capture
+ * says whether Shizuku can read each installed player's frames.
  */
 fun debugSections(
     build: BuildReport,
     device: DeviceReport,
     app: AppState,
     sessions: SessionState,
+    capture: CaptureProbe?,
 ): List<DebugSection> {
     val catalog = sessions.data?.catalog
     return listOf(
         DebugSection("Detection", detection(device, app, sessions)),
+        DebugSection("Frame capture", captureLines(capture)),
         DebugSection("Device", deviceLines(device)),
         DebugSection("Players", playerLines(catalog, device.apps)),
         DebugSection("Launchable apps", appLines(device.apps)),

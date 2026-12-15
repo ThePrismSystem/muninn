@@ -30,18 +30,7 @@ class AndroidDeviceFacts(
     override fun androidId(): String = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
 
     /** The chip set through `debug.muninn.soc`, when this build reads it and one is set. */
-    fun socOverride(): String? =
-        if (!readDebugSoc) {
-            null
-        } else {
-            runCatching {
-                ProcessBuilder("/system/bin/getprop", "debug.muninn.soc")
-                    .start()
-                    .inputStream
-                    .bufferedReader()
-                    .use { it.readText().trim() }
-            }.getOrNull()?.ifEmpty { null }
-        }
+    fun socOverride(): String? = if (readDebugSoc) DebugProperty.read("debug.muninn.soc") else null
 
     override fun socModel(): String = socOverride() ?: Build.SOC_MODEL
 
