@@ -78,7 +78,7 @@ class SessionStoreTest {
     fun keepsARecordedSession() {
         val run =
             RecordedRun(CustomDriver("k11mch1", "v26.1.0"), 0, 33.8, 36.2, Glitches.MINOR, listOf(0L, 16_666_667L))
-        val recorded = session.copy(runs = listOf(run), entry = Entry.RECORDED)
+        val recorded = session.copy(runs = listOf(run), entry = Entry.RECORDED, incompleteRuns = setOf(0))
         SessionStore(folder.root).save(recorded)
         assertEquals(recorded, SessionStore(folder.root).load())
     }

@@ -82,14 +82,26 @@ class RecordedFlowTest {
 
     @Test
     fun aCrashedRecordedRunCantBeChanged() {
-        val done =
-            session
-                .recorded()
-                .recorded()
-                .captured(short)
-                .after(FlowAction.Crashed)
+        // A gapped capture covers the minute too, so the frames alone can't tell it from a whole one.
+        listOf(short, gapped, lost).forEach { capture ->
+            val done =
+                session
+                    .recorded()
+                    .recorded()
+                    .captured(capture)
+                    .after(FlowAction.Crashed)
+            assertEquals(Step.Done, done.step)
+            assertEquals(done, done.after(FlowAction.ChangeAnswer(2)))
+        }
+    }
+
+    @Test
+    fun aCompleteCaptureSavedAsCrashedCanBeChanged() {
+        val done = session.recorded().recorded().recorded(Glitches.CRASHED)
         assertEquals(Step.Done, done.step)
-        assertEquals(done, done.after(FlowAction.ChangeAnswer(2)))
+        val changed = done.after(FlowAction.ChangeAnswer(2)).after(FlowAction.Answer(Glitches.NONE))
+        assertEquals(Glitches.NONE, changed.runs[2].glitches)
+        assertEquals(Step.Done, changed.step)
     }
 
     @Test

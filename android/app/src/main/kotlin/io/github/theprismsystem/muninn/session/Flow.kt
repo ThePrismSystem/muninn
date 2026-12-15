@@ -86,6 +86,11 @@ data class Session(
     val runs: List<Run>,
     val step: Step,
     val entry: Entry = Entry.TYPED,
+    /**
+     * Recorded runs whose capture missed part of the minute, had gaps or lost Shizuku. They can
+     * only have crashed, so their answer can't change; a whole capture saved as crashed can.
+     */
+    val incompleteRuns: Set<Int> = emptySet(),
 )
 
 sealed interface FlowAction {
@@ -139,7 +144,7 @@ fun Session.isCool(tempC: Double): Boolean = ((tempC - startTempC) * TENTHS).rou
 fun Session.canChangeAnswer(index: Int): Boolean =
     step == Step.Done &&
         index in runs.indices &&
-        !(entry == Entry.RECORDED && runs[index].glitches == Glitches.CRASHED)
+        index !in incompleteRuns
 
 /** Two runs on two different drivers are enough to send. */
 fun Session.canEnd(): Boolean = runs.map { driverId(it.driver) }.toSet().size >= 2

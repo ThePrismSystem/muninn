@@ -11,7 +11,11 @@ private fun Session.added(
     val run =
         RecordedRun(order[at.index], at.index, capture.startTempC, capture.endTempC, glitches, capture.frameTimesNs)
     val next = at.index + 1
-    return copy(runs = runs + run, step = if (next < order.size) Step.Switch(next) else Step.Done)
+    return copy(
+        runs = runs + run,
+        step = if (next < order.size) Step.Switch(next) else Step.Done,
+        incompleteRuns = if (capture.complete()) incompleteRuns else incompleteRuns + at.index,
+    )
 }
 
 /** Only a capture that covers the minute takes an answer; an incomplete one can only have crashed. */
