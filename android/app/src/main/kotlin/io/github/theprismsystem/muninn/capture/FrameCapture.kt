@@ -53,11 +53,13 @@ class FrameCapture(
     /**
      * Polls [layer] for [durationNs], calling [onPoll] with the frames kept so far after each
      * poll. The last poll comes at or after the end, so it sees the frames presented just
-     * before it. A layer that goes away leaves the frames it drew.
+     * before it, or at the first poll after [stopped] turns true. A layer that goes away leaves
+     * the frames it drew.
      */
     suspend fun record(
         layer: String,
         durationNs: Long,
+        stopped: () -> Boolean = { false },
         onPoll: (List<Long>) -> Unit = {},
     ): Capture {
         val startNs = nanoTime()
@@ -67,7 +69,7 @@ class FrameCapture(
                 val polledAt = nanoTime()
                 recorder.add(latency(layer))
                 onPoll(recorder.frameTimesNs())
-                if (polledAt >= startNs + durationNs) break
+                if (polledAt >= startNs + durationNs || stopped()) break
                 delay(pollIntervalMs)
             }
         } catch (_: ShellUnavailable) {
