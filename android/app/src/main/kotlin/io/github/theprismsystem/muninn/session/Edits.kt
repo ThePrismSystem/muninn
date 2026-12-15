@@ -1,19 +1,14 @@
 package io.github.theprismsystem.muninn.session
 
-import io.github.theprismsystem.muninn.data.PlayerKind
 import io.github.theprismsystem.muninn.data.ThorModel
 
-/** The player under one of its consoles. A native port is its own game; an emulator keeps the
- *  game picked so far only on the same console. */
-fun Setup.withPlayer(choice: PlayerChoice): Setup {
-    val sameConsole = console == choice.console.id
-    val kept = game.takeIf { sameConsole && it != player }
-    return copy(
+/** The player under one of its consoles, keeping the game picked so far only on the same console. */
+fun Setup.withPlayer(choice: PlayerChoice): Setup =
+    copy(
         console = choice.console.id,
         player = choice.player.id,
-        game = if (choice.player.kind == PlayerKind.NATIVE_PORT) choice.player.id else kept,
+        game = game.takeIf { console == choice.console.id },
     )
-}
 
 /** Adds the driver, or takes it out when it's already in. */
 fun Setup.toggle(ref: DriverRef): Setup =

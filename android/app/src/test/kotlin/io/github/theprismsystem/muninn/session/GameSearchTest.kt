@@ -6,13 +6,11 @@ import kotlin.test.assertTrue
 
 class GameSearchTest {
     private val catalog = sampleCatalog()
-    private val eden = catalog.player("eden-duo")
 
     private fun ids(
         query: String,
-        player: String = "eden-duo",
         limit: Int = 50,
-    ) = searchGames(catalog, "switch", catalog.player(player), query, limit).map { it.id }
+    ) = searchGames(catalog, "switch", query, limit).map { it.id }
 
     @Test
     fun matchesEveryWordInAnyCase() {
@@ -29,19 +27,8 @@ class GameSearchTest {
     }
 
     @Test
-    fun givesANativePortOnlyItsOwnGame() {
-        assertEquals(listOf("peanuts-native"), ids("", player = "peanuts-native"))
-        assertEquals(listOf("peanuts-native"), ids("anything", player = "peanuts-native"))
-    }
-
-    @Test
-    fun neverGivesAnEmulatorANativePort() {
-        assertTrue("peanuts-native" !in searchGames(catalog, "switch", eden, "", 1000).map { it.id })
-    }
-
-    @Test
     fun listsTheConsolesGamesAlphabeticallyForAnEmptyQueryUpToTheLimit() {
-        val all = searchGames(catalog, "switch", eden, "", 1000).map { it.title }
+        val all = searchGames(catalog, "switch", "", 1000).map { it.title }
         assertEquals(all.sortedBy { it.lowercase() }, all)
         assertEquals(3, ids("", limit = 3).size)
     }
