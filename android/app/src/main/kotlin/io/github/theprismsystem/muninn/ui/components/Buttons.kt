@@ -103,3 +103,36 @@ fun PrimaryButton(
         }
     }
 }
+
+/**
+ * The second action beside or under a primary one: a transparent pill with a 1 dp outline and
+ * chalk text. Focus draws the same ring and gap as the primary button.
+ */
+@Composable
+fun OutlineButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Fill the column it sits in, under a wide primary button. */
+    wide: Boolean = false,
+) {
+    val focusable = rememberFocusable()
+    val ring = if (focusable.focused) LocalSplitsColors.current.focus else Color.Transparent
+    Box(
+        modifier
+            .control(focusable, onClick, enabled = true)
+            .border(Size.focusBorder, ring, PillShape)
+            .padding(Size.focusBorder + Size.focusGap),
+    ) {
+        Box(
+            Modifier
+                .then(if (wide) Modifier.fillMaxWidth() else Modifier)
+                .height(Size.primaryButton)
+                .border(Size.seam, MaterialTheme.colorScheme.outline, PillShape)
+                .padding(horizontal = Size.primaryButtonPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MuninnType.splitName, maxLines = 1)
+        }
+    }
+}

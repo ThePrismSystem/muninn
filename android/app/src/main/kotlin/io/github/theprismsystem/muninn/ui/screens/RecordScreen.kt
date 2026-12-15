@@ -40,6 +40,7 @@ import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
+import io.github.theprismsystem.muninn.ui.components.OutlineButton
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
@@ -173,7 +174,7 @@ private fun RecordHome(
                     Text(stringResource(R.string.typed_title), style = MuninnType.title)
                     Text(stringResource(R.string.typed_body), style = MuninnType.body, color = soft)
                     Text(stringResource(R.string.typed_weight), style = MuninnType.label, color = muted)
-                    TonalButton(
+                    OutlineButton(
                         stringResource(R.string.start_typed),
                         onClick = { act(SessionAction.OpenSetup(Entry.TYPED)) },
                         modifier = Modifier.padding(top = Space.sm),
@@ -202,7 +203,11 @@ private fun Readiness(
         return
     }
     Text(copy.body, style = MuninnType.body, color = soft)
-    Row(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Row(
+        Modifier.padding(top = Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         PrimaryButton(
             copy.action,
             onClick = {
@@ -217,7 +222,7 @@ private fun Readiness(
             modifier = Modifier.focusRequester(focus),
         )
         if (copy.checkAgain) {
-            TonalButton(
+            OutlineButton(
                 stringResource(R.string.check_again),
                 onClick = { act(SessionAction.ReadDevice) },
             )

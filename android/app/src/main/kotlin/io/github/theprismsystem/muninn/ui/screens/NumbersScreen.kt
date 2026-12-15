@@ -126,6 +126,8 @@ internal fun IssueLine(text: String) {
 @Composable
 internal fun GlitchCards(
     chosen: Glitches?,
+    /** Attached to the first card, for a screen that opens on the question. */
+    first: FocusRequester? = null,
     onChoose: (Glitches) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -137,7 +139,17 @@ internal fun GlitchCards(
                         choice.detail,
                         chosen = chosen == choice.answer,
                         onClick = { onChoose(choice.answer) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (first != null && choice == GLITCH_CHOICES.first()) {
+                                        Modifier.focusRequester(first)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                     )
                 }
             }

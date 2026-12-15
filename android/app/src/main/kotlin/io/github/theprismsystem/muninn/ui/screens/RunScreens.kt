@@ -36,11 +36,11 @@ import io.github.theprismsystem.muninn.session.RecordedRun
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
+import io.github.theprismsystem.muninn.ui.components.OutlineButton
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.ReadoutNumber
 import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
-import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Space
@@ -119,6 +119,7 @@ fun AnswerScreen(
     val readout = remember(session.id, index, frames.size) { answerReadout(frames, session.info.targetFps) }
     var glitches by rememberSaveable(session.id, index) { mutableStateOf(saved?.glitches?.takeIf { editing }) }
     val driver = session.driverLabel(index, catalog)
+    val question = remember { FocusRequester() }
     Column {
         TitleRow(if (editing) stringResource(R.string.changing_answer) else driverCount(session))
         RecordColumns(
@@ -132,7 +133,7 @@ fun AnswerScreen(
                             color = LocalSplitsColors.current.textSoft,
                         )
                     }
-                    GlitchCards(glitches) { glitches = it }
+                    GlitchCards(glitches, question) { glitches = it }
                 }
             },
             right = {
@@ -155,6 +156,7 @@ fun AnswerScreen(
             },
         )
     }
+    LaunchedEffect(session.id, index) { question.requestFocus() }
 }
 
 /** What a recorded run measured: its average as the readout, then its 1% low and frame count. */
@@ -210,10 +212,11 @@ fun IncompleteScreen(
                     modifier = Modifier.padding(top = Space.md).focusRequester(again),
                     wide = true,
                 )
-                TonalButton(
+                OutlineButton(
                     stringResource(R.string.it_crashed),
                     onClick = { act(SessionAction.Crashed) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm),
+                    modifier = Modifier.padding(top = Space.xs),
+                    wide = true,
                 )
                 DiscardLink(
                     stringResource(R.string.discard_session),

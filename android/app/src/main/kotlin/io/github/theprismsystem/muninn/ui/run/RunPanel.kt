@@ -20,6 +20,7 @@ import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.PanelCopy
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
 import io.github.theprismsystem.muninn.ui.components.seamBelow
+import io.github.theprismsystem.muninn.ui.components.tightPunctuation
 import io.github.theprismsystem.muninn.ui.screens.RunList
 import io.github.theprismsystem.muninn.ui.screens.StatusLine
 import io.github.theprismsystem.muninn.ui.screens.temps
@@ -65,7 +66,7 @@ fun RunPanel(
         Column(Modifier.weight(1f)) {
             FadingColumn(Modifier.weight(1f, fill = false).padding(top = Space.sm)) { RunList(copy.lines, live = true) }
             Text(
-                copy.clock,
+                tightPunctuation(copy.clock),
                 style = MuninnType.liveTimer,
                 color = scheme.onSurface,
                 textAlign = TextAlign.Center,

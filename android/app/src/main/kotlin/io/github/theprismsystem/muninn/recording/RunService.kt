@@ -52,6 +52,7 @@ import kotlin.math.roundToInt
 private const val NOTIFICATION_ID = 1
 private const val CHANNEL = "runs"
 private const val TEMPERATURE_POLL_MS = 5_000L
+private const val PASS_THROUGH_ALPHA = 0.8f
 
 /**
  * Keeps a recorded run going while the game is in front, and shows its bar over the game on the
@@ -153,6 +154,10 @@ class RunService :
                             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                         )
                     params.gravity = Gravity.TOP or Gravity.END
+                    // Clear of the screen's corner by the same margin on both sides.
+                    val inset = (Space.md.value * resources.displayMetrics.density).roundToInt()
+                    params.x = inset
+                    params.y = inset
                     added(Display.DEFAULT_DISPLAY, params) {
                         val phase by parts.recorder.phase.collectAsState()
                         val view by Recorders.view.collectAsState()
@@ -179,6 +184,9 @@ class RunService :
                             WindowManager.LayoutParams.MATCH_PARENT,
                             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                         )
+                    // Android lets touches through another app's overlay only at this opacity or
+                    // less, and caps it here anyway; the game under the panel stays touchable.
+                    params.alpha = PASS_THROUGH_ALPHA
                     added(bottom, params) {
                         val phase by parts.recorder.phase.collectAsState()
                         val view by Recorders.view.collectAsState()
@@ -203,18 +211,26 @@ class RunService :
         )
     }
 
-    /** An overlay window that never takes focus, so the game keeps the controller. */
+    /**
+     * An overlay window that never takes focus, so the game keeps the controller. It's laid out
+     * from the display's edges, past any system bar: the bar stays put when a game shows or hides
+     * the status bar, and the panel covers the whole bottom screen.
+     */
     private fun overlayParams(
         size: Int,
         flags: Int,
     ): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
-            size,
-            size,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or flags,
-            PixelFormat.TRANSLUCENT,
-        )
+        WindowManager
+            .LayoutParams(
+                size,
+                size,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or flags,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
 
     /** [content] in a new window on [displayId], or null when the display is gone or overlays aren't allowed. */
     private fun added(
@@ -224,10 +240,6 @@ class RunService :
     ): Overlay? {
         val display = getSystemService(DisplayManager::class.java).getDisplay(displayId) ?: return null
         val context = createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-        // The bar keeps clear of the screen's corner by the same margin on both sides.
-        val inset = (Space.md.value * context.resources.displayMetrics.density).roundToInt()
-        params.x = inset
-        params.y = inset
         val view =
             ComposeView(context).apply {
                 setViewTreeLifecycleOwner(this@RunService)
