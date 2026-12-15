@@ -70,9 +70,11 @@ also read `site/fixtures/sample` in place as assets and open on it, and the Data
 switches between Sample and Live. Release builds carry no sample. Debug builds also have
 Data > Debug info, which lists what the app reads from the device and the catalog: the
 chip and what Muninn made of it, the displays, each catalog player and whether it's
-installed, every launchable app's package name, and the sessions sent or waiting. Copy
-and Share give the whole report as plain text. Build it with `./gradlew assembleDebug` in
-`android/`.
+installed, every launchable app's package name, and the sessions sent or waiting. Its
+Frame capture section says whether Shizuku is ready, and for each installed catalog player,
+the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb shell setprop
+debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
+report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 
 The Record tab runs typed sessions against the live catalog: the owner picks a player, a
 game and the drivers, switches each driver in the player, types in what its overlay showed
@@ -80,6 +82,12 @@ and submits. The app signs each session and keeps it in an outbox under
 `noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
 builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
 survives the app closing.
+
+Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
+`dumpsys SurfaceFlinger --list` and `dumpsys SurfaceFlinger --latency <layer>`. The code
+that reads their output is plain Kotlin, tested with a fake shell and with real emulator
+output saved in `android/app/src/test/resources/surfaceflinger`. Recording sessions with it
+comes in a later plan.
 
 To try a session on the emulator, start it with `-memory 8192` and run `adb shell setprop
 debug.muninn.soc SM8550`: debug builds then read the chip as a Thor Base's. The player has
@@ -95,7 +103,19 @@ example `$ANDROID_HOME/emulator/emulator -avd muninn-thor -no-window -no-audio -
 screencap -p` captures the top screen. The second display is virtual, so capture it with
 `adb emu screenrecord screenshot <dir> --display 1`. `adb emu multidisplay del 1` removes it
 to check the one-display path, and `adb emu multidisplay add 1 1240 1080 320 1739` puts it
-back. Frame capture, Shizuku and the real bottom screen still need the maintainer's Thor.
+back.
+
+Shizuku runs on the emulator too: install the APK from its GitHub release, then start its
+server with `adb shell "$(adb shell pm path moe.shizuku.privileged.api | sed
+'s/package://;s/base.apk//' | tr -d '\r')lib/x86_64/libshizuku.so"`. The camera preview
+draws continuously, so it stands in for a game. Open the camera on the top screen, start
+Muninn on the second display with `adb shell am start --display 2 -n
+io.github.theprismsystem.muninn.debug/io.github.theprismsystem.muninn.MainActivity`
+(Android numbers that display 2; the emulator console calls it 1), run `adb shell setprop
+debug.muninn.probe com.android.camera2`, and Debug info captures the camera's frames.
+Muninn started on the second display shows no bottom panel, since a Presentation can't use
+the built-in display. Capturing a real game, and the real bottom screen, still need the
+maintainer's Thor.
 
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
@@ -142,9 +162,10 @@ and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` i
 
 ## Testing on a device
 
-- Frame capture through Shizuku only works on a real device. Keep it behind an
-  interface so unit tests use a fake, and ask the maintainer to run device checks on
-  their Thor, which starts Shizuku at boot.
+- Frame capture through Shizuku needs a device or the emulator with Shizuku started over
+  adb. Keep it behind an interface so unit tests use a fake. The emulator can only
+  capture its camera preview, so ask the maintainer to check real games on their Thor,
+  which starts Shizuku at boot.
 - The app can't change another app's driver. Each emulator picks its driver in its own
   settings, and the user switches it there.
 

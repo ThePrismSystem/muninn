@@ -98,7 +98,7 @@ git commit -m "feat(android): compute recorded metrics like scoring does"
 - `readsAnEmptyLayer`: `latency-container.txt` gives no presents and `full == false`; `"16666666\n"` alone (a missing layer) gives the same.
 - `skipsFramesNotPresentedYet`: a dump with rows `1 0 1`, `2 9223372036854775807 2`, `3 30 3` and a cut-off last row `4\t40` gives presents `[30]`.
 - `rejectsOutputThatIsntALatencyDump`: `parseLatency("")` and `parseLatency("Permission Denial")` are null.
-- `findsThePlayersLayers`: `candidateLayers(list.txt, listOf("com.android.camera2"))` equals `["d7d6818 com.android.camera2/com.android.camera.CameraActivity#113", "com.android.camera2/com.android.camera.CameraActivity#120"]`, so `ActivityRecord{…}` and `ActivityRecordInputSink` rows drop out. A layer matches a package when its name contains `"<package>/"`. Rows starting `ActivityRecord`, `Background for ` or `Bounds for `, or containing `ActivityRecordInputSink` or `animation-leash`, are left out.
+- `findsThePlayersLayers`: `candidateLayers(list.txt, listOf("com.android.camera2"))` equals `["d7d6818 com.android.camera2/com.android.camera.CameraActivity#113", "com.android.camera2/com.android.camera.CameraActivity#120"]`, so `ActivityRecord{…}` and `ActivityRecordInputSink` rows drop out. A layer matches a package when its name contains `"<package>/"`. Rows starting `ActivityRecord`, "Background for " or "Bounds for ", or containing `ActivityRecordInputSink` or `animation-leash`, are left out.
 - `picksTheLayerThatDrewMostInTheLastSecond`: with `nowNs` 10 s, of a layer with 120 presents spread over the last second and one with 10, `busiestLayer` picks the first. A layer whose 127 presents all end 5 s before `nowNs` loses to one with 10 in the last second. With no present in the last second, or every latency empty, it returns null.
 
 - [ ] **Step 2: Run the tests to verify they fail**
@@ -386,9 +386,9 @@ Copy, through the humanizer skill:
 
 | Player probe              | Its line's value                                  |
 | ------------------------- | ------------------------------------------------- |
-| Layer and a rate, no gaps | "<layer>, <fps> fps over 2 s" (one decimal)       |
-| Layer and a rate, gaps    | "<layer>, <fps> fps over 2 s, some frames missed" |
-| Layer, no rate            | "<layer>, too few frames to measure"              |
+| Layer and a rate, no gaps | `{layer}, {fps} fps over 2 s` (one decimal)       |
+| Layer and a rate, gaps    | `{layer}, {fps} fps over 2 s, some frames missed` |
+| Layer, no rate            | `{layer}, too few frames to measure`              |
 | No layer                  | "No layer drawing now"                            |
 
 With no player probed and Shizuku ready: "None of the catalog's players is installed". `lost` adds a last line, "Probe": "Shizuku stopped answering". A null probe gives "Not checked".
