@@ -60,6 +60,18 @@ describe("a valid session", () => {
     expect(sessionIssues(fixture, testRules)).toEqual([]);
   });
 
+  test("of the app's recorded session fixture has no issues", () => {
+    const fixture = submissionSchema.parse(
+      JSON.parse(
+        readFileSync(
+          new URL("../../shared/fixtures/submission-recorded.json", import.meta.url),
+          "utf8",
+        ),
+      ),
+    );
+    expect(sessionIssues(fixture, testRules)).toEqual([]);
+  });
+
   test("runs a console game on a native port", () => {
     expect(paths(typedSubmission({ player: "peanuts-native", game: "alpha-quest" }))).toEqual([]);
   });

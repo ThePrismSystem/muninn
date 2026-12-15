@@ -207,3 +207,12 @@ describe("the app's typed session fixture", () => {
     expect(submissionSchema.safeParse(fixture).success).toBe(true);
   });
 });
+
+describe("the app's recorded session fixture", () => {
+  test("is a valid submission", () => {
+    const fixture: unknown = JSON.parse(
+      readFileSync(new URL("../../fixtures/submission-recorded.json", import.meta.url), "utf8"),
+    );
+    expect(submissionSchema.safeParse(fixture).success).toBe(true);
+  });
+});
