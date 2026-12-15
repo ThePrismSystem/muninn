@@ -51,6 +51,16 @@ object MuninnType {
             lineHeight = 54.sp,
             letterSpacing = Tight,
         )
+
+    /** The run clock on the bottom screen during a recorded run; one per screen. */
+    val liveTimer =
+        TextStyle(
+            fontFamily = AzeretMono,
+            fontWeight = FontWeight.Bold,
+            fontSize = 104.sp,
+            lineHeight = 94.sp,
+            letterSpacing = Tight,
+        )
     val largeDelta =
         TextStyle(fontFamily = AzeretMono, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = Snug)
     val headline =

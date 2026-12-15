@@ -227,11 +227,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Recorders.muninnDisplay.value = display?.displayId ?: Display.DEFAULT_DISPLAY
         displays.registerDisplayListener(displayListener, null)
         attachBottomScreen()
     }
 
     override fun onStop() {
+        Recorders.muninnDisplay.value = null
         displays.unregisterDisplayListener(displayListener)
         detachBottomScreen()
         super.onStop()

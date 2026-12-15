@@ -116,6 +116,10 @@
     <string name="record_again">Record it again</string>
     <string name="it_crashed">It crashed</string>
     <string name="check_again">Check again</string>
+    <string name="start_warm_up">Start warm-up</string>
+    <string name="stop_run">Stop</string>
+    <string name="runs_channel">Runs</string>
+    <string name="run_notification">Timing %1$s in %2$s</string>
     <string name="checking_shizuku">Checking for Shizuku.</string>
     <string name="privacy_line_recorded">Muninn sends each run\'s frame times with the Thor model, its Android build, the player\'s version and the temperatures. Frame times stay private. The server keeps only a keyed hash of this Thor\'s ID.</string>
     <plurals name="minutes">

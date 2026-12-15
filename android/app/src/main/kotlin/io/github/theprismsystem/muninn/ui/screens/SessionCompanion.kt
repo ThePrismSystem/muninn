@@ -146,7 +146,7 @@ private fun LiveSplits(
 }
 
 /** "36.1 °C, started at 33.8 °C", the numbers alone in mono. */
-private fun temps(
+internal fun temps(
     template: String,
     now: Double?,
     start: Double,
@@ -164,7 +164,7 @@ private fun temps(
 
 /** A 36 dp line with a top seam, pinned to the bottom of the bottom screen. */
 @Composable
-private fun StatusLine(
+internal fun StatusLine(
     start: String?,
     end: AnnotatedString,
 ) {

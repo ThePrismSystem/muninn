@@ -30,6 +30,9 @@ object Recorders {
     /** What the bar and the live panel show for the run armed now. */
     val view = MutableStateFlow<RunView?>(null)
 
+    /** The display Muninn's activity is started on, or null while it's stopped; no overlay covers it. */
+    val muninnDisplay = MutableStateFlow<Int?>(null)
+
     fun get(context: Context): Parts = parts ?: synchronized(this) { parts ?: build(context.applicationContext) }
 
     private fun build(app: Context): Parts {

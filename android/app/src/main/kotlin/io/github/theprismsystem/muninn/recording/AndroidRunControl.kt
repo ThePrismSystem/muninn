@@ -39,6 +39,7 @@ class AndroidRunControl(
         val packages = playerOverride?.let(::listOf) ?: request.packages
         Recorders.view.value = view
         parts.recorder.arm(request.copy(packages = packages))
+        context.startForegroundService(Intent(context, RunService::class.java))
         val open = packages.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) } ?: return
         val top = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
         context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), top.toBundle())

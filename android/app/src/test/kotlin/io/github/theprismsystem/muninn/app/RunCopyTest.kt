@@ -14,6 +14,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 private const val NS_PER_MS = 1_000_000L
+private const val WARM_UP_ENDS_NS = 30_000 * NS_PER_MS
 
 class RunCopyTest {
     private val minute = (0L..1_800L).map { it * 33_333_333L }
@@ -116,5 +117,89 @@ class RunCopyTest {
             "Switch Eden Duo to the stock driver",
             switchHeading(session.copy(step = Step.Switch(1)), sampleCatalog()),
         )
+    }
+
+    private val view =
+        RunView(
+            player = "Eden Duo",
+            driver = "k11mch1 v26.1.0",
+            game = "Tears of the Kingdom",
+            targetFps = 30.0,
+            lines =
+                listOf(
+                    RunLine("Stock", "30.0 fps · low 28.0", RunState.DONE),
+                    RunLine("k11mch1 v26.1.0", "now", RunState.NOW),
+                    RunLine("Turnip", "after that", RunState.LATER),
+                ),
+            count = "Driver 2 of 3",
+            sessionStartTempC = 33.8,
+        )
+    private val warming = RunPhase.WarmingUp(WARM_UP_ENDS_NS)
+    private val fiveSixIn = 5_600 * NS_PER_MS
+    private val recording = RunPhase.Recording(startNs = 100 * NS_PER_MS, averageFps = 27.6)
+    private val fortyTwoIn = 42_100 * NS_PER_MS
+
+    @Test
+    fun keepsTheOverlaysOffMuninn() {
+        assertEquals(RunOverlays(bar = true, panel = true), runOverlays(null))
+        assertEquals(RunOverlays(bar = false, panel = false), runOverlays(0))
+        assertEquals(RunOverlays(bar = true, panel = false), runOverlays(4))
+    }
+
+    @Test
+    fun saysWhatTheBarDoesInEachPhase() {
+        assertEquals(BarCopy("k11mch1 v26.1.0", null, live = false, BarButton.START), barCopy(RunPhase.Armed, view, 0))
+        assertEquals(BarCopy("Looking for Eden Duo", null, live = false, null), barCopy(RunPhase.Finding, view, 0))
+        assertEquals(BarCopy("Warming up", "0:24", live = true, BarButton.STOP), barCopy(warming, view, fiveSixIn))
+        assertEquals(
+            BarCopy("Recording k11mch1 v26.1.0", "0:42", live = true, BarButton.STOP),
+            barCopy(recording, view, fortyTwoIn),
+        )
+        assertEquals(
+            BarCopy("Can't see Eden Duo drawing", null, live = false, BarButton.RETRY),
+            barCopy(RunPhase.Blocked(Blocker.NO_GAME), view, 0),
+        )
+        assertEquals(
+            BarCopy("Can't reach Shizuku", null, live = false, BarButton.RETRY),
+            barCopy(RunPhase.Blocked(Blocker.NO_SHIZUKU), view, 0),
+        )
+        assertEquals(null, barCopy(RunPhase.Idle, view, 0))
+        assertEquals(null, barCopy(RunPhase.Finished(complete), view, 0))
+    }
+
+    @Test
+    fun showsTheWarmUpOnTheBottomScreen() {
+        val panel = panelCopy(warming, view, fiveSixIn)
+        assertEquals(
+            PanelCopy(
+                header = "Tears of the Kingdom · Eden Duo",
+                target = "target 30 fps",
+                lines = listOf(view.lines[0], RunLine("k11mch1 v26.1.0", "warming up", RunState.NOW), view.lines[2]),
+                clock = "0:24.4",
+                caption = "Warming up k11mch1 v26.1.0. Keep playing in the same area; recording starts at zero.",
+                status = "Driver 2 of 3 · warming up",
+            ),
+            panel,
+        )
+        val finding = panelCopy(RunPhase.Finding, view, 0)
+        assertEquals("looking for the game", finding?.lines?.get(1)?.detail)
+        assertEquals("0:30.0", finding?.clock)
+        assertEquals(panel?.caption, finding?.caption)
+    }
+
+    @Test
+    fun showsTheCaptureOnTheBottomScreen() {
+        val panel = panelCopy(recording, view, fortyTwoIn)
+        assertEquals("27.6 fps so far", panel?.lines?.get(1)?.detail)
+        assertEquals("0:42.0", panel?.clock)
+        assertEquals("Recording k11mch1 v26.1.0. Keep playing in the same area.", panel?.caption)
+        assertEquals("Driver 2 of 3 · warm-up done", panel?.status)
+        assertEquals(
+            "warming up",
+            panelCopy(recording.copy(averageFps = null), view, fortyTwoIn)?.lines?.get(1)?.detail,
+        )
+        assertEquals(null, panelCopy(RunPhase.Armed, view, 0))
+        assertEquals(null, panelCopy(RunPhase.Blocked(Blocker.NO_GAME), view, 0))
+        assertEquals(null, panelCopy(RunPhase.Finished(complete), view, 0))
     }
 }
