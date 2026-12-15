@@ -410,7 +410,7 @@ With no player probed and Shizuku ready: "None of the catalog's players is insta
 - `wordsEachShizukuStatus`: one assertion per row of the first table.
 - `wordsEachPlayerProbe`: one assertion per row of the second table.
 - `saysWhenShizukuStopped`: `lost` gives the "Probe" line.
-- `listsEachProbedPlayer`: "Eden Duo" with layer "SurfaceView[dev.igawa6.edenduo/x](BLAST)#12" at 59.94 gives the value "SurfaceView[dev.igawa6.edenduo/x](BLAST)#12, 59.9 fps over 2 s".
+- `listsEachProbedPlayer`: "Eden Duo" with layer `SurfaceView[dev.igawa6.edenduo/x](BLAST)#12` at 59.94 gives the value `SurfaceView[dev.igawa6.edenduo/x](BLAST)#12, 59.9 fps over 2 s`.
 - `saysNotCheckedWithoutAProbe`.
 
 - [ ] **Step 2: Run the tests to verify they fail**
