@@ -99,7 +99,7 @@ export const publishedCatalogSchema = z.strictObject({
   players: z.array(playerSchema),
   driverSources: z.array(driverSourceSchema),
   thorModels: z.array(thorModelSchema),
-  games: z.array(z.strictObject({ id: slug, title: text, console: slug, nativePort: z.boolean() })),
+  games: z.array(z.strictObject({ id: slug, title: text, console: slug })),
   releases: z.record(slug, z.array(releaseSchema)),
 });
 
@@ -111,12 +111,11 @@ export type Game = z.infer<typeof gameSchema>;
 export type GamesFile = z.infer<typeof gamesFileSchema>;
 export type RawCatalog = z.infer<typeof rawCatalogSchema>;
 
-/** A game on one console. A native port is its own game, named after the port. */
+/** A game on one console. */
 export interface CatalogGame {
   readonly id: string;
   readonly title: string;
   readonly console: string;
-  readonly nativePort: boolean;
 }
 
 export type Catalog = Omit<RawCatalog, "games"> & { readonly games: CatalogGame[] };

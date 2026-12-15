@@ -158,17 +158,14 @@ describe("validateCatalog", () => {
     expect(issuesOf(raw)[0]?.path).toBe("thorModels[0].gpuGroup");
   });
 
-  test("lists each console's games and makes each native port a game", () => {
+  test("lists each console's games and no player", () => {
     const catalog = validateCatalog(
       withGames({ switch: { source: "Curated by pull request", games: [alphaQuest] } }, [
         edenDuo,
         peanutsNative,
       ]),
     );
-    expect(catalog.games).toEqual([
-      { id: "alpha-quest", title: "Alpha Quest", console: "switch", nativePort: false },
-      { id: "peanuts-native", title: "Peanuts Native", console: "switch", nativePort: true },
-    ]);
+    expect(catalog.games).toEqual([{ id: "alpha-quest", title: "Alpha Quest", console: "switch" }]);
   });
 
   test("rejects a games file for an unknown console", () => {
@@ -183,12 +180,12 @@ describe("validateCatalog", () => {
     ]);
   });
 
-  test("rejects a game that collides with a native port", () => {
-    const collision = { id: "peanuts-native", title: "Peanuts" };
-    expectIssues(
-      withGames({ switch: { source: "No-Intro", games: [collision] } }, [edenDuo, peanutsNative]),
-      [{ path: "games.switch.games[0].id", message: 'duplicate id "peanuts-native"' }],
+  test("accepts a game that shares a native port's id", () => {
+    const shared = { id: "peanuts-native", title: "Peanuts" };
+    const catalog = validateCatalog(
+      withGames({ switch: { source: "No-Intro", games: [shared] } }, [edenDuo, peanutsNative]),
     );
+    expect(catalog.games).toEqual([{ id: "peanuts-native", title: "Peanuts", console: "switch" }]);
   });
 
   test("names the catalog itself when it isn't an object", () => {

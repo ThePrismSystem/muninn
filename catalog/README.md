@@ -36,8 +36,8 @@ pnpm --filter @muninn/scoring score games --dat <file> --source "No-Intro: <DAT 
 pnpm --filter @muninn/scoring score games --gametdb <file> --source "GameTDB: SwitchTDB (<version>)" --out "$PWD/catalog/games/switch.json"
 ```
 
-Pass absolute paths, since the command runs from `scoring/`. A native port needs no
-entry: it shows up as a game of its own, under its player's name.
+Pass absolute paths, since the command runs from `scoring/`. A native port picks from
+its console's games, the same as an emulator.
 
 The catalog holds names and links only. Never add driver files, game files, ROMs, BIOS
 files or keys.

@@ -29,12 +29,20 @@ class DataFormatTest {
     }
 
     @Test
+    fun readsACatalogGameThatStillCarriesNativePort() {
+        val title = "\"title\": \"Tears of the Kingdom\""
+        val older = fixture("sample/catalog.json").replaceFirst(title, "$title, \"nativePort\": false")
+        val games = DataFormat.parseCatalog(older).games
+        assertEquals(CatalogGame("tears-of-the-kingdom", "Tears of the Kingdom", "switch"), games.first())
+    }
+
+    @Test
     fun parsesTheSampleCatalogStrictly() {
         val catalog = strict.decodeFromString(Catalog.serializer(), fixture("sample/catalog.json"))
         assertEquals(4, catalog.consoles.size)
         assertEquals(4, catalog.players.size)
         assertEquals(4, catalog.thorModels.size)
-        assertEquals(37, catalog.games.size)
+        assertEquals(36, catalog.games.size)
         assertEquals(
             "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
             catalog.releases

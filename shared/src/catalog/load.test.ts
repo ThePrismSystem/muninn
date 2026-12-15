@@ -54,12 +54,7 @@ describe("loadCatalog", () => {
       ["thor-lite", "adreno-650"],
     ]);
     expect(catalog.driverSources).toHaveLength(7);
-    expect(catalog.games).toContainEqual({
-      id: "peanuts-native",
-      title: "Peanuts Native",
-      console: "switch",
-      nativePort: true,
-    });
+    expect(catalog.games.some((game) => game.id === "peanuts-native")).toBe(false);
   });
 
   test("names a games file that isn't valid JSON", () => {
@@ -73,7 +68,7 @@ describe("loadCatalog", () => {
   test("loads a catalog without a games folder", () => {
     const dir = catalogCopy();
     rmSync(path.join(dir, "games"), { recursive: true });
-    expect(loadCatalog(dir).games.every((game) => game.nativePort)).toBe(true);
+    expect(loadCatalog(dir).games).toEqual([]);
   });
 
   test("names the file that isn't valid JSON", () => {

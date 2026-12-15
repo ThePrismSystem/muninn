@@ -73,13 +73,12 @@ data class ThorModel(
     val ramGb: Int,
 )
 
-/** A game on one console. A native port is its own game, named after the port. */
+/** A game on one console. */
 @Serializable
 data class CatalogGame(
     val id: String,
     val title: String,
     val console: String,
-    val nativePort: Boolean,
 )
 
 /** A driver release found on GitHub. */

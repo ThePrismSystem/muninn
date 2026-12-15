@@ -117,11 +117,11 @@ private fun GamePicker(
     onPick: (String) -> Unit,
 ) {
     val console = setup.console ?: return
-    val player = catalog.players.find { it.id == setup.player } ?: return
+    if (catalog.players.none { it.id == setup.player }) return
     val query = rememberTextFieldState()
     val search = remember { FocusRequester() }
     val typed = query.text.toString()
-    val games = remember(catalog, console, player, typed) { searchGames(catalog, console, player, typed) }
+    val games = remember(catalog, console, typed) { searchGames(catalog, console, typed) }
     PickerTitle(stringResource(R.string.choose_game))
     SearchField(
         query,

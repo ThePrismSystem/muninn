@@ -15,8 +15,10 @@ question on Reddit or Discord can be answered with a URL.
 ## Terms
 
 - **Player:** anything that runs a game. It's either an emulator (Eden Duo, NetherSX2,
-  Dolphin) or a native port (Peanuts Native, Banana Native, Pocket Native), and the app
-  tags each one with which it is.
+  Dolphin) or a native port, and the app tags each one with which it is. A native port
+  (Peanuts Native, Asterwake, Banana Native, Pocket Native) rebuilds a dump of a game the
+  owner has, so the game's own code runs on the Thor's CPU with no emulated console. Each
+  one runs many of its console's games.
 - **Console:** the system a game was made for. Browsing goes console first, then the
   players for that console. A player that runs several consoles, such as Dolphin for
   GameCube and Wii, is listed under each one and shows results for that console's games.
@@ -331,9 +333,9 @@ shared/    Submission and dataset schemas used by api, scoring and site
   driver repositories and adds them to the catalog it publishes with the dataset, so the
   app picks them up without a new release.
 - **Games:** console games come from 1G1R lists built from No-Intro and Redump DATs,
-  stored as titles only. A native port is its own game entry. PC games for GameNative
-  and similar apps come from a separate list. Games are always picked from a list,
-  never typed.
+  stored as titles only. Every player, native ports included, picks from its console's
+  list. PC games for GameNative and similar apps come from a separate list. Games are
+  always picked from a list, never typed.
 - **Frame capture:** a Shizuku user service reads SurfaceFlinger's frame timestamps for
   the player's layer during the 60 seconds. It sits behind an interface, so tests use a
   fake.
@@ -363,7 +365,7 @@ shared/    Submission and dataset schemas used by api, scoring and site
 
 - How the frame timestamps are polled and turned into metrics, within the rules above.
 - Which sensor the cooldown wait reads.
-- Where game titles come from for Switch, PC and each native port.
+- Where game titles come from for Switch and PC.
 - Endpoint shapes, the D1 schema and the dataset format.
 - The chart library.
 - How Kotlin code reads the shared schema.
