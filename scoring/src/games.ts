@@ -126,8 +126,7 @@ const DEMO_TITLE = /\bdemo(?: version)?$/i;
 
 /**
  * Reads a GameTDB database (such as SwitchTDB) and keeps each English title once,
- * leaving out demos and tools. Releases whose titles differ only in case or punctuation
- * (the same id) merge, keeping the first spelling in sorted order.
+ * leaving out demos and tools.
  */
 export function switchTdbTitles(xml: string): string[] {
   const titles = [...xml.matchAll(TDB_GAME)].flatMap((match) => {
@@ -140,6 +139,14 @@ export function switchTdbTitles(xml: string): string[] {
     const gameTitle = decode(englishTitle).trim();
     return gameTitle === "" || DEMO_TITLE.test(gameTitle) ? [] : [gameTitle];
   });
+  return oncePerId(titles);
+}
+
+/**
+ * The titles in sorted order, one per game id. Titles that differ only in case or
+ * punctuation share an id; the first in sorted order stays.
+ */
+export function oncePerId(titles: readonly string[]): string[] {
   const bySlug = new Map<string, string>();
   for (const gameTitle of [...titles].sort((left, right) => left.localeCompare(right))) {
     if (!bySlug.has(slugify(gameTitle))) {

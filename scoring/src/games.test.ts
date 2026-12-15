@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   gamesFile,
   gamesFileJson,
+  oncePerId,
   oneGameOneRom,
   parseDat,
   slugify,
@@ -137,6 +138,12 @@ const SWITCH_TDB = `<?xml version="1.0" encoding="UTF-8"?>
     <genre>demonstration-free,action</genre>
   </game>
 </datafile>`;
+
+describe("oncePerId", () => {
+  test("keeps the first spelling of each id in sorted order", () => {
+    expect(oncePerId(["Beta", "alpha", "Alpha"])).toEqual(["alpha", "Beta"]);
+  });
+});
 
 describe("switchTdbTitles", () => {
   test("keeps each English title once, without demos, tools or other spellings", () => {
