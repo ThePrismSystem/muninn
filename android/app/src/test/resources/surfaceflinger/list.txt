@@ -1,0 +1,119 @@
+Display 0 name="Built-in Screen"#3
+WindowedMagnification:0:31#4
+HideDisplayCutout:0:14#5
+OneHanded:0:14#6
+FullscreenMagnification:0:12#7
+Leaf:0:1#8
+WallpaperWindowToken{7d67753 token=android.os.Binder@4f026b7}#58
+b8a856b com.android.systemui.wallpapers.ImageWallpaper#69
+com.android.systemui.wallpapers.ImageWallpaper#70
+Wallpaper BBQ wrapper#71
+DefaultTaskDisplayArea#9
+Task=1#45
+Task=82#75
+e8a7049 ActivityRecordInputSink com.google.android.apps.nexuslauncher/.NexusLauncherActivity#84
+ActivityRecord{524e05a u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}#76
+8221af7 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#112
+Task=3#49
+Task=4#50
+Dim layer#54
+Task=5#51
+Dim layer#55
+Task=83#78
+2ba8097 ActivityRecordInputSink com.android.camera2/com.android.camera.CameraActivity#85
+ActivityRecord{50af6a2 u0 com.android.camera2/com.android.camera.CameraActivity}#79
+d7d6818 com.android.camera2/com.android.camera.CameraActivity#113
+com.android.camera2/com.android.camera.CameraActivity#120
+ImeContainer#12
+WindowToken{3e18c59 type=2011 android.os.Binder@a9ab8a0}#140
+Surface(name=ab7e3eb InputMethod)/@0x919efe1 - animation-leash of insets_animation#143
+ab7e3eb InputMethod#141
+Leaf:3:12#10
+WindowToken{ae6c892 type=2038 android.os.BinderProxy@89444b8}#52
+9730c7 ShellDropTarget#53
+ImePlaceholder:13:14#11
+OneHanded:15:15#13
+FullscreenMagnification:15:15#14
+Leaf:15:15#15
+WindowToken{fd18c19 type=2000 android.os.BinderProxy@1e7e763}#66
+Surface(name=93e74de StatusBar)/@0xe65d0d5 - animation-leash of insets_animation#146
+93e74de StatusBar#67
+StatusBar#74
+HideDisplayCutout:16:16#16
+OneHanded:16:16#17
+FullscreenMagnification:16:16#18
+Leaf:16:16#19
+OneHanded:17:17#20
+FullscreenMagnification:17:17#21
+Leaf:17:17#22
+WindowToken{afb5c7 type=2040 android.os.BinderProxy@9e381e1}#64
+31d37f4 NotificationShade#65
+HideDisplayCutout:18:23#23
+OneHanded:18:23#24
+FullscreenMagnification:18:23#25
+Leaf:18:23#26
+Leaf:24:25#27
+WindowToken{ef7f259 type=2024 android.os.BinderProxy@92add6e}#128
+1626be7 EdgeBackGestureHandler0#129
+HideDisplayCutout:26:31#28
+OneHanded:26:31#29
+FullscreenMagnification:26:27#30
+Leaf:26:27#31
+Leaf:28:28#32
+FullscreenMagnification:29:31#33
+Leaf:29:31#34
+HideDisplayCutout:32:35#35
+OneHanded:32:32#36
+Leaf:32:32#37
+FullscreenMagnification:33:33#38
+Leaf:33:33#39
+OneHanded:34:35#40
+FullscreenMagnification:34:35#41
+Leaf:34:35#42
+Leaf:36:36#43
+Display Overlays#44
+[Gesture Monitor] swipe-up#72
+[Gesture Monitor] edge-swipe#127
+Input Consumer recents_animation_input_consumer#77
+WindowToken{137aaba type=2024 android.os.BinderProxy@d90bfe5}#59
+948d6b ScreenDecorOverlay#60
+ScreenDecorOverlay#145
+WindowToken{2134f36 type=2024 android.os.BinderProxy@4736b0c}#61
+d3d28c2 ScreenDecorOverlayBottom#62
+Display 2 name="Emulator 2D Display"#86
+WindowedMagnification:0:31#87
+FullscreenMagnification:0:12#88
+Leaf:0:1#89
+WallpaperWindowToken{d58c8fa token=android.os.Binder@9a66f25}#110
+8c3bbfb com.android.systemui.wallpapers.ImageWallpaper#130
+com.android.systemui.wallpapers.ImageWallpaper#131
+Wallpaper BBQ wrapper#132
+DefaultTaskDisplayArea#90
+Task=84#107
+Task=85#108
+bf759d8 ActivityRecordInputSink com.google.android.apps.nexuslauncher/com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher#118
+ActivityRecord{2743b84 u0 com.google.android.apps.nexuslauncher/com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher}#109
+dc9ccde com.google.android.apps.nexuslauncher/com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher#114
+com.google.android.apps.nexuslauncher/com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher#116
+ImeContainer#93
+Leaf:3:12#91
+ImePlaceholder:13:14#92
+FullscreenMagnification:15:23#94
+Leaf:15:23#95
+Leaf:24:25#96
+WindowToken{7aef9cc type=2019 android.os.BinderProxy@8f7131e}#123
+Surface(name=564b415 NavigationBar2)/@0x3870d82 - animation-leash of insets_animation#125
+564b415 NavigationBar2#124
+NavigationBar2#135
+WindowToken{aff5ecd type=2024 android.os.BinderProxy@7633c64}#133
+d5b4a93 SecondaryHomeHandle2#134
+FullscreenMagnification:26:27#97
+Leaf:26:27#98
+Leaf:28:28#99
+FullscreenMagnification:29:31#100
+Leaf:29:31#101
+Leaf:32:32#102
+FullscreenMagnification:33:35#103
+Leaf:33:35#104
+Leaf:36:36#105
+Display Overlays#106

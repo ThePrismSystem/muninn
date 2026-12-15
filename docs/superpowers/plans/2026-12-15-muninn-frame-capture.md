@@ -83,7 +83,7 @@ git commit -m "feat(android): compute recorded metrics like scoring does"
 
 - Create: `android/app/src/main/kotlin/io/github/theprismsystem/muninn/capture/SurfaceFlinger.kt`
 - Create: `android/app/src/test/resources/surfaceflinger/{latency-camera.txt,latency-container.txt,list.txt}` (real output from the `muninn-thor` emulator, Android 13, with the camera preview running)
-- Modify: `_typos.toml` (add `android/app/src/test/resources/surfaceflinger/` to `extend-exclude`: layer names carry hex ids such as `2ba8097`, which `typos` reads as misspellings)
+- Modify: `_typos.toml` (add `android/app/src/test/resources/surfaceflinger/` to `extend-exclude`: layer names carry hex ids, which `typos` reads as misspellings)
 - Test: `android/app/src/test/kotlin/io/github/theprismsystem/muninn/capture/SurfaceFlingerTest.kt`
 
 **Interfaces:**
