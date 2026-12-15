@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import android.view.Display
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
@@ -156,9 +157,15 @@ fun openGame(state: AppState): String? = (state.top as? Screen.Game)?.game
 /** Whether the results shown are cached ones a newer app would replace. */
 fun needsUpdate(data: DataState): Boolean = data is DataState.Ready && data.failure == Failure.NEWER_FORMAT
 
-/** The display for the bottom screen: a presentation display, else any other, never the app's own. */
+/**
+ * The display for the bottom screen: a presentation display, else any other. Never the app's
+ * own, and never the built-in one, where a Presentation can't show.
+ */
 fun bottomDisplay(
     presentation: List<Int>,
     all: List<Int>,
     own: Int,
-): Int? = presentation.firstOrNull { it != own } ?: all.firstOrNull { it != own }
+): Int? {
+    val free = { display: Int -> display != own && display != Display.DEFAULT_DISPLAY }
+    return presentation.firstOrNull(free) ?: all.firstOrNull(free)
+}
