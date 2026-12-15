@@ -79,6 +79,12 @@ class SurfaceFlingerTest {
     }
 
     @Test
+    fun leavesOutLayersTheShellServiceWouldRefuse() {
+        val list = "SurfaceView[dev.example/.Main]\tx#6\nSurfaceView[dev.example/.Main](BLAST)#7\n"
+        assertEquals(listOf("SurfaceView[dev.example/.Main](BLAST)#7"), candidateLayers(list, listOf("dev.example")))
+    }
+
+    @Test
     fun picksTheLayerThatDrewMostInTheLastSecond() {
         val now = 10 * NS_PER_SECOND
         assertEquals("busy", busiestLayer(mapOf("idle" to drawing(10, now), "busy" to drawing(120, now)), now))

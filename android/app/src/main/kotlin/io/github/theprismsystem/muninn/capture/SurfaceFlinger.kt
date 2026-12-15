@@ -49,7 +49,8 @@ private val notAFrameLayer =
 /**
  * The layers in `dumpsys SurfaceFlinger --list` output that belong to one of [packages] and
  * can hold its frames. A layer belongs to a package when its name has `<package>/` with no
- * longer package name around it.
+ * longer package name around it. Names the shell service would refuse to ask about, such as
+ * one with a tab, are left out.
  */
 fun candidateLayers(
     list: String,
@@ -60,7 +61,9 @@ fun candidateLayers(
         .lines()
         .map(String::trim)
         .filter { line ->
-            line.isNotEmpty() && notAFrameLayer.none { it(line) } && owners.any { it.containsMatchIn(line) }
+            notAFrameLayer.none { it(line) } &&
+                owners.any { it.containsMatchIn(line) } &&
+                allowedCommand(latencyCommand(line))
         }
 }
 
