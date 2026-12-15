@@ -30,14 +30,20 @@ import io.github.theprismsystem.muninn.app.SessionViewModel
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.app.bottomDisplay
 import io.github.theprismsystem.muninn.app.detectGroup
+import io.github.theprismsystem.muninn.app.probeCapture
 import io.github.theprismsystem.muninn.app.routeSessionKey
 import io.github.theprismsystem.muninn.app.top
+import io.github.theprismsystem.muninn.capture.AndroidShizuku
+import io.github.theprismsystem.muninn.capture.FrameCapture
+import io.github.theprismsystem.muninn.capture.ShizukuShell
+import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.device.AndroidDeviceReader
 import io.github.theprismsystem.muninn.device.BuildReport
+import io.github.theprismsystem.muninn.device.DebugProperty
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.submit.ApiClient
 import io.github.theprismsystem.muninn.submit.Identity
@@ -160,30 +166,37 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Debug info's reader, clipboard and share sheet, in debug builds only. */
-    private fun debugTools(): DebugTools? =
-        if (!BuildConfig.DEBUG) {
-            null
-        } else {
-            DebugTools(
-                build =
-                    BuildReport(
-                        packageName,
-                        BuildConfig.VERSION_NAME,
-                        BuildConfig.BUILD_TYPE,
-                        BuildConfig.API_URL,
-                        DATA_URL,
-                    ),
-                readDevice = AndroidDeviceReader(this, facts)::read,
-                copy = { text ->
-                    getSystemService(ClipboardManager::class.java)
-                        .setPrimaryClip(ClipData.newPlainText(getString(R.string.debug_info), text))
-                },
-                share = { text ->
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                    startActivity(Intent.createChooser(send, null))
-                },
-            )
-        }
+    private fun debugTools(): DebugTools? {
+        if (!BuildConfig.DEBUG) return null
+        val shizuku = AndroidShizuku(applicationContext)
+        // System.nanoTime reads CLOCK_MONOTONIC, the clock SurfaceFlinger stamps frames with.
+        val capture = FrameCapture(ShizukuShell(applicationContext), System::nanoTime)
+        return DebugTools(
+            build =
+                BuildReport(
+                    packageName,
+                    BuildConfig.VERSION_NAME,
+                    BuildConfig.BUILD_TYPE,
+                    BuildConfig.API_URL,
+                    DATA_URL,
+                ),
+            readDevice = AndroidDeviceReader(this, facts)::read,
+            probeCapture = { catalog, apps ->
+                val status = shizuku.status()
+                if (status == ShizukuStatus.NO_PERMISSION) shizuku.requestPermission()
+                // `adb shell setprop debug.muninn.probe <package>` adds any app to the probe.
+                probeCapture(status, capture, catalog, apps, DebugProperty.read("debug.muninn.probe"))
+            },
+            copy = { text ->
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(getString(R.string.debug_info), text))
+            },
+            share = { text ->
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                startActivity(Intent.createChooser(send, null))
+            },
+        )
+    }
 
     override fun onStart() {
         super.onStart()
