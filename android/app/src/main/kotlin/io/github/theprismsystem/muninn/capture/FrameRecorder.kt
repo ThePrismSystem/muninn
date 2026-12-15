@@ -20,8 +20,8 @@ class FrameRecorder(
 
     fun add(latency: Latency) {
         val last = kept.lastOrNull()
-        val oldest = latency.presentsNs.firstOrNull()
-        if (latency.full && last != null && oldest != null && oldest > last) gaps += 1
+        val oldest = latency.presentsNs.firstOrNull() ?: Long.MIN_VALUE
+        if (latency.full && last != null && oldest > last) gaps += 1
         latency.presentsNs
             .filter { it > (last ?: startNs) && it <= startNs + durationNs }
             .forEach(kept::add)

@@ -42,4 +42,13 @@ class FrameRecorderTest {
         recorder.add(presents(1_100, 1_200, full = true))
         assertEquals(0, recorder.gaps)
     }
+
+    @Test
+    fun takesAFullPollWithNoFramePresentedYet() {
+        val recorder = FrameRecorder(startNs = 1_000, durationNs = 1_000)
+        recorder.add(presents(1_100))
+        recorder.add(presents(full = true))
+        assertEquals(0, recorder.gaps)
+        assertEquals(listOf(100L), recorder.frameTimesNs())
+    }
 }
