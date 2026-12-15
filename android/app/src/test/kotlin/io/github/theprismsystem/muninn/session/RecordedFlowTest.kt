@@ -72,6 +72,17 @@ class RecordedFlowTest {
     }
 
     @Test
+    fun answersWithNoCaptureWaitingChangeNothing() {
+        val playing = session.after(FlowAction.Ready(33.8))
+        val done = session.recorded().recorded().recorded()
+        listOf(session, playing, done).forEach { at ->
+            listOf(FlowAction.Answer(Glitches.NONE), FlowAction.Crashed, FlowAction.Again).forEach { action ->
+                assertEquals(at, at.after(action))
+            }
+        }
+    }
+
+    @Test
     fun theLastAnswerEndsTheSession() {
         val done = session.recorded().recorded().recorded()
         assertEquals(Step.Done, done.step)

@@ -160,6 +160,18 @@ class RunRecorderTest {
         }
 
     @Test
+    fun stopBeforeTheRunStartsChangesNothing() =
+        runTest {
+            val recorder = recorder(game(drawing))
+            recorder.stop()
+            assertEquals(RunPhase.Idle, recorder.phase.value)
+            recorder.arm(request)
+            recorder.stop()
+            after(1_000)
+            assertEquals(RunPhase.Armed, recorder.phase.value)
+        }
+
+    @Test
     fun disarmGoesIdle() =
         runTest {
             val recorder = started()
