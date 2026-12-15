@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.capture
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -14,8 +15,10 @@ private const val NS_PER_MS = 1_000_000L
 private const val NS_PER_SECOND = 1_000_000_000L
 private const val GAME = "SurfaceView[dev.example/dev.example.Main](BLAST)#12"
 
+@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.clock(): () -> Long = { testScheduler.currentTime * NS_PER_MS }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FrameCaptureTest {
     @Test
     fun capturesAMinuteAtSixtyFps() =
