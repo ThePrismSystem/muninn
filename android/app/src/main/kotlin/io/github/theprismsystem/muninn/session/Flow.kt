@@ -38,12 +38,16 @@ sealed interface Step {
         val again: Boolean = false,
     ) : Step
 
-    /** Playing the driver at [index], started at [startTempC]; its numbers come next. */
+    /**
+     * Playing the driver at [index], started at [startTempC]; its numbers come next. [again] is
+     * the [Switch] it came from, so Back returns to the same heading and cooldown.
+     */
     @Serializable
     @SerialName("playing")
     data class Playing(
         val index: Int,
         val startTempC: Double,
+        val again: Boolean = false,
     ) : Step
 
     /** A recorded run of the driver at [index] captured, waiting for the owner's answer. */
@@ -155,7 +159,7 @@ private fun Session.start(
 ): Session {
     val step = step as? Step.Switch ?: return this
     val cool = step.index == 0 && !step.again || !waited || isCool(tempC)
-    return if (cool) copy(step = Step.Playing(step.index, tempC)) else this
+    return if (cool) copy(step = Step.Playing(step.index, tempC, step.again)) else this
 }
 
 private fun Session.saved(
@@ -195,7 +199,7 @@ private fun Session.save(action: FlowAction.Save): Session {
 
 private fun Session.back(): Session =
     when (val at = step) {
-        is Step.Playing -> copy(step = Step.Switch(at.index))
+        is Step.Playing -> copy(step = Step.Switch(at.index, at.again))
         is Step.Edit -> copy(step = Step.Done)
         else -> this
     }

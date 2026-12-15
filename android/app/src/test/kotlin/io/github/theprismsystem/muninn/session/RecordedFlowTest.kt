@@ -60,7 +60,15 @@ class RecordedFlowTest {
         val again = session.captured(short).after(FlowAction.Again)
         assertEquals(Step.Switch(0, again = true), again.step)
         assertEquals(again, again.after(FlowAction.Ready(35.8)))
-        assertEquals(Step.Playing(0, 34.8), again.after(FlowAction.Ready(34.8)).step)
+        assertEquals(Step.Playing(0, 34.8, again = true), again.after(FlowAction.Ready(34.8)).step)
+    }
+
+    @Test
+    fun backFromARunRecordedAgainStillWaitsForTheCooldown() {
+        val again = session.captured(short).after(FlowAction.Again)
+        val back = again.after(FlowAction.Ready(34.8)).after(FlowAction.Back)
+        assertEquals(Step.Switch(0, again = true), back.step)
+        assertEquals(back, back.after(FlowAction.Ready(35.8)))
     }
 
     @Test
