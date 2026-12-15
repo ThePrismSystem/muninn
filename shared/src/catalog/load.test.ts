@@ -63,6 +63,33 @@ describe("loadCatalog", () => {
     expect(catalog.consoles.filter((entry) => !withGames.has(entry.id))).toEqual([]);
   });
 
+  test("lists every catalogued player in order", () => {
+    expect(loadCatalog(committedCatalog).players.map((player) => player.id)).toEqual([
+      "eden-duo",
+      "azahar",
+      "peanuts-native",
+      "asterwake",
+      "banana-native",
+      "azahar-rf",
+      "pocket-native",
+      "watermelonds",
+      "cemu",
+      "dolphin",
+      "dolphincs",
+      "aps3e",
+      "armsx3",
+      "nethersx2",
+      "armsx2",
+      "duckstation",
+      "armsx1",
+      "retroarch",
+      "vita3k-plus",
+      "ppsspp-duo",
+      "xendroid-plus",
+      "hakux",
+    ]);
+  });
+
   test("names a games file that isn't valid JSON", () => {
     const dir = catalogCopy();
     writeFileSync(path.join(dir, "games", "switch.json"), "{");
