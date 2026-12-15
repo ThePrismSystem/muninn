@@ -6,6 +6,7 @@ import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Display
 import android.view.KeyEvent
 import android.view.Window
@@ -14,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -35,8 +37,6 @@ import io.github.theprismsystem.muninn.app.probeCapture
 import io.github.theprismsystem.muninn.app.routeSessionKey
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.capture.AndroidShizuku
-import io.github.theprismsystem.muninn.capture.FrameCapture
-import io.github.theprismsystem.muninn.capture.ShizukuShell
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
@@ -45,12 +45,15 @@ import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.device.AndroidDeviceReader
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DebugProperty
+import io.github.theprismsystem.muninn.recording.AndroidRunControl
+import io.github.theprismsystem.muninn.recording.Recorders
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.submit.ApiClient
 import io.github.theprismsystem.muninn.submit.Identity
 import io.github.theprismsystem.muninn.submit.KeystoreSigner
 import io.github.theprismsystem.muninn.submit.Outbox
 import io.github.theprismsystem.muninn.ui.screens.BottomScreen
+import io.github.theprismsystem.muninn.ui.screens.CaptureTools
 import io.github.theprismsystem.muninn.ui.screens.DebugTools
 import io.github.theprismsystem.muninn.ui.screens.MuninnApp
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
@@ -60,6 +63,9 @@ import java.time.Clock
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.random.Random
+
+/** Shizuku's own app, which "Open Shizuku" starts. */
+private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 /** Builds the app's parts and shows the top screen full screen, as a handheld game would. */
 @DeviceOnly
@@ -104,6 +110,12 @@ class MainActivity : ComponentActivity() {
                             clock,
                         ),
                     env = SessionEnv(Random.Default, { UUID.randomUUID().toString() }, clock, Dispatchers.IO),
+                    // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
+                    runs =
+                        AndroidRunControl(
+                            applicationContext,
+                            if (BuildConfig.DEBUG) DebugProperty.read("debug.muninn.player") else null,
+                        ),
                 )
             }
         }
@@ -157,21 +169,35 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val debug = debugTools()
+        val tools = captureTools()
         setContent {
             MuninnTheme {
                 val state by model.state.collectAsStateWithLifecycle()
                 val sessionState by sessions.state.collectAsStateWithLifecycle()
-                MuninnApp(state, model::act, zone, sessionState, sessions::act, debug = debug)
+                MuninnApp(state, model::act, zone, sessionState, sessions::act, tools, debug = debug)
             }
         }
+    }
+
+    /** Shizuku's app, its permission prompt and Android's overlay setting, for Record's readiness buttons. */
+    private fun captureTools(): CaptureTools {
+        val shizuku = AndroidShizuku(applicationContext)
+        return CaptureTools(
+            openShizuku = {
+                packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let(::startActivity)
+            },
+            allowShizuku = shizuku::requestPermission,
+            openOverlaySetting = {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
+            },
+        )
     }
 
     /** Debug info's reader, clipboard and share sheet, in debug builds only. */
     private fun debugTools(): DebugTools? {
         if (!BuildConfig.DEBUG) return null
         val shizuku = AndroidShizuku(applicationContext)
-        // System.nanoTime reads CLOCK_MONOTONIC, the clock SurfaceFlinger stamps frames with.
-        val capture = FrameCapture(ShizukuShell(applicationContext), System::nanoTime)
+        val capture = Recorders.get(applicationContext).capture
         return DebugTools(
             build =
                 BuildReport(
@@ -201,11 +227,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Recorders.muninnDisplay.started(this, display?.displayId ?: Display.DEFAULT_DISPLAY)
         displays.registerDisplayListener(displayListener, null)
         attachBottomScreen()
     }
 
     override fun onStop() {
+        Recorders.muninnDisplay.stopped(this)
         displays.unregisterDisplayListener(displayListener)
         detachBottomScreen()
         super.onStop()

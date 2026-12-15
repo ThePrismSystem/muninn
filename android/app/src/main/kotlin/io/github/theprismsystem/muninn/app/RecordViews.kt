@@ -7,11 +7,12 @@ import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.DriverChoice
 import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.Run
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
-import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.session.driverChoices
+import io.github.theprismsystem.muninn.session.numbers
 
 private const val FPS_DIGITS = 1
 
@@ -25,16 +26,20 @@ data class RunLine(
     val state: RunState,
 )
 
-private fun measured(run: TypedRun): String {
-    val average = "${formatNumber(run.averageFps, FPS_DIGITS)} fps"
+private fun measured(
+    run: Run,
+    targetFps: Double,
+): String {
+    val numbers = run.numbers(targetFps)
+    val average = "${formatNumber(numbers?.averageFps, FPS_DIGITS)} fps"
     return when {
         run.glitches == Glitches.CRASHED -> "Crashed"
-        run.onePercentLowFps == null -> average
-        else -> "$average · low ${formatNumber(run.onePercentLowFps, FPS_DIGITS)}"
+        numbers?.onePercentLowFps == null -> average
+        else -> "$average · low ${formatNumber(numbers.onePercentLowFps, FPS_DIGITS)}"
     }
 }
 
-private fun TypedRun.state(): RunState = if (glitches == Glitches.CRASHED) RunState.CRASHED else RunState.DONE
+private fun Run.state(): RunState = if (glitches == Glitches.CRASHED) RunState.CRASHED else RunState.DONE
 
 /** Every driver in run order: finished ones with their numbers, the current one marked. */
 fun runLines(
@@ -48,7 +53,7 @@ fun runLines(
         val label = session.driverLabel(index, catalog)
         when {
             index == current && session.step != Step.Done -> RunLine(label, now, RunState.NOW)
-            run != null -> RunLine(label, measured(run), run.state())
+            run != null -> RunLine(label, measured(run, session.info.targetFps), run.state())
             else -> RunLine(label, "after that", RunState.LATER)
         }
     }

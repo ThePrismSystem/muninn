@@ -571,7 +571,7 @@ Icons are drawn line icons at 2 to 2.6 stroke. Delta arrows are solid triangles 
 - **Primary:** chalk fill, timer black text, Archivo 700 at 15. One per screen, placed at the bottom of the right column.
 - **Focus:** a 2 dp timer-black gap and then a 2 dp focus-blue ring outside the pill. In Compose, draw the ring with a border on an outset shape, not a shadow.
 - **Disabled:** seam fill and disabled-text, with a sentence that says what it is waiting for ("Ready when it's cool").
-- **Outline:** transparent with a 1 dp outline stroke and chalk text, for the second action.
+- **Outline:** transparent with a 1 dp outline stroke and chalk text, for the second action. In the app it reserves the same focus ring and gap as the primary: "Check again" beside a readiness button, "Start a typed session", and "It crashed" under "Record it again".
 - **Tonal:** panel fill, 1 dp strong seam outline, 13 at weight 600. Used for small actions like "Change device" and "Release page". It can carry a 13 dp trailing icon, 6 dp after the label; "Release page" takes the external link icon. Focused, it swaps to the focus fill and a 2 dp focus-blue border.
 - **App primary:** the button reserves the ring and gap around itself at all times, so focus never moves the layout. A screen whose only job is one action (a status screen, the data screen) puts focus on it when it opens.
 
@@ -609,9 +609,15 @@ The app's readout column, 286 dp on the player screen and 236 dp on the game scr
 
 ### Live split timer (signature, bottom screen during a session)
 
-Finished drivers as split rows with their mono fps detail ("26.7 fps · low 18.8"), a crashed run as "Crashed" with the glitch flag, the driver now running as the focused blue split, and the drivers still to come with "after that" in muted. On the bottom screen each run is a 48 dp row. With one display the same list sits in the right column of the top screen, where the run now is focus-blue text instead of a focused split. Under the runs, a 36 dp status line with a top seam gives the driver count and the temperatures, with only the numbers in mono. Once recording ships, the run time sits under the runs in the live timer style, centered, with one sentence of guidance.
+Finished drivers as split rows with their mono fps detail ("26.7 fps · low 18.8"), a crashed run as "Crashed" with the glitch flag, the driver now running as the focused blue split, and the drivers still to come with "after that" in muted. On the bottom screen each run is a 48 dp row. With one display the same list sits in the right column of the top screen, where the run now is focus-blue text instead of a focused split. Under the runs, a 36 dp status line with a top seam gives the driver count and the temperatures, with only the numbers in mono.
+
+During a recorded run's search, warm-up and capture, the bottom screen shows the live panel instead. "[game] · [player]" in title sits over a seam with "target [n] fps" muted at its end. The runs follow as above, the current one reading "warming up" and then "[n] fps so far". Under them, 24 dp down, the clock in the live timer style, centered and chalk, with its colon and point pulled in as the readout pulls in its point; the warm-up counts down from 0:30.0 and the capture counts up to 1:00.0, in tenths. One sentence of guidance follows in soft body, and the status line adds "warming up" or "warm-up done" after the driver count. The panel is display only and hides while Muninn's activity is started. It draws as an overlay, which Android holds to 80% opacity so touches reach the app under it: a dual-screen game stays playable through it.
 
 Before the first run, the bottom screen lists what to check: whether the player is installed (with its version), and the battery level and temperature. Under them, "Pick a spot you can get back to" and a sentence on why.
+
+### Run bar (app, over the game)
+
+A pill at the top right of the top screen while a recorded run is armed or going, 12 dp from both edges and measured from the display's edge, so it stays put when a game shows or hides the status bar. 44 dp tall, 88% timer black with a 1 dp strong seam, 20 dp in at the start. It holds a label in 13 at weight 700 (240 dp at most, then an ellipsis), the clock in mono 700 at 15 in whole seconds, and one 32 dp pill button inset 6 dp. Armed, the label is the driver and the button "Start warm-up", chalk with timer black text. Warming up and recording, an 8 dp focus-blue dot leads, the label reads "Warming up" or "Recording [driver]", and an outlined "Stop" ends it. When the game can't be found or Shizuku doesn't answer, the label says so and the button is "Try again". The bar is touch only and never takes focus, so the game keeps the controller, and it hides while Muninn is on the top screen.
 
 ### Delta graph (signature)
 

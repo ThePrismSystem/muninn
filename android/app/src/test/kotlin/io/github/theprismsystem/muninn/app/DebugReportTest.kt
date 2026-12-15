@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.device.AppReport
@@ -280,6 +281,8 @@ class DebugReportTest {
         assertEquals("Driver 1 of 1, playing", at(Step.Playing(0, 33.8)))
         assertEquals("Changing the answers for driver 1 of 1", at(Step.Edit(0)))
         assertEquals("Done, 1 run typed in", at(Step.Done))
+        val capture = RunCapture(33.8, 35.0, emptyList(), gaps = 0)
+        assertEquals("Driver 1 of 1, captured, waiting for an answer", at(Step.Captured(0, capture)))
     }
 
     @Test

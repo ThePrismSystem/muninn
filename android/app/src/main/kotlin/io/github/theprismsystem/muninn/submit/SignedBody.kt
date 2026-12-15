@@ -1,6 +1,6 @@
 package io.github.theprismsystem.muninn.submit
 
-import io.github.theprismsystem.muninn.session.TypedSubmission
+import io.github.theprismsystem.muninn.session.Submission
 import io.github.theprismsystem.muninn.session.encodeSubmission
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -42,12 +42,12 @@ fun signedRegistration(
 
 /** PUT /v1/sessions/<id>: the draft stamped with the device key and this attempt's time, gzipped, signed. */
 fun signedUpload(
-    submission: TypedSubmission,
+    submission: Submission,
     deviceKey: String,
     signer: Signer,
     now: Instant,
 ): SignedBody {
-    val json = encodeSubmission(submission.copy(deviceKey = deviceKey, signedAt = timestamp(now)))
+    val json = encodeSubmission(submission.stamped(deviceKey, timestamp(now)))
     val gzipped = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(json.toByteArray()) } }
     return signed(gzipped.toByteArray(), signer)
 }

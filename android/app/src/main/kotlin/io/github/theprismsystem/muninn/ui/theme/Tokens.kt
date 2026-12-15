@@ -112,6 +112,10 @@ object Size {
     val noteWidth = 460.dp
     val statusWidth = 520.dp
 
+    val runBar = 44.dp
+    val runBarButton = 32.dp
+    val runBarDot = 8.dp
+    val runBarLabel = 240.dp
     val primaryButton = 44.dp
     val primaryButtonPadding = 22.dp
     val tonalButton = 32.dp

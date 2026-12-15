@@ -3,6 +3,7 @@ package io.github.theprismsystem.muninn.session
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -51,6 +52,35 @@ class SessionStoreTest {
         file.writeText(file.readText().take(40))
         assertNull(store.load())
         assertFalse(file.exists())
+    }
+
+    @Test
+    fun readsATypedSessionSavedBeforeRecordedRuns() {
+        File(folder.root, "session.json").writeText(
+            """
+            {"id":"3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10",
+            "info":{"console":"switch","player":"eden-duo","game":"alpha-quest","targetFps":30.0,
+            "performanceMode":"High performance","fanSetting":"Smart","thorModel":"thor-pro",
+            "gpu":"Adreno 740","androidBuild":"AYN-Thor-13-20240101","playerVersion":"1.4.1"},
+            "order":[{"kind":"custom","source":"k11mch1","release":"v26.1.0"},{"kind":"stock","version":"V@0762.10"}],
+            "startTempC":33.8,
+            "runs":[{"driver":{"kind":"custom","source":"k11mch1","release":"v26.1.0"},"order":0,
+            "startTempC":33.8,"endTempC":36.2,"glitches":"none","averageFps":27.8,"onePercentLowFps":20.1}],
+            "step":{"type":"done"}}
+            """.trimIndent(),
+        )
+        val loaded = SessionStore(folder.root).load()
+        assertEquals(Entry.TYPED, loaded?.entry)
+        assertEquals(fixtureRuns().take(1), loaded?.runs)
+    }
+
+    @Test
+    fun keepsARecordedSession() {
+        val run =
+            RecordedRun(CustomDriver("k11mch1", "v26.1.0"), 0, 33.8, 36.2, Glitches.MINOR, listOf(0L, 16_666_667L))
+        val recorded = session.copy(runs = listOf(run), entry = Entry.RECORDED, incompleteRuns = setOf(0))
+        SessionStore(folder.root).save(recorded)
+        assertEquals(recorded, SessionStore(folder.root).load())
     }
 
     @Test

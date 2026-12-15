@@ -18,6 +18,7 @@ fun setupIssueText(issue: SetupIssue): String =
     when (issue) {
         SetupIssue.NoCatalog -> "Muninn needs the driver catalog first. Check the connection, then try again."
         SetupIssue.NotAThor -> "Muninn records sessions on an AYN Thor, and this device isn't one."
+        SetupIssue.CaptureNotReady -> "Record needs Shizuku and the overlay permission first."
         SetupIssue.PickPlayer -> "Choose the player."
         SetupIssue.PickGame -> "Choose the game."
         SetupIssue.OpenGl -> "Custom drivers only change Vulkan. Switch the player to Vulkan to compare drivers."
@@ -62,6 +63,7 @@ fun Session.currentIndex(): Int =
         is Step.Switch -> at.index
         is Step.Playing -> at.index
         is Step.Edit -> at.index
+        is Step.Captured -> at.index
         Step.Done -> runs.size
     }
 
@@ -78,6 +80,7 @@ fun switchHeading(
 ): String {
     val player = catalog.playerOf(session.info.player).name
     val index = session.currentIndex()
+    if ((session.step as? Step.Switch)?.again == true) return "Record ${session.driverLabel(index, catalog)} again"
     val stock = session.order.getOrNull(index) is StockDriver
     val driver = if (stock) "the stock driver" else session.driverLabel(index, catalog)
     return "Switch $player to $driver"

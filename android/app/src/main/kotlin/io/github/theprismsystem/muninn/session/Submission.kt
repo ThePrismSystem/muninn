@@ -56,83 +56,116 @@ enum class Glitches {
     CRASHED,
 }
 
+/** One driver's run in a session: typed in from the player's overlay, or recorded. */
+@Serializable(with = RunSerializer::class)
+sealed interface Run {
+    val driver: DriverRef
+    val order: Int
+    val startTempC: Double
+    val endTempC: Double
+    val glitches: Glitches
+}
+
 @Serializable
 data class TypedRun(
-    val driver: DriverRef,
-    val order: Int,
-    val startTempC: Double,
-    val endTempC: Double,
-    val glitches: Glitches,
+    override val driver: DriverRef,
+    override val order: Int,
+    override val startTempC: Double,
+    override val endTempC: Double,
+    override val glitches: Glitches,
     val averageFps: Double,
     val onePercentLowFps: Double?,
-)
+) : Run
+
+/** A finished session as the outbox keeps it, stamped with the device key and time when sent. */
+@Serializable(with = SubmissionSerializer::class)
+sealed interface Submission {
+    val id: String
+    val player: String
+    val game: String
+
+    fun stamped(
+        deviceKey: String,
+        signedAt: String,
+    ): Submission
+}
 
 /** A typed session as the app signs and sends it. */
 @Serializable
 data class TypedSubmission(
-    val id: String,
+    override val id: String,
     val deviceKey: String,
     val signedAt: String,
     val thorModel: String,
     val gpu: String,
     val androidBuild: String,
     val console: String,
-    val player: String,
+    override val player: String,
     val playerVersion: String,
-    val game: String,
+    override val game: String,
     val targetFps: Double,
     val performanceMode: String,
     val fanSetting: String,
     val runs: List<TypedRun>,
-) {
+) : Submission {
     /** Custom drivers only change Vulkan, so a session is always Vulkan. */
     @EncodeDefault
     val renderer: String = "vulkan"
 
     @EncodeDefault
     val entry: String = "typed"
+
+    override fun stamped(
+        deviceKey: String,
+        signedAt: String,
+    ) = copy(deviceKey = deviceKey, signedAt = signedAt)
 }
 
 @Serializable
 data class RecordedRun(
-    val driver: DriverRef,
-    val order: Int,
-    val startTempC: Double,
-    val endTempC: Double,
-    val glitches: Glitches,
+    override val driver: DriverRef,
+    override val order: Int,
+    override val startTempC: Double,
+    override val endTempC: Double,
+    override val glitches: Glitches,
     /** Frame present times in whole nanoseconds from the start of the capture. */
     val frameTimesNs: List<Long>,
-)
+) : Run
 
 /** A recorded session as the app signs and sends it. */
 @Serializable
 data class RecordedSubmission(
-    val id: String,
+    override val id: String,
     val deviceKey: String,
     val signedAt: String,
     val thorModel: String,
     val gpu: String,
     val androidBuild: String,
     val console: String,
-    val player: String,
+    override val player: String,
     val playerVersion: String,
-    val game: String,
+    override val game: String,
     val targetFps: Double,
     val performanceMode: String,
     val fanSetting: String,
     val runs: List<RecordedRun>,
-) {
+) : Submission {
     @EncodeDefault
     val renderer: String = "vulkan"
 
     @EncodeDefault
     val entry: String = "recorded"
+
+    override fun stamped(
+        deviceKey: String,
+        signedAt: String,
+    ) = copy(deviceKey = deviceKey, signedAt = signedAt)
 }
 
 private val format = Json { encodeDefaults = false }
 
-fun encodeSubmission(submission: TypedSubmission): String =
-    format.encodeToString(TypedSubmission.serializer(), submission)
-
-fun encodeSubmission(submission: RecordedSubmission): String =
-    format.encodeToString(RecordedSubmission.serializer(), submission)
+fun encodeSubmission(submission: Submission): String =
+    when (submission) {
+        is TypedSubmission -> format.encodeToString(TypedSubmission.serializer(), submission)
+        is RecordedSubmission -> format.encodeToString(RecordedSubmission.serializer(), submission)
+    }

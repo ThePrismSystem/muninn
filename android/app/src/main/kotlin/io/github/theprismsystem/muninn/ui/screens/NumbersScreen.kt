@@ -38,6 +38,7 @@ import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
+import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.ui.components.ChoiceCard
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
 import io.github.theprismsystem.muninn.ui.components.NumberField
@@ -58,7 +59,7 @@ fun NumbersScreen(
     act: (SessionAction) -> Unit,
 ) {
     val index = session.currentIndex()
-    val run = session.runs.getOrNull(index)
+    val run = session.runs.getOrNull(index) as? TypedRun
     val average = rememberTextFieldState(run?.averageFps?.let(::plainNumber).orEmpty())
     val low = rememberTextFieldState(run?.onePercentLowFps?.let(::plainNumber).orEmpty())
     var glitches by rememberSaveable(session.id, index) { mutableStateOf(run?.glitches) }
@@ -123,8 +124,10 @@ internal fun IssueLine(text: String) {
 
 /** The four answers to "How did it look?", two to a row, the same height side by side. */
 @Composable
-private fun GlitchCards(
+internal fun GlitchCards(
     chosen: Glitches?,
+    /** Attached to the first card, for a screen that opens on the question. */
+    first: FocusRequester? = null,
     onChoose: (Glitches) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -136,7 +139,17 @@ private fun GlitchCards(
                         choice.detail,
                         chosen = chosen == choice.answer,
                         onClick = { onChoose(choice.answer) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (first != null && choice == GLITCH_CHOICES.first()) {
+                                        Modifier.focusRequester(first)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                     )
                 }
             }

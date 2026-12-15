@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -52,6 +53,7 @@ import io.github.theprismsystem.muninn.ui.theme.Space
  * 0.24 em (its margin plus the readout's own tracking), less the neighbours' half of that tracking.
  */
 private val PointTracking = (-0.44).em
+private val TIGHT = setOf('.', ':')
 private const val SETTLE_FROM = 0.4f
 private val READOUT_MIN = 28.sp
 private val READOUT_STEP = 2.sp
@@ -125,6 +127,14 @@ private fun ReadoutBody(
     }
 }
 
+/** [text] with each mono point and colon pulled in, so a number or a clock reads as one figure. */
+internal fun tightPunctuation(text: String): AnnotatedString =
+    buildAnnotatedString {
+        text.forEach { char ->
+            if (char in TIGHT) withStyle(SpanStyle(letterSpacing = PointTracking)) { append(char) } else append(char)
+        }
+    }
+
 /** The answer's number at readout size, settling into place over 300 ms when the answer changes. */
 @Composable
 internal fun ReadoutNumber(
@@ -134,17 +144,7 @@ internal fun ReadoutNumber(
 ) {
     val settle = remember(key) { Animatable(SETTLE_FROM) }
     LaunchedEffect(key) { settle.animateTo(1f, tween(Motion.SETTLE_MS, easing = FastOutSlowInEasing)) }
-    val point = text.indexOf('.')
-    val tightened =
-        buildAnnotatedString {
-            if (point >= 0) {
-                append(text.substring(0, point))
-                withStyle(SpanStyle(letterSpacing = PointTracking)) { append(".") }
-                append(text.substring(point + 1))
-            } else {
-                append(text)
-            }
-        }
+    val tightened = tightPunctuation(text)
     // A lead past 100% or a large font size would clip the readout; it steps down to fit instead.
     Text(
         tightened,

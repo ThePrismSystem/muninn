@@ -3,6 +3,12 @@
 
     <!-- Reads the nightly dataset the website publishes, and sends sessions to the API. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- During a recorded run: the bar over the game on the top screen, and the live panel on the
+         bottom screen. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Keeps the run going while the game is in front. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Sees which players are installed. The catalog adds players without an app update, so their
          packages can't be listed here; every player has a launcher entry. -->
     <queries>
@@ -29,6 +35,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Shows the bar and the live panel during a recorded run. -->
+        <service
+            android:name=".recording.RunService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Times the frames of a game the owner is benchmarking" />
+        </service>
         <!-- Receives Shizuku's binder when Shizuku is running. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

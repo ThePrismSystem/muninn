@@ -1,0 +1,60 @@
+package io.github.theprismsystem.muninn.recording
+
+import android.content.Context
+import android.content.Intent
+import io.github.theprismsystem.muninn.BuildConfig
+import io.github.theprismsystem.muninn.DeviceOnly
+import io.github.theprismsystem.muninn.MainActivity
+import io.github.theprismsystem.muninn.app.MuninnDisplay
+import io.github.theprismsystem.muninn.app.RunView
+import io.github.theprismsystem.muninn.capture.FrameCapture
+import io.github.theprismsystem.muninn.capture.RunRecorder
+import io.github.theprismsystem.muninn.capture.ShizukuShell
+import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+
+/** The process's one recorder, so a run outlives the activity that armed it. */
+@DeviceOnly
+object Recorders {
+    /** The recorder and the frame capture it reads through, which Debug info's probe shares. */
+    class Parts(
+        val recorder: RunRecorder,
+        val capture: FrameCapture,
+    )
+
+    @Volatile private var parts: Parts? = null
+
+    /** What the bar and the live panel show for the run armed now. */
+    val view = MutableStateFlow<RunView?>(null)
+
+    val muninnDisplay = MuninnDisplay()
+
+    /** Muninn's activity brought to the front, the one already running if there is one. */
+    fun backToMuninn(context: Context): Intent =
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+
+    fun get(context: Context): Parts = parts ?: synchronized(this) { parts ?: build(context.applicationContext) }
+
+    private fun build(app: Context): Parts {
+        // System.nanoTime reads CLOCK_MONOTONIC, the clock SurfaceFlinger stamps frames with.
+        val capture = FrameCapture(ShizukuShell(app), System::nanoTime)
+        val facts = AndroidDeviceFacts(app, readDebugSoc = BuildConfig.DEBUG)
+        val recorder =
+            RunRecorder(
+                capture,
+                System::nanoTime,
+                { withContext(Dispatchers.IO) { facts.batteryTempC() } },
+                CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            ) {
+                // Back to Muninn for the answer. Drawing over other apps lets it start an
+                // activity from the background.
+                app.startActivity(backToMuninn(app))
+            }
+        return Parts(recorder, capture).also { parts = it }
+    }
+}

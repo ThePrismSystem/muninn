@@ -62,6 +62,7 @@ fun sessionBack(state: SessionState): SessionAction? {
     return when {
         state.session == null && state.setupOpen -> SessionAction.CloseSetup
         step is Step.Playing || step is Step.Edit -> SessionAction.Back
+        step is Step.Captured -> SessionAction.Stay
         else -> null
     }
 }

@@ -1,8 +1,10 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.data.ThorModel
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FlowAction
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
@@ -43,6 +45,12 @@ data class SessionState(
     val sending: Boolean = false,
     /** Discard was pressed once on a session; the next press throws it away. */
     val confirmingDiscard: Boolean = false,
+    /** What Record still needs before it can capture; null until it has been read. */
+    val readiness: RecordReadiness? = null,
+    /** The kind of session the open setup starts. */
+    val setupEntry: Entry = Entry.TYPED,
+    /** The recorded run, as the recorder has it. */
+    val run: RunPhase = RunPhase.Idle,
 )
 
 sealed interface SessionAction {
@@ -51,7 +59,9 @@ sealed interface SessionAction {
         val change: (Setup) -> Setup,
     ) : SessionAction
 
-    data object OpenSetup : SessionAction
+    data class OpenSetup(
+        val entry: Entry,
+    ) : SessionAction
 
     data object CloseSetup : SessionAction
 
@@ -92,10 +102,29 @@ sealed interface SessionAction {
     data class DiscardSent(
         val id: String,
     ) : SessionAction
+
+    /** Opens the player again for the recorded run under way, arming it if it isn't. */
+    data object OpenPlayer : SessionAction
+
+    data class Answer(
+        val glitches: Glitches,
+    ) : SessionAction
+
+    data object Crashed : SessionAction
+
+    data object Again : SessionAction
+
+    /** Back on a screen that needs an answer: it stays. */
+    data object Stay : SessionAction
 }
 
-internal fun SessionState.checked(): SessionState =
-    copy(issues = setupIssues(setup, data?.catalog, model, installedVersion))
+internal fun SessionState.checked(): SessionState {
+    val capture =
+        SetupIssue.CaptureNotReady.takeIf {
+            setupEntry == Entry.RECORDED && readiness != RecordReadiness.READY
+        }
+    return copy(issues = setupIssues(setup, data?.catalog, model, installedVersion) + listOfNotNull(capture))
+}
 
 /** The flow's own action for one of the owner's, with the temperature read now. */
 internal fun SessionAction.toFlow(tempC: Double): FlowAction? =
@@ -106,5 +135,8 @@ internal fun SessionAction.toFlow(tempC: Double): FlowAction? =
         SessionAction.EndEarly -> FlowAction.EndEarly
         is SessionAction.ChangeAnswer -> FlowAction.ChangeAnswer(index)
         SessionAction.Back -> FlowAction.Back
+        is SessionAction.Answer -> FlowAction.Answer(glitches)
+        SessionAction.Crashed -> FlowAction.Crashed
+        SessionAction.Again -> FlowAction.Again
         else -> null
     }

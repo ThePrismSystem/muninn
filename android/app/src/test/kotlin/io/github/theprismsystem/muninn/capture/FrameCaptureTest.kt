@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -50,6 +51,22 @@ class FrameCaptureTest {
             assertEquals(CAPTURE_SECONDS * 1_000L, testScheduler.currentTime)
             assertTrue(frames.frameTimesNs.last() < 10 * NS_PER_SECOND)
             assertTrue(frames.frameTimesNs.size > 500)
+        }
+
+    @Test
+    fun stopsEarlyWhenAsked() =
+        runTest {
+            val now = clock()
+            val capture = FrameCapture(FakeGame(now, listOf(FakeLayer(GAME, fps = 60.0))), now)
+            val result =
+                capture.record(
+                    GAME,
+                    CAPTURE_SECONDS * NS_PER_SECOND,
+                    stopped = { now() >= 10 * NS_PER_SECOND },
+                )
+            val frames = assertIs<Capture.Frames>(result)
+            assertTrue(frames.frameTimesNs.last() in 9_500_000_000..10_500_000_000, "${frames.frameTimesNs.last()}")
+            assertFalse(coversCapture(frames.frameTimesNs))
         }
 
     @Test

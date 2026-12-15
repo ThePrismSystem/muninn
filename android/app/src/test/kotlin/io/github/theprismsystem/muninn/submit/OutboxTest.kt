@@ -1,7 +1,10 @@
 package io.github.theprismsystem.muninn.submit
 
+import io.github.theprismsystem.muninn.session.Submission
 import io.github.theprismsystem.muninn.session.fixtureSubmission
+import io.github.theprismsystem.muninn.session.recordedFixtureSubmission
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
@@ -241,5 +244,50 @@ class OutboxTest {
                 .toList()
         assertTrue(stored.isNotEmpty())
         assertTrue(stored.none { androidId in it })
+    }
+
+    @Test
+    fun readsAnOutboxEntryFromBeforeRecordedSessions() {
+        val dir = File(folder.root, "outbox").apply { mkdirs() }
+        File(dir, "${draft.id}.json").writeText(
+            """
+            {"submission":{"id":"${draft.id}","deviceKey":"","signedAt":"","thorModel":"thor-pro",
+            "gpu":"Adreno 740","androidBuild":"AYN-Thor-13-20240101","console":"switch","player":"eden-duo",
+            "playerVersion":"1.4.1","game":"alpha-quest","targetFps":30.0,"performanceMode":"High performance",
+            "fanSetting":"Smart","runs":[{"driver":{"kind":"custom","source":"k11mch1","release":"v26.1.0"},
+            "order":0,"startTempC":33.8,"endTempC":36.2,"glitches":"none","averageFps":27.8,"onePercentLowFps":20.1},
+            {"driver":{"kind":"stock","version":"V@0762.10"},"order":1,"startTempC":34.6,"endTempC":36.9,
+            "glitches":"minor","averageFps":24.3,"onePercentLowFps":null}],"renderer":"vulkan","entry":"typed"},
+            "state":{"type":"waiting"},"addedAt":1,"updatedAt":1}
+            """.trimIndent(),
+        )
+        assertEquals(listOf<Submission>(draft), outbox().all().map { it.submission })
+    }
+
+    @Test
+    fun sendsARecordedSession() {
+        api.registrations += ApiResult.Ok(key)
+        api.uploads += pending()
+        val outbox = outbox()
+        val recorded = recordedFixtureSubmission().stamped("", "")
+        outbox.add(recorded)
+        outbox.sendWaiting()
+        val body =
+            api.uploaded
+                .single()
+                .third
+                .json()
+        assertEquals("recorded", body["entry"]?.jsonPrimitive?.content)
+        assertEquals(
+            121,
+            body["runs"]
+                ?.jsonArray
+                ?.first()
+                ?.jsonObject
+                ?.get("frameTimesNs")
+                ?.jsonArray
+                ?.size,
+        )
+        assertEquals(recorded, outbox.all().single().submission)
     }
 }

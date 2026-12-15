@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -53,7 +55,7 @@ internal fun fixtureRuns(): List<TypedRun> =
     )
 
 /** The recorded fixture's session: the typed fixture's, with two runs captured at 2 FPS. */
-private fun recordedFixtureSubmission(): RecordedSubmission {
+internal fun recordedFixtureSubmission(): RecordedSubmission {
     val typed = fixtureSubmission()
     val frames = (0L..120L).map { it * 500_000_000L }
     return RecordedSubmission(
@@ -77,6 +79,31 @@ private fun recordedFixtureSubmission(): RecordedSubmission {
     )
 }
 
+/** A finished session holding [submission]'s runs, as the app keeps one before sending it. */
+private fun sessionOf(
+    submission: Submission,
+    runs: List<Run>,
+    entry: Entry,
+): Session {
+    val fields = Json.parseToJsonElement(encodeSubmission(submission)).jsonObject
+
+    fun text(name: String) = fields.getValue(name).jsonPrimitive.content
+    val info =
+        SessionInfo(
+            console = text("console"),
+            player = text("player"),
+            game = text("game"),
+            targetFps = text("targetFps").toDouble(),
+            performanceMode = text("performanceMode"),
+            fanSetting = text("fanSetting"),
+            thorModel = text("thorModel"),
+            gpu = text("gpu"),
+            androidBuild = text("androidBuild"),
+            playerVersion = text("playerVersion"),
+        )
+    return Session(submission.id, info, runs.map { it.driver }, 33.8, runs, Step.Done, entry)
+}
+
 /** Numbers compared by value, so 30 and 30.0 match as they do in JavaScript. */
 private fun normalized(element: JsonElement): JsonElement =
     when (element) {
@@ -98,6 +125,26 @@ class SubmissionTest {
     fun encodesTheRecordedFixture() {
         val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
         val encoded = Json.parseToJsonElement(encodeSubmission(recordedFixtureSubmission()))
+        assertEquals(normalized(expected), normalized(encoded))
+    }
+
+    @Test
+    fun encodesARecordedSessionLikeTheFixture() {
+        val sent = recordedFixtureSubmission()
+        val session = sessionOf(sent, sent.runs, Entry.RECORDED)
+        val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
+        val encoded =
+            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
+        assertEquals(normalized(expected), normalized(encoded))
+    }
+
+    @Test
+    fun encodesATypedSessionAsBefore() {
+        val sent = fixtureSubmission()
+        val session = sessionOf(sent, sent.runs, Entry.TYPED)
+        val expected = Json.parseToJsonElement(fixture("submission-typed.json"))
+        val encoded =
+            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
         assertEquals(normalized(expected), normalized(encoded))
     }
 

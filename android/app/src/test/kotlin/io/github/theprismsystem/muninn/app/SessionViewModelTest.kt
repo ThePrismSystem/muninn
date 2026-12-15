@@ -1,21 +1,27 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.capture.RunCapture
+import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.fixture
 import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
+import io.github.theprismsystem.muninn.session.RecordedSubmission
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.SetupIssue
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.UNREAD_STOCK
+import io.github.theprismsystem.muninn.session.player
+import io.github.theprismsystem.muninn.session.sampleCatalog
 import io.github.theprismsystem.muninn.submit.ApiResult
 import io.github.theprismsystem.muninn.submit.FailingSigner
 import io.github.theprismsystem.muninn.submit.FakeApi
@@ -43,6 +49,7 @@ import java.io.File
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -64,6 +71,7 @@ class SessionViewModelTest {
             val name = url.substringAfterLast('/')
             if (online) FetchResult.Fetched(fixture("sample/$name"), null) else FetchResult.Failed("offline")
         }
+    private val runs = FakeRunControl()
     private val k11 = CustomDriver("k11mch1", "v26.1.0")
     private val ready =
         Setup(
@@ -92,7 +100,7 @@ class SessionViewModelTest {
         val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
         val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
         val env = SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher, net)
-        return SessionViewModel(live, facts, store(), outbox, env).also { settle() }
+        return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
     }
 
     private fun SessionViewModel.run(vararg actions: SessionAction) =
@@ -395,9 +403,145 @@ class SessionViewModelTest {
 
     @Test
     fun opensAndClosesSetup() {
-        val model = model().run(SessionAction.OpenSetup)
+        val model = model().run(SessionAction.OpenSetup(Entry.RECORDED))
         assertTrue(model.state.value.setupOpen)
+        assertEquals(Entry.RECORDED, model.state.value.setupEntry)
         model.run(SessionAction.CloseSetup)
         assertTrue(!model.state.value.setupOpen)
+    }
+
+    private val minute = (1L..3_600L).map { it * 16_666_667L }
+    private val complete = RunCapture(34.0, 36.5, minute, gaps = 0)
+
+    private fun recorded() =
+        model().run(SessionAction.OpenSetup(Entry.RECORDED), SessionAction.Edit { ready }, SessionAction.Start)
+
+    private fun SessionViewModel.captured(capture: RunCapture = complete) =
+        apply {
+            runs.phases.value = RunPhase.Finished(capture)
+            settle()
+        }
+
+    private fun SessionViewModel.step() = state.value.session?.step
+
+    @Test
+    fun readsReadinessWithTheDevice() {
+        runs.ready = RecordReadiness.NO_OVERLAY
+        val model = model()
+        assertEquals(RecordReadiness.NO_OVERLAY, model.state.value.readiness)
+        runs.ready = RecordReadiness.READY
+        assertEquals(
+            RecordReadiness.READY,
+            model
+                .run(SessionAction.ReadDevice)
+                .state.value.readiness,
+        )
+    }
+
+    @Test
+    fun aRecordedSetupNeedsReadiness() {
+        runs.ready = RecordReadiness.NO_OVERLAY
+        val model = model().run(SessionAction.OpenSetup(Entry.RECORDED), SessionAction.Edit { ready })
+        assertTrue(SetupIssue.CaptureNotReady in model.state.value.issues)
+        assertNull(
+            model
+                .run(SessionAction.Start)
+                .state.value.session,
+        )
+        model.run(SessionAction.OpenSetup(Entry.TYPED))
+        assertFalse(SetupIssue.CaptureNotReady in model.state.value.issues)
+    }
+
+    @Test
+    fun startsARecordedSession() {
+        assertEquals(
+            Entry.RECORDED,
+            recorded()
+                .state.value.session
+                ?.entry,
+        )
+    }
+
+    @Test
+    fun readyArmsTheRunAndOpensThePlayer() {
+        val model = recorded().run(SessionAction.Ready)
+        val session = assertNotNull(model.state.value.session)
+        val (request, view) = runs.armed.single()
+        assertEquals(sampleCatalog().player("eden-duo").packages, request.packages)
+        assertEquals(30.0, request.targetFps)
+        assertEquals(session.driverLabel(0, sampleCatalog()), view.driver)
+        assertEquals("Eden Duo", view.player)
+        assertEquals(RunPhase.Armed, model.state.value.run)
+    }
+
+    @Test
+    fun opensThePlayerAgainAfterMuninnWasClosed() {
+        recorded().run(SessionAction.Ready)
+        runs.armed.clear()
+        runs.phases.value = RunPhase.Idle
+        val reopened = model()
+        assertIs<Step.Playing>(reopened.step())
+        reopened.run(SessionAction.OpenPlayer)
+        assertEquals(1, runs.armed.size)
+    }
+
+    @Test
+    fun appliesAFinishedCaptureAndDisarms() {
+        val model = recorded().run(SessionAction.Ready).captured()
+        assertEquals(Step.Captured(0, complete), model.step())
+        assertEquals(model.state.value.session, store().load())
+        assertEquals(1, runs.disarms)
+        assertEquals(RunPhase.Idle, model.state.value.run)
+        assertEquals(Step.Captured(0, complete), model.run(SessionAction.Stay).step())
+    }
+
+    @Test
+    fun ignoresAFinishedCaptureWhenNotPlaying() {
+        val model = recorded().captured()
+        assertEquals(Step.Switch(0), model.step())
+        assertEquals(1, runs.disarms)
+    }
+
+    @Test
+    fun answerAndAgainFollowTheFlow() {
+        val model = recorded().run(SessionAction.Ready).captured().run(SessionAction.Answer(Glitches.NONE))
+        assertEquals(Step.Switch(1), model.step())
+        model.run(SessionAction.SkipWait).captured(complete.copy(gaps = 1)).run(SessionAction.Again)
+        assertEquals(Step.Switch(1, again = true), model.step())
+        assertEquals(2, runs.armed.size)
+    }
+
+    @Test
+    fun backAndDiscardDisarm() {
+        val model = recorded().run(SessionAction.Ready, SessionAction.Back)
+        assertEquals(1, runs.disarms)
+        model.run(SessionAction.Ready, SessionAction.AskDiscard, SessionAction.Discard)
+        assertNull(model.state.value.session)
+        assertEquals(2, runs.disarms)
+    }
+
+    @Test
+    fun submitsARecordedSession() {
+        api.registrations += ApiResult.Ok("d".repeat(64))
+        api.uploads += ApiResult.Ok(Received("pending"))
+        val model =
+            recorded()
+                .run(SessionAction.Ready)
+                .captured()
+                .run(SessionAction.Answer(Glitches.NONE), SessionAction.SkipWait)
+                .captured()
+                .run(SessionAction.Answer(Glitches.MINOR), SessionAction.Submit)
+        assertIs<RecordedSubmission>(
+            model.state.value.sent
+                .single()
+                .submission,
+        )
+    }
+
+    @Test
+    fun typedSessionsNeverArm() {
+        started().run(SessionAction.Ready, SessionAction.Back, SessionAction.AskDiscard, SessionAction.Discard)
+        assertEquals(emptyList(), runs.armed)
+        assertEquals(0, runs.disarms)
     }
 }

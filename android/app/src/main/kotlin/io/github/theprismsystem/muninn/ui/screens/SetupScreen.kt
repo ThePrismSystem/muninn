@@ -36,6 +36,7 @@ import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.driverName
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.Renderer
@@ -103,7 +104,17 @@ fun SetupScreen(
     val focus = remember { SetupFocus() }
     val edit: EditSetup = { change -> act(SessionAction.Edit(change)) }
     Column {
-        TitleRow(stringResource(R.string.new_session))
+        TitleRow(
+            stringResource(
+                if (state.setupEntry ==
+                    Entry.TYPED
+                ) {
+                    R.string.new_typed_session
+                } else {
+                    R.string.new_session
+                },
+            ),
+        )
         RecordColumns(
             left = {
                 val open = picker

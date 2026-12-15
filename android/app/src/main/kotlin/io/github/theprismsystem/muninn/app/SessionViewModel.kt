@@ -2,6 +2,7 @@ package io.github.theprismsystem.muninn.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
 import io.github.theprismsystem.muninn.device.DeviceFacts
@@ -28,7 +29,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Runs typed sessions and the outbox. It builds against the live catalog, never the sample,
+ * Runs typed and recorded sessions and the outbox. It builds against the live catalog, never the sample,
  * since the API checks every id against the published one. Session actions run one at a time;
  * sending runs on its own, so a slow network never holds them up.
  */
@@ -38,20 +39,36 @@ class SessionViewModel(
     private val store: SessionStore,
     private val outbox: Outbox,
     private val env: SessionEnv,
+    runs: RunControl,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(SessionState(loading = true))
     val state: StateFlow<SessionState> = mutable.asStateFlow()
     private val lock = Mutex()
     private val sendLock = Mutex()
+    private val recorded = RecordedRuns(runs, env.io)
 
     init {
         launch {
             val session = withContext(env.io) { store.load() }
             mutable.update { it.copy(session = session) }
             loadCatalog()
-            readDevice()
         }
+        act(SessionAction.ReadDevice)
         launch(sendLock) { sync() }
+        // A capture can end while Muninn is away; it's taken once the session has loaded.
+        viewModelScope.launch {
+            recorded.phase.collect { phase ->
+                mutable.update { it.copy(run = phase) }
+                if (phase is RunPhase.Finished) {
+                    lock.withLock {
+                        recorded.captured(state.value.session, phase.capture)?.let { next ->
+                            withContext(env.io) { store.save(next) }
+                            mutable.update { it.copy(session = next) }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** Runs [block] after the work already queued on [on]: session actions, or the outbox's on its own lock. */
@@ -65,7 +82,8 @@ class SessionViewModel(
     fun act(action: SessionAction) {
         when (action) {
             is SessionAction.Edit -> launch { edit(action.change) }
-            SessionAction.OpenSetup -> mutable.update { it.copy(setupOpen = true) }
+            is SessionAction.OpenSetup ->
+                mutable.update { it.copy(setupOpen = true, setupEntry = action.entry).checked() }
             SessionAction.CloseSetup -> mutable.update { it.copy(setupOpen = false) }
             SessionAction.Start -> launch { start() }
             SessionAction.Submit -> launch { finish(submit = true) }
@@ -73,7 +91,14 @@ class SessionViewModel(
             SessionAction.Discard -> launch { finish(submit = false) }
             SessionAction.SendNow -> launch(sendLock) { sync() }
             SessionAction.RetryCatalog -> launch { loadCatalog() }
-            SessionAction.ReadDevice -> launch { readDevice() }
+            SessionAction.ReadDevice -> {
+                launch { readDevice() }
+                // Outside the session lock: Shizuku can take a second to answer.
+                viewModelScope.launch {
+                    val readiness = recorded.readiness()
+                    mutable.update { it.copy(readiness = readiness).checked() }
+                }
+            }
             is SessionAction.DiscardSent ->
                 launch(sendLock) {
                     val sent = withContext(env.io) { outbox.discard(action.id).let { outbox.all() } }
@@ -138,7 +163,9 @@ class SessionViewModel(
                 val stock = if (UNREAD_STOCK in now.setup.drivers) stockDriverVersion(facts.glVersion()) else ""
                 val info = sessionInfo(now.setup, model, facts.androidBuild(), now.installedVersion.orEmpty())
                 val drivers = withStockVersion(now.setup.drivers, stock)
-                startSession(env.newId(), info, drivers, env.random, facts.batteryTempC()).also(store::save)
+                startSession(env.newId(), info, drivers, env.random, facts.batteryTempC())
+                    .copy(entry = now.setupEntry)
+                    .also(store::save)
             }
         mutable.update { it.copy(session = session, setupOpen = false, numbersIssues = emptyList()) }
     }
@@ -150,6 +177,7 @@ class SessionViewModel(
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
         if (next != session) withContext(env.io) { store.save(next) }
         mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp, confirmingDiscard = false) }
+        recorded.synced(session, next, action, state.value.data?.catalog)
     }
 
     /** Ends the session: into the outbox and sent when [submit], else thrown away. */
@@ -161,6 +189,7 @@ class SessionViewModel(
             if (submit) outbox.add(session.toSubmission())
             store.clear()
         }
+        recorded.ended(session)
         mutable.update { it.copy(session = null, numbersIssues = emptyList(), confirmingDiscard = false) }
         if (submit) launch(sendLock) { sync() }
     }

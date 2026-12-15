@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.app
 
 import android.view.KeyEvent
+import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.Session
@@ -39,6 +40,12 @@ class SessionHintTest {
     @Test
     fun listsChooseAndBackOnTheRecordScreen() {
         assertEquals(listOf(choose, back), sessionHints(SessionState()))
+    }
+
+    @Test
+    fun offersOnlyChooseWhileACaptureWaitsForItsAnswer() {
+        val capture = RunCapture(33.8, 35.0, emptyList(), gaps = 0)
+        assertEquals(listOf(choose), sessionHints(SessionState(session = session(Step.Captured(0, capture)))))
     }
 
     @Test

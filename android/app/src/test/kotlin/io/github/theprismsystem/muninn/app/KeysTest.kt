@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.app
 
 import android.view.KeyEvent
+import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.results.K
@@ -377,5 +378,7 @@ class KeysTest {
         val playing = Session("id", info, listOf(StockDriver("V@0762.10")), 33.8, emptyList(), Step.Playing(0, 33.8))
         assertEquals(SessionAction.Back, sessionBack(SessionState(session = playing)))
         assertEquals(null, sessionBack(SessionState(session = playing.copy(step = Step.Switch(0)))))
+        val captured = playing.copy(step = Step.Captured(0, RunCapture(33.8, 35.0, emptyList(), gaps = 0)))
+        assertEquals(SessionAction.Stay, sessionBack(SessionState(session = captured)))
     }
 }

@@ -1,6 +1,6 @@
 package io.github.theprismsystem.muninn.submit
 
-import io.github.theprismsystem.muninn.session.TypedSubmission
+import io.github.theprismsystem.muninn.session.Submission
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -36,7 +36,7 @@ sealed interface SentState {
 /** A session in the outbox; the times are epoch milliseconds. */
 @Serializable
 data class Sent(
-    val submission: TypedSubmission,
+    val submission: Submission,
     val state: SentState,
     val addedAt: Long,
     val updatedAt: Long,

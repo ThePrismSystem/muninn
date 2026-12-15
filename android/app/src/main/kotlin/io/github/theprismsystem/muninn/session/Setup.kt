@@ -40,6 +40,9 @@ sealed interface SetupIssue {
 
     data object NotAThor : SetupIssue
 
+    /** A recorded session needs Shizuku and the overlay permission. */
+    data object CaptureNotReady : SetupIssue
+
     data object PickPlayer : SetupIssue
 
     data object PickGame : SetupIssue

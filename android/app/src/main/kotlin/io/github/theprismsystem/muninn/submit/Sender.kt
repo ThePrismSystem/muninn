@@ -1,6 +1,6 @@
 package io.github.theprismsystem.muninn.submit
 
-import io.github.theprismsystem.muninn.session.TypedSubmission
+import io.github.theprismsystem.muninn.session.Submission
 import java.time.Clock
 
 private const val TOO_MANY = 429
@@ -40,7 +40,7 @@ internal class Sender(
         }
 
     private fun upload(
-        submission: TypedSubmission,
+        submission: Submission,
         key: String,
         retry: Boolean,
     ): SentState {
@@ -56,7 +56,7 @@ internal class Sender(
         }
     }
 
-    fun send(submission: TypedSubmission): SentState = withKey { upload(submission, it, retry = true) }
+    fun send(submission: Submission): SentState = withKey { upload(submission, it, retry = true) }
 
     fun status(id: String): ApiResult<Received> = api.status(id)
 }

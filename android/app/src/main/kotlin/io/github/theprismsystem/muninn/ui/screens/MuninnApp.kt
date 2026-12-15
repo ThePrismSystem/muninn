@@ -56,6 +56,7 @@ fun MuninnApp(
     zone: ZoneId,
     sessions: SessionState,
     sessionAct: (SessionAction) -> Unit,
+    tools: CaptureTools,
     modifier: Modifier = Modifier,
     /** Debug info's needs; null in release builds. */
     debug: DebugTools? = null,
@@ -90,7 +91,7 @@ fun MuninnApp(
                     LocalQuietFocus provides (state.picking != null),
                 ) {
                     when {
-                        onRecord -> RecordScreen(sessions, sessionAct, zone)
+                        onRecord -> RecordScreen(sessions, sessionAct, zone, tools)
                         state.top in SETTINGS -> SettingsScreen(state, act, zone, sessions, debug)
                         else -> TopScreen(state, act, zone)
                     }
