@@ -140,7 +140,7 @@ class SetupTest {
 
     @Test
     fun keepsTheGameWhenANativePortTakesOverOnTheSameConsole() {
-        val port = catalog.player("peanuts-native").copy(customDrivers = CustomDrivers(listOf("x"), "1"))
+        val port = catalog.player("peanuts-native")
         val switch = catalog.consoles.first { it.id == "switch" }
         val eden = playerChoices(catalog).first { it.player.id == "eden-duo" }
         val picked = Setup().withPlayer(eden).copy(game = "super-mario-odyssey")
