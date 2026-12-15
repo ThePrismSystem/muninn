@@ -41,15 +41,37 @@ describe("parseDat", () => {
     expect(entries[1]).toEqual({
       name: "Alpha Quest (Japan)",
       cloneOf: "Alpha Quest (USA)",
-      category: null,
+      categories: [],
     });
     expect(entries[2]).toEqual({
       name: "Quest of Alpha (Japan)",
       cloneOf: "Alpha Quest (USA)",
-      category: null,
+      categories: [],
     });
-    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null, category: null });
+    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null, categories: [] });
     expect(entries[10]?.name).toBe("Golf & Tennis (Europe) (Proto 2)");
+  });
+
+  test("links clones by cloneofid when a DAT gives no cloneof, as DAT-o-MATIC's do", () => {
+    const noIntro = `<datafile>
+      <game name="Ace Combat 3D (Japan)" id="0002" cloneofid="0001"><description>x</description></game>
+      <game name="Ace Combat 3D - Cross Rumble (USA)" id="0001"><description>x</description></game>
+      <game name="Orphan (Japan)" id="0003" cloneofid="9999"><description>x</description></game>
+    </datafile>`;
+    expect(parseDat(noIntro).map((entry) => entry.cloneOf)).toEqual([
+      "Ace Combat 3D - Cross Rumble (USA)",
+      null,
+      null,
+    ]);
+    expect(oneGameOneRom(parseDat(noIntro))).toEqual(["Ace Combat 3D - Cross Rumble", "Orphan"]);
+  });
+
+  test("reads every category an entry gives", () => {
+    const tagged = `<datafile>
+      <game name="Quiz Trainer (Japan)"><category>Educational</category><category>Games</category></game>
+    </datafile>`;
+    expect(parseDat(tagged)[0]?.categories).toEqual(["Educational", "Games"]);
+    expect(oneGameOneRom(parseDat(tagged))).toEqual(["Quiz Trainer"]);
   });
 
   test("reads each entry's category, as Redump DATs give one", () => {
@@ -58,8 +80,8 @@ describe("parseDat", () => {
       <game name="Aging Disc DOL (Japan)"><category>Applications &amp; Tools</category></game>
     </datafile>`;
     expect(parseDat(redump)).toEqual([
-      { name: "Gran Turismo (USA)", cloneOf: null, category: "Games" },
-      { name: "Aging Disc DOL (Japan)", cloneOf: null, category: "Applications & Tools" },
+      { name: "Gran Turismo (USA)", cloneOf: null, categories: ["Games"] },
+      { name: "Aging Disc DOL (Japan)", cloneOf: null, categories: ["Applications & Tools"] },
     ]);
   });
 });
@@ -80,7 +102,7 @@ describe("oneGameOneRom", () => {
         names.map((name, index) => ({
           name,
           cloneOf: index === 0 ? null : (names[0] ?? null),
-          category: null,
+          categories: [],
         })),
       );
     expect(group(["Zed (Japan)", "Zed World (World)"])).toEqual(["Zed World"]);
@@ -90,7 +112,11 @@ describe("oneGameOneRom", () => {
   });
 
   test("keeps only the Games category when a DAT tags categories", () => {
-    const entry = (name: string, category: string | null) => ({ name, cloneOf: null, category });
+    const entry = (name: string, category: string | null) => ({
+      name,
+      cloneOf: null,
+      categories: category === null ? [] : [category],
+    });
     expect(
       oneGameOneRom([
         entry("Gran Turismo (USA)", "Games"),

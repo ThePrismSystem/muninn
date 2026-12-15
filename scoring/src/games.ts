@@ -1,7 +1,7 @@
 import type { GamesFile } from "@muninn/shared";
 
 const ENTRY = /<(?<tag>game|machine)\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)<\/\k<tag>>/g;
-const CATEGORY = /<category>([^<]*)<\/category>/;
+const CATEGORY = /<category>([^<]*)<\/category>/g;
 /** The category Redump gives released games; its others are demos, discs and tools. */
 const GAMES_CATEGORY = "Games";
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
@@ -18,8 +18,8 @@ const FALLBACK_SLUG = "game";
 export interface DatEntry {
   readonly name: string;
   readonly cloneOf: string | null;
-  /** The entry's category, in DATs that give one (Redump's do). */
-  readonly category: string | null;
+  /** The entry's categories, in DATs that give them (Redump's and No-Intro's do). */
+  readonly categories: readonly string[];
 }
 
 function decode(value: string): string {
@@ -34,9 +34,12 @@ function decode(value: string): string {
   });
 }
 
-/** Reads the game and machine entries of a Logiqx XML DAT. */
+/**
+ * Reads the game and machine entries of a Logiqx XML DAT. A clone names its parent
+ * with cloneof, or, in DAT-o-MATIC's DATs, with cloneofid, the parent's id.
+ */
 export function parseDat(xml: string): DatEntry[] {
-  return [...xml.matchAll(ENTRY)].flatMap((entry) => {
+  const entries = [...xml.matchAll(ENTRY)].flatMap((entry) => {
     const attributes = new Map(
       [...(entry.groups?.attributes ?? "").matchAll(ATTRIBUTE)].map((match) => [
         match[1] ?? "",
@@ -44,16 +47,22 @@ export function parseDat(xml: string): DatEntry[] {
       ]),
     );
     const name = attributes.get("name");
-    const category = CATEGORY.exec(entry.groups?.body ?? "")?.[1];
-    return name === undefined
-      ? []
-      : [
-          {
-            name,
-            cloneOf: attributes.get("cloneof") ?? null,
-            category: category === undefined ? null : decode(category),
-          },
-        ];
+    const categories = [...(entry.groups?.body ?? "").matchAll(CATEGORY)].map((match) =>
+      decode(match[1] ?? ""),
+    );
+    return name === undefined ? [] : [{ name, attributes, categories }];
+  });
+  const nameById = new Map(
+    entries.flatMap(({ name, attributes }) => {
+      const id = attributes.get("id");
+      return id === undefined ? [] : [[id, name] as const];
+    }),
+  );
+  return entries.map(({ name, attributes, categories }) => {
+    const parentId = attributes.get("cloneofid");
+    const cloneOf =
+      attributes.get("cloneof") ?? (parentId === undefined ? undefined : nameById.get(parentId));
+    return { name, cloneOf: cloneOf ?? null, categories };
   });
 }
 
@@ -73,7 +82,7 @@ function regionRank(name: string): number {
 
 function excluded(entry: DatEntry): boolean {
   return (
-    (entry.category !== null && entry.category !== GAMES_CATEGORY) ||
+    (entry.categories.length > 0 && !entry.categories.includes(GAMES_CATEGORY)) ||
     entry.name.startsWith("[BIOS]") ||
     tags(entry.name).some((tag) => EXCLUDED_TAG.test(tag))
   );
@@ -82,7 +91,7 @@ function excluded(entry: DatEntry): boolean {
 /**
  * One title per parent/clone group, from the entry in the most preferred region:
  * USA, then World, Europe, Japan, then any. Drops BIOS files, builds that aren't the
- * released game and, in DATs that give categories, anything outside Games. Titles lose
+ * released game and, in DATs that give categories, anything not in Games. Titles lose
  * their (…) and […] groups.
  */
 export function oneGameOneRom(entries: readonly DatEntry[]): string[] {

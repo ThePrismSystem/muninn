@@ -181,7 +181,7 @@
     "customDrivers": {
       "steps": [
         "Open aPS3e's Settings, then Video, then Vulkan.",
-        "Turn on Use Custom Driver.",
+        "Turn on Use Custom Driver, and turn it off for the stock driver.",
         "Tap Custom Driver Library Path, add the driver's zip with Add Custom Driver if it isn't listed, then select it.",
         "Relaunch the game."
       ],

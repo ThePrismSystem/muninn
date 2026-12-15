@@ -90,6 +90,11 @@ describe("loadCatalog", () => {
     ]);
   });
 
+  test("tells aPS3e owners to turn the custom driver off for a stock run", () => {
+    const aps3e = loadCatalog(committedCatalog).players.find((player) => player.id === "aps3e");
+    expect(aps3e?.customDrivers?.steps.join(" ")).toContain("turn it off for the stock driver");
+  });
+
   test("names a games file that isn't valid JSON", () => {
     const dir = catalogCopy();
     writeFileSync(path.join(dir, "games", "switch.json"), "{");
