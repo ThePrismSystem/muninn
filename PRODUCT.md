@@ -93,9 +93,10 @@ and the full dataset is published every night, so anyone can check the math.
 - Real driver names and sources: Mr. Purple Turnip, KIMCHI Turnip, whitebelyash Turnip
   CI, Weab-chan Freedreno CI, GameHub Adreno 8xx, StevenMXZ, and Balemuni Turnip.
 - Real emulators and ports in scope: Eden Duo, Cemu, NetherSX2, Azahar, Azahar RF,
-  Asterwake, Peanuts Native, Banana Native, GameNative, DroidDeck, hakuX, PPSSPP Duo,
-  Vita3K+, WatermelonDS, Xendroid+, aPS3e, ARMSX2 and ARMSX3, then DuckStation, ARMSX1
-  and RetroArch cores.
+  Asterwake, Peanuts Native, Banana Native, Pocket Native, hakuX, PPSSPP Duo, Vita3K+,
+  WatermelonDS, Xendroid+, aPS3e, ARMSX1, ARMSX2, ARMSX3, Dolphin, DolphinCS,
+  DuckStation and RetroArch cores. GameNative and DroidDeck follow once there's a PC
+  games list.
 - No logo, testimonials, press or user counts exist. Don't invent any.
 
 ## Product Principles

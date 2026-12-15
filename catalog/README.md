@@ -17,23 +17,37 @@ Open a pull request that edits one of these files:
 | `games/<console>.json` | One console's game titles, and where the list came from                                                                                  |
 
 A player lists every console it runs. Dolphin, for example, goes under both GameCube
-and Wii. A player only goes in once its own project page confirms which consoles it
+and Wii. A frontend such as RetroArch lists only the consoles whose cores render with
+Vulkan, since Muninn compares Vulkan drivers. A player only goes in once its own project page confirms which consoles it
 runs. The driver steps name the player version they were written for, so stale steps
 are easy to spot.
 
 Each games file is a title list for one console, named after the console's id. The
-`games` command writes it, one game per line, from one of two sources:
+`games` command writes it, one game per line, from one of four sources:
 
 - A No-Intro DAT, for consoles No-Intro covers, such as the 3DS. Download the DAT from
   DAT-o-MATIC and keep it outside the repository. The command keeps one title per game
   and leaves out betas, demos and BIOS files. With a parent/clone DAT it also merges
   regional names into the USA one.
+- A Redump DAT, for the disc consoles: the three PlayStations, the PSP, GameCube, Wii,
+  Xbox and Xbox 360. Download it from `http://redump.org/datfile/<system>/` and keep it
+  outside the repository. The command keeps the entries in Redump's Games category, so
+  demos, service discs and soundtracks stay out. Redump DATs carry no parent/clone data,
+  so a game renamed between regions is listed once under each name.
 - A GameTDB database, for the Switch, since No-Intro has no Switch DAT. The command keeps
   each English title once and leaves out demos and tools.
+- IGDB, for the Switch 2, Wii U, DS and Vita, which no DAT the command reads covers.
+  Pass the IGDB platform id: 508, 41, 20 or 46. The command keeps games with a dated
+  release on that platform and leaves out DLC, bundles and updates. It reads
+  `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` from its environment; a Twitch developer
+  application gives you both. Keep them in the repository root's `.env`, which git
+  ignores. They never go into the app, the site or CI.
 
 ```sh
 pnpm --filter @muninn/scoring score games --dat <file> --source "No-Intro: <DAT name and date>" --out "$PWD/catalog/games/3ds.json"
+pnpm --filter @muninn/scoring score games --dat <file> --source "Redump: <DAT name> (<date>)" --out "$PWD/catalog/games/ps2.json"
 pnpm --filter @muninn/scoring score games --gametdb <file> --source "GameTDB: SwitchTDB (<version>)" --out "$PWD/catalog/games/switch.json"
+(cd scoring && ./node_modules/.bin/tsx --env-file=../.env src/cli.ts games --igdb 508 --source "IGDB: Nintendo Switch 2 (<date>)" --out "$PWD/../catalog/games/switch-2.json")
 ```
 
 Pass absolute paths, since the command runs from `scoring/`. A native port picks from
@@ -44,7 +58,4 @@ files or keys.
 
 ## Not catalogued yet
 
-These players are planned and need their consoles, packages and driver steps
-confirmed: Cemu, NetherSX2, Azahar RF, Asterwake, Banana Native, Pocket Native,
-GameNative, DroidDeck, hakuX, PPSSPP Duo, Vita3K+, WatermelonDS, Xendroid+, aPS3e,
-ARMSX2, ARMSX3, DuckStation, ARMSX1, Dolphin and RetroArch.
+GameNative and DroidDeck run PC games, so they wait for a PC games list.
