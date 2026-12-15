@@ -65,6 +65,14 @@ fun waitingCopy(
     }
 }
 
+/** A recorded session whose player has left the catalog: nothing to open, and nothing the server takes. */
+fun playerGoneCopy(player: String): WaitingCopy =
+    WaitingCopy(
+        "Muninn can't open $player",
+        "$player isn't in Muninn's catalog any more, so Muninn can't open it to record a run, and the server " +
+            "won't take a session for it. Discard this session and start one with another player.",
+    )
+
 /** Why a capture can't be measured, and how much of the minute it got. */
 data class IncompleteCopy(
     val title: String,

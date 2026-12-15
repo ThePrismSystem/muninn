@@ -33,6 +33,7 @@ import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.canSendNow
 import io.github.theprismsystem.muninn.app.catalogStatus
+import io.github.theprismsystem.muninn.app.playerGone
 import io.github.theprismsystem.muninn.app.readinessCopy
 import io.github.theprismsystem.muninn.app.sentRows
 import io.github.theprismsystem.muninn.capture.complete
@@ -92,6 +93,10 @@ private fun SessionScreen(
     act: (SessionAction) -> Unit,
 ) {
     val recorded = session.entry == Entry.RECORDED
+    if (session.playerGone(data.catalog)) {
+        PlayerGoneScreen(session, state, data.catalog, act)
+        return
+    }
     when (val step = session.step) {
         is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
         is Step.Playing ->

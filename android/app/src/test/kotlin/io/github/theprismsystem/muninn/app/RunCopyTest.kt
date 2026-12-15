@@ -32,6 +32,17 @@ class RunCopyTest {
     }
 
     @Test
+    fun saysThePlayerLeftTheCatalog() {
+        val gone = playerGoneCopy("eden-duo")
+        assertEquals("Muninn can't open eden-duo", gone.title)
+        assertEquals(
+            "eden-duo isn't in Muninn's catalog any more, so Muninn can't open it to record a run, and the server " +
+                "won't take a session for it. Discard this session and start one with another player.",
+            gone.body,
+        )
+    }
+
+    @Test
     fun saysWhatTheRunIsWaitingFor() {
         val waiting = "Waiting for the run"
         assertEquals(waiting, waitingCopy(RunPhase.Armed, "Eden Duo").title)

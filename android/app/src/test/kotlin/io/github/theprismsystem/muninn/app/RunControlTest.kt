@@ -47,6 +47,16 @@ class RunControlTest {
     }
 
     @Test
+    fun aRecordedSessionThatStillOpensItsPlayerKnowsWhenThePlayerLeftTheCatalog() {
+        val gone = session.copy(info = info.copy(player = "gone"))
+        assertEquals(false, session.playerGone(catalog))
+        assertEquals(true, gone.playerGone(catalog))
+        assertEquals(true, gone.copy(step = Step.Switch(1)).playerGone(catalog))
+        assertEquals(false, gone.copy(step = Step.Done).playerGone(catalog))
+        assertEquals(false, gone.copy(entry = Entry.TYPED).playerGone(catalog))
+    }
+
+    @Test
     fun showsTheSessionAsItStands() {
         val view = runView(session, catalog)
         assertEquals("Stock", view.driver)

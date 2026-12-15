@@ -27,6 +27,7 @@ import io.github.theprismsystem.muninn.app.currentIndex
 import io.github.theprismsystem.muninn.app.driverCount
 import io.github.theprismsystem.muninn.app.driverLabel
 import io.github.theprismsystem.muninn.app.incompleteCopy
+import io.github.theprismsystem.muninn.app.playerGoneCopy
 import io.github.theprismsystem.muninn.app.runLines
 import io.github.theprismsystem.muninn.app.waitingCopy
 import io.github.theprismsystem.muninn.capture.RunCapture
@@ -102,6 +103,39 @@ fun RunWaitScreen(
         )
     }
     LaunchedEffect(session.id) { open.requestFocus() }
+}
+
+/**
+ * A recorded session whose player has left the catalog: nothing to open, so the one thing left
+ * is to discard it, and focus waits there.
+ */
+@Composable
+fun PlayerGoneScreen(
+    session: Session,
+    state: SessionState,
+    catalog: Catalog,
+    act: (SessionAction) -> Unit,
+) {
+    val discard = remember { FocusRequester() }
+    val copy = playerGoneCopy(catalog.playerOf(session.info.player).name)
+    Column {
+        TitleRow(driverCount(session))
+        RecordColumns(
+            left = { RunMessage(copy.title, copy.body, session, catalog) },
+            right = {
+                FadingColumn(Modifier.weight(1f)) {
+                    Text(session.driverLabel(session.currentIndex(), catalog), style = MuninnType.title)
+                }
+                DiscardLink(
+                    stringResource(R.string.discard_session),
+                    state.confirmingDiscard,
+                    act,
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = Space.md).focusRequester(discard),
+                )
+            },
+        )
+    }
+    LaunchedEffect(session.id) { discard.requestFocus() }
 }
 
 /** "How did it look?" for a capture that covers the minute, or for a recorded run's answer being changed. */
