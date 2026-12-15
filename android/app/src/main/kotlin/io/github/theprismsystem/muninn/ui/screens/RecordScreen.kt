@@ -32,6 +32,7 @@ import io.github.theprismsystem.muninn.app.canSendNow
 import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.sentRows
 import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
@@ -146,7 +147,7 @@ private fun RecordHome(
                     Text(stringResource(R.string.typed_weight), style = MuninnType.label, color = muted)
                     PrimaryButton(
                         stringResource(R.string.start_typed),
-                        onClick = { act(SessionAction.OpenSetup) },
+                        onClick = { act(SessionAction.OpenSetup(Entry.TYPED)) },
                         modifier = Modifier.padding(top = Space.sm).focusRequester(start),
                     )
                 }

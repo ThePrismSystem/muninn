@@ -35,8 +35,6 @@ import io.github.theprismsystem.muninn.app.probeCapture
 import io.github.theprismsystem.muninn.app.routeSessionKey
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.capture.AndroidShizuku
-import io.github.theprismsystem.muninn.capture.FrameCapture
-import io.github.theprismsystem.muninn.capture.ShizukuShell
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
@@ -45,6 +43,8 @@ import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.device.AndroidDeviceReader
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DebugProperty
+import io.github.theprismsystem.muninn.recording.AndroidRunControl
+import io.github.theprismsystem.muninn.recording.Recorders
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.submit.ApiClient
 import io.github.theprismsystem.muninn.submit.Identity
@@ -104,6 +104,12 @@ class MainActivity : ComponentActivity() {
                             clock,
                         ),
                     env = SessionEnv(Random.Default, { UUID.randomUUID().toString() }, clock, Dispatchers.IO),
+                    // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
+                    runs =
+                        AndroidRunControl(
+                            applicationContext,
+                            if (BuildConfig.DEBUG) DebugProperty.read("debug.muninn.player") else null,
+                        ),
                 )
             }
         }
@@ -170,8 +176,7 @@ class MainActivity : ComponentActivity() {
     private fun debugTools(): DebugTools? {
         if (!BuildConfig.DEBUG) return null
         val shizuku = AndroidShizuku(applicationContext)
-        // System.nanoTime reads CLOCK_MONOTONIC, the clock SurfaceFlinger stamps frames with.
-        val capture = FrameCapture(ShizukuShell(applicationContext), System::nanoTime)
+        val capture = Recorders.get(applicationContext).capture
         return DebugTools(
             build =
                 BuildReport(

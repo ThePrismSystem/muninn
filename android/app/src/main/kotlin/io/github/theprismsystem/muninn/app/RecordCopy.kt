@@ -18,6 +18,7 @@ fun setupIssueText(issue: SetupIssue): String =
     when (issue) {
         SetupIssue.NoCatalog -> "Muninn needs the driver catalog first. Check the connection, then try again."
         SetupIssue.NotAThor -> "Muninn records sessions on an AYN Thor, and this device isn't one."
+        SetupIssue.CaptureNotReady -> "Record needs Shizuku and the overlay permission first."
         SetupIssue.PickPlayer -> "Choose the player."
         SetupIssue.PickGame -> "Choose the game."
         SetupIssue.OpenGl -> "Custom drivers only change Vulkan. Switch the player to Vulkan to compare drivers."
