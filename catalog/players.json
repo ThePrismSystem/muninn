@@ -46,5 +46,288 @@
       ],
       "writtenFor": "0.2.0"
     }
+  },
+  {
+    "id": "asterwake",
+    "name": "Asterwake",
+    "kind": "native-port",
+    "consoles": ["switch-2", "switch"],
+    "packages": ["dev.asterwake.android"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Asterwake's Settings, then GPU driver.",
+        "If the driver isn't listed, tap Install…, then Pick a zip… and choose the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.0.13"
+    }
+  },
+  {
+    "id": "banana-native",
+    "name": "Banana Native",
+    "kind": "native-port",
+    "consoles": ["switch-2"],
+    "packages": ["dev.bananative.android"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Banana Native's Settings, then GPU driver.",
+        "If the driver isn't listed, tap Install…, then Pick a zip… and choose the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.3.54"
+    }
+  },
+  {
+    "id": "azahar-rf",
+    "name": "Azahar RF",
+    "kind": "emulator",
+    "consoles": ["3ds"],
+    "packages": ["io.github.rfandango.azahar"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In Azahar RF's Settings > Graphics, set Graphics API to Vulkan.",
+        "Open GPU Driver Manager, install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "9399f2793"
+    }
+  },
+  {
+    "id": "pocket-native",
+    "name": "Pocket Native",
+    "kind": "native-port",
+    "consoles": ["3ds"],
+    "packages": ["io.github.pocketnative"],
+    "renderers": ["opengl"],
+    "customDrivers": null
+  },
+  {
+    "id": "watermelonds",
+    "name": "WatermelonDS",
+    "kind": "emulator",
+    "consoles": ["ds"],
+    "packages": ["me.magnum.melondualds"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "With no game running, open WatermelonDS's Settings, then Video, and set Renderer to Vulkan.",
+        "Under Vulkan driver, tap Import custom driver and pick the driver's zip if it isn't installed.",
+        "Set Graphics driver to the driver.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.8.0"
+    }
+  },
+  {
+    "id": "cemu",
+    "name": "Cemu",
+    "kind": "emulator",
+    "consoles": ["wii-u"],
+    "packages": ["info.cemu.cemu"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Cemu's Settings, then Graphics settings, then Custom drivers.",
+        "Tap + to install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.5.2"
+    }
+  },
+  {
+    "id": "dolphin",
+    "name": "Dolphin",
+    "kind": "emulator",
+    "consoles": ["gamecube", "wii"],
+    "packages": ["org.dolphinemu.dolphinemu"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "With no game running, open Dolphin's settings, then Graphics Settings, and set Video Backend to Vulkan.",
+        "Tap GPU Driver, then Install driver, and pick the driver's zip. Dolphin holds one custom driver at a time, so install the zip again each time you switch to it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "2609b"
+    }
+  },
+  {
+    "id": "dolphincs",
+    "name": "DolphinCS",
+    "kind": "emulator",
+    "consoles": ["gamecube", "wii"],
+    "packages": ["com.joeyos.dolphinemu"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "With no game running, open DolphinCS's settings, then Graphics Settings, and set Video Backend to Vulkan.",
+        "Tap GPU Driver, then Install driver, and pick the driver's zip. DolphinCS holds one custom driver at a time, so install the zip again each time you switch to it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "2609b-18"
+    }
+  },
+  {
+    "id": "aps3e",
+    "name": "aPS3e",
+    "kind": "emulator",
+    "consoles": ["ps3"],
+    "packages": ["aenu.aps3e"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open aPS3e's Settings, then Video, then Vulkan.",
+        "Turn on Use Custom Driver, and turn it off for the stock driver.",
+        "Tap Custom Driver Library Path, add the driver's zip with Add Custom Driver if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "2.44"
+    }
+  },
+  {
+    "id": "armsx3",
+    "name": "ARMSX3",
+    "kind": "emulator",
+    "consoles": ["ps3"],
+    "packages": ["com.armsx3", "com.armsx3.play"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In ARMSX3, open App Settings, then the Renderer tab, and set Graphics API to Vulkan under Display & Resolution.",
+        "Tap Import to add the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.8.2"
+    }
+  },
+  {
+    "id": "nethersx2",
+    "name": "NetherSX2",
+    "kind": "emulator",
+    "consoles": ["ps2"],
+    "packages": ["xyz.aethersx2.android"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": null
+  },
+  {
+    "id": "armsx2",
+    "name": "ARMSX2",
+    "kind": "emulator",
+    "consoles": ["ps2"],
+    "packages": ["com.armsx2", "com.armsx2.nightly"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In ARMSX2, open Settings, then the Renderer tab, and set Graphics API to Vulkan under Display & Resolution.",
+        "Tap Import to add the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "3.0.3"
+    }
+  },
+  {
+    "id": "duckstation",
+    "name": "DuckStation",
+    "kind": "emulator",
+    "consoles": ["ps1"],
+    "packages": ["com.github.stenzek.duckstation"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": null
+  },
+  {
+    "id": "armsx1",
+    "name": "ARMSX1",
+    "kind": "emulator",
+    "consoles": ["ps1"],
+    "packages": ["com.nanodata.armsx"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In ARMSX1, open Settings, then the Video tab, and set Graphics backend to Vulkan.",
+        "Tap Import to add the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.7.1"
+    }
+  },
+  {
+    "id": "retroarch",
+    "name": "RetroArch",
+    "kind": "emulator",
+    "consoles": ["ps1", "psp", "gamecube", "wii"],
+    "packages": ["com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": null
+  },
+  {
+    "id": "vita3k-plus",
+    "name": "Vita3K+",
+    "kind": "emulator",
+    "consoles": ["vita"],
+    "packages": ["org.vita3kplus.emulator"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "Open Vita3K+'s Settings, then Graphics, and set Backend Renderer to Vulkan.",
+        "Under Custom GPU Driver, tap Install Driver and pick the driver's zip if it isn't installed.",
+        "Pick the driver under Custom GPU Driver.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.4"
+    }
+  },
+  {
+    "id": "ppsspp-duo",
+    "name": "PPSSPP Duo",
+    "kind": "emulator",
+    "consoles": ["psp"],
+    "packages": ["org.ppsspp.ppssppduo"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In PPSSPP Duo's Settings > Graphics, set Backend to Vulkan.",
+        "Open Tools > Developer tools > Graphics, then AdrenoTools driver manager.",
+        "Tap Install custom driver... if the driver isn't listed, then tap Select under it and Restart.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.13.0"
+    }
+  },
+  {
+    "id": "xendroid-plus",
+    "name": "Xendroid+",
+    "kind": "emulator",
+    "consoles": ["xbox-360"],
+    "packages": ["xendroid.compose.fork"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Xendroid+'s Settings, then Driver and Vulkan, and tap the button beside Custom Vulkan driver.",
+        "If the driver isn't installed, tap Manage drivers, then Import ZIP and pick the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.5.1"
+    }
+  },
+  {
+    "id": "hakux",
+    "name": "hakuX",
+    "kind": "emulator",
+    "consoles": ["xbox"],
+    "packages": ["com.rfandango.haku_x"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open hakuX's Settings, then GPU driver.",
+        "Tap Add a driver and pick the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.3.0"
+    }
   }
 ]

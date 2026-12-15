@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   gamesFile,
   gamesFileJson,
+  oncePerId,
   oneGameOneRom,
   parseDat,
   slugify,
@@ -37,10 +38,51 @@ describe("parseDat", () => {
   test("reads names and parents, decoding entities", () => {
     const entries = parseDat(DAT);
     expect(entries).toHaveLength(11);
-    expect(entries[1]).toEqual({ name: "Alpha Quest (Japan)", cloneOf: "Alpha Quest (USA)" });
-    expect(entries[2]).toEqual({ name: "Quest of Alpha (Japan)", cloneOf: "Alpha Quest (USA)" });
-    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null });
+    expect(entries[1]).toEqual({
+      name: "Alpha Quest (Japan)",
+      cloneOf: "Alpha Quest (USA)",
+      categories: [],
+    });
+    expect(entries[2]).toEqual({
+      name: "Quest of Alpha (Japan)",
+      cloneOf: "Alpha Quest (USA)",
+      categories: [],
+    });
+    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null, categories: [] });
     expect(entries[10]?.name).toBe("Golf & Tennis (Europe) (Proto 2)");
+  });
+
+  test("links clones by cloneofid when a DAT gives no cloneof, as DAT-o-MATIC's do", () => {
+    const noIntro = `<datafile>
+      <game name="Ace Combat 3D (Japan)" id="0002" cloneofid="0001"><description>x</description></game>
+      <game name="Ace Combat 3D - Cross Rumble (USA)" id="0001"><description>x</description></game>
+      <game name="Orphan (Japan)" id="0003" cloneofid="9999"><description>x</description></game>
+    </datafile>`;
+    expect(parseDat(noIntro).map((entry) => entry.cloneOf)).toEqual([
+      "Ace Combat 3D - Cross Rumble (USA)",
+      null,
+      null,
+    ]);
+    expect(oneGameOneRom(parseDat(noIntro))).toEqual(["Ace Combat 3D - Cross Rumble", "Orphan"]);
+  });
+
+  test("reads every category an entry gives", () => {
+    const tagged = `<datafile>
+      <game name="Quiz Trainer (Japan)"><category>Educational</category><category>Games</category></game>
+    </datafile>`;
+    expect(parseDat(tagged)[0]?.categories).toEqual(["Educational", "Games"]);
+    expect(oneGameOneRom(parseDat(tagged))).toEqual(["Quiz Trainer"]);
+  });
+
+  test("reads each entry's category, as Redump DATs give one", () => {
+    const redump = `<datafile>
+      <game name="Gran Turismo (USA)"><category>Games</category><description>x</description></game>
+      <game name="Aging Disc DOL (Japan)"><category>Applications &amp; Tools</category></game>
+    </datafile>`;
+    expect(parseDat(redump)).toEqual([
+      { name: "Gran Turismo (USA)", cloneOf: null, categories: ["Games"] },
+      { name: "Aging Disc DOL (Japan)", cloneOf: null, categories: ["Applications & Tools"] },
+    ]);
   });
 });
 
@@ -57,12 +99,33 @@ describe("oneGameOneRom", () => {
   test("prefers World, then Europe, then Japan, then anything", () => {
     const group = (names: string[]) =>
       oneGameOneRom(
-        names.map((name, index) => ({ name, cloneOf: index === 0 ? null : (names[0] ?? null) })),
+        names.map((name, index) => ({
+          name,
+          cloneOf: index === 0 ? null : (names[0] ?? null),
+          categories: [],
+        })),
       );
     expect(group(["Zed (Japan)", "Zed World (World)"])).toEqual(["Zed World"]);
     expect(group(["Zed (Korea)", "Zed EU (Europe)", "Zed JP (Japan)"])).toEqual(["Zed EU"]);
     expect(group(["Zed (Korea)", "Zed JP (Japan)"])).toEqual(["Zed JP"]);
     expect(group(["Zed KR (Korea)", "Zed CN (China)"])).toEqual(["Zed KR"]);
+  });
+
+  test("keeps only the Games category when a DAT tags categories", () => {
+    const entry = (name: string, category: string | null) => ({
+      name,
+      cloneOf: null,
+      categories: category === null ? [] : [category],
+    });
+    expect(
+      oneGameOneRom([
+        entry("Gran Turismo (USA)", "Games"),
+        entry("Gran Turismo 2 - The Album (USA) (Bonus PlayStation Disc)", "Bonus Discs"),
+        entry("Analog Controller Service Disc (Japan)", "Applications"),
+        entry("Official Magazine Disc 1 (Europe)", "Coverdiscs"),
+        entry("Untagged (USA)", null),
+      ]),
+    ).toEqual(["Gran Turismo", "Untagged"]);
   });
 });
 
@@ -137,6 +200,12 @@ const SWITCH_TDB = `<?xml version="1.0" encoding="UTF-8"?>
     <genre>demonstration-free,action</genre>
   </game>
 </datafile>`;
+
+describe("oncePerId", () => {
+  test("keeps the first spelling of each id in sorted order", () => {
+    expect(oncePerId(["Beta", "alpha", "Alpha"])).toEqual(["alpha", "Beta"]);
+  });
+});
 
 describe("switchTdbTitles", () => {
   test("keeps each English title once, without demos, tools or other spellings", () => {

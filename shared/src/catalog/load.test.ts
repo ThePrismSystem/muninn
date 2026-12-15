@@ -57,6 +57,44 @@ describe("loadCatalog", () => {
     expect(catalog.games.some((game) => game.id === "peanuts-native")).toBe(false);
   });
 
+  test("gives every console in the committed catalog a games list", () => {
+    const catalog = loadCatalog(committedCatalog);
+    const withGames = new Set(catalog.games.map((game) => game.console));
+    expect(catalog.consoles.filter((entry) => !withGames.has(entry.id))).toEqual([]);
+  });
+
+  test("lists every catalogued player in order", () => {
+    expect(loadCatalog(committedCatalog).players.map((player) => player.id)).toEqual([
+      "eden-duo",
+      "azahar",
+      "peanuts-native",
+      "asterwake",
+      "banana-native",
+      "azahar-rf",
+      "pocket-native",
+      "watermelonds",
+      "cemu",
+      "dolphin",
+      "dolphincs",
+      "aps3e",
+      "armsx3",
+      "nethersx2",
+      "armsx2",
+      "duckstation",
+      "armsx1",
+      "retroarch",
+      "vita3k-plus",
+      "ppsspp-duo",
+      "xendroid-plus",
+      "hakux",
+    ]);
+  });
+
+  test("tells aPS3e owners to turn the custom driver off for a stock run", () => {
+    const aps3e = loadCatalog(committedCatalog).players.find((player) => player.id === "aps3e");
+    expect(aps3e?.customDrivers?.steps.join(" ")).toContain("turn it off for the stock driver");
+  });
+
   test("names a games file that isn't valid JSON", () => {
     const dir = catalogCopy();
     writeFileSync(path.join(dir, "games", "switch.json"), "{");

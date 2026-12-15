@@ -44,8 +44,9 @@ Gradle comes from the wrapper in `android/`. A new part adds its jobs to
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
 GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
-and `games` builds a games list from a No-Intro DAT (`--dat`) or a GameTDB database
-(`--gametdb`). Paths are relative to `scoring/`, so pass absolute ones. The scoring
+and `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
+database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
+`IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
 
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the

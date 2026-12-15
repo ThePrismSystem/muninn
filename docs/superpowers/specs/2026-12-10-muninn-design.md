@@ -332,8 +332,10 @@ shared/    Submission and dataset schemas used by api, scoring and site
   not ranked. The nightly job never commits to `main`. It finds new releases in the
   driver repositories and adds them to the catalog it publishes with the dataset, so the
   app picks them up without a new release.
-- **Games:** console games come from 1G1R lists built from No-Intro and Redump DATs,
-  stored as titles only. Every player, native ports included, picks from its console's
+- **Games:** console games come from lists built from No-Intro and Redump DATs, a
+  GameTDB database for the Switch, and IGDB for consoles no DAT covers (Switch 2, Wii U,
+  DS and Vita), stored as titles only. No-Intro lists keep one title per game (1G1R).
+  Redump DATs carry no parent/clone data, so their lists keep one title per name. Every player, native ports included, picks from its console's
   list. PC games for GameNative and similar apps come from a separate list. Games are
   always picked from a list, never typed.
 - **Frame capture:** a Shizuku user service reads SurfaceFlinger's frame timestamps for
@@ -365,7 +367,7 @@ shared/    Submission and dataset schemas used by api, scoring and site
 
 - How the frame timestamps are polled and turned into metrics, within the rules above.
 - Which sensor the cooldown wait reads.
-- Where game titles come from for Switch and PC.
+- Where game titles come from for PC.
 - Endpoint shapes, the D1 schema and the dataset format.
 - The chart library.
 - How Kotlin code reads the shared schema.

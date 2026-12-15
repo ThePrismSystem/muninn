@@ -389,7 +389,53 @@ describe("main", () => {
     expect(gamesFileSchema.parse(readJson(out)).games).toEqual([{ id: "alpha", title: "Alpha" }]);
   });
 
-  test("games takes exactly one of --dat and --gametdb", async () => {
+  test("games reads IGDB with the credentials from the environment", async () => {
+    const dir = tempDir();
+    const out = path.join(dir, "games.json");
+    const io = {
+      ...deps(),
+      env: { IGDB_CLIENT_ID: "id", IGDB_CLIENT_SECRET: "secret" },
+      fetcher: (url: string) =>
+        respond(
+          url.startsWith("https://id.twitch.tv/")
+            ? { access_token: "token" }
+            : [
+                {
+                  id: 1,
+                  name: "Alpha",
+                  release_dates: [{ id: 2, platform: 508, date: 1785801600 }],
+                },
+              ],
+        ),
+    };
+    const code = await main(["games", "--igdb", "508", "--source", "IGDB: Test", "--out", out], io);
+    expect(code).toBe(0);
+    expect(gamesFileSchema.parse(readJson(out))).toEqual({
+      source: "IGDB: Test",
+      games: [{ id: "alpha", title: "Alpha" }],
+    });
+  });
+
+  test("games --igdb needs the IGDB credentials", async () => {
+    const args = ["games", "--igdb", "508", "--source", "x", "--out", "c.json"];
+    const io = deps();
+    expect(await main(args, io)).toBe(2);
+    const blank = { ...deps(), env: { IGDB_CLIENT_ID: "", IGDB_CLIENT_SECRET: "" } };
+    expect(await main(args, blank)).toBe(2);
+    expect(io.errors.join("\n")).toContain("set IGDB_CLIENT_ID and IGDB_CLIENT_SECRET");
+    expect(blank.errors.join("\n")).toContain("set IGDB_CLIENT_ID and IGDB_CLIENT_SECRET");
+  });
+
+  test("games --igdb takes a platform id", async () => {
+    const io = { ...deps(), env: { IGDB_CLIENT_ID: "id", IGDB_CLIENT_SECRET: "secret" } };
+    for (const platform of ["switch-2", "0"]) {
+      const args = ["games", "--igdb", platform, "--source", "x", "--out", "c.json"];
+      expect(await main(args, io)).toBe(2);
+    }
+    expect(io.errors.join("\n")).toContain("--igdb takes an IGDB platform id");
+  });
+
+  test("games takes exactly one source", async () => {
     const io = deps();
     const both = [
       "games",
@@ -404,7 +450,19 @@ describe("main", () => {
     ];
     expect(await main(both, io)).toBe(2);
     expect(await main(["games", "--source", "x", "--out", "c.json"], io)).toBe(2);
-    expect(io.errors.join("\n")).toContain("exactly one of --dat and --gametdb");
+    const datAndIgdb = [
+      "games",
+      "--dat",
+      "a.dat",
+      "--igdb",
+      "508",
+      "--source",
+      "x",
+      "--out",
+      "c.json",
+    ];
+    expect(await main(datAndIgdb, io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("exactly one of --dat, --gametdb and --igdb");
   });
 
   test("an unknown command or option is a usage error", async () => {

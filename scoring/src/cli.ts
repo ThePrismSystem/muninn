@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
+import { igdbTitles, type IgdbCredentials } from "./igdb.js";
 import { runIntake } from "./intake.js";
 import {
   buildDataset,
@@ -29,7 +30,8 @@ import { ruleCatalog } from "./rules.js";
 const USAGE = `Usage:
   score releases --catalog <dir> --out <file>
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
-  score games (--dat <file> | --gametdb <file>) --source <text> --out <file>
+  score games (--dat <file> | --gametdb <file> | --igdb <platform>) --source <text> --out <file>
+                                     (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET for --igdb)
   score export --api <url> --out <file>                 (MUNINN_EXPORT_TOKEN)
   score intake --api <url> --catalog <dir> --config <file>
                                      (MUNINN_EXPORT_TOKEN, MUNINN_INTAKE_TOKEN)
@@ -45,6 +47,7 @@ const OPTIONS = {
   device: { type: "string" },
   export: { type: "string" },
   gametdb: { type: "string" },
+  igdb: { type: "string" },
   out: { type: "string" },
   releases: { type: "string" },
   session: { type: "string" },
@@ -120,6 +123,41 @@ function access(options: Options, deps: CliDeps, tokenName: string): ApiAccess {
     throw new UsageError(`set ${tokenName} to call the API`);
   }
   return { base: required(options, "api"), token, fetcher: deps.fetcher };
+}
+
+function igdbCredentials(deps: CliDeps): IgdbCredentials {
+  const clientId = deps.env.IGDB_CLIENT_ID;
+  const clientSecret = deps.env.IGDB_CLIENT_SECRET;
+  if (
+    clientId === undefined ||
+    clientId === "" ||
+    clientSecret === undefined ||
+    clientSecret === ""
+  ) {
+    throw new UsageError("set IGDB_CLIENT_ID and IGDB_CLIENT_SECRET to read IGDB");
+  }
+  return { clientId, clientSecret };
+}
+
+/** The titles from whichever one source the options name. */
+async function gameTitles(options: Options, deps: CliDeps): Promise<string[]> {
+  const sources = [options.dat, options.gametdb, options.igdb].filter(
+    (value) => value !== undefined,
+  );
+  if (sources.length !== 1) {
+    throw new UsageError("games needs exactly one of --dat, --gametdb and --igdb");
+  }
+  if (options.dat !== undefined) {
+    return oneGameOneRom(parseDat(readFileSync(options.dat, "utf8")));
+  }
+  if (options.gametdb !== undefined) {
+    return switchTdbTitles(readFileSync(options.gametdb, "utf8"));
+  }
+  const platform = Number(options.igdb);
+  if (!Number.isInteger(platform) || platform <= 0) {
+    throw new UsageError("--igdb takes an IGDB platform id, a positive whole number");
+  }
+  return igdbTitles(deps.fetcher, igdbCredentials(deps), platform, deps.now());
 }
 
 function ratio(logRatio: number | null): string {
@@ -210,13 +248,7 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     return;
   }
   if (command === "games") {
-    if ((options.dat === undefined) === (options.gametdb === undefined)) {
-      throw new UsageError("games needs exactly one of --dat and --gametdb");
-    }
-    const titles =
-      options.dat === undefined
-        ? switchTdbTitles(readFileSync(required(options, "gametdb"), "utf8"))
-        : oneGameOneRom(parseDat(readFileSync(options.dat, "utf8")));
+    const titles = await gameTitles(options, deps);
     const file = gamesFileSchema.parse(gamesFile(titles, required(options, "source")));
     writeFileSync(required(options, "out"), gamesFileJson(file));
     deps.stdout(`Wrote ${String(file.games.length)} games.`);

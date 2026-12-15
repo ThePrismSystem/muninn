@@ -1,6 +1,9 @@
 import type { GamesFile } from "@muninn/shared";
 
-const ENTRY = /<(?:game|machine)\b([^>]*)>/g;
+const ENTRY = /<(?<tag>game|machine)\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)<\/\k<tag>>/g;
+const CATEGORY = /<category>([^<]*)<\/category>/g;
+/** The category Redump gives released games; its others are demos, discs and tools. */
+const GAMES_CATEGORY = "Games";
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const ENTITY = /&(#\d+|#x[\da-f]+|\w+);/gi;
@@ -15,6 +18,8 @@ const FALLBACK_SLUG = "game";
 export interface DatEntry {
   readonly name: string;
   readonly cloneOf: string | null;
+  /** The entry's categories, in DATs that give them (Redump's and No-Intro's do). */
+  readonly categories: readonly string[];
 }
 
 function decode(value: string): string {
@@ -29,17 +34,35 @@ function decode(value: string): string {
   });
 }
 
-/** Reads the game and machine entries of a Logiqx XML DAT. */
+/**
+ * Reads the game and machine entries of a Logiqx XML DAT. A clone names its parent
+ * with cloneof, or, in DAT-o-MATIC's DATs, with cloneofid, the parent's id.
+ */
 export function parseDat(xml: string): DatEntry[] {
-  return [...xml.matchAll(ENTRY)].flatMap((entry) => {
+  const entries = [...xml.matchAll(ENTRY)].flatMap((entry) => {
     const attributes = new Map(
-      [...(entry[1] ?? "").matchAll(ATTRIBUTE)].map((match) => [
+      [...(entry.groups?.attributes ?? "").matchAll(ATTRIBUTE)].map((match) => [
         match[1] ?? "",
         decode(match[2] ?? ""),
       ]),
     );
     const name = attributes.get("name");
-    return name === undefined ? [] : [{ name, cloneOf: attributes.get("cloneof") ?? null }];
+    const categories = [...(entry.groups?.body ?? "").matchAll(CATEGORY)].map((match) =>
+      decode(match[1] ?? ""),
+    );
+    return name === undefined ? [] : [{ name, attributes, categories }];
+  });
+  const nameById = new Map(
+    entries.flatMap(({ name, attributes }) => {
+      const id = attributes.get("id");
+      return id === undefined ? [] : [[id, name] as const];
+    }),
+  );
+  return entries.map(({ name, attributes, categories }) => {
+    const parentId = attributes.get("cloneofid");
+    const cloneOf =
+      attributes.get("cloneof") ?? (parentId === undefined ? undefined : nameById.get(parentId));
+    return { name, cloneOf: cloneOf ?? null, categories };
   });
 }
 
@@ -57,18 +80,23 @@ function regionRank(name: string): number {
   return ranks.length === 0 ? REGION_ORDER.length : Math.min(...ranks);
 }
 
-function excluded(name: string): boolean {
-  return name.startsWith("[BIOS]") || tags(name).some((tag) => EXCLUDED_TAG.test(tag));
+function excluded(entry: DatEntry): boolean {
+  return (
+    (entry.categories.length > 0 && !entry.categories.includes(GAMES_CATEGORY)) ||
+    entry.name.startsWith("[BIOS]") ||
+    tags(entry.name).some((tag) => EXCLUDED_TAG.test(tag))
+  );
 }
 
 /**
  * One title per parent/clone group, from the entry in the most preferred region:
- * USA, then World, Europe, Japan, then any. Drops BIOS files and builds that aren't
- * the released game. Titles lose their (…) and […] groups.
+ * USA, then World, Europe, Japan, then any. Drops BIOS files, builds that aren't the
+ * released game and, in DATs that give categories, anything not in Games. Titles lose
+ * their (…) and […] groups.
  */
 export function oneGameOneRom(entries: readonly DatEntry[]): string[] {
   const best = new Map<string, DatEntry>();
-  for (const entry of entries.filter((candidate) => !excluded(candidate.name))) {
+  for (const entry of entries.filter((candidate) => !excluded(candidate))) {
     const key = entry.cloneOf ?? entry.name;
     const current = best.get(key);
     if (current === undefined || regionRank(entry.name) < regionRank(current.name)) {
@@ -126,8 +154,7 @@ const DEMO_TITLE = /\bdemo(?: version)?$/i;
 
 /**
  * Reads a GameTDB database (such as SwitchTDB) and keeps each English title once,
- * leaving out demos and tools. Releases whose titles differ only in case or punctuation
- * (the same id) merge, keeping the first spelling in sorted order.
+ * leaving out demos and tools.
  */
 export function switchTdbTitles(xml: string): string[] {
   const titles = [...xml.matchAll(TDB_GAME)].flatMap((match) => {
@@ -140,6 +167,14 @@ export function switchTdbTitles(xml: string): string[] {
     const gameTitle = decode(englishTitle).trim();
     return gameTitle === "" || DEMO_TITLE.test(gameTitle) ? [] : [gameTitle];
   });
+  return oncePerId(titles);
+}
+
+/**
+ * The titles in sorted order, one per game id. Titles that differ only in case or
+ * punctuation share an id; the first in sorted order stays.
+ */
+export function oncePerId(titles: readonly string[]): string[] {
   const bySlug = new Map<string, string>();
   for (const gameTitle of [...titles].sort((left, right) => left.localeCompare(right))) {
     if (!bySlug.has(slugify(gameTitle))) {
