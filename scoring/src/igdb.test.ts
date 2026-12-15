@@ -98,6 +98,20 @@ describe("igdbTitles", () => {
     expect(await igdbTitles(fetcher, CREDENTIALS, SWITCH_2, RELEASED_BY)).toEqual(["Alpha"]);
   });
 
+  test("leaves out demos and bundles that IGDB lists as games", async () => {
+    const { fetcher } = fakeIgdb([
+      [
+        released(1, "Killing Harmony Demo Ver."),
+        released(2, "Arcade Apocalypse Bundle"),
+        released(3, "Puzzle Demo"),
+        released(4, "Demolition Crew"),
+      ],
+    ]);
+    expect(await igdbTitles(fetcher, CREDENTIALS, SWITCH_2, RELEASED_BY)).toEqual([
+      "Demolition Crew",
+    ]);
+  });
+
   test("names the status when the sign-in fails, without the secret", async () => {
     const { fetcher } = fakeIgdb([], { token: 400 });
     const failure = igdbTitles(fetcher, CREDENTIALS, SWITCH_2, RELEASED_BY);

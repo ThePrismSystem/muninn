@@ -32,6 +32,7 @@ class DataFormatTest {
     fun readsACatalogGameThatStillCarriesNativePort() {
         val title = "\"title\": \"Tears of the Kingdom\""
         val older = fixture("sample/catalog.json").replaceFirst(title, "$title, \"nativePort\": false")
+        assertTrue("\"nativePort\"" in older)
         val games = DataFormat.parseCatalog(older).games
         assertEquals(CatalogGame("tears-of-the-kingdom", "Tears of the Kingdom", "switch"), games.first())
     }

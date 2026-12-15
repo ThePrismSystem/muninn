@@ -11,6 +11,8 @@ const PAGE_SIZE = 500;
 /** Main games, standalone expansions, remakes, remasters, expanded games and ports. */
 const GAME_TYPES = "0,4,8,9,10,11";
 const MS_PER_SECOND = 1000;
+/** Demos and bundles that IGDB types as games. */
+const NOT_A_GAME = /\b(?:demo(?: version| ver\.?)?|bundle)$/i;
 
 export interface IgdbCredentials {
   readonly clientId: string;
@@ -80,7 +82,7 @@ export async function igdbTitles(
     const page = gamesPageSchema.parse(await response.json());
     for (const game of page.filter((entry) => releasedOn(entry, platform, releasedBy))) {
       const name = game.name.trim();
-      if (name !== "") {
+      if (name !== "" && !NOT_A_GAME.test(name)) {
         titles.push(name);
       }
     }

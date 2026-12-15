@@ -103,9 +103,22 @@ export function oneGameOneRom(entries: readonly DatEntry[]): string[] {
       best.set(key, entry);
     }
   }
-  return [...new Set([...best.values()].map((entry) => title(entry.name)))].sort((left, right) =>
-    left.localeCompare(right),
-  );
+  // Groups without a clone link can still share an id ("Bust-A-Groove", "Bust A Groove"): keep
+  // the spelling from the most preferred region.
+  const byId = new Map<string, DatEntry>();
+  for (const entry of [...best.values()].sort(
+    (left, right) =>
+      regionRank(left.name) - regionRank(right.name) ||
+      title(left.name).localeCompare(title(right.name)),
+  )) {
+    const id = slugify(title(entry.name));
+    if (!byId.has(id)) {
+      byId.set(id, entry);
+    }
+  }
+  return [...byId.values()]
+    .map((entry) => title(entry.name))
+    .sort((left, right) => left.localeCompare(right));
 }
 
 /** A game id from a title: accents dropped, & and + spelled out, other runs of symbols as "-". */
