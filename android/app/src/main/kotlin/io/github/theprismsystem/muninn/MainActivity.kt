@@ -29,6 +29,7 @@ import io.github.theprismsystem.muninn.app.SessionEnv
 import io.github.theprismsystem.muninn.app.SessionViewModel
 import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.app.bottomDisplay
+import io.github.theprismsystem.muninn.app.canHoldPresentation
 import io.github.theprismsystem.muninn.app.detectGroup
 import io.github.theprismsystem.muninn.app.probeCapture
 import io.github.theprismsystem.muninn.app.routeSessionKey
@@ -210,11 +211,11 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    /** The first presentation display, else any display but the built-in one. */
+    /** The first presentation display, else any other that can show a Presentation. */
     private fun secondDisplay(): Display? =
         bottomDisplay(
             presentation = displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).map { it.displayId },
-            all = displays.displays.map { it.displayId },
+            all = displays.displays.filter { canHoldPresentation(it.flags) }.map { it.displayId },
             own = display?.displayId ?: Display.DEFAULT_DISPLAY,
         )?.let(displays::getDisplay)
 

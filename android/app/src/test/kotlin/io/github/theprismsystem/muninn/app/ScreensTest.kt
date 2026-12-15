@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import android.view.Display
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.results.driverPanel
@@ -220,6 +221,13 @@ class UpdateNoticeTest {
 }
 
 class BottomDisplayTest {
+    @Test
+    fun onlyAPublicPresentationDisplayCanHoldThePanel() {
+        assertEquals(true, canHoldPresentation(Display.FLAG_PRESENTATION or Display.FLAG_SUPPORTS_PROTECTED_BUFFERS))
+        assertEquals(false, canHoldPresentation(Display.FLAG_PRESENTATION or Display.FLAG_PRIVATE))
+        assertEquals(false, canHoldPresentation(Display.FLAG_SECURE or Display.FLAG_SUPPORTS_PROTECTED_BUFFERS))
+    }
+
     @Test
     fun picksAPresentationDisplayElseAnyOtherButNeverTheAppsOwn() {
         assertEquals(2, bottomDisplay(presentation = listOf(2), all = listOf(0, 2), own = 0))
