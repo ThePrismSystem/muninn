@@ -38,10 +38,29 @@ describe("parseDat", () => {
   test("reads names and parents, decoding entities", () => {
     const entries = parseDat(DAT);
     expect(entries).toHaveLength(11);
-    expect(entries[1]).toEqual({ name: "Alpha Quest (Japan)", cloneOf: "Alpha Quest (USA)" });
-    expect(entries[2]).toEqual({ name: "Quest of Alpha (Japan)", cloneOf: "Alpha Quest (USA)" });
-    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null });
+    expect(entries[1]).toEqual({
+      name: "Alpha Quest (Japan)",
+      cloneOf: "Alpha Quest (USA)",
+      category: null,
+    });
+    expect(entries[2]).toEqual({
+      name: "Quest of Alpha (Japan)",
+      cloneOf: "Alpha Quest (USA)",
+      category: null,
+    });
+    expect(entries[4]).toEqual({ name: "Cats & Dogs (World)", cloneOf: null, category: null });
     expect(entries[10]?.name).toBe("Golf & Tennis (Europe) (Proto 2)");
+  });
+
+  test("reads each entry's category, as Redump DATs give one", () => {
+    const redump = `<datafile>
+      <game name="Gran Turismo (USA)"><category>Games</category><description>x</description></game>
+      <game name="Aging Disc DOL (Japan)"><category>Applications &amp; Tools</category></game>
+    </datafile>`;
+    expect(parseDat(redump)).toEqual([
+      { name: "Gran Turismo (USA)", cloneOf: null, category: "Games" },
+      { name: "Aging Disc DOL (Japan)", cloneOf: null, category: "Applications & Tools" },
+    ]);
   });
 });
 
@@ -58,12 +77,29 @@ describe("oneGameOneRom", () => {
   test("prefers World, then Europe, then Japan, then anything", () => {
     const group = (names: string[]) =>
       oneGameOneRom(
-        names.map((name, index) => ({ name, cloneOf: index === 0 ? null : (names[0] ?? null) })),
+        names.map((name, index) => ({
+          name,
+          cloneOf: index === 0 ? null : (names[0] ?? null),
+          category: null,
+        })),
       );
     expect(group(["Zed (Japan)", "Zed World (World)"])).toEqual(["Zed World"]);
     expect(group(["Zed (Korea)", "Zed EU (Europe)", "Zed JP (Japan)"])).toEqual(["Zed EU"]);
     expect(group(["Zed (Korea)", "Zed JP (Japan)"])).toEqual(["Zed JP"]);
     expect(group(["Zed KR (Korea)", "Zed CN (China)"])).toEqual(["Zed KR"]);
+  });
+
+  test("keeps only the Games category when a DAT tags categories", () => {
+    const entry = (name: string, category: string | null) => ({ name, cloneOf: null, category });
+    expect(
+      oneGameOneRom([
+        entry("Gran Turismo (USA)", "Games"),
+        entry("Gran Turismo 2 - The Album (USA) (Bonus PlayStation Disc)", "Bonus Discs"),
+        entry("Analog Controller Service Disc (Japan)", "Applications"),
+        entry("Official Magazine Disc 1 (Europe)", "Coverdiscs"),
+        entry("Untagged (USA)", null),
+      ]),
+    ).toEqual(["Gran Turismo", "Untagged"]);
   });
 });
 

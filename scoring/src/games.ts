@@ -1,6 +1,9 @@
 import type { GamesFile } from "@muninn/shared";
 
-const ENTRY = /<(?:game|machine)\b([^>]*)>/g;
+const ENTRY = /<(?<tag>game|machine)\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)<\/\k<tag>>/g;
+const CATEGORY = /<category>([^<]*)<\/category>/;
+/** The category Redump gives released games; its others are demos, discs and tools. */
+const GAMES_CATEGORY = "Games";
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const ENTITY = /&(#\d+|#x[\da-f]+|\w+);/gi;
@@ -15,6 +18,8 @@ const FALLBACK_SLUG = "game";
 export interface DatEntry {
   readonly name: string;
   readonly cloneOf: string | null;
+  /** The entry's category, in DATs that give one (Redump's do). */
+  readonly category: string | null;
 }
 
 function decode(value: string): string {
@@ -33,13 +38,22 @@ function decode(value: string): string {
 export function parseDat(xml: string): DatEntry[] {
   return [...xml.matchAll(ENTRY)].flatMap((entry) => {
     const attributes = new Map(
-      [...(entry[1] ?? "").matchAll(ATTRIBUTE)].map((match) => [
+      [...(entry.groups?.attributes ?? "").matchAll(ATTRIBUTE)].map((match) => [
         match[1] ?? "",
         decode(match[2] ?? ""),
       ]),
     );
     const name = attributes.get("name");
-    return name === undefined ? [] : [{ name, cloneOf: attributes.get("cloneof") ?? null }];
+    const category = CATEGORY.exec(entry.groups?.body ?? "")?.[1];
+    return name === undefined
+      ? []
+      : [
+          {
+            name,
+            cloneOf: attributes.get("cloneof") ?? null,
+            category: category === undefined ? null : decode(category),
+          },
+        ];
   });
 }
 
@@ -57,18 +71,23 @@ function regionRank(name: string): number {
   return ranks.length === 0 ? REGION_ORDER.length : Math.min(...ranks);
 }
 
-function excluded(name: string): boolean {
-  return name.startsWith("[BIOS]") || tags(name).some((tag) => EXCLUDED_TAG.test(tag));
+function excluded(entry: DatEntry): boolean {
+  return (
+    (entry.category !== null && entry.category !== GAMES_CATEGORY) ||
+    entry.name.startsWith("[BIOS]") ||
+    tags(entry.name).some((tag) => EXCLUDED_TAG.test(tag))
+  );
 }
 
 /**
  * One title per parent/clone group, from the entry in the most preferred region:
- * USA, then World, Europe, Japan, then any. Drops BIOS files and builds that aren't
- * the released game. Titles lose their (…) and […] groups.
+ * USA, then World, Europe, Japan, then any. Drops BIOS files, builds that aren't the
+ * released game and, in DATs that give categories, anything outside Games. Titles lose
+ * their (…) and […] groups.
  */
 export function oneGameOneRom(entries: readonly DatEntry[]): string[] {
   const best = new Map<string, DatEntry>();
-  for (const entry of entries.filter((candidate) => !excluded(candidate.name))) {
+  for (const entry of entries.filter((candidate) => !excluded(candidate))) {
     const key = entry.cloneOf ?? entry.name;
     const current = best.get(key);
     if (current === undefined || regionRank(entry.name) < regionRank(current.name)) {
