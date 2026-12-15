@@ -32,6 +32,7 @@ import io.github.theprismsystem.muninn.app.runLines
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.formatNumber
 import io.github.theprismsystem.muninn.results.playerOf
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
@@ -218,7 +219,9 @@ private fun BeforeYouStart(
             modifier = Modifier.padding(top = Space.xl),
         )
         Text(
-            stringResource(R.string.pick_a_spot_body),
+            stringResource(
+                if (state.setupEntry == Entry.TYPED) R.string.pick_a_spot_body else R.string.pick_a_spot_body_recorded,
+            ),
             style = MuninnType.body,
             color = soft,
             modifier = Modifier.padding(top = Space.xs),

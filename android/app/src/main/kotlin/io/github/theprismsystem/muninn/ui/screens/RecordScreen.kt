@@ -25,12 +25,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.ReadinessAction
+import io.github.theprismsystem.muninn.app.RecordReadiness
+import io.github.theprismsystem.muninn.app.SHIZUKU_URL
 import io.github.theprismsystem.muninn.app.SentRow
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.canSendNow
 import io.github.theprismsystem.muninn.app.catalogStatus
+import io.github.theprismsystem.muninn.app.readinessCopy
 import io.github.theprismsystem.muninn.app.sentRows
+import io.github.theprismsystem.muninn.capture.complete
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
@@ -39,6 +44,7 @@ import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
 import io.github.theprismsystem.muninn.ui.components.TonalButton
+import io.github.theprismsystem.muninn.ui.components.rememberOpenLink
 import io.github.theprismsystem.muninn.ui.components.seamBelow
 import io.github.theprismsystem.muninn.ui.components.seamStart
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
@@ -47,12 +53,13 @@ import io.github.theprismsystem.muninn.ui.theme.Size
 import io.github.theprismsystem.muninn.ui.theme.Space
 import java.time.ZoneId
 
-/** The Record destination: typed sessions and the ones sent, the setup, or the session under way. */
+/** The Record destination: sessions and the ones sent, the setup, or the session under way. */
 @Composable
 fun RecordScreen(
     state: SessionState,
     act: (SessionAction) -> Unit,
     zone: ZoneId,
+    tools: CaptureTools,
 ) {
     val session = state.session
     val data = state.data
@@ -71,7 +78,7 @@ fun RecordScreen(
             }
         session != null && data != null -> SessionScreen(session, state, data, act)
         state.setupOpen && data != null -> SetupScreen(state, data.catalog, act)
-        else -> RecordHome(state, act, zone)
+        else -> RecordHome(state, act, zone, tools)
     }
 }
 
@@ -83,12 +90,33 @@ private fun SessionScreen(
     data: ResultsData,
     act: (SessionAction) -> Unit,
 ) {
-    when (session.step) {
+    val recorded = session.entry == Entry.RECORDED
+    when (val step = session.step) {
         is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
-        is Step.Playing, is Step.Edit -> NumbersScreen(session, state, data.catalog, act)
+        is Step.Playing ->
+            if (recorded) {
+                RunWaitScreen(session, state, data.catalog, act)
+            } else {
+                NumbersScreen(session, state, data.catalog, act)
+            }
+        is Step.Edit ->
+            if (recorded) {
+                AnswerScreen(
+                    session,
+                    state,
+                    data.catalog,
+                    act,
+                )
+            } else {
+                NumbersScreen(session, state, data.catalog, act)
+            }
+        is Step.Captured ->
+            if (step.capture.complete()) {
+                AnswerScreen(session, state, data.catalog, act)
+            } else {
+                IncompleteScreen(session, step.capture, state, data.catalog, act)
+            }
         Step.Done -> DoneScreen(session, data, state.confirmingDiscard, act)
-        // Replaced by the answer screens in the next part of this change.
-        is Step.Captured -> Unit
     }
 }
 
@@ -121,6 +149,7 @@ private fun RecordHome(
     state: SessionState,
     act: (SessionAction) -> Unit,
     zone: ZoneId,
+    tools: CaptureTools,
 ) {
     val start = remember { FocusRequester() }
     val soft = LocalSplitsColors.current.textSoft
@@ -134,8 +163,7 @@ private fun RecordHome(
                     Modifier.verticalScroll(rememberScrollState()).widthIn(max = Size.statusWidth),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
-                    Text(stringResource(R.string.recording_next_title), style = MuninnType.headline)
-                    Text(stringResource(R.string.recording_next_body), style = MuninnType.body, color = soft)
+                    Readiness(state.readiness, act, tools, start)
                     Spacer(Modifier.padding(top = Space.md))
                     SentList(rows, canSendNow(state), act)
                 }
@@ -145,16 +173,57 @@ private fun RecordHome(
                     Text(stringResource(R.string.typed_title), style = MuninnType.title)
                     Text(stringResource(R.string.typed_body), style = MuninnType.body, color = soft)
                     Text(stringResource(R.string.typed_weight), style = MuninnType.label, color = muted)
-                    PrimaryButton(
+                    TonalButton(
                         stringResource(R.string.start_typed),
                         onClick = { act(SessionAction.OpenSetup(Entry.TYPED)) },
-                        modifier = Modifier.padding(top = Space.sm).focusRequester(start),
+                        modifier = Modifier.padding(top = Space.sm),
                     )
                 }
             },
         )
     }
-    LaunchedEffect(Unit) { start.requestFocus() }
+    LaunchedEffect(state.readiness) { start.requestFocus() }
+}
+
+/** The recording path: the first thing Record still needs and the button that fixes it, or the start. */
+@Composable
+private fun Readiness(
+    readiness: RecordReadiness?,
+    act: (SessionAction) -> Unit,
+    tools: CaptureTools,
+    focus: FocusRequester,
+) {
+    val openLink = rememberOpenLink()
+    val soft = LocalSplitsColors.current.textSoft
+    val copy = readinessCopy(readiness ?: RecordReadiness.READY)
+    Text(copy.title, style = MuninnType.headline)
+    if (readiness == null) {
+        Text(stringResource(R.string.checking_shizuku), style = MuninnType.body, color = soft)
+        return
+    }
+    Text(copy.body, style = MuninnType.body, color = soft)
+    Row(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        PrimaryButton(
+            copy.action,
+            onClick = {
+                when (copy.onAction) {
+                    ReadinessAction.GET_SHIZUKU -> openLink(SHIZUKU_URL)
+                    ReadinessAction.OPEN_SHIZUKU -> tools.openShizuku()
+                    ReadinessAction.ALLOW_SHIZUKU -> tools.allowShizuku()
+                    ReadinessAction.OPEN_OVERLAY_SETTING -> tools.openOverlaySetting()
+                    ReadinessAction.START_SESSION -> act(SessionAction.OpenSetup(Entry.RECORDED))
+                }
+            },
+            modifier = Modifier.focusRequester(focus),
+        )
+        if (copy.checkAgain) {
+            TonalButton(
+                stringResource(R.string.check_again),
+                onClick = { act(SessionAction.ReadDevice) },
+            )
+        }
+    }
+    copy.note?.let { Text(it, style = MuninnType.label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 @Composable

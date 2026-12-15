@@ -124,7 +124,7 @@ internal fun IssueLine(text: String) {
 
 /** The four answers to "How did it look?", two to a row, the same height side by side. */
 @Composable
-private fun GlitchCards(
+internal fun GlitchCards(
     chosen: Glitches?,
     onChoose: (Glitches) -> Unit,
 ) {

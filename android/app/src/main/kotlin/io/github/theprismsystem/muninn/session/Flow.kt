@@ -136,7 +136,7 @@ fun Session.coolTarget(): Double = startTempC + COOL_TENTHS / TENTHS
 fun Session.isCool(tempC: Double): Boolean = ((tempC - startTempC) * TENTHS).roundToInt() <= COOL_TENTHS
 
 /** A finished run's answers can change, except a recorded run's crash: it may not cover the minute. */
-private fun Session.canChange(index: Int): Boolean =
+fun Session.canChangeAnswer(index: Int): Boolean =
     step == Step.Done &&
         index in runs.indices &&
         !(entry == Entry.RECORDED && runs[index].glitches == Glitches.CRASHED)
@@ -202,7 +202,7 @@ fun Session.after(action: FlowAction): Session =
         is FlowAction.SkipWait -> start(action.tempC, waited = false)
         is FlowAction.Save -> if (entry == Entry.TYPED) save(action) else this
         FlowAction.EndEarly -> if (canEnd() && step != Step.Done) copy(step = Step.Done) else this
-        is FlowAction.ChangeAnswer -> if (canChange(action.index)) copy(step = Step.Edit(action.index)) else this
+        is FlowAction.ChangeAnswer -> if (canChangeAnswer(action.index)) copy(step = Step.Edit(action.index)) else this
         FlowAction.Back -> back()
         is FlowAction.Captured, is FlowAction.Answer, FlowAction.Crashed, FlowAction.Again ->
             if (entry == Entry.RECORDED) recordedAfter(action) else this

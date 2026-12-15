@@ -15,6 +15,8 @@ fun sessionHints(state: SessionState): List<Hint> {
         session == null -> listOf(CHOOSE, BACK)
         session.step is Step.Switch -> listOfNotNull(CHOOSE, selectHint(state))
         session.step is Step.Playing -> listOfNotNull(CHOOSE, BACK, selectHint(state))
+        // Back stays put while a capture waits for its answer.
+        session.step is Step.Captured -> listOf(CHOOSE)
         else -> listOf(CHOOSE, BACK)
     }
 }

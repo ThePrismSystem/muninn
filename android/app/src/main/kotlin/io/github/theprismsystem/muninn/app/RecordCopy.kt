@@ -80,6 +80,7 @@ fun switchHeading(
 ): String {
     val player = catalog.playerOf(session.info.player).name
     val index = session.currentIndex()
+    if ((session.step as? Step.Switch)?.again == true) return "Record ${session.driverLabel(index, catalog)} again"
     val stock = session.order.getOrNull(index) is StockDriver
     val driver = if (stock) "the stock driver" else session.driverLabel(index, catalog)
     return "Switch $player to $driver"

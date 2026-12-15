@@ -23,6 +23,7 @@ import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.coolingText
 import io.github.theprismsystem.muninn.app.currentIndex
 import io.github.theprismsystem.muninn.app.driverCount
+import io.github.theprismsystem.muninn.app.driverLabel
 import io.github.theprismsystem.muninn.app.runLines
 import io.github.theprismsystem.muninn.app.stepsNote
 import io.github.theprismsystem.muninn.app.stockNote
@@ -30,6 +31,8 @@ import io.github.theprismsystem.muninn.app.switchHeading
 import io.github.theprismsystem.muninn.app.switchSteps
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.formatNumber
+import io.github.theprismsystem.muninn.results.playerOf
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.isCool
@@ -76,7 +79,11 @@ fun SwitchScreen(
                 FadingColumn(Modifier.weight(1f)) { SwitchSteps(session, catalog) }
                 RunList(runLines(session, catalog), Modifier.padding(top = Space.md))
             },
-            right = { Cooldown(session, temp, first, cool, state.confirmingDiscard, act) },
+            right = {
+                // A recorded session opens the player from here; a typed one starts the run here.
+                val player = catalog.playerOf(session.info.player).name.takeIf { session.entry == Entry.RECORDED }
+                Cooldown(session, temp, first, cool, state.confirmingDiscard, act, player)
+            },
         )
     }
 }
@@ -88,6 +95,16 @@ private fun SwitchSteps(
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Text(switchHeading(session, catalog), style = MuninnType.title)
+    if ((session.step as? Step.Switch)?.again == true) {
+        val player = catalog.playerOf(session.info.player).name
+        Text(
+            stringResource(R.string.switch_again_body, player, session.driverLabel(session.currentIndex(), catalog)),
+            style = MuninnType.body,
+            color = LocalSplitsColors.current.textSoft,
+            modifier = Modifier.padding(top = Space.xs),
+        )
+        return
+    }
     stockNote(session)?.let {
         Text(
             it,
@@ -125,6 +142,8 @@ private fun Cooldown(
     cool: Boolean,
     confirming: Boolean,
     act: (SessionAction) -> Unit,
+    /** The player's name in a recorded session, whose run starts in the player. */
+    player: String?,
 ) {
     val ready = remember { FocusRequester() }
     val skip = remember { FocusRequester() }
@@ -137,7 +156,11 @@ private fun Cooldown(
             )
             if (!first) ReadoutNumber("${formatNumber(temp, TEMP_DIGITS)}°", best = false, key = "temperature")
             Text(
-                if (cool) stringResource(R.string.first_run_body) else coolingText(session),
+                when {
+                    !cool -> coolingText(session)
+                    player != null -> stringResource(R.string.switch_ready_body, player)
+                    else -> stringResource(R.string.first_run_body)
+                },
                 style = MuninnType.body,
                 color = soft,
                 modifier = Modifier.padding(top = Space.readoutGap),
@@ -145,7 +168,11 @@ private fun Cooldown(
         }
         Spacer(Modifier.padding(top = Space.md))
         PrimaryButton(
-            stringResource(if (cool) R.string.start_run else R.string.ready_when_cool),
+            when {
+                !cool -> stringResource(R.string.ready_when_cool)
+                player != null -> stringResource(R.string.open_player, player)
+                else -> stringResource(R.string.start_run)
+            },
             onClick = { act(SessionAction.Ready) },
             enabled = cool,
             modifier = Modifier.align(Alignment.CenterHorizontally).focusRequester(ready),

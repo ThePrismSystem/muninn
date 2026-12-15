@@ -30,7 +30,9 @@ import io.github.theprismsystem.muninn.results.SummaryRow
 import io.github.theprismsystem.muninn.results.Trend
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.results.sessionSummary
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.canChangeAnswer
 import io.github.theprismsystem.muninn.ui.components.DeltaText
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
 import io.github.theprismsystem.muninn.ui.components.GlitchFlag
@@ -71,13 +73,16 @@ fun DoneScreen(
                     summary.rows.forEach { row ->
                         // Gold marks a lead; stock, or a driver even with it, stays chalk.
                         val best = row.label == summary.best && row.delta?.trend == Trend.AHEAD
+                        // A recorded run that crashed keeps its answer, so its row changes nothing.
                         SummaryLine(row, best = best, onClick = {
-                            act(SessionAction.ChangeAnswer(row.index))
+                            if (session.canChangeAnswer(row.index)) act(SessionAction.ChangeAnswer(row.index))
                         })
                     }
                 }
             },
-            right = { Verdict(summary, catalog.playerOf(session.info.player).name, confirming, act) },
+            right = {
+                Verdict(summary, catalog.playerOf(session.info.player).name, session.entry, confirming, act)
+            },
         )
     }
 }
@@ -160,10 +165,12 @@ private fun SummaryLine(
 private fun Verdict(
     summary: SessionSummary,
     player: String,
+    entry: Entry,
     confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
     val submit = remember { FocusRequester() }
+    val typed = entry == Entry.TYPED
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxHeight()) {
         FadingColumn(Modifier.weight(1f)) {
@@ -175,14 +182,16 @@ private fun Verdict(
                 color = LocalSplitsColors.current.textSoft,
                 modifier = Modifier.padding(top = Space.readoutGap),
             )
+            if (typed) {
+                Text(
+                    stringResource(R.string.typed_weight),
+                    style = MuninnType.label,
+                    color = muted,
+                    modifier = Modifier.padding(top = Space.md),
+                )
+            }
             Text(
-                stringResource(R.string.typed_weight),
-                style = MuninnType.label,
-                color = muted,
-                modifier = Modifier.padding(top = Space.md),
-            )
-            Text(
-                stringResource(R.string.privacy_line),
+                stringResource(if (typed) R.string.privacy_line else R.string.privacy_line_recorded),
                 style = MuninnType.caption,
                 color = muted,
                 modifier = Modifier.padding(top = Space.md),
