@@ -1,6 +1,6 @@
 import { apiErrorSchema } from "@muninn/shared";
 import { env } from "cloudflare:workers";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 
 import { API, newIp } from "../test/fixtures.js";
 
@@ -65,6 +65,17 @@ function from(app: { fetch: typeof router.fetch }, ip: string, path: string, tok
   return app.fetch(new Request(`${API}${path}`, { headers }), env);
 }
 
+/** The local limiter counts in windows aligned to the wall clock, like LIMIT_PERIOD_SECONDS. */
+const WINDOW_MS = 60_000;
+/** Far longer than a burst of 31 requests takes, even on a slow runner. */
+const BURST_MARGIN_MS = 3_000;
+
+/** How long to wait so a burst starting at now ends in the window it started in. */
+function waitBeforeBurst(now: number): number {
+  const left = WINDOW_MS - (now % WINDOW_MS);
+  return left < BURST_MARGIN_MS ? left : 0;
+}
+
 /** A random /64, as a prefix to append an interface id to. */
 function newBlock(): string {
   const groups = Array.from(crypto.getRandomValues(new Uint16Array(3)), (group) =>
@@ -73,7 +84,20 @@ function newBlock(): string {
   return `2001:db8:${groups.join(":")}`;
 }
 
+describe("a burst of limited requests", () => {
+  test("waits for a fresh window when the current one is about to end", () => {
+    expect(waitBeforeBurst(0)).toBe(0);
+    expect(waitBeforeBurst(57_000)).toBe(0);
+    expect(waitBeforeBurst(59_000)).toBe(1_000);
+    expect(waitBeforeBurst(3 * 60_000 + 59_950)).toBe(50);
+  });
+});
+
 describe("the rate limit", () => {
+  beforeEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve, waitBeforeBurst(Date.now())));
+  });
+
   test("answers 429 once a network passes 30 requests a minute on a limited route", async () => {
     const ip = newIp();
     for (let index = 0; index < PER_MINUTE; index += 1) {
