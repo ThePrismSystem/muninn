@@ -2,11 +2,13 @@ package io.github.theprismsystem.muninn.results
 
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.RunScoreWeights
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.Run
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.StockDriver
-import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.session.driverId
+import io.github.theprismsystem.muninn.session.numbers
 import kotlin.math.min
 
 private const val DIGITS = 1
@@ -67,28 +69,33 @@ fun sessionSummary(
     catalog: Catalog,
     weights: RunScoreWeights,
 ): SessionSummary {
-    val averageOnly = session.runs.any { it.onePercentLowFps == null }
+    val numbers = session.runs.map { it.numbers(session.info.targetFps) }
+    val averageOnly = session.entry == Entry.TYPED && numbers.any { it?.onePercentLowFps == null }
     val scores =
-        session.runs.map { run ->
-            val low = run.onePercentLowFps.takeUnless { averageOnly }
-            runScore(run.averageFps, low, session.info.targetFps, weights).takeIf {
-                it > 0 &&
-                    run.glitches != Glitches.CRASHED
-            }
+        session.runs.zip(numbers) { run, measured ->
+            measured
+                ?.let {
+                    runScore(
+                        it.averageFps,
+                        it.onePercentLowFps.takeUnless { averageOnly },
+                        session.info.targetFps,
+                        weights,
+                    )
+                }?.takeIf { it > 0 && run.glitches != Glitches.CRASHED }
         }
     val stock = session.runs.indexOfFirst { it.driver is StockDriver }.takeIf { it >= 0 && scores[it] != null }
     val reference = stock?.let { scores[it] } ?: scores.filterNotNull().minOrNull()
 
     fun row(
         index: Int,
-        run: TypedRun,
+        run: Run,
     ): SummaryRow {
         val delta = scores[index]?.let { score -> reference?.let { formatDelta(score / it - 1, DIGITS) } }
         return SummaryRow(
             index = index,
             label = catalog.driverName(driverId(run.driver)).label,
-            average = formatNumber(run.averageFps, DIGITS),
-            low = formatNumber(run.onePercentLowFps, DIGITS),
+            average = formatNumber(numbers[index]?.averageFps, DIGITS),
+            low = formatNumber(numbers[index]?.onePercentLowFps, DIGITS),
             looked = looked(run.glitches),
             delta = delta,
         )

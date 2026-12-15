@@ -1,9 +1,12 @@
 package io.github.theprismsystem.muninn.results
 
+import io.github.theprismsystem.muninn.capture.recordedMetrics
 import io.github.theprismsystem.muninn.data.RunScoreWeights
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.DriverRef
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.RecordedRun
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.SessionInfo
 import io.github.theprismsystem.muninn.session.Step
@@ -113,5 +116,59 @@ class SessionSummaryTest {
         assertNull(result.rows.last().delta)
         assertEquals(0, result.rows.last().index)
         assertEquals("vs slowest", result.reference)
+    }
+
+    /** Frames every [intervalNs] for a minute, with every tenth interval twice as long when [stutter]. */
+    private fun frames(
+        intervalNs: Long,
+        stutter: Boolean = false,
+    ): List<Long> =
+        generateSequence(0L to 0) { (at, count) ->
+            val step = if (stutter && count % 10 == 9) intervalNs * 2 else intervalNs
+            (at + step) to count + 1
+        }.map { it.first }
+            .takeWhile { it <= 60_000_000_000L }
+            .toList()
+
+    @Test
+    fun summarizesRecordedRuns() {
+        val slow = frames(33_333_333L)
+        val fast = frames(20_000_000L, stutter = true)
+        val runs =
+            listOf(
+                RecordedRun(purple, 0, 33.8, 36.0, Glitches.NONE, slow),
+                RecordedRun(k11, 1, 33.8, 36.0, Glitches.NONE, fast),
+                RecordedRun(stock, 2, 33.8, 36.0, Glitches.CRASHED, emptyList()),
+            )
+        val target = 60.0
+        val result =
+            sessionSummary(
+                Session(
+                    "id",
+                    info.copy(targetFps = target),
+                    runs.map { it.driver },
+                    33.8,
+                    runs,
+                    Step.Done,
+                    Entry.RECORDED,
+                ),
+                catalog,
+                weights,
+            )
+        val slowMetrics = recordedMetrics(slow, target)!!
+        val fastMetrics = recordedMetrics(fast, target)!!
+        val ratio =
+            runScore(fastMetrics.averageFps, fastMetrics.onePercentLowFps, target, weights) /
+                runScore(slowMetrics.averageFps, slowMetrics.onePercentLowFps, target, weights)
+        assertEquals(label("k11mch1@v26.1.0"), result.best)
+        assertEquals(
+            formatDelta(ratio - 1, 1).text,
+            result.rows
+                .first()
+                .delta
+                ?.text,
+        )
+        assertEquals(listOf("n/a", "n/a"), result.rows.last().let { listOf(it.average, it.low) })
+        assertEquals("30.0", result.rows[1].average)
     }
 }

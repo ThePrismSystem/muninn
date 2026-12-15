@@ -3,6 +3,7 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.driverChoices
@@ -103,7 +104,10 @@ private fun progress(session: Session): String {
         is Step.Switch -> "Driver ${step.index + 1} of $drivers, switching"
         is Step.Playing -> "Driver ${step.index + 1} of $drivers, playing"
         is Step.Edit -> "Changing the answers for driver ${step.index + 1} of $drivers"
-        Step.Done -> "Done, ${counted(session.runs.size, "run")} typed in"
+        Step.Done -> "Done, ${counted(
+            session.runs.size,
+            "run",
+        )} ${if (session.entry == Entry.RECORDED) "recorded" else "typed in"}"
     }
 }
 

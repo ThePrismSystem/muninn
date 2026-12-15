@@ -4,6 +4,7 @@ import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class FlowTest {
@@ -131,7 +132,7 @@ class FlowTest {
                 .play("27.8", "20.1", Glitches.NONE, 33.8, 36.2)
                 .play("24.3", "", Glitches.MINOR, 34.6, 36.9)
         val draft = done.toSubmission()
-        assertEquals(fixtureRuns(), draft.runs)
+        assertEquals(fixtureRuns(), assertIs<TypedSubmission>(draft).runs)
         assertEquals(fixtureSubmission().copy(deviceKey = "", signedAt = ""), draft)
     }
 

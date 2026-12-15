@@ -53,15 +53,26 @@ sealed interface Step {
     ) : Step
 }
 
-/** A typed session in progress, saved after every step so it outlives the app. */
+/** How a session's numbers come in: typed from the player's overlay, or recorded by Muninn. */
+@Serializable
+enum class Entry {
+    @SerialName("typed")
+    TYPED,
+
+    @SerialName("recorded")
+    RECORDED,
+}
+
+/** A session in progress, saved after every step so it outlives the app. */
 @Serializable
 data class Session(
     val id: String,
     val info: SessionInfo,
     val order: List<DriverRef>,
     val startTempC: Double,
-    val runs: List<TypedRun>,
+    val runs: List<Run>,
     val step: Step,
+    val entry: Entry = Entry.TYPED,
 )
 
 sealed interface FlowAction {
@@ -120,8 +131,13 @@ private fun Session.saved(
             copy(runs = runs + run, step = if (next < order.size) Step.Switch(next) else Step.Done)
         }
         is Step.Edit -> {
-            val edited = runs[at.index].copy(glitches = glitches, averageFps = average, onePercentLowFps = low)
-            copy(runs = runs.mapIndexed { index, run -> if (index == at.index) edited else run }, step = Step.Done)
+            val edited =
+                (runs[at.index] as? TypedRun)?.copy(glitches = glitches, averageFps = average, onePercentLowFps = low)
+            if (edited == null) {
+                this
+            } else {
+                copy(runs = runs.mapIndexed { index, run -> if (index == at.index) edited else run }, step = Step.Done)
+            }
         }
         else -> this
     }

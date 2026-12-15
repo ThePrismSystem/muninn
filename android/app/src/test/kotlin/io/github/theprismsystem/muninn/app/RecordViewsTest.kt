@@ -2,7 +2,9 @@ package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.RecordedRun
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.SessionInfo
 import io.github.theprismsystem.muninn.session.Step
@@ -73,6 +75,18 @@ class RecordViewsTest {
         val lines = runLines(session(Step.Done, runs), catalog)
         assertEquals(listOf("26.7 fps", "Crashed", "27.8 fps · low 20.1"), lines.map { it.detail })
         assertEquals(listOf(RunState.DONE, RunState.CRASHED, RunState.DONE), lines.map { it.state })
+    }
+
+    @Test
+    fun measuresARecordedRunFromItsFrames() {
+        val frames = (0L..1_800L).map { it * 33_333_333L }
+        val runs =
+            listOf(
+                RecordedRun(purple, 0, 33.8, 35.1, Glitches.NONE, frames),
+                RecordedRun(stock, 1, 33.8, 35.1, Glitches.CRASHED, frames.take(40)),
+            )
+        val session = Session("id", info, listOf(purple, stock, k11), 33.8, runs, Step.Switch(2), Entry.RECORDED)
+        assertEquals(listOf("30.0 fps · low 30.0", "Crashed"), runLines(session, catalog).take(2).map { it.detail })
     }
 
     @Test

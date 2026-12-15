@@ -1,7 +1,7 @@
 package io.github.theprismsystem.muninn.submit
 
 import io.github.theprismsystem.muninn.data.AtomicFiles
-import io.github.theprismsystem.muninn.session.TypedSubmission
+import io.github.theprismsystem.muninn.session.Submission
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
@@ -12,7 +12,7 @@ import java.time.Clock
 private const val SUFFIX = ".json"
 
 /** One send; a keystore or network failure leaves the session waiting rather than ending the sync. */
-private fun Sender.attempt(submission: TypedSubmission): SentState =
+private fun Sender.attempt(submission: Submission): SentState =
     try {
         send(submission)
     } catch (_: GeneralSecurityException) {
@@ -64,7 +64,7 @@ class Outbox(
     /** Newest first, as the Record screen lists them. */
     fun all(): List<Sent> = oldestFirst().reversed()
 
-    fun add(submission: TypedSubmission) = now().let { write(Sent(submission, SentState.Waiting(), it, it)) }
+    fun add(submission: Submission) = now().let { write(Sent(submission, SentState.Waiting(), it, it)) }
 
     fun discard(id: String) = files.delete(id + SUFFIX)
 

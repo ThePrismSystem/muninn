@@ -2,8 +2,7 @@ package io.github.theprismsystem.muninn.session
 
 import kotlin.random.Random
 
-/** The session as the outbox stores it: a draft, stamped with the device key and time when sent. */
-fun Session.toSubmission(): TypedSubmission =
+private fun Session.typed(): TypedSubmission =
     TypedSubmission(
         id = id,
         deviceKey = "",
@@ -18,8 +17,33 @@ fun Session.toSubmission(): TypedSubmission =
         targetFps = info.targetFps,
         performanceMode = info.performanceMode,
         fanSetting = info.fanSetting,
-        runs = runs,
+        runs = runs.filterIsInstance<TypedRun>(),
     )
+
+/** The session as the outbox stores it: a draft, stamped with the device key and time when sent. */
+fun Session.toSubmission(): Submission =
+    when (entry) {
+        Entry.TYPED -> typed()
+        Entry.RECORDED ->
+            typed().let {
+                RecordedSubmission(
+                    id = it.id,
+                    deviceKey = it.deviceKey,
+                    signedAt = it.signedAt,
+                    thorModel = it.thorModel,
+                    gpu = it.gpu,
+                    androidBuild = it.androidBuild,
+                    console = it.console,
+                    player = it.player,
+                    playerVersion = it.playerVersion,
+                    game = it.game,
+                    targetFps = it.targetFps,
+                    performanceMode = it.performanceMode,
+                    fanSetting = it.fanSetting,
+                    runs = runs.filterIsInstance<RecordedRun>(),
+                )
+            }
+    }
 
 /** The chosen drivers with stock named by the version read at Start. */
 fun withStockVersion(

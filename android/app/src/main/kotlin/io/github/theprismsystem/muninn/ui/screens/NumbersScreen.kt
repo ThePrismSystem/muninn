@@ -38,6 +38,7 @@ import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
+import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.ui.components.ChoiceCard
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
 import io.github.theprismsystem.muninn.ui.components.NumberField
@@ -58,7 +59,7 @@ fun NumbersScreen(
     act: (SessionAction) -> Unit,
 ) {
     val index = session.currentIndex()
-    val run = session.runs.getOrNull(index)
+    val run = session.runs.getOrNull(index) as? TypedRun
     val average = rememberTextFieldState(run?.averageFps?.let(::plainNumber).orEmpty())
     val low = rememberTextFieldState(run?.onePercentLowFps?.let(::plainNumber).orEmpty())
     var glitches by rememberSaveable(session.id, index) { mutableStateOf(run?.glitches) }
