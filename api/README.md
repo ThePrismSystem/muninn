@@ -74,7 +74,6 @@ The hourly check refuses a session, with a list of issues, when:
 - its Thor model, console, player, game or driver source isn't in the catalog, the
   player doesn't run the console or render with Vulkan, or a custom driver is used in
   a player that can't load one
-- a native port's game isn't the port itself, or an emulator's game is a native port
 - it has fewer than two different drivers, or run orders other than 0 to n - 1
 - a typed run averages over 120 FPS, its 1% low is above its average, or it averages 0
   FPS without being marked crashed
