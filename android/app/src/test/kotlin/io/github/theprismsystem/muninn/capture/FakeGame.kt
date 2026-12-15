@@ -18,7 +18,7 @@ internal data class FakeLayer(
  */
 internal class FakeGame(
     private val nowNs: () -> Long,
-    private val layers: List<FakeLayer>,
+    var layers: List<FakeLayer>,
     private val failOnCall: Int? = null,
 ) : Shell {
     val calls = mutableListOf<List<String>>()
