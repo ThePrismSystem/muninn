@@ -111,6 +111,18 @@ describe("oneGameOneRom", () => {
     expect(group(["Zed KR (Korea)", "Zed CN (China)"])).toEqual(["Zed KR"]);
   });
 
+  test("keeps one spelling per game id, from the most preferred region", () => {
+    const entry = (name: string) => ({ name, cloneOf: null, categories: [] });
+    expect(
+      oneGameOneRom([
+        entry("Bust A Groove (Europe)"),
+        entry("Bust-A-Groove (USA)"),
+        entry("G Darius (Japan)"),
+        entry("G. Darius (Europe)"),
+      ]),
+    ).toEqual(["Bust-A-Groove", "G. Darius"]);
+  });
+
   test("keeps only the Games category when a DAT tags categories", () => {
     const entry = (name: string, category: string | null) => ({
       name,
