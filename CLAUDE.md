@@ -76,9 +76,11 @@ the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb s
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
 report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 
-The Record tab runs typed sessions against the live catalog: the owner picks a player, a
-game and the drivers, switches each driver in the player, types in what its overlay showed
-and submits. The app signs each session and keeps it in an outbox under
+The Record tab runs sessions against the live catalog: the owner picks a player, a game and
+the drivers, switches each driver in the player, and either records it or types in what the
+player's own overlay showed. Recording needs Shizuku running with Muninn allowed, and
+Android's permission to draw over other apps; Record says which is missing and offers a typed
+session meanwhile. The app signs each session and keeps it in an outbox under
 `noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
 builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
 survives the app closing.
@@ -86,8 +88,15 @@ survives the app closing.
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
 `dumpsys SurfaceFlinger --list` and `dumpsys SurfaceFlinger --latency <layer>`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
-output saved in `android/app/src/test/resources/surfaceflinger`. Recording sessions with it
-comes in a later plan.
+output saved in `android/app/src/test/resources/surfaceflinger`. `RunRecorder` runs one
+recorded run: it finds the player's layer, waits out the 30-second warm-up and records the
+minute. `recording/RunService` is the foreground service that keeps it going while the game is
+in front. It draws the bar at the top right of the top screen (Start warm-up, the clock, Stop)
+and the live panel on the bottom screen, and hides both while Muninn's activity is started.
+When the capture ends, Muninn comes back to the top screen and asks how the run looked, or,
+when the capture missed part of the minute, offers to record it again or mark it crashed.
+Android holds an overlay that lets touches through to 80% opacity, so the bottom screen shows
+faintly under the panel.
 
 To try a session on the emulator, start it with `-memory 8192` and run `adb shell setprop
 debug.muninn.soc SM8550`: debug builds then read the chip as a Thor Base's. The player has
@@ -114,8 +123,14 @@ io.github.theprismsystem.muninn.debug/io.github.theprismsystem.muninn.MainActivi
 (Android numbers that display 2; the emulator console calls it 1), run `adb shell setprop
 debug.muninn.probe com.android.camera2`, and Debug info captures the camera's frames.
 Muninn started on the second display shows no bottom panel, since a Presentation can't use
-the built-in display. Capturing a real game, and the real bottom screen, still need the
-maintainer's Thor.
+the built-in display.
+
+To record a session on the emulator, set up the session as above, allow the overlays with `adb
+shell appops set io.github.theprismsystem.muninn.debug SYSTEM_ALERT_WINDOW allow` (Android's
+own setting opens on the list of every app), and run `adb shell setprop debug.muninn.player
+com.android.camera2`: debug builds then open and record the camera in place of the session's
+player. uiautomator doesn't list the bar, so find it in a screenshot to tap it. Capturing a
+real game, and the real bottom screen, still need the maintainer's Thor.
 
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
 `.github/workflows/api-deploy.yml` deploys staging, then production, on pushes to
