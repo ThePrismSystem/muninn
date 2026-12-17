@@ -59,20 +59,21 @@ fun normalizedTitle(title: String): String =
         .replace(NOT_ALPHANUMERIC, "")
 
 /**
- * The catalog games for [console] among [titles], in the order the titles came, each once. A title
- * counts only for the console its ID names; where catalog titles tie, the first in the catalog wins.
+ * Each title's catalog game, or null when none matches. A title counts only for the console its ID
+ * names, and only when [player] runs it; where catalog titles tie, the first in the catalog wins.
  */
-fun yourGames(
+fun matchTitles(
     titles: List<PlayedTitle>,
     player: PlayerEntry,
-    console: String,
     catalog: Catalog,
-): List<String> {
-    val wanted = titles.filter { titleConsole(it.titleId, player) == console }.map { normalizedTitle(it.title) }
-    if (wanted.isEmpty()) return emptyList()
-    val byTitle = mutableMapOf<String, String>()
-    catalog.games
-        .filter { it.console == console }
-        .forEach { byTitle.putIfAbsent(normalizedTitle(it.title), it.id) }
-    return wanted.mapNotNull { byTitle[it] }.distinct()
+): List<String?> {
+    val consoles = titles.map { titleConsole(it.titleId, player) }
+    val byTitle = mutableMapOf<Pair<String, String>, String>()
+    val wanted = consoles.filterNotNull().toSet()
+    if (wanted.isNotEmpty()) {
+        catalog.games
+            .filter { it.console in wanted }
+            .forEach { byTitle.putIfAbsent(it.console to normalizedTitle(it.title), it.id) }
+    }
+    return titles.zip(consoles) { title, console -> console?.let { byTitle[it to normalizedTitle(title.title)] } }
 }

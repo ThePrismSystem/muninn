@@ -76,18 +76,20 @@ class PlayedTitleTest {
                 PlayedTitle("Pokemon Pokopia", "0400A3A01EE4C000"),
                 PlayedTitle("Mario Kart 8 Deluxe", "0100152000022000"),
                 PlayedTitle("Unknown Game", "0100000000000000"),
-                PlayedTitle("Mario Kart 8 Deluxe", "0100152000022000"),
                 PlayedTitle("Game™ Name", "0100000000000001"),
+                PlayedTitle("Mario Kart 8 Deluxe", "0700000000000000"),
             )
         assertEquals(
-            listOf("sonic-x-shadow-generations", "mario-kart-8-deluxe", "game-name"),
-            yourGames(titles, asterwake, "switch", catalog),
+            listOf("sonic-x-shadow-generations", "pokemon-pokopia", "mario-kart-8-deluxe", null, "game-name", null),
+            matchTitles(titles, asterwake, catalog),
         )
-        assertEquals(listOf("pokemon-pokopia"), yourGames(titles, asterwake, "switch-2", catalog))
+        // Peanuts Native runs no Switch 2 games, so its 0400 title matches nothing.
+        assertEquals(listOf(null), matchTitles(titles.subList(1, 2), peanuts, catalog))
         assertEquals(
-            listOf("wind-waker-hd"),
-            yourGames(cemuTitles(fixture("played/title_list_cache.xml")), cemu, "wii-u", catalog),
+            listOf("wind-waker-hd", null),
+            matchTitles(cemuTitles(fixture("played/title_list_cache.xml")), cemu, catalog),
         )
+        assertEquals(emptyList(), matchTitles(emptyList(), cemu, catalog))
     }
 
     @Test

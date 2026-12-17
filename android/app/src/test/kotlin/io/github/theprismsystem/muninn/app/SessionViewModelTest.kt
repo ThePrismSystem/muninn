@@ -118,7 +118,15 @@ class SessionViewModelTest {
         val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
         val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
         val env =
-            SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher, net, settings = reader)
+            SessionEnv(
+                Random(1),
+                { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" },
+                clock,
+                dispatcher,
+                net,
+                settings = reader,
+                library = { emptyList() },
+            )
         return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
     }
 

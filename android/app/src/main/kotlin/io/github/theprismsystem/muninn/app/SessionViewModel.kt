@@ -48,6 +48,7 @@ class SessionViewModel(
     private val sendLock = Mutex()
     private val recorded = RecordedRuns(runs, env.io)
     private val thor = ThorWatch(env.settings)
+    private val shelf = GameShelf(env.library, env.io, viewModelScope, mutable)
 
     init {
         launch {
@@ -95,6 +96,7 @@ class SessionViewModel(
             SessionAction.RetryCatalog -> launch { loadCatalog() }
             SessionAction.ReadDevice, SessionAction.AskClusterTune -> {
                 launch { readDevice(ask = action == SessionAction.AskClusterTune) }
+                shelf.refresh()
                 // Outside the session lock: Shizuku can take a second to answer.
                 viewModelScope.launch {
                     val readiness = recorded.readiness()
@@ -148,6 +150,7 @@ class SessionViewModel(
         val setup = change(state.value.setup)
         val installed = installedFor(setup)
         mutable.update { it.copy(setup = setup, installedVersion = installed).checked() }
+        shelf.refresh()
     }
 
     private suspend fun readDevice(ask: Boolean) {

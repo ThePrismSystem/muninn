@@ -48,6 +48,7 @@ import io.github.theprismsystem.muninn.device.AndroidSystemSettings
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DebugProperty
 import io.github.theprismsystem.muninn.device.DeviceSettingsReader
+import io.github.theprismsystem.muninn.device.ShellGameLibrary
 import io.github.theprismsystem.muninn.recording.AndroidRunControl
 import io.github.theprismsystem.muninn.recording.Recorders
 import io.github.theprismsystem.muninn.session.SessionStore
@@ -126,6 +127,7 @@ class MainActivity : ComponentActivity() {
                                     AndroidClusterTune(applicationContext),
                                     SharedPrefsSettings(applicationContext),
                                 ),
+                            library = ShellGameLibrary(Recorders.get(applicationContext).shell, Dispatchers.IO),
                         ),
                     // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
                     runs =
