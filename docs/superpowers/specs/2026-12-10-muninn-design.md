@@ -128,8 +128,11 @@ more drivers back to back.
 3. Pick two or more drivers from the catalog. Stock doesn't have to be one of them.
 4. Set the target frame rate: 30, 60 or another value, defaulting to the game's catalog
    entry if it has one.
-5. Confirm the Thor's performance mode and fan setting. Both stay fixed for the session,
-   and the app records them.
+5. The app reads the Thor's performance mode, fan setting (with its speed when the fan is
+   set to custom) and the CPU and GPU clock caps, and records them. The owner picks the
+   performance mode or fan setting only when the app can't read it. What the app read stays
+   fixed for the session: before each run it reads again, and if a value has changed, it
+   asks the owner to set it back before the run can start.
 6. The app shuffles the driver order. For each driver:
    - The app shows how to switch to it in that player. The user switches, relaunches
      the game and returns to their spot.
@@ -158,10 +161,24 @@ device key as recorded sessions, labeled unverified, and count half as much in s
 
 Device key, Thor model, GPU, Android build, console, player and version, renderer, game,
 driver (repository and release, or stock with its reported driver version), target
-frame rate, performance mode, fan setting, start and end temperature, the raw frame
-timestamps for recorded runs, the derived metrics, the glitch answer, and whether the
-run was recorded or typed. The frame timestamps are kept compressed in a private R2
-bucket, one file per session, and never published. Everything else is in D1.
+frame rate, performance mode, fan setting and custom fan speed, the CPU and GPU clock caps,
+start and end temperature, the raw frame timestamps for recorded runs, the derived metrics,
+the glitch answer, and whether the run was recorded or typed. The frame timestamps are kept
+compressed in a private R2 bucket, one file per session, and never published. Everything
+else is in D1.
+
+The clock caps hold each CPU cluster's and the GPU's maximum next to its stock maximum, and
+the tuning app's profile when one set them. The app reads them from ClusterTune once the
+owner lets Muninn use ClusterTune's API, and otherwise reads what Android lets the shell
+user read through Shizuku. A cap it can't read stays unknown. The profile is the name
+ClusterTune gives a profile it ships, or "Custom" for one the owner made, since Muninn
+publishes it and the owner typed that name. Under ClusterTune's Stock profile the caps are
+the stock maxima, whatever the clocks read at the moment. When ClusterTune says it can't
+apply a profile, the app reads the files instead. The files the shell reads also move with
+heat and with the performance mode, so only caps from a tuning app count as an underclock,
+and only those hold a run when they change. Scores don't separate underclocked sessions yet:
+every run in a session has the same caps, so they cancel out like the other settings. The
+published data carries the caps so that a later version can tell them apart.
 
 ## Validation
 

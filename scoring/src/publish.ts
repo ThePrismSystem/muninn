@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { datasetSchema, publishedCatalogSchema, scoreRuns } from "@muninn/shared";
+import { datasetSchema, publishedCatalogSchema, scoreRuns, underclocked } from "@muninn/shared";
 
 import { buildResults } from "./results.js";
 
@@ -28,6 +28,9 @@ const CSV_COLUMNS = [
   "game",
   "driver",
   "target_fps",
+  "performance_mode",
+  "fan_setting",
+  "underclocked",
   "glitches",
   "average_fps",
   "one_percent_low_fps",
@@ -64,7 +67,7 @@ export function publishedSessions(runExport: RunExport): PublishedSession[] {
 /** Text a spreadsheet would run as a formula. */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-function csvCell(value: string | number | null): string {
+function csvCell(value: string | number | boolean | null): string {
   const raw = value === null ? "" : String(value);
   const text = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
@@ -87,6 +90,9 @@ export function runsCsv(runExport: RunExport, catalog: Catalog, config: ScoringC
       session.game,
       run.driver,
       session.targetFps,
+      session.performanceMode,
+      session.fanSetting,
+      underclocked(session.clocks),
       run.glitches,
       run.averageFps,
       run.onePercentLowFps,

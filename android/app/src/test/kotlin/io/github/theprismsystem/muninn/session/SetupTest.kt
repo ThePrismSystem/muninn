@@ -5,6 +5,7 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SetupTest {
@@ -27,6 +28,42 @@ class SetupTest {
         setup: Setup,
         installed: String? = "1.4.1",
     ) = setupIssues(setup, catalog, model, installed)
+
+    @Test
+    fun readValuesNeedNoPick() {
+        val unpicked = complete.copy(performanceMode = null, fanSetting = null)
+        val read = unpicked.withRead(DeviceSettings("Standard", "Custom", 55))
+        assertEquals("Standard", read.performanceMode)
+        assertEquals("Custom", read.fanSetting)
+        assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickPerformance })
+        assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickFan })
+    }
+
+    @Test
+    fun startsNoSessionWithAChoiceMissing() {
+        val missing =
+            listOf(
+                complete.copy(console = null),
+                complete.copy(player = null),
+                complete.copy(game = null),
+                complete.copy(targetFps = null),
+                complete.copy(performanceMode = null),
+                complete.copy(fanSetting = null),
+            )
+        for (setup in missing) {
+            assertFailsWith<IllegalStateException>(
+                "$setup",
+            ) { sessionInfo(setup, DeviceSettings(), model, "build", "1.4.1") }
+        }
+    }
+
+    @Test
+    fun unreadValuesStillNeedAPick() {
+        val unpicked = complete.copy(performanceMode = null, fanSetting = null)
+        assertEquals(unpicked, unpicked.withRead(DeviceSettings()))
+        assertEquals(unpicked, unpicked.withRead(null))
+        assertEquals("Sport", complete.copy(fanSetting = "Sport").withRead(DeviceSettings("Standard")).fanSetting)
+    }
 
     @Test
     fun recordsOnlyPlayersThatRenderWithVulkanAndLoadCustomDrivers() {

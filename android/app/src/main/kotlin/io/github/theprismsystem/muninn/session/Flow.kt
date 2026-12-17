@@ -22,6 +22,8 @@ data class SessionInfo(
     val gpu: String,
     val androidBuild: String,
     val playerVersion: String,
+    /** What Muninn read from the Thor at Start, never what the owner picked; empty in older sessions. */
+    val read: DeviceSettings = DeviceSettings(),
 )
 
 /** Where a session stands. */

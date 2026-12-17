@@ -18,22 +18,36 @@ fun Setup.toggle(ref: DriverRef): Setup =
         copy(drivers = drivers + ref)
     }
 
-/** What Start freezes into the session. Setup has no issues by then, so every choice is made. */
+/** The setup with what Muninn read from the Thor in place of the owner's picks; unread settings keep them. */
+fun Setup.withRead(read: DeviceSettings?): Setup =
+    copy(
+        performanceMode = read?.performanceMode ?: performanceMode,
+        fanSetting = read?.fanSetting ?: fanSetting,
+    )
+
+/**
+ * What Start freezes into the session, from the setup with [read] in place. Setup has no issues
+ * by then, so every choice is made.
+ */
 fun sessionInfo(
     setup: Setup,
+    read: DeviceSettings,
     model: ThorModel,
     androidBuild: String,
     playerVersion: String,
-): SessionInfo =
-    SessionInfo(
-        console = checkNotNull(setup.console),
-        player = checkNotNull(setup.player),
-        game = checkNotNull(setup.game),
-        targetFps = checkNotNull(setup.targetFps),
-        performanceMode = checkNotNull(setup.performanceMode),
-        fanSetting = checkNotNull(setup.fanSetting),
+): SessionInfo {
+    val chosen = setup.withRead(read)
+    return SessionInfo(
+        console = checkNotNull(chosen.console),
+        player = checkNotNull(chosen.player),
+        game = checkNotNull(chosen.game),
+        targetFps = checkNotNull(chosen.targetFps),
+        performanceMode = checkNotNull(chosen.performanceMode),
+        fanSetting = checkNotNull(chosen.fanSetting),
         thorModel = model.id,
         gpu = publishable(model.gpu),
         androidBuild = publishable(androidBuild),
         playerVersion = publishable(playerVersion),
+        read = read,
     )
+}

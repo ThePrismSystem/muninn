@@ -169,6 +169,7 @@ class DebugReportTest {
             listOf(
                 "Detection",
                 "Frame capture",
+                "Thor settings",
                 "Device",
                 "Players",
                 "Launchable apps",

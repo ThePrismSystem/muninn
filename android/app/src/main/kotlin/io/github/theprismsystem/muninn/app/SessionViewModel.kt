@@ -47,6 +47,7 @@ class SessionViewModel(
     private val lock = Mutex()
     private val sendLock = Mutex()
     private val recorded = RecordedRuns(runs, env.io)
+    private val thor = ThorWatch(env.settings)
 
     init {
         launch {
@@ -92,8 +93,8 @@ class SessionViewModel(
             SessionAction.Discard -> launch { finish(submit = false) }
             SessionAction.SendNow -> launch(sendLock) { sync() }
             SessionAction.RetryCatalog -> launch { loadCatalog() }
-            SessionAction.ReadDevice -> {
-                launch { readDevice() }
+            SessionAction.ReadDevice, SessionAction.AskClusterTune -> {
+                launch { readDevice(ask = action == SessionAction.AskClusterTune) }
                 // Outside the session lock: Shizuku can take a second to answer.
                 viewModelScope.launch {
                     val readiness = recorded.readiness()
@@ -149,20 +150,34 @@ class SessionViewModel(
         mutable.update { it.copy(setup = setup, installedVersion = installed).checked() }
     }
 
-    private suspend fun readDevice() {
+    private suspend fun readDevice(ask: Boolean) {
         val installed = installedFor(state.value.setup)
         val (temp, battery) = withContext(env.io) { facts.batteryTempC() to facts.batteryPercent() }
-        mutable.update { it.copy(tempC = temp, batteryPercent = battery, installedVersion = installed).checked() }
+        val reading = thor.read(ask)
+        mutable.update {
+            it
+                .copy(
+                    tempC = temp,
+                    batteryPercent = battery,
+                    installedVersion = installed,
+                    thor = reading,
+                    changes = thor.changes(it.session, reading),
+                ).checked()
+        }
     }
 
+    /** Reads the Thor once more, so the session keeps the settings as they are at Start. */
     private suspend fun start() {
+        val reading = thor.read()
+        mutable.update { it.copy(thor = reading).checked() }
         val now = state.value
         val model = now.model
         if (now.session != null || now.issues.isNotEmpty() || model == null) return
         val session =
             withContext(env.io) {
                 val stock = if (UNREAD_STOCK in now.setup.drivers) stockDriverVersion(facts.glVersion()) else ""
-                val info = sessionInfo(now.setup, model, facts.androidBuild(), now.installedVersion.orEmpty())
+                val build = facts.androidBuild()
+                val info = sessionInfo(now.setup, reading.settings, model, build, now.installedVersion.orEmpty())
                 val drivers = withStockVersion(now.setup.drivers, stock)
                 startSession(env.newId(), info, drivers, env.random, facts.batteryTempC())
                     .copy(entry = now.setupEntry)
@@ -173,6 +188,13 @@ class SessionViewModel(
 
     private suspend fun flow(action: SessionAction) {
         val session = state.value.session ?: return
+        // Each run starts only with the Thor set as it was at Start.
+        if (action in RUN_STARTS) {
+            val reading = thor.read()
+            val changes = thor.changes(session, reading)
+            mutable.update { it.copy(thor = reading, changes = changes) }
+            if (changes.isNotEmpty()) return
+        }
         val temp = withContext(env.io) { facts.batteryTempC() }
         val next = action.toFlow(temp)?.let(session::after) ?: session
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
@@ -191,7 +213,9 @@ class SessionViewModel(
             store.clear()
         }
         recorded.ended(session)
-        mutable.update { it.copy(session = null, numbersIssues = emptyList(), confirmingDiscard = false) }
+        mutable.update {
+            it.copy(session = null, numbersIssues = emptyList(), confirmingDiscard = false, changes = emptyList())
+        }
         if (submit) launch(sendLock) { sync() }
     }
 

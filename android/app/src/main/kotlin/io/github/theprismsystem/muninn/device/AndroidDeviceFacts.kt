@@ -66,3 +66,15 @@ class AndroidDeviceFacts(
 
     override fun glVersion(): String = GlStrings.read(GLES20.GL_VERSION)
 }
+
+@DeviceOnly
+class AndroidSystemSettings(
+    private val context: Context,
+) : SystemSettings {
+    override fun get(name: String): String? =
+        try {
+            Settings.System.getString(context.contentResolver, name)
+        } catch (_: SecurityException) {
+            null
+        }
+}

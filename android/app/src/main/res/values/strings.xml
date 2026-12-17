@@ -60,6 +60,8 @@
     <string name="other">Other</string>
     <string name="performance_mode">Performance mode</string>
     <string name="fan">Fan</string>
+    <string name="clock_caps">Clock caps</string>
+    <string name="use_clustertune">Use ClusterTune</string>
     <string name="choose">Choose</string>
     <string name="run_order">Run order</string>
     <string name="run_order_body">Muninn shuffles the drivers when the session starts, so no driver always goes first.</string>

@@ -18,6 +18,8 @@ private fun Session.typed(): TypedSubmission =
         performanceMode = info.performanceMode,
         fanSetting = info.fanSetting,
         runs = runs.filterIsInstance<TypedRun>(),
+        fanSpeedPercent = info.read.fanSpeedPercent,
+        clocks = info.read.clocks,
     )
 
 /** The session as the outbox stores it: a draft, stamped with the device key and time when sent. */
@@ -41,6 +43,8 @@ fun Session.toSubmission(): Submission =
                     performanceMode = it.performanceMode,
                     fanSetting = it.fanSetting,
                     runs = runs.filterIsInstance<RecordedRun>(),
+                    fanSpeedPercent = it.fanSpeedPercent,
+                    clocks = it.clocks,
                 )
             }
     }

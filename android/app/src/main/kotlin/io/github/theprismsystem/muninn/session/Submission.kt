@@ -107,6 +107,8 @@ data class TypedSubmission(
     val performanceMode: String,
     val fanSetting: String,
     val runs: List<TypedRun>,
+    val fanSpeedPercent: Int? = null,
+    val clocks: ClockCaps? = null,
 ) : Submission {
     /** Custom drivers only change Vulkan, so a session is always Vulkan. */
     @EncodeDefault
@@ -149,6 +151,8 @@ data class RecordedSubmission(
     val performanceMode: String,
     val fanSetting: String,
     val runs: List<RecordedRun>,
+    val fanSpeedPercent: Int? = null,
+    val clocks: ClockCaps? = null,
 ) : Submission {
     @EncodeDefault
     val renderer: String = "vulkan"

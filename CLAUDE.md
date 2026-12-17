@@ -70,7 +70,8 @@ also read `site/fixtures/sample` in place as assets and open on it, and the Data
 switches between Sample and Live. Release builds carry no sample. Debug builds also have
 Data > Debug info, which lists what the app reads from the device and the catalog: the
 chip and what Muninn made of it, the displays, each catalog player and whether it's
-installed, every launchable app's package name, and the sessions sent or waiting. Its
+installed, every launchable app's package name, the sessions sent or waiting, and the Thor's
+settings with where each value came from. Its
 Frame capture section says whether Shizuku is ready, and for each installed catalog player,
 the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb shell setprop
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
@@ -90,8 +91,22 @@ Android sends the controller to whichever screen was touched last. When that's t
 screen, Muninn's bottom-screen window takes the keys and hands each one to the top screen's
 window callback, so the controller keeps driving Muninn and never reaches the app behind it.
 
+Record reads the Thor's performance mode, fan setting and custom fan speed (AYN's
+`performance_mode`, `fan_mode` and `fan_speed` system settings) and the CPU and GPU clock
+caps, and the session keeps what it read at Start. Before each run it reads them again and
+holds the run until anything that moved is set back. Settings the owner picked because
+Muninn couldn't read them never hold a run. Muninn reads the settings directly, else
+through the Shizuku shell. The caps come from ClusterTune's API
+(`content://com.aure.clustertune.api`) once the owner presses Use ClusterTune and allows
+Muninn in ClusterTune's prompt. Muninn never calls it before that, because a call without
+access opens the prompt over whatever is on screen. Without ClusterTune the caps come from
+the cpufreq and kgsl files the shell can read. Those move with heat, so only ClusterTune's
+caps count as an underclock or hold a run. On the Thor the shell can't read the first
+cluster's cap.
+
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
-`dumpsys SurfaceFlinger --list` and `dumpsys SurfaceFlinger --latency <layer>`. The code
+`dumpsys SurfaceFlinger --list`, `dumpsys SurfaceFlinger --latency <layer>`, `settings get
+system` for AYN's three settings, and `cat` of the CPU and GPU clock cap files. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
 output saved in `android/app/src/test/resources/surfaceflinger`. `RunRecorder` runs one
 recorded run: it finds the player's layer, waits out the 30-second warm-up and records the
@@ -108,7 +123,9 @@ debug.muninn.soc SM8550`: debug builds then read the chip as a Thor Base's. The 
 to be installed, so build a stub APK with `aapt2` (a manifest with the player's package from
 the catalog, a launcher activity and a `versionName`), sign it with `apksigner` and the debug
 keystore, and install it. `adb shell dumpsys battery set temp 361` fakes a warm battery for the
-cooldown, and `adb shell dumpsys battery reset` undoes it.
+cooldown, and `adb shell dumpsys battery reset` undoes it. `adb shell settings put system
+performance_mode 2` (or `fan_mode 6` and `fan_speed 55`) sets what Muninn reads as the Thor's
+settings, and Android lets the app read them directly there.
 
 For layout checks there is a `muninn-thor` emulator: a 1920x1080 top screen at 320 dpi and
 a 1240x1080 second display for the bottom screen. Start it headless on a free port, for

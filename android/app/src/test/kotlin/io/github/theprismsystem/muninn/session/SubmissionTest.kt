@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** The fixture's session, built the way the app builds one. */
 internal fun fixtureSubmission(): TypedSubmission =
@@ -126,6 +127,37 @@ class SubmissionTest {
         val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
         val encoded = Json.parseToJsonElement(encodeSubmission(recordedFixtureSubmission()))
         assertEquals(normalized(expected), normalized(encoded))
+    }
+
+    @Test
+    fun sendsFanSpeedAndClocks() {
+        val sent = recordedFixtureSubmission()
+        val caps =
+            ClockCaps(
+                tuner = null,
+                cpu =
+                    listOf(
+                        CpuCap(0, null, 2_016_000),
+                        CpuCap(3, 2_803_200, 2_803_200),
+                        CpuCap(7, 3_187_200, 3_187_200),
+                    ),
+                gpu = null,
+            )
+        val base = sessionOf(sent, sent.runs, Entry.RECORDED)
+        val read = DeviceSettings("High performance", "Custom", 55, caps)
+        val session = base.copy(info = base.info.copy(fanSetting = "Custom", read = read))
+        val expected = Json.parseToJsonElement(fixture("submission-read-settings.json"))
+        val encoded =
+            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
+        assertEquals(normalized(expected), normalized(encoded))
+    }
+
+    @Test
+    fun leavesThemOutWhenUnread() {
+        val sent = recordedFixtureSubmission()
+        val encoded = Json.parseToJsonElement(encodeSubmission(sessionOf(sent, sent.runs, Entry.TYPED).toSubmission()))
+        assertFalse("fanSpeedPercent" in encoded.jsonObject)
+        assertFalse("clocks" in encoded.jsonObject)
     }
 
     @Test

@@ -1,0 +1,31 @@
+{
+  "revision": "017ca06cc3332ddf",
+  "profile": {
+    "id": "virtual_stock",
+    "name": "Stock"
+  },
+  "cpu": [
+    {
+      "id": 0,
+      "min_khz": null,
+      "max_khz": 2016000,
+      "governor": null
+    },
+    {
+      "id": 3,
+      "min_khz": null,
+      "max_khz": 2803200,
+      "governor": null
+    },
+    {
+      "id": 7,
+      "min_khz": null,
+      "max_khz": 3187200,
+      "governor": null
+    }
+  ],
+  "gpu": {
+    "max_hz": 680000000,
+    "governor": null
+  }
+}

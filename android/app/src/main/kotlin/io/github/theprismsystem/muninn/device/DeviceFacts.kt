@@ -21,3 +21,9 @@ interface DeviceFacts {
     /** GL_VERSION, which names the stock driver's build. */
     fun glVersion(): String
 }
+
+/** Android's system settings, as Muninn's own process may read them. */
+fun interface SystemSettings {
+    /** The setting's value, or null when it's missing or Android won't let Muninn read it. */
+    fun get(name: String): String?
+}

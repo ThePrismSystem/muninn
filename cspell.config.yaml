@@ -11,6 +11,11 @@ words:
   - whitebelyash
   - freedreno
   - nxnative
+  - clustertune
+  - cpufreq
+  - kgsl
+  - underclock
+  - underclocked
   - logiqx
   - cloneof
   - cloneofid

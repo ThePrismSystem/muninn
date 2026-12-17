@@ -33,13 +33,16 @@ export {
   EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
+  clockCapsSchema,
   driverRefSchema,
   runExportSchema,
   sessionRecordSchema,
   sessionSchema,
   submissionSchema,
+  underclocked,
 } from "./runs/schema.js";
 export type {
+  ClockCaps,
   DriverRef,
   GlitchAnswer,
   MeasuredRun,
