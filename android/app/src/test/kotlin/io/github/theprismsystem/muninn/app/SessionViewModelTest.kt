@@ -7,7 +7,13 @@ import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.fixture
+import io.github.theprismsystem.muninn.device.ClusterTuneAccess
+import io.github.theprismsystem.muninn.device.Reading
+import io.github.theprismsystem.muninn.device.SettingsReader
+import io.github.theprismsystem.muninn.session.ClockCaps
+import io.github.theprismsystem.muninn.session.CpuCap
 import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.DeviceSettings
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.Glitches
@@ -15,10 +21,13 @@ import io.github.theprismsystem.muninn.session.NumbersIssue
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.RecordedSubmission
 import io.github.theprismsystem.muninn.session.SessionStore
+import io.github.theprismsystem.muninn.session.Setting
+import io.github.theprismsystem.muninn.session.SettingChange
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.SetupIssue
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
+import io.github.theprismsystem.muninn.session.Tuner
 import io.github.theprismsystem.muninn.session.UNREAD_STOCK
 import io.github.theprismsystem.muninn.session.player
 import io.github.theprismsystem.muninn.session.sampleCatalog
@@ -74,6 +83,13 @@ class SessionViewModelTest {
             if (online) FetchResult.Fetched(text, null) else FetchResult.Failed("offline")
         }
     private val runs = FakeRunControl()
+    private var thor = DeviceSettings()
+    private val asks = mutableListOf<Boolean>()
+    private val reader =
+        SettingsReader { ask ->
+            asks += ask
+            Reading(thor, ClusterTuneAccess.NOT_INSTALLED)
+        }
     private val k11 = CustomDriver("k11mch1", "v26.1.0")
     private val ready =
         Setup(
@@ -101,7 +117,8 @@ class SessionViewModelTest {
     private fun model(): SessionViewModel {
         val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
         val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
-        val env = SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher, net)
+        val env =
+            SessionEnv(Random(1), { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" }, clock, dispatcher, net, settings = reader)
         return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
     }
 
@@ -292,6 +309,117 @@ class SessionViewModelTest {
         assertNotNull(model.state.value.session)
         assertNotNull(store().load())
         assertEquals(emptyList(), model.state.value.sent)
+    }
+
+    private val underclock =
+        ClockCaps(Tuner("clustertune", "Medium Underclock"), listOf(CpuCap(7, 2_592_000, 3_187_200)), null)
+
+    @Test
+    fun readSettingsNeedNoPick() {
+        thor = DeviceSettings("Standard", "Smart")
+        val model = model().run(SessionAction.Edit { ready.copy(performanceMode = null, fanSetting = null) })
+        assertEquals(emptyList(), model.state.value.issues)
+        assertEquals(
+            thor,
+            model.state.value.thor
+                ?.settings,
+        )
+    }
+
+    @Test
+    fun startsWithWhatItReadAtStart() {
+        thor = DeviceSettings("Standard", "Smart")
+        val model = model().run(SessionAction.Edit { ready })
+        thor = DeviceSettings("High performance", "Custom", 55, underclock)
+        val info =
+            assertNotNull(
+                model
+                    .run(SessionAction.Start)
+                    .state.value.session,
+            ).info
+        assertEquals("High performance", info.performanceMode)
+        assertEquals("Custom", info.fanSetting)
+        assertEquals(thor, info.read)
+        assertEquals(info, store().load()?.info)
+    }
+
+    @Test
+    fun keepsPicksOutOfWhatWasRead() {
+        thor = DeviceSettings(performanceMode = "Standard")
+        val info = assertNotNull(started().state.value.session).info
+        assertEquals("Standard", info.performanceMode)
+        assertEquals(ready.fanSetting, info.fanSetting)
+        assertEquals(DeviceSettings(performanceMode = "Standard"), info.read)
+    }
+
+    @Test
+    fun startsNothingWhenAReadSettingIsGoneAtStart() {
+        thor = DeviceSettings("Standard", "Smart")
+        val model = model().run(SessionAction.Edit { ready.copy(performanceMode = null) })
+        thor = DeviceSettings(fanSetting = "Smart")
+        model.run(SessionAction.Start)
+        assertNull(model.state.value.session)
+        assertEquals(listOf<SetupIssue>(SetupIssue.PickPerformance), model.state.value.issues)
+    }
+
+    @Test
+    fun holdsTheRunWhileASettingChanged() {
+        thor = DeviceSettings("High performance", "Custom", 55, underclock)
+        val model = started()
+        thor = thor.copy(performanceMode = "Standard", clocks = underclock.copy(tuner = Tuner("clustertune", "Stock")))
+        model.run(SessionAction.Ready)
+        assertIs<Step.Switch>(
+            model.state.value.session
+                ?.step,
+        )
+        assertEquals(
+            listOf(
+                SettingChange(Setting.PERFORMANCE, "High performance", "Standard"),
+                SettingChange(Setting.CPU, "Medium Underclock", "Stock"),
+            ),
+            model.state.value.changes,
+        )
+        model.run(SessionAction.SkipWait)
+        assertIs<Step.Switch>(
+            model.state.value.session
+                ?.step,
+        )
+        thor = DeviceSettings("High performance", "Custom", 55, underclock)
+        model.run(SessionAction.Ready)
+        assertIs<Step.Playing>(
+            model.state.value.session
+                ?.step,
+        )
+        assertEquals(emptyList(), model.state.value.changes)
+    }
+
+    @Test
+    fun showsAChangeWhileWaitingToCool() {
+        thor = DeviceSettings("High performance", "Smart")
+        val model = started()
+        thor = thor.copy(fanSetting = "Sport")
+        model.run(SessionAction.ReadDevice)
+        assertEquals(listOf(SettingChange(Setting.FAN, "Smart", "Sport")), model.state.value.changes)
+    }
+
+    @Test
+    fun neverHoldsAPickedSetting() {
+        val model = started()
+        thor = DeviceSettings("Standard", "Sport")
+        model.run(SessionAction.Ready)
+        assertIs<Step.Playing>(
+            model.state.value.session
+                ?.step,
+        )
+    }
+
+    @Test
+    fun asksClusterTuneOnlyWhenTheOwnerDoes() {
+        val model = started().run(SessionAction.ReadDevice, SessionAction.Ready)
+        assertTrue(asks.isNotEmpty())
+        assertTrue(asks.none { it })
+        model.run(SessionAction.AskClusterTune)
+        assertEquals(true, asks.last())
     }
 
     @Test

@@ -29,6 +29,24 @@ class SetupTest {
     ) = setupIssues(setup, catalog, model, installed)
 
     @Test
+    fun readValuesNeedNoPick() {
+        val unpicked = complete.copy(performanceMode = null, fanSetting = null)
+        val read = unpicked.withRead(DeviceSettings("Standard", "Custom", 55))
+        assertEquals("Standard", read.performanceMode)
+        assertEquals("Custom", read.fanSetting)
+        assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickPerformance })
+        assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickFan })
+    }
+
+    @Test
+    fun unreadValuesStillNeedAPick() {
+        val unpicked = complete.copy(performanceMode = null, fanSetting = null)
+        assertEquals(unpicked, unpicked.withRead(DeviceSettings()))
+        assertEquals(unpicked, unpicked.withRead(null))
+        assertEquals("Sport", complete.copy(fanSetting = "Sport").withRead(DeviceSettings("Standard")).fanSetting)
+    }
+
+    @Test
     fun recordsOnlyPlayersThatRenderWithVulkanAndLoadCustomDrivers() {
         val eden = catalog.player("eden-duo")
         val glOnly = eden.copy(id = "gl-only", renderers = listOf("opengl"))

@@ -71,6 +71,8 @@ class SessionStoreTest {
         )
         val loaded = SessionStore(folder.root).load()
         assertEquals(Entry.TYPED, loaded?.entry)
+        // Saved before Muninn read the Thor's settings: the owner picked them all.
+        assertEquals(DeviceSettings(), loaded?.info?.read)
         assertEquals(fixtureRuns().take(1), loaded?.runs)
     }
 

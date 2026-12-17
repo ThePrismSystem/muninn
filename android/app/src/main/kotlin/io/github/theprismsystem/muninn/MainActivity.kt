@@ -41,10 +41,13 @@ import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.DATA_URL
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
+import io.github.theprismsystem.muninn.device.AndroidClusterTune
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.device.AndroidDeviceReader
+import io.github.theprismsystem.muninn.device.AndroidSystemSettings
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DebugProperty
+import io.github.theprismsystem.muninn.device.DeviceSettingsReader
 import io.github.theprismsystem.muninn.recording.AndroidRunControl
 import io.github.theprismsystem.muninn.recording.Recorders
 import io.github.theprismsystem.muninn.session.SessionStore
@@ -109,7 +112,21 @@ class MainActivity : ComponentActivity() {
                             facts::androidId,
                             clock,
                         ),
-                    env = SessionEnv(Random.Default, { UUID.randomUUID().toString() }, clock, Dispatchers.IO),
+                    env =
+                        SessionEnv(
+                            Random.Default,
+                            { UUID.randomUUID().toString() },
+                            clock,
+                            Dispatchers.IO,
+                            settings =
+                                DeviceSettingsReader(
+                                    facts,
+                                    AndroidSystemSettings(applicationContext),
+                                    Recorders.get(applicationContext).shell,
+                                    AndroidClusterTune(applicationContext),
+                                    SharedPrefsSettings(applicationContext),
+                                ),
+                        ),
                     // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
                     runs =
                         AndroidRunControl(
