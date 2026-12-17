@@ -64,12 +64,14 @@ class SessionViewModelTest {
     private val facts = FakeDeviceFacts()
     private val api = FakeApi()
     private var online = true
+    private var publishedCatalog: (String) -> String = { it }
     private var signer: Signer = SoftwareSigner()
     private var net: CoroutineDispatcher = dispatcher
     private val fetcher =
         Fetcher { url, _ ->
             val name = url.substringAfterLast('/')
-            if (online) FetchResult.Fetched(fixture("sample/$name"), null) else FetchResult.Failed("offline")
+            val text = fixture("sample/$name").let { if (name == "catalog.json") publishedCatalog(it) else it }
+            if (online) FetchResult.Fetched(text, null) else FetchResult.Failed("offline")
         }
     private val runs = FakeRunControl()
     private val k11 = CustomDriver("k11mch1", "v26.1.0")
@@ -131,6 +133,31 @@ class SessionViewModelTest {
         offline.run(SessionAction.RetryCatalog)
         assertNull(offline.state.value.catalogFailure)
         assertNotNull(offline.state.value.data)
+    }
+
+    @Test
+    fun picksUpANewerCatalogWhenOneIsCached() {
+        model()
+        publishedCatalog = { it.replace("\"Eden Duo\"", "\"Eden Duo Plus\"") }
+        val later = model()
+        assertEquals(
+            "Eden Duo Plus",
+            later.state.value.data
+                ?.catalog
+                ?.players
+                ?.single { it.id == "eden-duo" }
+                ?.name,
+        )
+    }
+
+    @Test
+    fun keepsTheCachedCatalogWhenTheCheckFails() {
+        model()
+        online = false
+        val offline = model()
+        assertNotNull(offline.state.value.data)
+        assertNull(offline.state.value.catalogFailure)
+        assertEquals(false, offline.state.value.loading)
     }
 
     @Test

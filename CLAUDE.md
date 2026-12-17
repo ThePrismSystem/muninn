@@ -76,7 +76,8 @@ the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb s
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
 report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 
-The Record tab runs sessions against the live catalog: the owner picks a player, a game and
+The Record tab runs sessions against the live catalog, and checks for a newer one each time
+Muninn starts, even while the results show the sample: the owner picks a player, a game and
 the drivers, switches each driver in the player, and either records it or types in what the
 player's own overlay showed. Recording needs Shizuku running with Muninn allowed, and
 Android's permission to draw over other apps; Record says which is missing and offers a typed
