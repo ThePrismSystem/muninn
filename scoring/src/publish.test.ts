@@ -54,14 +54,14 @@ describe("runsCsv", () => {
     };
     const lines = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
     expect(lines[0]).toBe(
-      "session,device,submitted_at,entry,thor_model,gpu_group,console,player,player_version,game,driver,target_fps,glitches,average_fps,one_percent_low_fps,stutters_per_minute,run_score",
+      "session,device,submitted_at,entry,thor_model,gpu_group,console,player,player_version,game,driver,target_fps,performance_mode,fan_setting,underclocked,glitches,average_fps,one_percent_low_fps,stutters_per_minute,run_score",
     );
     expect(lines).toHaveLength(4);
     expect(lines[3]).toBe("");
     const stock = lines[1] ?? "";
     expect(stock).toContain(`${session.id},${devicePseudonym(device(1))},`);
     expect(stock).toContain(
-      ',thor-pro,adreno-740,switch,eden-duo,"1.4.1, ""hotfix""",alpha-quest,stock,60,none,',
+      ',thor-pro,adreno-740,switch,eden-duo,"1.4.1, ""hotfix""",alpha-quest,stock,60,performance,auto,,none,',
     );
   });
 
@@ -87,7 +87,18 @@ describe("runsCsv", () => {
     });
     const [, , crashed] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
     expect(crashed).toMatch(/,thor-unknown,,switch,/);
-    expect(crashed).toMatch(/,k11mch1@v2,60,crashed,0,,,$/);
+    expect(crashed).toMatch(/,k11mch1@v2,60,performance,auto,,crashed,0,,,$/);
+  });
+
+  test("says whether a tuning app underclocked the session", () => {
+    const clocks = {
+      tuner: { app: "clustertune", profile: "Medium Underclock" },
+      cpu: [{ firstCore: 7, maxKhz: 2_592_000, stockMaxKhz: 3_187_200 }],
+      gpu: null,
+    };
+    const session = { ...typedSession({ device: device(1), runs }), clocks };
+    const [, row] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
+    expect(row).toContain(",60,performance,auto,true,");
   });
 });
 

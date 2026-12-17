@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { MAX_RUNS, driverId, runExportSchema, sessionSchema, submissionSchema } from "./schema.js";
+import {
+  MAX_RUNS,
+  driverId,
+  runExportSchema,
+  sessionSchema,
+  submissionSchema,
+  underclocked,
+} from "./schema.js";
 
 const runBase = { order: 0, startTempC: 38.5, endTempC: 41, glitches: "none" };
 
@@ -214,5 +221,96 @@ describe("the app's recorded session fixture", () => {
       readFileSync(new URL("../../fixtures/submission-recorded.json", import.meta.url), "utf8"),
     );
     expect(submissionSchema.safeParse(fixture).success).toBe(true);
+  });
+});
+
+describe("the app's fixture with settings it read", () => {
+  test("is a valid submission", () => {
+    const fixture: unknown = JSON.parse(
+      readFileSync(
+        new URL("../../fixtures/submission-read-settings.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    expect(submissionSchema.safeParse(fixture).success).toBe(true);
+  });
+});
+
+const clusterTuneCaps = {
+  tuner: { app: "clustertune", profile: "Medium Underclock" },
+  cpu: [
+    { firstCore: 0, maxKhz: 1_785_600, stockMaxKhz: 2_016_000 },
+    { firstCore: 3, maxKhz: null, stockMaxKhz: 2_803_200 },
+  ],
+  gpu: { maxHz: 550_000_000, stockMaxHz: 680_000_000 },
+};
+
+describe("settings the app read", () => {
+  const withSettings = (settings: Record<string, unknown>) => ({
+    ...submissionOf(typed),
+    ...settings,
+  });
+
+  test("accepts a submission without fan speed or clocks", () => {
+    expect(submissionSchema.safeParse(submissionOf(typed)).success).toBe(true);
+  });
+
+  test("accepts clock caps read from ClusterTune", () => {
+    const result = submissionSchema.safeParse(
+      withSettings({ fanSpeedPercent: 55, clocks: clusterTuneCaps }),
+    );
+    expect(result.success).toBe(true);
+  });
+
+  test("accepts caps read from files", () => {
+    const clocks = { tuner: null, cpu: clusterTuneCaps.cpu, gpu: null };
+    expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(true);
+  });
+
+  test("refuses clock caps missing a key", () => {
+    const clocks = { cpu: clusterTuneCaps.cpu, gpu: clusterTuneCaps.gpu };
+    expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(false);
+  });
+
+  test.each([
+    ["a CPU cap", { cpu: [{ firstCore: 0, maxKhz: 2_100_000, stockMaxKhz: 2_016_000 }] }],
+    ["the GPU cap", { gpu: { maxHz: 700_000_000, stockMaxHz: 680_000_000 } }],
+  ])("refuses %s above its stock maximum", (_name, cap) => {
+    const clocks = { ...clusterTuneCaps, ...cap };
+    expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(false);
+  });
+
+  test.each([101, -1, 55.5])("refuses a fan speed of %s", (fanSpeedPercent) => {
+    expect(submissionSchema.safeParse(withSettings({ fanSpeedPercent })).success).toBe(false);
+  });
+});
+
+describe("underclocked", () => {
+  const stock = {
+    ...clusterTuneCaps,
+    cpu: [{ firstCore: 0, maxKhz: 2_016_000, stockMaxKhz: 2_016_000 }],
+    gpu: { maxHz: 680_000_000, stockMaxHz: 680_000_000 },
+  };
+
+  test("is true when a tuner caps a cluster or the GPU below stock", () => {
+    expect(underclocked(clusterTuneCaps)).toBe(true);
+    expect(underclocked({ ...stock, gpu: { maxHz: 1, stockMaxHz: 680_000_000 } })).toBe(true);
+  });
+
+  test("is false when every known cap is stock", () => {
+    expect(underclocked(stock)).toBe(false);
+  });
+
+  test("is unknown without a tuner, without caps or with every cap unknown", () => {
+    expect(underclocked({ ...clusterTuneCaps, tuner: null })).toBeNull();
+    expect(underclocked(null)).toBeNull();
+    expect(underclocked(undefined)).toBeNull();
+    expect(
+      underclocked({
+        ...stock,
+        cpu: [{ firstCore: 0, maxKhz: null, stockMaxKhz: 2_016_000 }],
+        gpu: { maxHz: null, stockMaxHz: 680_000_000 },
+      }),
+    ).toBeNull();
   });
 });

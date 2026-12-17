@@ -56,6 +56,57 @@ const typedRunSchema = z.strictObject({
   onePercentLowFps: z.number().nonnegative().nullable(),
 });
 
+const MAX_CORE = 15;
+const MAX_CLUSTERS = 8;
+const MAX_FAN_PERCENT = 100;
+
+/** One CPU cluster's top frequency next to its stock top. Null when it couldn't be read. */
+const cpuCapSchema = z
+  .strictObject({
+    /** The cluster's first core, as cpufreq numbers its policy. */
+    firstCore: z.int().min(0).max(MAX_CORE),
+    maxKhz: z.int().positive().nullable(),
+    stockMaxKhz: z.int().positive(),
+  })
+  .refine((cap) => cap.maxKhz === null || cap.maxKhz <= cap.stockMaxKhz, {
+    error: "must not be above the stock maximum",
+    path: ["maxKhz"],
+  });
+
+const gpuCapSchema = z
+  .strictObject({
+    maxHz: z.int().positive().nullable(),
+    stockMaxHz: z.int().positive(),
+  })
+  .refine((cap) => cap.maxHz === null || cap.maxHz <= cap.stockMaxHz, {
+    error: "must not be above the stock maximum",
+    path: ["maxHz"],
+  });
+
+/**
+ * The CPU and GPU clock caps. `tuner` names the app and profile that set them; without one
+ * they were read from Android's files, which move with heat and the performance mode.
+ */
+export const clockCapsSchema = z.strictObject({
+  tuner: z.strictObject({ app: slug, profile: label }).nullable(),
+  cpu: z.array(cpuCapSchema).min(1).max(MAX_CLUSTERS),
+  gpu: gpuCapSchema.nullable(),
+});
+export type ClockCaps = z.infer<typeof clockCapsSchema>;
+
+/**
+ * Whether a tuning app capped any cluster or the GPU below stock. Null when no tuning app
+ * read the caps, or none of them is known.
+ */
+export function underclocked(clocks: ClockCaps | null | undefined): boolean | null {
+  if (!clocks?.tuner) return null;
+  const caps = [
+    ...clocks.cpu.map((cap) => [cap.maxKhz, cap.stockMaxKhz] as const),
+    ...(clocks.gpu ? [[clocks.gpu.maxHz, clocks.gpu.stockMaxHz] as const] : []),
+  ].filter((pair): pair is readonly [number, number] => pair[0] !== null);
+  return caps.length === 0 ? null : caps.some(([max, stock]) => max < stock);
+}
+
 /** The fields the app sends and signs. */
 const submissionFields = {
   /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
@@ -73,6 +124,9 @@ const submissionFields = {
   targetFps: z.number().positive().max(MAX_TARGET_FPS),
   performanceMode: label,
   fanSetting: label,
+  /** The fan's speed when it is set to custom, as the Thor read it. */
+  fanSpeedPercent: z.int().min(0).max(MAX_FAN_PERCENT).nullable().optional(),
+  clocks: clockCapsSchema.nullable().optional(),
 };
 
 /** A run as stored: its metrics, never its frame times. */
