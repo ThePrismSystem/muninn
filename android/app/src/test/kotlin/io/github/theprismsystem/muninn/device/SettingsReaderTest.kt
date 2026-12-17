@@ -207,6 +207,25 @@ class SettingsReaderTest {
         }
 
     @Test
+    fun readsTheFilesWhenClusterTunesSecondAnswerFails() =
+        runTest {
+            withClusterTune()
+            grant.clusterTuneAllowed = true
+            val tuningOk = ClusterTuneReply(true, "ok", fixture("clustertune/tuning-get.json"))
+            for (device in listOf(
+                ClusterTuneReply(false, "gpu_busy", null),
+                ClusterTuneReply(true, "ok", null),
+                null,
+            )) {
+                clusterTune.replies = mapOf("tuning.get" to tuningOk, "device.get" to device)
+                val reading = reader().read(askClusterTune = false)
+                assertEquals(ClusterTuneAccess.ALLOWED, reading.clusterTune, "$device")
+                assertNull(reading.settings.clocks?.tuner, "$device")
+                assertNotNull(reading.settings.clocks, "$device")
+            }
+        }
+
+    @Test
     fun readsNothingWithoutShizuku() =
         runTest {
             system = mapOf("performance_mode" to "0")

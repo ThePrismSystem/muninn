@@ -99,12 +99,8 @@ class DeviceSettingsReader(
                 else -> ClusterTuneAccess.ALLOWED
             }
         grant.clusterTuneAllowed = access == ClusterTuneAccess.ALLOWED
-        val caps =
-            if (tuning?.ok == true && device?.ok == true) {
-                clusterTuneCaps(tuning.data.orEmpty(), device.data.orEmpty())
-            } else {
-                null
-            }
+        // Muninn asks for device.get only after tuning.get answered ok.
+        val caps = if (device?.ok == true) clusterTuneCaps(tuning?.data.orEmpty(), device.data.orEmpty()) else null
         return access to caps
     }
 

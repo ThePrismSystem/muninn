@@ -96,6 +96,16 @@ class DeviceSettingsTest {
         val caps = assertNotNull(clusterTuneCaps(tuning, odd))
         assertEquals(listOf(3, 7), caps.cpu.map { it.firstCore })
         assertNull(caps.gpu)
+        val zero =
+            profile(
+                "bundled_qcs8550_small",
+                "Small Underclock",
+            ).replaceFirst(Regex("\"max_khz\":\\s*2016000"), "\"max_khz\": 0")
+        assertTrue("\"max_khz\": 0" in zero)
+        assertEquals(CpuCap(0, null, 2_016_000), clusterTuneCaps(zero, device)?.cpu?.first())
+        assertNull(clusterTuneCaps(tuning, "{\"available\": true, \"cpu\": []}"))
+        val negative = tuning.replaceFirst(Regex("\"id\":\\s*0"), "\"id\": -1")
+        assertEquals(listOf(3, 7), clusterTuneCaps(negative, device)?.cpu?.map { it.firstCore })
         val farCore = tuning.replace(Regex("\"id\":\\s*7"), "\"id\": 31")
         val farDevice = device.replace(Regex("\"id\":\\s*7"), "\"id\": 31")
         assertEquals(listOf(0, 3), clusterTuneCaps(farCore, farDevice)?.cpu?.map { it.firstCore })
@@ -131,6 +141,15 @@ class DeviceSettingsTest {
         assertEquals(GpuCap(680_000_000, 680_000_000), caps.gpu)
         // Files move with heat, so they never count as an underclock.
         assertNull(caps.underclocked())
+    }
+
+    @Test
+    fun leavesOutZerosAndAnUnreadableGpu() {
+        val caps = assertNotNull(sysfsCaps(listOf("0" to "2016000", "x" to "0"), listOf(0, 3), "680000000", null))
+        assertEquals(listOf(CpuCap(0, null, 2_016_000)), caps.cpu)
+        assertNull(caps.gpu)
+        val denied = "cat: /sys/class/kgsl/kgsl-3d0/gpu_available_frequencies: Permission denied"
+        assertNull(sysfsCaps(listOf("0" to "2016000"), listOf(0), "680000000", denied)?.gpu)
     }
 
     @Test
@@ -192,6 +211,40 @@ class DeviceSettingsTest {
         val files = tuned.copy(tuner = null, cpu = listOf(CpuCap(7, 3_187_200, 3_187_200)))
         assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = tuned), DeviceSettings(clocks = files)))
         assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = files), DeviceSettings(clocks = tuned)))
+    }
+
+    @Test
+    fun readsTheFanSpeedOnlyForACustomFan() {
+        assertEquals(55, thorSettings("2", "6", " 55 ").fanSpeedPercent)
+        assertNull(thorSettings("2", "6", "fast").fanSpeedPercent)
+        assertNull(thorSettings("2", "6", "101").fanSpeedPercent)
+        assertNull(thorSettings("2", "6", "-1").fanSpeedPercent)
+        assertNull(thorSettings("2", "4", "55").fanSpeedPercent)
+        assertNull(thorSettings(null, null, "55").fanSpeedPercent)
+    }
+
+    @Test
+    fun saysWhetherATunerCappedAnything() {
+        val tuner = Tuner("clustertune", "Medium Underclock")
+        val stockCpu = listOf(CpuCap(0, 2_016_000, 2_016_000))
+        assertNull(ClockCaps(null, stockCpu, null).underclocked())
+        assertNull(ClockCaps(tuner, listOf(CpuCap(0, null, 2_016_000)), GpuCap(null, 680_000_000)).underclocked())
+        assertEquals(false, ClockCaps(tuner, stockCpu, null).underclocked())
+        assertEquals(false, ClockCaps(tuner, stockCpu, GpuCap(null, 680_000_000)).underclocked())
+        assertEquals(true, ClockCaps(tuner, stockCpu, GpuCap(550_000_000, 680_000_000)).underclocked())
+    }
+
+    @Test
+    fun namesTheFirstClusterThatMovedUnderOneProfile() {
+        val tuner = Tuner("clustertune", "Custom")
+        val was = ClockCaps(tuner, listOf(CpuCap(0, 2_016_000, 2_016_000), CpuCap(7, 3_187_200, 3_187_200)), null)
+        val moved = was.copy(cpu = listOf(CpuCap(0, 2_016_000, 2_016_000), CpuCap(7, 2_592_000, 3_187_200)))
+        assertEquals(
+            listOf(SettingChange(Setting.CPU, "3187200", "2592000")),
+            settingChanges(DeviceSettings(clocks = was), DeviceSettings(clocks = moved)),
+        )
+        val gone = was.copy(cpu = was.cpu.take(1))
+        assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = was), DeviceSettings(clocks = gone)))
     }
 
     @Test

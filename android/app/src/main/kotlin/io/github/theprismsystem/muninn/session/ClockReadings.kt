@@ -80,8 +80,7 @@ fun clusterTuneCaps(
         try {
             format.decodeFromString<TuningReply>(tuning) to format.decodeFromString<DeviceReply>(device)
         } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
+            // A missing key and JSON that doesn't parse both throw SerializationException.
             null
         }
     return replies?.let { (tuned, stock) -> clusterTuneCaps(tuned, stock) }

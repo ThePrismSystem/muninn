@@ -150,7 +150,7 @@ class SessionViewModel(
         mutable.update { it.copy(setup = setup, installedVersion = installed).checked() }
     }
 
-    private suspend fun readDevice(ask: Boolean = false) {
+    private suspend fun readDevice(ask: Boolean) {
         val installed = installedFor(state.value.setup)
         val (temp, battery) = withContext(env.io) { facts.batteryTempC() to facts.batteryPercent() }
         val reading = thor.read(ask)

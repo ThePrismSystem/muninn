@@ -5,6 +5,7 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SetupTest {
@@ -36,6 +37,24 @@ class SetupTest {
         assertEquals("Custom", read.fanSetting)
         assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickPerformance })
         assertTrue(setupIssues(read, catalog, model, "1.4.1").none { it is SetupIssue.PickFan })
+    }
+
+    @Test
+    fun startsNoSessionWithAChoiceMissing() {
+        val missing =
+            listOf(
+                complete.copy(console = null),
+                complete.copy(player = null),
+                complete.copy(game = null),
+                complete.copy(targetFps = null),
+                complete.copy(performanceMode = null),
+                complete.copy(fanSetting = null),
+            )
+        for (setup in missing) {
+            assertFailsWith<IllegalStateException>(
+                "$setup",
+            ) { sessionInfo(setup, DeviceSettings(), model, "build", "1.4.1") }
+        }
     }
 
     @Test

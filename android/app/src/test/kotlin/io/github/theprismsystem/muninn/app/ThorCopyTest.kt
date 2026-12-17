@@ -70,6 +70,57 @@ class ThorCopyTest {
     }
 
     @Test
+    fun saysWhenClusterTuneDidntAnswer() {
+        val copy = capsCopy(reading(files, ClusterTuneAccess.ALLOWED))
+        assertEquals("CPU unread, 2.80, 2.59\u00A0GHz", copy.value)
+        assertEquals(listOf("ClusterTune didn't answer this time, so these come from Android."), copy.notes)
+        assertFalse(copy.askClusterTune)
+    }
+
+    @Test
+    fun saysAnUnreadGpuCapIsUnread() {
+        assertEquals(
+            "CPU 2.02\u00A0GHz · GPU unread",
+            capsLine(ClockCaps(null, cpu.take(1), GpuCap(null, 680_000_000))),
+        )
+    }
+
+    @Test
+    fun namesEveryStateInDebugInfo() {
+        val names =
+            ClusterTuneAccess.entries.associateWith { access ->
+                thorLines(Reading(DeviceSettings(), access)).first { it.label == "ClusterTune" }.value
+            }
+        assertEquals(
+            mapOf(
+                ClusterTuneAccess.NOT_INSTALLED to "Not installed",
+                ClusterTuneAccess.NOT_ASKED to "Not asked",
+                ClusterTuneAccess.PENDING to "Waiting for an answer",
+                ClusterTuneAccess.DENIED to "Refused",
+                ClusterTuneAccess.ALLOWED to "Allowed",
+            ),
+            names,
+        )
+        val unread = thorLines(Reading(DeviceSettings(), ClusterTuneAccess.NOT_INSTALLED))
+        assertEquals(listOf("Unread", "Unread", "Couldn't read"), unread.takeLast(3).map { it.value })
+        val fromFiles =
+            thorLines(
+                Reading(
+                    DeviceSettings(clocks = files),
+                    ClusterTuneAccess.ALLOWED,
+                    listOf(RawValue("tuning.get", "Medium Underclock", Source.CLUSTERTUNE)),
+                ),
+            )
+        assertEquals("Medium Underclock (ClusterTune)", fromFiles.first().value)
+        assertEquals("From Android: CPU unread, 2.80, 2.59\u00A0GHz", fromFiles.last().value)
+        val fan =
+            thorLines(
+                Reading(DeviceSettings(fanSetting = "Custom", fanSpeedPercent = 55), ClusterTuneAccess.NOT_INSTALLED),
+            )
+        assertEquals("Custom · 55%", fan.first { it.label == "Fan" }.value)
+    }
+
+    @Test
     fun saysWhenNothingCouldBeRead() {
         assertEquals("Couldn't read", capsCopy(reading(null)).value)
         assertEquals("Couldn't read", capsCopy(null).value)
