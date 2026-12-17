@@ -15,7 +15,7 @@ private const val MINUTES_PER_RUN = 3
 
 /** The Thor's performance modes and fan settings as its AYN menu names them. */
 val PERFORMANCE_MODES = listOf("Standard", "Performance", "High performance")
-val FAN_SETTINGS = listOf("Smart", "Sport", "Custom")
+val FAN_SETTINGS = listOf("Quiet", "Smart", "Sport", "Custom")
 
 /** The stock driver before Start reads its version. */
 val UNREAD_STOCK = StockDriver("")
