@@ -133,6 +133,7 @@ class RunCopyTest {
     private val view =
         RunView(
             player = "Eden Duo",
+            playerId = "eden-duo",
             driver = "k11mch1 v26.1.0",
             game = "Tears of the Kingdom",
             targetFps = 30.0,

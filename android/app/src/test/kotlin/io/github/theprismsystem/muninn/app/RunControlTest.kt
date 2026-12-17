@@ -93,6 +93,7 @@ class RunControlTest {
     @Test
     fun showsTheSessionAsItStands() {
         val view = runView(session, catalog)
+        assertEquals(session.info.player, view.playerId)
         assertEquals("Stock", view.driver)
         assertEquals("Eden Duo", view.player)
         assertEquals(driverCount(session), view.count)

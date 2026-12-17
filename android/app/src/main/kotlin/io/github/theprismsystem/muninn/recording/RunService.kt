@@ -16,6 +16,8 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +30,7 @@ import io.github.theprismsystem.muninn.BuildConfig
 import io.github.theprismsystem.muninn.DeviceOnly
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.BarButton
+import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.app.barCopy
 import io.github.theprismsystem.muninn.app.bottomDisplay
 import io.github.theprismsystem.muninn.app.canHoldPresentation
@@ -37,6 +40,7 @@ import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.ui.run.RunBar
 import io.github.theprismsystem.muninn.ui.run.RunPanel
+import io.github.theprismsystem.muninn.ui.run.barDrag
 import io.github.theprismsystem.muninn.ui.run.rememberNowNs
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
 import io.github.theprismsystem.muninn.ui.theme.Space
@@ -152,21 +156,27 @@ class RunService :
                             WindowManager.LayoutParams.WRAP_CONTENT,
                             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                         )
-                    params.gravity = Gravity.TOP or Gravity.END
-                    // Clear of the screen's corner by the same margin on both sides.
+                    params.gravity = Gravity.TOP or Gravity.START
+                    // Clear of the screen's corner by the same margin on both sides, until the owner moves it.
                     val inset = (Space.md.value * resources.displayMetrics.density).roundToInt()
-                    params.x = inset
-                    params.y = inset
+                    val window = BarWindow(params, SharedPrefsSettings(this), Recorders.view.value?.playerId, inset)
                     added(Display.DEFAULT_DISPLAY, params) {
                         val phase by parts.recorder.phase.collectAsState()
                         val view by Recorders.view.collectAsState()
                         val copy = view?.let { barCopy(phase, it, rememberNowNs()) }
                         copy?.let {
-                            RunBar(it) { button ->
-                                if (button == BarButton.STOP) parts.recorder.stop() else parts.recorder.start()
-                            }
+                            RunBar(
+                                it,
+                                onButton = { button ->
+                                    if (button == BarButton.STOP) parts.recorder.stop() else parts.recorder.start()
+                                },
+                                modifier =
+                                    Modifier
+                                        .onSizeChanged(window::resized)
+                                        .barDrag(window::down, window::move, window::end),
+                            )
                         }
-                    }
+                    }?.also { window.attach(it.windows, it.view) }
                 }
                 !show -> removed(bar)
                 else -> bar

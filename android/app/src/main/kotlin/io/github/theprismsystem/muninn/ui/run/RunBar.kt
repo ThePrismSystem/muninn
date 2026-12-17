@@ -3,6 +3,8 @@ package io.github.theprismsystem.muninn.ui.run
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -50,19 +53,20 @@ fun rememberNowNs(): Long =
     }.value
 
 /**
- * The pill at the top right of the top screen, over the game. Touch only: its window never takes
- * focus, so the game keeps the controller.
+ * The pill over the game on the top screen, where the owner last left it. Touch only: its window
+ * never takes focus, so the game keeps the controller.
  */
 @Composable
 fun RunBar(
     copy: BarCopy,
     onButton: (BarButton) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalSplitsColors.current
     // The button sits centered in the pill's height, so its inset is the same on every side.
     val end = if (copy.button == null) Space.lg else (Size.runBar - Size.runBarButton) / 2
     Row(
-        Modifier
+        modifier
             .height(Size.runBar)
             .background(MaterialTheme.colorScheme.background.copy(alpha = BAR_FILL), PillShape)
             .border(Size.seam, colors.seamStrong, PillShape)
@@ -77,12 +81,45 @@ fun RunBar(
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = Size.runBarLabel),
+            // Measured after the clock and the button, so a long driver name never squeezes them:
+            // Android lays a wrap-content window out at its narrow dialog width first.
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = Size.runBarLabel),
         )
         copy.clock?.let { Text(it, style = MuninnType.delta) }
         copy.button?.let { BarAction(it, onButton) }
     }
 }
+
+/**
+ * Moves the bar with a drag, read in screen coordinates because the window moves under the finger.
+ * A tap still reaches the button: a drag consumes its moves, which cancels the button's press.
+ */
+fun Modifier.barDrag(
+    onDown: (rawX: Float, rawY: Float) -> Unit,
+    onMove: (rawX: Float, rawY: Float) -> Unit,
+    onEnd: () -> Unit,
+): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            currentEvent.motionEvent?.let { onDown(it.rawX, it.rawY) }
+            var dragging = false
+            var pressed = true
+            while (pressed) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id }
+                pressed = change?.pressed == true
+                if (change != null && pressed) {
+                    dragging = dragging || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                    if (dragging) {
+                        change.consume()
+                        event.motionEvent?.let { onMove(it.rawX, it.rawY) }
+                    }
+                }
+            }
+            if (dragging) onEnd()
+        }
+    }
 
 /** Start warm-up is the bar's one primary action, in chalk; Stop and Try again are outlined. */
 @Composable
