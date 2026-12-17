@@ -79,30 +79,34 @@ fun RunWaitScreen(
         RecordColumns(
             left = { RunMessage(copy.title, copy.body, session, catalog) },
             right = {
-                FadingColumn(Modifier.weight(1f)) {
-                    Text(session.driverLabel(session.currentIndex(), catalog), style = MuninnType.title)
+                if (state.changes.isNotEmpty()) {
+                    HeldRun(state.changes, state.confirmingDiscard, act)
+                } else {
+                    FadingColumn(Modifier.weight(1f)) {
+                        Text(session.driverLabel(session.currentIndex(), catalog), style = MuninnType.title)
+                    }
+                    PrimaryButton(
+                        stringResource(R.string.open_player, player),
+                        onClick = { act(SessionAction.OpenPlayer) },
+                        modifier = Modifier.padding(top = Space.md).focusRequester(open),
+                        wide = true,
+                    )
+                    TextLink(
+                        stringResource(R.string.back_to_steps),
+                        onClick = { act(SessionAction.Back) },
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm),
+                    )
+                    DiscardLink(
+                        stringResource(R.string.discard_session),
+                        state.confirmingDiscard,
+                        act,
+                        Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+                    )
                 }
-                PrimaryButton(
-                    stringResource(R.string.open_player, player),
-                    onClick = { act(SessionAction.OpenPlayer) },
-                    modifier = Modifier.padding(top = Space.md).focusRequester(open),
-                    wide = true,
-                )
-                TextLink(
-                    stringResource(R.string.back_to_steps),
-                    onClick = { act(SessionAction.Back) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm),
-                )
-                DiscardLink(
-                    stringResource(R.string.discard_session),
-                    state.confirmingDiscard,
-                    act,
-                    Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
-                )
             },
         )
     }
-    LaunchedEffect(session.id) { open.requestFocus() }
+    LaunchedEffect(session.id, state.changes.isEmpty()) { if (state.changes.isEmpty()) open.requestFocus() }
 }
 
 /**

@@ -27,12 +27,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.CapsCopy
 import io.github.theprismsystem.muninn.app.DriverGroup
+import io.github.theprismsystem.muninn.app.READ_NOTE
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.capsCopy
+import io.github.theprismsystem.muninn.app.fanText
 import io.github.theprismsystem.muninn.app.plainNumber
 import io.github.theprismsystem.muninn.app.setupIssueText
 import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.results.driverName
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
@@ -55,6 +60,7 @@ import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.Segmented
 import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
 import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.components.seamBelow
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
@@ -119,10 +125,10 @@ fun SetupScreen(
             left = {
                 val open = picker
                 if (open == null) {
-                    SetupForm(state.setup, catalog, focus, onPick = {
+                    SetupForm(state.setup, state.thor, catalog, focus, onPick = {
                         opener = it
                         picker = it
-                    }, edit, Modifier.weight(1f))
+                    }, edit, { act(SessionAction.AskClusterTune) }, Modifier.weight(1f))
                 } else {
                     SetupPicker(open, state, catalog, onPicker = { picker = it }, edit, Modifier.weight(1f))
                 }
@@ -136,10 +142,12 @@ fun SetupScreen(
 @Composable
 private fun SetupForm(
     setup: Setup,
+    thor: Reading?,
     catalog: Catalog,
     focus: SetupFocus,
     onPick: (Picker) -> Unit,
     edit: EditSetup,
+    onAskClusterTune: () -> Unit,
     modifier: Modifier,
 ) {
     val console = catalog.consoles.find { it.id == setup.console }?.name
@@ -164,16 +172,92 @@ private fun SetupForm(
         }
         DriversLine(setup, catalog, focus.drivers, onAdd = { onPick(Picker.Sources) }, edit)
         TargetLine(setup, edit)
-        FormLine(stringResource(R.string.performance_mode)) {
+        ThorLines(setup, thor, edit, onAskClusterTune)
+    }
+}
+
+/**
+ * The Thor's own settings. What Muninn read shows as a fact, since the session keeps it; a
+ * picker stands in only where Muninn couldn't read it. The clock caps come last.
+ */
+@Composable
+private fun ThorLines(
+    setup: Setup,
+    thor: Reading?,
+    edit: EditSetup,
+    onAskClusterTune: () -> Unit,
+) {
+    val read = thor?.settings
+    val performance = read?.performanceMode
+    val fan = read?.let(::fanText)
+    FormLine(stringResource(R.string.performance_mode)) {
+        if (performance != null) {
+            ReadValue(performance)
+        } else {
             Segmented(PERFORMANCE_MODES, PERFORMANCE_MODES.indexOf(setup.performanceMode), { index ->
                 edit { it.copy(performanceMode = PERFORMANCE_MODES[index]) }
             })
         }
-        FormLine(stringResource(R.string.fan)) {
+    }
+    FormLine(stringResource(R.string.fan)) {
+        if (fan != null) {
+            ReadValue(fan)
+        } else {
             Segmented(
                 FAN_SETTINGS,
                 FAN_SETTINGS.indexOf(setup.fanSetting),
                 { index -> edit { it.copy(fanSetting = FAN_SETTINGS[index]) } },
+            )
+        }
+    }
+    CapsLine(capsCopy(thor), onAskClusterTune)
+}
+
+/** A setting Muninn read, set like a chosen value in a setup row; muted when it couldn't be read. */
+@Composable
+private fun ReadValue(
+    text: String,
+    unread: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text,
+        style = MuninnType.splitName,
+        color = if (unread) scheme.onSurfaceVariant else scheme.onSurface,
+        textAlign = TextAlign.End,
+    )
+}
+
+/** The clock caps: the tuning profile or the caps themselves, what they mean, and Use ClusterTune. */
+@Composable
+private fun CapsLine(
+    copy: CapsCopy,
+    onAskClusterTune: () -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Size.formRow)
+            .seamBelow(MaterialTheme.colorScheme.outlineVariant)
+            .padding(horizontal = Size.rowPadding, vertical = Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(Space.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.clock_caps), style = MuninnType.body, color = muted)
+            ReadValue(copy.value, copy.unread)
+        }
+        copy.notes.forEach { Text(it, style = MuninnType.caption, color = muted) }
+        if (copy.askClusterTune) {
+            TonalButton(
+                stringResource(R.string.use_clustertune),
+                onClick = onAskClusterTune,
+                modifier = Modifier.padding(top = Space.xs),
             )
         }
     }
@@ -332,6 +416,10 @@ private fun RunOrder(
                     color = soft,
                     modifier = Modifier.padding(top = Space.md),
                 )
+            }
+            val read = state.thor?.settings
+            if (read?.performanceMode != null || read?.fanSetting != null || read?.clocks != null) {
+                Text(READ_NOTE, style = MuninnType.label, color = soft, modifier = Modifier.padding(top = Space.md))
             }
         }
         state.issues.firstOrNull()?.let {

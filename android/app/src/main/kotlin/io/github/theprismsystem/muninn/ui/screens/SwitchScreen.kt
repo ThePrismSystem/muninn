@@ -18,8 +18,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.HELD_NOTE
+import io.github.theprismsystem.muninn.app.SET_THOR_BACK
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.changeText
 import io.github.theprismsystem.muninn.app.coolingText
 import io.github.theprismsystem.muninn.app.currentIndex
 import io.github.theprismsystem.muninn.app.driverCount
@@ -34,6 +37,7 @@ import io.github.theprismsystem.muninn.results.formatNumber
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
+import io.github.theprismsystem.muninn.session.SettingChange
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.isCool
 import io.github.theprismsystem.muninn.ui.components.FadingColumn
@@ -64,6 +68,7 @@ fun SwitchScreen(
     val first = index == 0 && (session.step as? Step.Switch)?.again != true
     val temp = state.tempC
     val cool = first || (temp != null && session.isCool(temp))
+    val held = state.changes.isNotEmpty()
     if (!cool) {
         LaunchedEffect(session.id, index) {
             while (true) {
@@ -82,7 +87,11 @@ fun SwitchScreen(
             right = {
                 // A recorded session opens the player from here; a typed one starts the run here.
                 val player = catalog.playerOf(session.info.player).name.takeIf { session.entry == Entry.RECORDED }
-                Cooldown(session, temp, first, cool, state.confirmingDiscard, act, player)
+                if (held) {
+                    HeldRun(state.changes, state.confirmingDiscard, act)
+                } else {
+                    Cooldown(session, temp, first, cool, state.confirmingDiscard, act, player)
+                }
             },
         )
     }
@@ -192,4 +201,44 @@ private fun Cooldown(
         )
     }
     LaunchedEffect(cool) { if (cool) ready.requestFocus() else skip.requestFocus() }
+}
+
+/**
+ * A run held because a setting Muninn read at Start has moved: each change, and Check again,
+ * which focus waits on. The run can start once they all match.
+ */
+@Composable
+internal fun HeldRun(
+    changes: List<SettingChange>,
+    confirming: Boolean,
+    act: (SessionAction) -> Unit,
+) {
+    val check = remember { FocusRequester() }
+    Column(Modifier.fillMaxHeight()) {
+        FadingColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(SET_THOR_BACK, style = MuninnType.title)
+            changes.forEach { Text(changeText(it), style = MuninnType.body) }
+            Text(HELD_NOTE, style = MuninnType.label, color = LocalSplitsColors.current.textSoft)
+        }
+        PrimaryButton(
+            stringResource(R.string.check_again),
+            onClick = { act(SessionAction.ReadDevice) },
+            modifier = Modifier.padding(top = Space.md).focusRequester(check),
+            wide = true,
+        )
+        DiscardLink(
+            stringResource(R.string.discard_session),
+            confirming,
+            act,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
+        )
+    }
+    LaunchedEffect(Unit) {
+        check.requestFocus()
+        // Settings changed from the quick menu don't pause Muninn, so it reads them again itself.
+        while (true) {
+            delay(TEMP_POLL_MS)
+            act(SessionAction.ReadDevice)
+        }
+    }
 }
