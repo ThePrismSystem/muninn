@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<title_list>
+ <title titleId="0005000010143500" version="0" sdk_version="20911" group_id="00001435" app_type="80000000">
+  <region>2</region>
+  <name>THE LEGEND OF ZELDA The Wind Waker HD</name>
+  <format>3</format>
+  <path>content://example/roms/game-one.wua</path>
+  <sub_path>0005000010143500_v0</sub_path>
+ </title>
+ <title titleId="00050000101C4C00" version="0" sdk_version="21003" group_id="00001C4C" app_type="80000000">
+  <region>2</region>
+  <name>Mario &amp; Sonic at the Rio 2016 Olympic Games</name>
+  <format>3</format>
+  <path>content://example/roms/game-two.wua</path>
+  <sub_path>0000000000000000_v0</sub_path>
+ </title>
+</title_list>

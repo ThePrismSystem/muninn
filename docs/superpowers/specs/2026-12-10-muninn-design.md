@@ -121,8 +121,12 @@ more drivers back to back.
 
 ## The recording session
 
-1. Pick the console, the player and the game. The app detects the Thor model from the
-   GPU and RAM it reports.
+1. Pick the console, the player and the game. The app detects the Thor model from the GPU
+   and RAM it reports. When the player keeps a list of the games the owner has run in it,
+   the game choice starts with those games. Peanuts Native, Asterwake and Banana Native
+   write a report for each game they start, and Cemu keeps a title cache. The app reads
+   these through the Shizuku service and matches each title to the catalog by name. The
+   list is never sent with a session.
 2. Pick the renderer. If it's OpenGL, the app explains that custom drivers don't apply
    and stops there.
 3. Pick two or more drivers from the catalog. Stock doesn't have to be one of them.
@@ -357,8 +361,10 @@ shared/    Submission and dataset schemas used by api, scoring and site
   always picked from a list, never typed.
 - **Frame capture:** a Shizuku user service reads SurfaceFlinger's frame timestamps for
   the player's layer during the 60 seconds. It sits behind an interface, so tests use a
-  fake. The service runs only `dumpsys SurfaceFlinger --list` and
-  `dumpsys SurfaceFlinger --latency <layer>`. The app picks the player's layer that drew
+  fake. To capture frames, the service runs only `dumpsys SurfaceFlinger --list` and
+  `dumpsys SurfaceFlinger --latency <layer>`. Its other commands read the Thor's settings
+  and clock caps and the players' game lists, and each one must match its allowed form
+  exactly before it runs. The app picks the player's layer that drew
   the most frames in the last second, polls its latency every 250 ms and keeps each
   actual present time once. Each poll returns the last 127 frames, so a poll that comes
   too late misses frames; the app counts that as a gap so the missing time isn't read as
