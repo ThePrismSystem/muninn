@@ -3,7 +3,7 @@ package io.github.theprismsystem.muninn
 import android.app.Presentation
 import android.os.Bundle
 import android.view.Display
-import android.view.WindowManager
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -12,8 +12,10 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
- * The bottom screen's window. It never takes key focus, so a touch there leaves the controller
- * and Back with the top screen; the activity lends it its lifecycle and saved state.
+ * The bottom screen's window; the activity lends it its lifecycle and saved state. Android sends
+ * the controller to the screen touched last, and there to its focused window. This window takes
+ * that focus, so the app behind it never gets the keys, and hands every key to the top screen's
+ * window, where Muninn handles the controller.
  */
 @DeviceOnly
 class BottomScreenPresentation(
@@ -23,7 +25,6 @@ class BottomScreenPresentation(
 ) : Presentation(activity, display, R.style.Theme_Muninn) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         setContentView(
             ComposeView(context).apply {
                 setViewTreeLifecycleOwner(activity)
@@ -33,4 +34,8 @@ class BottomScreenPresentation(
             },
         )
     }
+
+    // Straight to the activity's handling: with focus on this screen, the top screen's window has
+    // none, and its input queue drops keys.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = activity.window.callback.dispatchKeyEvent(event)
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
+import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.device.DeviceFacts
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
@@ -108,28 +109,28 @@ class SessionViewModel(
         }
     }
 
+    /**
+     * Shows the cached catalog at once, then always checks for a newer one: the results screens
+     * skip that check while they show the sample, and Record must not fall behind the published
+     * catalog. A failed check matters only when there is no catalog at all.
+     */
     private suspend fun loadCatalog() {
+        suspend fun use(data: ResultsData) {
+            val model =
+                withContext(env.io) {
+                    detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
+                }
+            mutable.update { it.copy(data = data, model = model ?: it.model, loading = false).checked() }
+        }
         mutable.update { it.copy(loading = true, catalogFailure = null) }
-        val cached = withContext(env.io) { live.cached() }
-        val result = if (cached != null) RefreshResult.Updated(cached) else live.refresh()
-        val data =
-            when (result) {
-                is RefreshResult.Updated -> result.data
-                RefreshResult.Unchanged -> withContext(env.io) { live.cached() }
-                is RefreshResult.Failed -> null
-            }
-        val model =
-            data?.let {
-                withContext(env.io) { detectModel(facts.socModel(), facts.totalMemBytes(), it.catalog.thorModels) }
-            }
-        mutable.update {
-            it
-                .copy(
-                    data = data ?: it.data,
-                    model = model ?: it.model,
-                    loading = false,
-                    catalogFailure = (result as? RefreshResult.Failed)?.failure,
-                ).checked()
+        withContext(env.io) { live.cached() }?.let { use(it) }
+        when (val result = live.refresh()) {
+            is RefreshResult.Updated -> use(result.data)
+            RefreshResult.Unchanged -> mutable.update { it.copy(loading = false) }
+            is RefreshResult.Failed ->
+                mutable.update {
+                    it.copy(loading = false, catalogFailure = result.failure.takeIf { _ -> it.data == null }).checked()
+                }
         }
     }
 

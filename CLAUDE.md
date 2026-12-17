@@ -76,7 +76,8 @@ the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb s
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
 report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 
-The Record tab runs sessions against the live catalog: the owner picks a player, a game and
+The Record tab runs sessions against the live catalog, and checks for a newer one each time
+Muninn starts, even while the results show the sample: the owner picks a player, a game and
 the drivers, switches each driver in the player, and either records it or types in what the
 player's own overlay showed. Recording needs Shizuku running with Muninn allowed, and
 Android's permission to draw over other apps; Record says which is missing and offers a typed
@@ -84,6 +85,10 @@ session meanwhile. The app signs each session and keeps it in an outbox under
 `noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
 builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
 survives the app closing.
+
+Android sends the controller to whichever screen was touched last. When that's the bottom
+screen, Muninn's bottom-screen window takes the keys and hands each one to the top screen's
+window callback, so the controller keeps driving Muninn and never reaches the app behind it.
 
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
 `dumpsys SurfaceFlinger --list` and `dumpsys SurfaceFlinger --latency <layer>`. The code
