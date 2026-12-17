@@ -9,7 +9,7 @@ private const val MAX_OUTPUT_BYTES = 256 * 1024
 private const val TIMEOUT_SECONDS = 5L
 private const val REFUSED =
     "Muninn's shell service only runs SurfaceFlinger's --list and --latency " +
-        "and reads the Thor's settings and clock caps"
+        "and reads the Thor's settings, its clock caps and players' game lists"
 
 /** The Shizuku user service: runs an allowed command as the shell user and returns its output. */
 @DeviceOnly
