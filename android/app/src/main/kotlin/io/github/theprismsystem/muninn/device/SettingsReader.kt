@@ -87,8 +87,8 @@ class DeviceSettingsReader(
     }
 
     private suspend fun callClusterTune(raw: MutableList<RawValue>): Pair<ClusterTuneAccess, ClockCaps?> {
-        val tuning = withContext(io) { clusterTune.call(TUNING) }
-        val device = if (tuning?.ok == true) withContext(io) { clusterTune.call(DEVICE) } else null
+        val tuning = withContext(io) { call(TUNING) }
+        val device = if (tuning?.ok == true) withContext(io) { call(DEVICE) } else null
         raw += RawValue(TUNING, tuning?.code, Source.CLUSTERTUNE)
         val access =
             when {
@@ -107,6 +107,9 @@ class DeviceSettingsReader(
             }
         return access to caps
     }
+
+    /** A ClusterTune that throws reads as one without an API: Muninn falls back, never crashes. */
+    private fun call(method: String): ClusterTuneReply? = runCatching { clusterTune.call(method) }.getOrNull()
 
     private suspend fun fileCaps(
         session: ShellSession,

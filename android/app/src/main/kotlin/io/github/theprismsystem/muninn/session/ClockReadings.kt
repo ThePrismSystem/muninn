@@ -6,6 +6,16 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 private const val CLUSTERTUNE = "clustertune"
+
+/** ClusterTune's profile that caps nothing, and the prefix of the profiles it ships. */
+private const val STOCK_PROFILE_ID = "virtual_stock"
+private const val BUNDLED_PREFIX = "bundled_"
+private const val STOCK = "Stock"
+private const val CUSTOM = "Custom"
+
+/** The contract's limits on a cluster's first core and on how many clusters a session names. */
+private val CORES = 0..15
+private const val MAX_CLUSTERS = 8
 private val format = Json { ignoreUnknownKeys = true }
 private val POLICY = Regex("^policy(\\d{1,2})$")
 
@@ -18,6 +28,7 @@ private class TuningReply(
 
 @Serializable
 private class Profile(
+    val id: String,
     val name: String,
 )
 
@@ -34,6 +45,8 @@ private class TunedGpu(
 
 @Serializable
 private class DeviceReply(
+    /** False when ClusterTune can't apply a profile, so its tuning isn't what the Thor runs. */
+    val available: Boolean = true,
     val cpu: List<DeviceCpu> = emptyList(),
     val gpu: DeviceGpu? = null,
 )
@@ -74,18 +87,38 @@ fun clusterTuneCaps(
     return replies?.let { (tuned, stock) -> clusterTuneCaps(tuned, stock) }
 }
 
+/**
+ * The profile's name as Muninn publishes it: ClusterTune's own names, and "Custom" for one the
+ * owner made, whose name they typed.
+ */
+private fun profileName(profile: Profile): String =
+    when {
+        profile.id == STOCK_PROFILE_ID -> STOCK
+        profile.id.startsWith(BUNDLED_PREFIX) -> publishable(profile.name)
+        else -> CUSTOM
+    }
+
 private fun clusterTuneCaps(
     tuned: TuningReply,
-    stock: DeviceReply,
+    device: DeviceReply,
 ): ClockCaps? {
+    // The Stock profile caps nothing, so its caps are the stock maxima however the clocks read now.
+    val stock = tuned.profile.id == STOCK_PROFILE_ID
     val cpu =
-        tuned.cpu.mapNotNull { cluster ->
-            stock.cpu.find { it.id == cluster.id }?.let {
-                CpuCap(cluster.id, cap(cluster.maxKhz, it.stockMaxKhz), it.stockMaxKhz)
-            }
+        tuned.cpu
+            .filter { it.id in CORES }
+            .mapNotNull { cluster ->
+                device.cpu.find { it.id == cluster.id && it.stockMaxKhz > 0 }?.let {
+                    val max = if (stock) it.stockMaxKhz else cluster.maxKhz
+                    CpuCap(cluster.id, cap(max, it.stockMaxKhz), it.stockMaxKhz)
+                }
+            }.take(MAX_CLUSTERS)
+    val gpu =
+        device.gpu?.takeIf { it.stockMaxHz > 0 }?.let {
+            GpuCap(cap(if (stock) it.stockMaxHz else tuned.gpu?.maxHz, it.stockMaxHz), it.stockMaxHz)
         }
-    val gpu = stock.gpu?.let { GpuCap(cap(tuned.gpu?.maxHz, it.stockMaxHz), it.stockMaxHz) }
-    return if (cpu.isEmpty()) null else ClockCaps(Tuner(CLUSTERTUNE, publishable(tuned.profile.name)), cpu, gpu)
+    val usable = device.available && cpu.isNotEmpty()
+    return if (usable) ClockCaps(Tuner(CLUSTERTUNE, profileName(tuned.profile)), cpu, gpu) else null
 }
 
 private fun number(text: String?): Long? = text?.trim()?.toLongOrNull()?.takeIf { it > 0 }

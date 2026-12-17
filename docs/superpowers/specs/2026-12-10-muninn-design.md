@@ -169,12 +169,16 @@ else is in D1.
 
 The clock caps hold each CPU cluster's and the GPU's maximum next to its stock maximum, and
 the tuning app's profile when one set them. The app reads them from ClusterTune once the
-owner lets Muninn use ClusterTune's API, and otherwise reads what Android lets the shell user
-read through Shizuku. A cap it can't read stays unknown. The files the shell reads also move
-with heat and with the performance mode, so only caps from a tuning app count as an
-underclock, and only those hold a run when they change. Scores don't separate underclocked
-sessions yet: every run in a session has the same caps, so they cancel out like the other
-settings. The published data carries the caps so that a later version can tell them apart.
+owner lets Muninn use ClusterTune's API, and otherwise reads what Android lets the shell
+user read through Shizuku. A cap it can't read stays unknown. The profile is the name
+ClusterTune gives a profile it ships, or "Custom" for one the owner made, since Muninn
+publishes it and the owner typed that name. Under ClusterTune's Stock profile the caps are
+the stock maxima, whatever the clocks read at the moment. When ClusterTune says it can't
+apply a profile, the app reads the files instead. The files the shell reads also move with
+heat and with the performance mode, so only caps from a tuning app count as an underclock,
+and only those hold a run when they change. Scores don't separate underclocked sessions yet:
+every run in a session has the same caps, so they cancel out like the other settings. The
+published data carries the caps so that a later version can tell them apart.
 
 ## Validation
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.HELD_NOTE
 import io.github.theprismsystem.muninn.app.SET_THOR_BACK
@@ -27,6 +28,7 @@ import io.github.theprismsystem.muninn.app.coolingText
 import io.github.theprismsystem.muninn.app.currentIndex
 import io.github.theprismsystem.muninn.app.driverCount
 import io.github.theprismsystem.muninn.app.driverLabel
+import io.github.theprismsystem.muninn.app.pollWhileResumed
 import io.github.theprismsystem.muninn.app.runLines
 import io.github.theprismsystem.muninn.app.stepsNote
 import io.github.theprismsystem.muninn.app.stockNote
@@ -49,7 +51,6 @@ import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Size
 import io.github.theprismsystem.muninn.ui.theme.Space
-import kotlinx.coroutines.delay
 
 /** How often the temperature is read again while the Thor cools between runs. */
 private const val TEMP_POLL_MS = 5_000L
@@ -69,13 +70,13 @@ fun SwitchScreen(
     val temp = state.tempC
     val cool = first || (temp != null && session.isCool(temp))
     val held = state.changes.isNotEmpty()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     if (!cool) {
-        LaunchedEffect(session.id, index) {
-            while (true) {
-                delay(TEMP_POLL_MS)
-                act(SessionAction.ReadDevice)
-            }
-        }
+        // Only while Muninn is in front: the owner switches drivers with the player in front.
+        LaunchedEffect(
+            session.id,
+            index,
+        ) { pollWhileResumed(lifecycle, TEMP_POLL_MS) { act(SessionAction.ReadDevice) } }
     }
     Column {
         TitleRow(driverCount(session))
@@ -233,12 +234,8 @@ internal fun HeldRun(
             Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs),
         )
     }
-    LaunchedEffect(Unit) {
-        check.requestFocus()
-        // Settings changed from the quick menu don't pause Muninn, so it reads them again itself.
-        while (true) {
-            delay(TEMP_POLL_MS)
-            act(SessionAction.ReadDevice)
-        }
-    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) { check.requestFocus() }
+    // Settings changed from the quick menu don't pause Muninn, so it reads them again itself.
+    LaunchedEffect(Unit) { pollWhileResumed(lifecycle, TEMP_POLL_MS) { act(SessionAction.ReadDevice) } }
 }

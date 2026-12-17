@@ -46,11 +46,59 @@ class DeviceSettingsTest {
         assertEquals(false, caps.underclocked())
     }
 
+    private fun profile(
+        id: String,
+        name: String,
+    ) = tuning.replace(Regex("\"profile\":\\s*\\{[^}]*\\}"), "\"profile\": {\"id\": \"$id\", \"name\": \"$name\"}")
+
     @Test
     fun marksAClusterBelowStockUnderclocked() {
-        val capped = tuning.replace(Regex("\"max_khz\":\\s*3187200"), "\"max_khz\": 2592000")
-        assertTrue(capped != tuning)
-        assertEquals(true, clusterTuneCaps(capped, device)?.underclocked())
+        val capped =
+            profile("bundled_qcs8550_moderate", "Medium Underclock")
+                .replace(Regex("\"max_khz\":\\s*3187200"), "\"max_khz\": 2592000")
+        assertTrue("2592000" in capped && "bundled_qcs8550_moderate" in capped)
+        val caps = assertNotNull(clusterTuneCaps(capped, device))
+        assertEquals(Tuner("clustertune", "Medium Underclock"), caps.tuner)
+        assertEquals(true, caps.underclocked())
+    }
+
+    @Test
+    fun readsTheStockProfileAsStockCaps() {
+        // ClusterTune's Stock profile caps nothing, whatever the clocks read at the moment.
+        val warm = tuning.replace(Regex("\"max_khz\":\\s*3187200"), "\"max_khz\": 2592000")
+        val caps = assertNotNull(clusterTuneCaps(warm, device))
+        assertEquals(CpuCap(7, 3_187_200, 3_187_200), caps.cpu.last())
+        assertEquals(false, caps.underclocked())
+    }
+
+    @Test
+    fun keepsOwnersProfileNamesPrivate() {
+        assertEquals("Custom", clusterTuneCaps(profile("user_7f3a", "Callie's gaming"), device)?.tuner?.profile)
+        assertEquals(
+            "Small Underclock",
+            clusterTuneCaps(profile("bundled_qcs8550_small", "Small Underclock"), device)?.tuner?.profile,
+        )
+    }
+
+    @Test
+    fun readsTheFilesWhenClusterTuneCantApplyItsProfile() {
+        val unavailable = device.replace(Regex("\"available\":\\s*true"), "\"available\": false")
+        assertTrue(unavailable != device)
+        assertNull(clusterTuneCaps(tuning, unavailable))
+    }
+
+    @Test
+    fun dropsValuesTheContractRefuses() {
+        val odd =
+            device
+                .replaceFirst(Regex("\"stock_max_khz\":\\s*2016000"), "\"stock_max_khz\": 0")
+                .replace(Regex("\"stock_max_hz\":\\s*680000000"), "\"stock_max_hz\": 0")
+        val caps = assertNotNull(clusterTuneCaps(tuning, odd))
+        assertEquals(listOf(3, 7), caps.cpu.map { it.firstCore })
+        assertNull(caps.gpu)
+        val farCore = tuning.replace(Regex("\"id\":\\s*7"), "\"id\": 31")
+        val farDevice = device.replace(Regex("\"id\":\\s*7"), "\"id\": 31")
+        assertEquals(listOf(0, 3), clusterTuneCaps(farCore, farDevice)?.cpu?.map { it.firstCore })
     }
 
     @Test

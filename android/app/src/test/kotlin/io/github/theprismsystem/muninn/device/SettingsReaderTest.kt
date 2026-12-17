@@ -49,6 +49,10 @@ private class MapShell(
     }
 }
 
+private class ThrowingClusterTune : ClusterTuneApi {
+    override fun call(method: String): ClusterTuneReply? = error("provider broke")
+}
+
 private class FakeClusterTune(
     var replies: Map<String, ClusterTuneReply?> =
         mapOf(
@@ -187,6 +191,19 @@ class SettingsReaderTest {
             withClusterTune()
             clusterTune.replies = emptyMap()
             assertEquals(ClusterTuneAccess.NOT_INSTALLED, reader().read(askClusterTune = true).clusterTune)
+        }
+
+    @Test
+    fun fallsBackWhenClusterTuneThrows() =
+        runTest {
+            withClusterTune()
+            grant.clusterTuneAllowed = true
+            val reader =
+                DeviceSettingsReader(facts, { system[it] }, shell, ThrowingClusterTune(), grant, Dispatchers.Unconfined)
+            val reading = reader.read(askClusterTune = false)
+            assertEquals(ClusterTuneAccess.NOT_INSTALLED, reading.clusterTune)
+            assertNull(reading.settings.clocks?.tuner)
+            assertNotNull(reading.settings.clocks)
         }
 
     @Test
