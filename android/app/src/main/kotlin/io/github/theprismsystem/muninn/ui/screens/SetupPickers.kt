@@ -19,8 +19,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.PlayedGames
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.driverGroups
+import io.github.theprismsystem.muninn.app.yourGameRows
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.plural
 import io.github.theprismsystem.muninn.session.Setup
@@ -53,7 +55,7 @@ internal fun SetupPicker(
         when (picker) {
             Picker.Player -> PlayerPicker(setup, catalog, edit, onDone = { onPicker(null) })
             Picker.Game ->
-                GamePicker(setup, catalog, onPick = { game ->
+                GamePicker(setup, state.played, catalog, onPick = { game ->
                     edit { it.copy(game = game) }
                     onPicker(null)
                 })
@@ -110,9 +112,15 @@ private fun PlayerPicker(
     }
 }
 
+/**
+ * The game search, with the games the owner has run in the player first while nothing is typed.
+ * Focus starts on the first of them, so Up reaches the search; it moves there when the read lands
+ * after the picker opened, unless the owner has started typing.
+ */
 @Composable
 private fun GamePicker(
     setup: Setup,
+    played: PlayedGames?,
     catalog: Catalog,
     onPick: (String) -> Unit,
 ) {
@@ -120,8 +128,10 @@ private fun GamePicker(
     if (catalog.players.none { it.id == setup.player }) return
     val query = rememberTextFieldState()
     val search = remember { FocusRequester() }
+    val firstOfYours = remember { FocusRequester() }
     val typed = query.text.toString()
     val games = remember(catalog, console, typed) { searchGames(catalog, console, typed) }
+    val yours = remember(played, setup.player, console, catalog) { yourGameRows(played, setup, catalog) }
     PickerTitle(stringResource(R.string.choose_game))
     SearchField(
         query,
@@ -129,11 +139,35 @@ private fun GamePicker(
         Modifier.fillMaxWidth().padding(bottom = Space.sm).focusRequester(search),
     )
     FadingColumn {
+        if (yours.isNotEmpty() && typed.isBlank()) {
+            GroupLabel(stringResource(R.string.your_games), Modifier.padding(bottom = Space.xs))
+            yours.forEachIndexed { index, game ->
+                PickRow(
+                    game.title,
+                    null,
+                    chosen = setup.game == game.id,
+                    onClick = { onPick(game.id) },
+                    modifier = if (index == 0) Modifier.focusRequester(firstOfYours) else Modifier,
+                )
+            }
+            GroupLabel(stringResource(R.string.all_games), Modifier.padding(top = Space.lg, bottom = Space.xs))
+        }
         games.forEach { game ->
             PickRow(game.title, null, chosen = setup.game == game.id, onClick = { onPick(game.id) })
         }
     }
-    LaunchedEffect(Unit) { search.requestFocus() }
+    LaunchedEffect(yours.isNotEmpty()) {
+        if (yours.isNotEmpty() && query.text.isEmpty()) firstOfYours.requestFocus() else search.requestFocus()
+    }
+}
+
+/** Names a group of pick rows: muted label, sentence case. */
+@Composable
+private fun GroupLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text, style = MuninnType.label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 @Composable
