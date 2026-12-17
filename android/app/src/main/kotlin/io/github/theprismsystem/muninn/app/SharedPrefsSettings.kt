@@ -10,6 +10,7 @@ private const val GROUP = "group"
 private const val CONSOLE = "lastConsole"
 private const val PLAYER = "lastPlayer"
 private const val SAMPLE = "useSample"
+private const val CLUSTERTUNE = "clusterTuneAllowed"
 
 /** The settings in the app's private shared preferences. */
 @DeviceOnly
@@ -37,4 +38,8 @@ class SharedPrefsSettings(
     override var useSample: Boolean?
         get() = if (prefs.contains(SAMPLE)) prefs.getBoolean(SAMPLE, true) else null
         set(value) = prefs.edit { if (value == null) remove(SAMPLE) else putBoolean(SAMPLE, value) }
+
+    override var clusterTuneAllowed: Boolean
+        get() = prefs.getBoolean(CLUSTERTUNE, false)
+        set(value) = prefs.edit { putBoolean(CLUSTERTUNE, value) }
 }

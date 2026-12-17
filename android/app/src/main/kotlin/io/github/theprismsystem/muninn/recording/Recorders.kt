@@ -9,6 +9,7 @@ import io.github.theprismsystem.muninn.app.MuninnDisplay
 import io.github.theprismsystem.muninn.app.RunView
 import io.github.theprismsystem.muninn.capture.FrameCapture
 import io.github.theprismsystem.muninn.capture.RunRecorder
+import io.github.theprismsystem.muninn.capture.Shell
 import io.github.theprismsystem.muninn.capture.ShizukuShell
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import kotlinx.coroutines.CoroutineScope
@@ -20,10 +21,14 @@ import kotlinx.coroutines.withContext
 /** The process's one recorder, so a run outlives the activity that armed it. */
 @DeviceOnly
 object Recorders {
-    /** The recorder and the frame capture it reads through, which Debug info's probe shares. */
+    /**
+     * The recorder and the frame capture it reads through, which Debug info's probe shares, and
+     * the Shizuku shell under both, which also reads the Thor's settings.
+     */
     class Parts(
         val recorder: RunRecorder,
         val capture: FrameCapture,
+        val shell: Shell,
     )
 
     @Volatile private var parts: Parts? = null
@@ -42,7 +47,8 @@ object Recorders {
 
     private fun build(app: Context): Parts {
         // System.nanoTime reads CLOCK_MONOTONIC, the clock SurfaceFlinger stamps frames with.
-        val capture = FrameCapture(ShizukuShell(app), System::nanoTime)
+        val shell = ShizukuShell(app)
+        val capture = FrameCapture(shell, System::nanoTime)
         val facts = AndroidDeviceFacts(app, readDebugSoc = BuildConfig.DEBUG)
         val recorder =
             RunRecorder(
@@ -55,6 +61,6 @@ object Recorders {
                 // activity from the background.
                 app.startActivity(backToMuninn(app))
             }
-        return Parts(recorder, capture).also { parts = it }
+        return Parts(recorder, capture, shell).also { parts = it }
     }
 }

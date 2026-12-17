@@ -18,6 +18,8 @@
         </intent>
         <!-- Shizuku, which frame capture runs through. -->
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- ClusterTune, whose API gives the CPU and GPU clock caps. -->
+        <package android:name="com.aure.clustertune" />
     </queries>
 
     <application
