@@ -85,6 +85,10 @@ session meanwhile. The app signs each session and keeps it in an outbox under
 builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
 survives the app closing.
 
+Android sends the controller to whichever screen was touched last. When that's the bottom
+screen, Muninn's bottom-screen window takes the keys and hands each one to the top screen's
+window callback, so the controller keeps driving Muninn and never reaches the app behind it.
+
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
 `dumpsys SurfaceFlinger --list` and `dumpsys SurfaceFlinger --latency <layer>`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
