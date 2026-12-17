@@ -20,8 +20,10 @@ data class PlayedGames(
 )
 
 /**
- * Reads the setup's player's game list for the game picker. It reads once per player, and again
- * while nothing came back (Shizuku may start later); an answer for a player no longer picked is dropped.
+ * Reads the setup's player's game list for the game picker, never while a session is open. Picking
+ * a player reads it once, and again while nothing came back (Shizuku may start later); [refresh]
+ * with `again` reads it anew, as when the owner returns from playing. An answer for a player no
+ * longer picked is dropped.
  */
 internal class GameShelf(
     private val library: GameLibrary,
@@ -31,19 +33,22 @@ internal class GameShelf(
 ) {
     private var reading: String? = null
 
-    /** The catalog and the setup's player, when that player's games still need reading. */
-    private fun wanted(now: SessionState): Pair<Catalog, PlayerEntry>? {
+    /** The catalog and the setup's player, when that player's games need reading. */
+    private fun wanted(
+        now: SessionState,
+        again: Boolean,
+    ): Pair<Catalog, PlayerEntry>? {
         val picked =
             now.data?.catalog?.let { catalog ->
                 catalog.players.find { it.id == now.setup.player }?.let { catalog to it }
             }
         val id = picked?.second?.id
-        val read = now.played?.let { it.player == id && it.titles.isNotEmpty() } == true
-        return picked?.takeUnless { read || reading == id }
+        val read = !again && now.played?.let { it.player == id && it.titles.isNotEmpty() } == true
+        return picked?.takeUnless { now.session != null || read || reading == id }
     }
 
-    fun refresh() {
-        val (catalog, player) = wanted(state.value) ?: return
+    fun refresh(again: Boolean = false) {
+        val (catalog, player) = wanted(state.value, again) ?: return
         reading = player.id
         scope.launch {
             val titles = library.titles(player)

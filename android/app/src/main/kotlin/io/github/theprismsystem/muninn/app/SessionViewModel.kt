@@ -96,7 +96,8 @@ class SessionViewModel(
             SessionAction.RetryCatalog -> launch { loadCatalog() }
             SessionAction.ReadDevice, SessionAction.AskClusterTune -> {
                 launch { readDevice(ask = action == SessionAction.AskClusterTune) }
-                shelf.refresh()
+                // Record asks on every return, and the owner may have played a new game meanwhile.
+                shelf.refresh(again = true)
                 // Outside the session lock: Shizuku can take a second to answer.
                 viewModelScope.launch {
                     val readiness = recorded.readiness()
