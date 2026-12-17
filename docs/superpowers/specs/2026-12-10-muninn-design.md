@@ -122,9 +122,9 @@ more drivers back to back.
 ## The recording session
 
 1. Pick the console, the player and the game. The app detects the Thor model from the GPU
-   and RAM it reports. When the player keeps a list of the games the owner has run in it,
-   the game choice starts with those games. Peanuts Native, Asterwake and Banana Native
-   write a report for each game they start, and Cemu keeps a title cache. The app reads
+   and RAM it reports. When the player keeps a list of the owner's games, the game choice
+   starts with those games. Peanuts Native, Asterwake and Banana Native write a report for
+   each game they start, and Cemu keeps a cache of the games in its library. The app reads
    these through the Shizuku service and matches each title to the catalog by name. The
    list is never sent with a session.
 2. Pick the renderer. If it's OpenGL, the app explains that custom drivers don't apply

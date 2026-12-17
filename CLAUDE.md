@@ -81,8 +81,9 @@ report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 The Record tab runs sessions against the live catalog, and checks for a newer one each time
 Muninn starts, even while the results show the sample: the owner picks a player, a game and
 the drivers, switches each driver in the player, and either records it or types in what the
-player's own overlay showed. While nothing is typed, the game picker starts with the games the
-owner has run in Peanuts Native, Asterwake, Banana Native or Cemu, newest first. Muninn reads
+player's own overlay showed. While nothing is typed, the game picker starts with the owner's games
+in Peanuts Native, Asterwake, Banana Native or Cemu: the games each of the first three has
+started, newest first, or the games in Cemu's library. Muninn reads
 them through Shizuku from the player's files folder: the readiness report each of the first
 three writes for every game it starts, and Cemu's title cache. It matches them to the catalog
 by name and never sends the list. Recording needs Shizuku running with Muninn allowed, and
