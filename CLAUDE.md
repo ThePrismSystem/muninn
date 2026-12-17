@@ -71,7 +71,8 @@ switches between Sample and Live. Release builds carry no sample. Debug builds a
 Data > Debug info, which lists what the app reads from the device and the catalog: the
 chip and what Muninn made of it, the displays, each catalog player and whether it's
 installed, every launchable app's package name, the sessions sent or waiting, and the Thor's
-settings with where each value came from. Its
+settings with where each value came from. Its Your games section lists each title the picked
+player has run and the catalog game it matched. Its
 Frame capture section says whether Shizuku is ready, and for each installed catalog player,
 the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb shell setprop
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
@@ -80,7 +81,11 @@ report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
 The Record tab runs sessions against the live catalog, and checks for a newer one each time
 Muninn starts, even while the results show the sample: the owner picks a player, a game and
 the drivers, switches each driver in the player, and either records it or types in what the
-player's own overlay showed. Recording needs Shizuku running with Muninn allowed, and
+player's own overlay showed. While nothing is typed, the game picker starts with the games the
+owner has run in Peanuts Native, Asterwake, Banana Native or Cemu, newest first. Muninn reads
+them through Shizuku from the player's files folder: the readiness report each of the first
+three writes for every game it starts, and Cemu's title cache. It matches them to the catalog
+by name and never sends the list. Recording needs Shizuku running with Muninn allowed, and
 Android's permission to draw over other apps; Record says which is missing and offers a typed
 session meanwhile. The app signs each session and keeps it in an outbox under
 `noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
@@ -106,13 +111,16 @@ cluster's cap.
 
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
 `dumpsys SurfaceFlinger --list`, `dumpsys SurfaceFlinger --latency <layer>`, `settings get
-system` for AYN's three settings, and `cat` of the CPU and GPU clock cap files. The code
+system` for AYN's three settings, `cat` of the CPU and GPU clock cap files, and, for the four
+players with game lists, `ls -t` of their files folder under `/storage/self/primary/Android/data`
+and `cat` of a readiness report or Cemu's `title_list_cache.xml`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
 output saved in `android/app/src/test/resources/surfaceflinger`. `RunRecorder` runs one
 recorded run: it finds the player's layer, waits out the 30-second warm-up and records the
 minute. `recording/RunService` is the foreground service that keeps it going while the game is
-in front. It draws the bar at the top right of the top screen (Start warm-up, the clock, Stop)
-and the live panel on the bottom screen, and hides both while Muninn's activity is started.
+in front. It draws the bar on the top screen (Start warm-up, the clock, Stop) and the live
+panel on the bottom screen, and hides both while Muninn's activity is started. The bar opens
+top left until the owner drags it elsewhere, then opens where they left it for that player.
 When the capture ends, Muninn comes back to the top screen and asks how the run looked, or,
 when the capture missed part of the minute, offers to record it again or mark it crashed.
 Android holds an overlay that lets touches through to 80% opacity, so the bottom screen shows
@@ -151,7 +159,9 @@ To record a session on the emulator, set up the session as above, allow the over
 shell appops set io.github.theprismsystem.muninn.debug SYSTEM_ALERT_WINDOW allow` (Android's
 own setting opens on the list of every app), and run `adb shell setprop debug.muninn.player
 com.android.camera2`: debug builds then open and record the camera in place of the session's
-player. uiautomator doesn't list the bar, so find it in a screenshot to tap it. Capturing a
+player. To see Your games there, install a stub with Peanuts Native's package and write
+`readiness-<16 hex>.txt` files with a `Game: <title> <title id> (start-up check)` line into
+`/sdcard/Android/data/dev.nxnative.android.peanuts/files`; the newest file lists first. uiautomator doesn't list the bar, so find it in a screenshot to tap it. Capturing a
 real game, and the real bottom screen, still need the maintainer's Thor.
 
 `api/` is the Worker; `api/README.md` lists its endpoints, rules and error codes.
