@@ -4,7 +4,7 @@ import io.github.theprismsystem.muninn.capture.GPU_FREQUENCIES_FILE
 import io.github.theprismsystem.muninn.capture.GPU_MAX_FILE
 import io.github.theprismsystem.muninn.capture.LIST_CPU_POLICIES
 import io.github.theprismsystem.muninn.capture.Shell
-import io.github.theprismsystem.muninn.capture.ShellUnavailable
+import io.github.theprismsystem.muninn.capture.ShellSession
 import io.github.theprismsystem.muninn.capture.THOR_SETTING_NAMES
 import io.github.theprismsystem.muninn.capture.policyFile
 import io.github.theprismsystem.muninn.capture.readFileCommand
@@ -121,25 +121,5 @@ class DeviceSettingsReader(
     private companion object {
         const val TUNING = "tuning.get"
         const val DEVICE = "device.get"
-    }
-}
-
-/** One read's use of the shell: once Shizuku is out of reach or refuses, it isn't asked again. */
-private class ShellSession(
-    private val shell: Shell,
-) {
-    private var down = false
-
-    suspend fun run(args: List<String>): String? {
-        if (down) return null
-        return try {
-            shell.run(args)
-        } catch (_: ShellUnavailable) {
-            down = true
-            null
-        } catch (_: SecurityException) {
-            down = true
-            null
-        }
     }
 }

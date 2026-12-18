@@ -42,4 +42,11 @@ class SharedPrefsSettings(
     override var clusterTuneAllowed: Boolean
         get() = prefs.getBoolean(CLUSTERTUNE, false)
         set(value) = prefs.edit { putBoolean(CLUSTERTUNE, value) }
+
+    override fun barPlace(player: String): BarPlace? = barPlaceOf(prefs.getString(barPlaceKey(player), null))
+
+    override fun setBarPlace(
+        player: String,
+        place: BarPlace,
+    ) = prefs.edit { putString(barPlaceKey(player), place.encoded()) }
 }

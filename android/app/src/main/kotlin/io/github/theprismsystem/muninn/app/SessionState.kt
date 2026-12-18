@@ -4,6 +4,7 @@ import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.data.ThorModel
+import io.github.theprismsystem.muninn.device.GameLibrary
 import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.device.SettingsReader
 import io.github.theprismsystem.muninn.session.Entry
@@ -31,6 +32,8 @@ data class SessionEnv(
     val net: CoroutineDispatcher = io,
     /** Reads the Thor's performance mode, fan and clock caps. */
     val settings: SettingsReader,
+    /** Reads the games the owner has run in a player, for the game picker. */
+    val library: GameLibrary,
 )
 
 /** The Record screens' state: the live catalog, the Thor, the setup, the session and the outbox. */
@@ -61,6 +64,8 @@ data class SessionState(
     val thor: Reading? = null,
     /** What has moved since the session's Start; a run won't start until this is empty. */
     val changes: List<SettingChange> = emptyList(),
+    /** The games the setup's player lists as run; null until read. */
+    val played: PlayedGames? = null,
 )
 
 sealed interface SessionAction {

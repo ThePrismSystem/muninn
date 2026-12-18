@@ -170,6 +170,7 @@ class DebugReportTest {
                 "Detection",
                 "Frame capture",
                 "Thor settings",
+                "Your games",
                 "Device",
                 "Players",
                 "Launchable apps",

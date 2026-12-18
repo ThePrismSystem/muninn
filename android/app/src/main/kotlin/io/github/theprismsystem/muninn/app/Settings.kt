@@ -13,4 +13,12 @@ interface Settings : ClusterTuneGrant {
 
     /** Whether a debug build shows the sample; null until someone switches. */
     var useSample: Boolean?
+
+    /** Where the owner left the run bar over [player]; null until they move it. */
+    fun barPlace(player: String): BarPlace?
+
+    fun setBarPlace(
+        player: String,
+        place: BarPlace,
+    )
 }

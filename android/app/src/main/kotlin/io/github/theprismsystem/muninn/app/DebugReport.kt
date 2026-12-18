@@ -41,6 +41,7 @@ fun debugSections(
         DebugSection("Detection", detection(device, app, sessions)),
         DebugSection("Frame capture", captureLines(capture)),
         DebugSection("Thor settings", thorLines(sessions.thor)),
+        DebugSection("Your games", gamesLines(sessions.played, catalog)),
         DebugSection("Device", deviceLines(device)),
         DebugSection("Players", playerLines(catalog, device.apps)),
         DebugSection("Launchable apps", appLines(device.apps)),

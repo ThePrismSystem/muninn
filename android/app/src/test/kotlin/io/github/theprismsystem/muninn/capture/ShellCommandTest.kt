@@ -59,6 +59,44 @@ class ShellCommandTest {
     }
 
     @Test
+    fun allowsThePlayersGameFiles() {
+        for (pkg in GAME_LIST_PACKAGES.keys) {
+            assertTrue(allowedCommand(listFolderCommand(playerFilesFolder(pkg))), pkg)
+        }
+        val peanuts = playerFilesFolder("dev.nxnative.android.peanuts")
+        assertTrue(allowedCommand(readFileCommand("$peanuts/readiness-0100152000022000.txt")))
+        assertTrue(
+            allowedCommand(
+                readFileCommand("${playerFilesFolder("dev.bananative.android")}/readiness-0400a3a01ee4c000.txt"),
+            ),
+        )
+        assertTrue(allowedCommand(readFileCommand("${playerFilesFolder("info.cemu.cemu")}/$CEMU_TITLES")))
+    }
+
+    @Test
+    fun refusesOtherGameFiles() {
+        val peanuts = playerFilesFolder("dev.nxnative.android.peanuts")
+        val cemu = playerFilesFolder("info.cemu.cemu")
+        val refused =
+            listOf(
+                listFolderCommand(playerFilesFolder("dev.igawa6.edenduo")),
+                listFolderCommand("/storage/self/primary/Android/data"),
+                listFolderCommand("$peanuts/saves"),
+                listOf("ls", peanuts),
+                listOf("ls", "-t", peanuts, "/storage"),
+                readFileCommand("$peanuts/readiness-../x.txt"),
+                readFileCommand("$peanuts/readiness-010015200002200.txt"),
+                readFileCommand("$peanuts/readiness-0100152000022000.txt.bak"),
+                readFileCommand("$peanuts/saves/readiness-0100152000022000.txt"),
+                readFileCommand("$cemu/readiness-0100152000022000.txt"),
+                readFileCommand("$peanuts/$CEMU_TITLES"),
+                readFileCommand("${playerFilesFolder("dev.nxnative.android.peanutsX")}/readiness-0100152000022000.txt"),
+                readFileCommand("${playerFilesFolder("devXnxnative.android.peanuts")}/readiness-0100152000022000.txt"),
+            )
+        for (args in refused) assertFalse(allowedCommand(args), "$args")
+    }
+
+    @Test
     fun refusesEverythingElse() {
         val refused =
             listOf(

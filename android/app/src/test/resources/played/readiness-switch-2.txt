@@ -1,0 +1,3 @@
+nxnative readiness report: banana-native-0.1.2
+Game: Pokemon Pokopia 0400A3A01EE4C000 (start-up check)
+[PASS] Vulkan 1.3 loader: Present (vk.instance: 1.3.0, needs 1.3).

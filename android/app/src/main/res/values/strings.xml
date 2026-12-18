@@ -68,6 +68,8 @@
     <string name="start_session">Start session</string>
     <string name="choose_player">Choose the player</string>
     <string name="choose_game">Choose the game</string>
+    <string name="your_games">Your games</string>
+    <string name="all_games">All games</string>
     <string name="search_games">Search games</string>
     <string name="add_a_driver">Add a driver</string>
     <string name="cooling_down">Cooling down</string>
