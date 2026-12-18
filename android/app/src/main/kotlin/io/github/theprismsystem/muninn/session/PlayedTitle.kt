@@ -73,7 +73,12 @@ fun matchTitles(
     if (wanted.isNotEmpty()) {
         catalog.games
             .filter { it.console in wanted }
-            .forEach { byTitle.putIfAbsent(it.console to normalizedTitle(it.title), it.id) }
+            .forEach { game ->
+                // A title with no Latin letters or digits would match every other such title.
+                normalizedTitle(
+                    game.title,
+                ).takeIf { it.isNotEmpty() }?.let { byTitle.putIfAbsent(game.console to it, game.id) }
+            }
     }
     return titles.zip(consoles) { title, console -> console?.let { byTitle[it to normalizedTitle(title.title)] } }
 }

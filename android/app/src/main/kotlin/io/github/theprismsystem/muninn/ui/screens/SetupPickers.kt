@@ -12,16 +12,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.PickerFocus
 import io.github.theprismsystem.muninn.app.PlayedGames
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.driverGroups
+import io.github.theprismsystem.muninn.app.pickerFocus
 import io.github.theprismsystem.muninn.app.yourGameRows
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.plural
@@ -113,9 +119,9 @@ private fun PlayerPicker(
 }
 
 /**
- * The game search, with the games the owner has run in the player first while nothing is typed.
- * Focus starts on the first of them, so Up reaches the search; it moves there when the read lands
- * after the picker opened, unless the owner has started typing.
+ * The game search, with the owner's games in the player first while nothing is typed. Focus starts
+ * on the first of them, so Up reaches the search; when the read lands after the picker opened, focus
+ * follows it only from an empty search field.
  */
 @Composable
 private fun GamePicker(
@@ -129,6 +135,8 @@ private fun GamePicker(
     val query = rememberTextFieldState()
     val search = remember { FocusRequester() }
     val firstOfYours = remember { FocusRequester() }
+    var onSearch by remember { mutableStateOf(false) }
+    var placed by remember { mutableStateOf(false) }
     val typed = query.text.toString()
     val games = remember(catalog, console, typed) { searchGames(catalog, console, typed) }
     val yours = remember(played, setup.player, console, catalog) { yourGameRows(played, setup, catalog) }
@@ -136,7 +144,11 @@ private fun GamePicker(
     SearchField(
         query,
         stringResource(R.string.search_games),
-        Modifier.fillMaxWidth().padding(bottom = Space.sm).focusRequester(search),
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = Space.sm)
+            .focusRequester(search)
+            .onFocusChanged { onSearch = it.hasFocus },
     )
     FadingColumn {
         if (yours.isNotEmpty() && typed.isBlank()) {
@@ -157,7 +169,12 @@ private fun GamePicker(
         }
     }
     LaunchedEffect(yours.isNotEmpty()) {
-        if (yours.isNotEmpty() && query.text.isEmpty()) firstOfYours.requestFocus() else search.requestFocus()
+        when (pickerFocus(first = !placed, yours = yours.isNotEmpty() && query.text.isEmpty(), onSearch = onSearch)) {
+            PickerFocus.YOURS -> firstOfYours.requestFocus()
+            PickerFocus.SEARCH -> search.requestFocus()
+            null -> Unit
+        }
+        placed = true
     }
 }
 

@@ -44,6 +44,14 @@ class BarPlaceTest {
     }
 
     @Test
+    fun aTapKeepsThePlaceChosen() {
+        // Pushed in from the right edge while the bar is wide; a tap on its button moves nothing.
+        val mover = BarMover(BarPlace(1520, 28))
+        mover.down(shownPlace(mover.chosen, bar, screen), 1600f, 60f)
+        assertEquals(BarPlace(1520, 28), mover.chosen)
+    }
+
+    @Test
     fun growsBackFromTheRightEdge() {
         val chosen = BarPlace(1520, 28)
         val small = IntSize(400, 100)

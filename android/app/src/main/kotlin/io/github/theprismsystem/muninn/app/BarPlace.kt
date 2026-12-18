@@ -52,14 +52,16 @@ class BarMover(
     private var downX = 0f
     private var downY = 0f
 
-    /** A drag starts where the bar [shown] is, which can differ from [chosen] near an edge. */
+    /**
+     * A drag starts where the bar [shown] is, which can differ from [chosen] near an edge. [chosen]
+     * changes only once the bar moves, so a tap leaves it where the owner put it.
+     */
     fun down(
         shown: BarPlace,
         rawX: Float,
         rawY: Float,
     ) {
         start = shown
-        chosen = shown
         downX = rawX
         downY = rawY
     }

@@ -5,8 +5,19 @@ import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.sampleCatalog
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class GamesCopyTest {
+    @Test
+    fun focusesYourGamesOnlyFromTheSearch() {
+        assertEquals(PickerFocus.YOURS, pickerFocus(first = true, yours = true, onSearch = false))
+        assertEquals(PickerFocus.SEARCH, pickerFocus(first = true, yours = false, onSearch = false))
+        // The list arrived after the picker opened.
+        assertEquals(PickerFocus.YOURS, pickerFocus(first = false, yours = true, onSearch = true))
+        assertNull(pickerFocus(first = false, yours = true, onSearch = false))
+        assertNull(pickerFocus(first = false, yours = false, onSearch = true))
+    }
+
     private val catalog = sampleCatalog()
     private val mario = PlayedTitle("Mario Kart 8 Deluxe", "0100152000022000")
     private val xeno = PlayedTitle("Xenoblade Chronicles 3", "010074F013262000")

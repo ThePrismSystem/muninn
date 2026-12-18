@@ -61,6 +61,31 @@ class GameLibraryTest {
         }
 
     @Test
+    fun readsOnlyNewReportsAgain() =
+        runTest {
+            val mario = "$folder/readiness-0100152000022000.txt"
+            val pokopia = "$folder/readiness-0400A3A01EE4C000.txt"
+            val answers =
+                mutableMapOf(
+                    listFolderCommand(folder) to "readiness-0100152000022000.txt\n",
+                    readFileCommand(mario) to fixture("played/readiness-switch.txt"),
+                )
+            val shell = FolderShell(answers)
+            val library = library(shell)
+            library.titles(peanuts)
+            answers[listFolderCommand(folder)] = "readiness-0400A3A01EE4C000.txt\nreadiness-0100152000022000.txt\n"
+            answers[readFileCommand(pokopia)] = fixture("played/readiness-switch-2.txt")
+            assertEquals(
+                listOf(
+                    PlayedTitle("Pokemon Pokopia", "0400A3A01EE4C000"),
+                    PlayedTitle("Mario Kart 8 Deluxe", "0100152000022000"),
+                ),
+                library.titles(peanuts),
+            )
+            assertEquals(listOf(listFolderCommand(folder), readFileCommand(pokopia)), shell.calls.drop(2))
+        }
+
+    @Test
     fun readsCemusCache() =
         runTest {
             val cache = readFileCommand("${playerFilesFolder("info.cemu.cemu")}/$CEMU_TITLES")

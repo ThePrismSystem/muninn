@@ -69,6 +69,12 @@ class PlayedTitleTest {
     }
 
     @Test
+    fun matchesNothingByATitleWithoutLatinLetters() {
+        val kanji = catalog.copy(games = catalog.games + CatalogGame("zelda-jp", "ゼルダの伝説", "switch"))
+        assertEquals(listOf(null), matchTitles(listOf(PlayedTitle("ポケモン", "0100000000000002")), peanuts, kanji))
+    }
+
+    @Test
     fun matchesTitlesByNormalizedName() {
         val titles =
             listOf(

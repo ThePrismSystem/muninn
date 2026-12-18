@@ -37,3 +37,18 @@ fun gamesLines(
     return listOf(DebugLine("Player", played.player)) +
         titles.ifEmpty { listOf(DebugLine("Your games", "None listed", mono = false)) }
 }
+
+enum class PickerFocus { YOURS, SEARCH }
+
+/** Where the game picker moves focus when it opens ([first]) or when Your games appears or goes. */
+fun pickerFocus(
+    first: Boolean,
+    yours: Boolean,
+    onSearch: Boolean,
+): PickerFocus? =
+    when {
+        first -> if (yours) PickerFocus.YOURS else PickerFocus.SEARCH
+        // The list arrived late: follow it only if the owner hasn't moved on from the search.
+        yours && onSearch -> PickerFocus.YOURS
+        else -> null
+    }

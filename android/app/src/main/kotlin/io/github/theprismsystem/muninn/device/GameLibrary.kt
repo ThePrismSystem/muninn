@@ -15,6 +15,7 @@ import io.github.theprismsystem.muninn.session.cemuTitles
 import io.github.theprismsystem.muninn.session.readinessTitle
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** The games a player says the owner has run in it; empty for a player that keeps no list Muninn reads. */
 fun interface GameLibrary {
@@ -26,6 +27,9 @@ class ShellGameLibrary(
     private val shell: Shell,
     private val io: CoroutineDispatcher,
 ) : GameLibrary {
+    /** Each report read, by path: its name holds the title ID, so a report once read names the same game. */
+    private val reports = ConcurrentHashMap<String, PlayedTitle>()
+
     override suspend fun titles(player: PlayerEntry): List<PlayedTitle> {
         val pkg = player.packages.firstOrNull { it in GAME_LIST_PACKAGES } ?: return emptyList()
         val folder = playerFilesFolder(pkg)
@@ -39,9 +43,15 @@ class ShellGameLibrary(
                         .lines()
                         .map { it.trim() }
                         .filter { READINESS_FILE.matches(it) }
-                        .mapNotNull { name -> session.run(readFileCommand("$folder/$name"))?.let(::readinessTitle) }
+                        .mapNotNull { name -> report(session, "$folder/$name") }
                 GameFiles.CEMU -> session.run(readFileCommand("$folder/$CEMU_TITLES"))?.let(::cemuTitles).orEmpty()
             }
         }
     }
+
+    private suspend fun report(
+        session: ShellSession,
+        path: String,
+    ): PlayedTitle? =
+        reports[path] ?: session.run(readFileCommand(path))?.let(::readinessTitle)?.also { reports[path] = it }
 }
