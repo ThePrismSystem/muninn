@@ -53,7 +53,7 @@ describe("loadCatalog", () => {
       ["thor-max", "adreno-740"],
       ["thor-lite", "adreno-650"],
     ]);
-    expect(catalog.driverSources).toHaveLength(7);
+    expect(catalog.driverSources).toHaveLength(10);
     expect(catalog.games.some((game) => game.id === "peanuts-native")).toBe(false);
   });
 

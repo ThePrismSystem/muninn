@@ -78,7 +78,9 @@ The project has failed, even if everything runs, if:
   MrPurple666/purple-turnip, K11MCH1/AdrenoToolsDrivers,
   whitebelyash/AdrenoToolsDrivers, Weab-chan/freedreno_turnip-CI,
   eden-emulator/GameHub-8Elite-Drivers, StevenMXZ/Adreno-Tools-Drivers and
-  Balemuni/Balemunis-Aurora. Recompa lists the same set.
+  Balemuni/Balemunis-Aurora. Recompa adds faux123/turnip-faux123-driver,
+  v3kt0r-87/Mesa-Turnip-Builder and AlexSanz0902/turnip-sd865-z, and the catalog lists all
+  ten.
 
 ## Approaches considered
 
