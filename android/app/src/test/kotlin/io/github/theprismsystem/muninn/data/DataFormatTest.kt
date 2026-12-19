@@ -54,6 +54,20 @@ class DataFormatTest {
     }
 
     @Test
+    fun theSampleCatalogListsPackages() {
+        val catalog = strict.decodeFromString(Catalog.serializer(), fixture("sample/catalog.json"))
+        val release = catalog.releases.getValue("k11mch1").first()
+        assertEquals("Turnip_v26.1.0_R1.zip", release.packages.first().name)
+        assertEquals(
+            64,
+            release.packages
+                .first()
+                .sha256
+                ?.length,
+        )
+    }
+
+    @Test
     fun findsAResultByGroupConsoleAndPlayer() {
         val data =
             ResultsData(

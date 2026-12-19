@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.AppState
 import io.github.theprismsystem.muninn.app.CaptureProbe
@@ -27,6 +28,10 @@ import io.github.theprismsystem.muninn.app.DebugSection
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.debugSections
 import io.github.theprismsystem.muninn.app.reportText
+import io.github.theprismsystem.muninn.app.withDriverPackages
+import io.github.theprismsystem.muninn.bench.contract.PackageRef
+import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.newestPackages
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.device.AppReport
 import io.github.theprismsystem.muninn.device.BuildReport
@@ -39,6 +44,7 @@ import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Size
 import io.github.theprismsystem.muninn.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 private val LabelWidth = 200.dp
@@ -51,6 +57,14 @@ class DebugTools(
     val probeCapture: suspend (Catalog?, List<AppReport>) -> CaptureProbe,
     val copy: (String) -> Unit,
     val share: (String) -> Unit,
+    /** Muninn Bench, which load-checks driver packages. */
+    val bench: BenchTools? = null,
+)
+
+/** Muninn Bench's state, and a call that asks it to load-check packages. */
+class BenchTools(
+    val status: StateFlow<BenchStatus>,
+    val check: (List<PackageRef>) -> Unit,
 )
 
 /** Debug builds only: the device, detection and catalog facts, read once when the screen opens. */
@@ -61,18 +75,35 @@ fun DebugScreen(
     sessions: SessionState,
 ) {
     // The report shows at once; Frame capture fills in when the probe ends.
-    val sections by produceState<List<DebugSection>?>(null) {
+    val read by produceState<Pair<DeviceReport, CaptureProbe?>?>(null) {
         withContext(Dispatchers.IO) {
             val device = tools.readDevice()
-            value = debugSections(tools.build, device, state, sessions, capture = null)
-            val capture = tools.probeCapture(sessions.data?.catalog, device.apps)
-            value = debugSections(tools.build, device, state, sessions, capture)
+            value = device to null
+            value = device to tools.probeCapture(sessions.data?.catalog, device.apps)
         }
     }
+    // Driver packages follows each report Muninn Bench sends while it checks.
+    val bench =
+        tools.bench
+            ?.status
+            ?.collectAsStateWithLifecycle()
+            ?.value
+    val sections =
+        remember(read, bench, state, sessions) {
+            read?.let { (device, capture) ->
+                withDriverPackages(debugSections(tools.build, device, state, sessions, capture), bench)
+            }
+        }
+    // The packages come from the live catalog, the one Record runs on.
+    val catalog = sessions.data?.catalog
     DebugView(
         sections,
         onCopy = { sections?.let { tools.copy(reportText(it)) } },
         onShare = { sections?.let { tools.share(reportText(it)) } },
+        onCheckDrivers =
+            tools.bench?.let { bench ->
+                { catalog?.let { bench.check(newestPackages(it, state.group)) } }
+            },
     )
 }
 
@@ -81,6 +112,7 @@ private fun DebugView(
     sections: List<DebugSection>?,
     onCopy: () -> Unit,
     onShare: () -> Unit,
+    onCheckDrivers: (() -> Unit)?,
 ) {
     val first = remember { FocusRequester() }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -88,6 +120,7 @@ private fun DebugView(
         TitleRow(stringResource(R.string.debug_info), context = stringResource(R.string.debug_context)) {
             TonalButton(stringResource(R.string.copy), onClick = onCopy, modifier = Modifier.focusRequester(first))
             TonalButton(stringResource(R.string.share), onClick = onShare)
+            onCheckDrivers?.let { TonalButton(stringResource(R.string.check_drivers), onClick = it) }
         }
         if (sections == null) {
             Text(

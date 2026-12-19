@@ -18,6 +18,14 @@ enum class GpuGroup(
     ADRENO_650("adreno-650"),
 }
 
+/** The GPU family a group's GPU belongs to, which decides the drivers built for it. */
+val GpuGroup.family: String
+    get() =
+        when (this) {
+            GpuGroup.ADRENO_740 -> "adreno-7xx"
+            GpuGroup.ADRENO_650 -> "adreno-6xx"
+        }
+
 /** The scored results, published every night under CC BY 4.0. */
 @Serializable
 data class Dataset(
