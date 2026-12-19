@@ -68,6 +68,7 @@ struct Slot {
     std::vector<VkCommandBuffer> commands;
     VkFence fence = VK_NULL_HANDLE;
     VkSemaphore acquired = VK_NULL_HANDLE;
+    VkFence imageReady = VK_NULL_HANDLE;
     Buffer frameUniforms;
     VkDescriptorSet sceneSet = VK_NULL_HANDLE;
     VkDescriptorSet lightingSet = VK_NULL_HANDLE;

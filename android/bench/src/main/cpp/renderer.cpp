@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "gpu_time.h"
 #include "renderer_state.h"
 
 using namespace render;
@@ -876,14 +877,15 @@ void Renderer::State::createSlots() {
     timing = validBits > 0 && properties.limits.timestampComputeAndGraphics;
     timestampMask = validBits >= 64 ? ~0ULL : (1ULL << validBits) - 1;
     auto slotCount = static_cast<uint32_t>(slots.size());
+    auto commandCount = static_cast<uint32_t>(std::clamp(work.submits, 1, passCount()));
     if (timing) {
+        // A start and an end for each submit of each slot.
         VkQueryPoolCreateInfo queryInfo{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
         queryInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        queryInfo.queryCount = 2 * slotCount;
+        queryInfo.queryCount = 2 * commandCount * slotCount;
         check(vk.vkCreateQueryPool(device, &queryInfo, nullptr, &queries), "vkCreateQueryPool");
         cleanup.push_back([this] { vk.vkDestroyQueryPool(device, queries, nullptr); });
     }
-    auto commandCount = static_cast<uint32_t>(std::clamp(work.submits, 1, passCount()));
     for (Slot &slot : slots) {
         VkCommandPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
         poolInfo.queueFamilyIndex = family;
@@ -901,6 +903,10 @@ void Renderer::State::createSlots() {
         check(vk.vkCreateFence(device, &fenceInfo, nullptr, &slot.fence), "vkCreateFence");
         VkFence fence = slot.fence;
         cleanup.push_back([this, fence] { vk.vkDestroyFence(device, fence, nullptr); });
+        VkFenceCreateInfo readyInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        check(vk.vkCreateFence(device, &readyInfo, nullptr, &slot.imageReady), "vkCreateFence");
+        VkFence ready = slot.imageReady;
+        cleanup.push_back([this, ready] { vk.vkDestroyFence(device, ready, nullptr); });
         VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
         check(vk.vkCreateSemaphore(device, &semaphoreInfo, nullptr, &slot.acquired), "vkCreateSemaphore");
         VkSemaphore semaphore = slot.acquired;
@@ -1032,12 +1038,15 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
         throw Failure{"the GPU didn't finish a frame within 10 seconds"};
     check(waited, "vkWaitForFences");
 
+    size_t segments = slot.commands.size();
+    auto stampCount = static_cast<uint32_t>(2 * segments);
+    uint32_t firstStamp = stampCount * slotIndex;
     int64_t gpuNs = kNoTiming;
     if (slot.used && s.timing) {
-        uint64_t stamps[2] = {};
-        if (s.vk.vkGetQueryPoolResults(s.device, s.queries, 2 * slotIndex, 2, sizeof stamps, stamps, sizeof(uint64_t),
-                                       VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
-            uint64_t ticks = (stamps[1] - stamps[0]) & s.timestampMask;
+        std::vector<uint64_t> stamps(stampCount);
+        if (s.vk.vkGetQueryPoolResults(s.device, s.queries, firstStamp, stampCount, stamps.size() * sizeof(uint64_t),
+                                       stamps.data(), sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+            uint64_t ticks = busyTicks(stamps, s.timestampMask);
             gpuNs = static_cast<int64_t>(static_cast<double>(ticks) * s.properties.limits.timestampPeriod);
         }
     }
@@ -1052,7 +1061,6 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
 
     uint32_t image = 0;
     std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1), image);
-    size_t segments = slot.commands.size();
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     size_t next = 0;
@@ -1064,22 +1072,30 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
             presents = presents || passes[p].presents;
         if (presents) {
             VkResult acquired =
-                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &image);
+                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, slot.imageReady, &image);
             if (acquired == VK_TIMEOUT)
                 throw Failure{"the window didn't free an image within 10 seconds"};
             if (acquired != VK_SUBOPTIMAL_KHR)
                 check(acquired, "vkAcquireNextImageKHR");
+            // Wait here for the image, so the GPU never waits for it inside a timed submit.
+            VkResult ready = s.vk.vkWaitForFences(s.device, 1, &slot.imageReady, VK_TRUE, kWaitNs);
+            if (ready == VK_TIMEOUT)
+                throw Failure{"the window didn't free an image within 10 seconds"};
+            check(ready, "vkWaitForFences");
+            check(s.vk.vkResetFences(s.device, 1, &slot.imageReady), "vkResetFences");
         }
         s.vk.vkBeginCommandBuffer(commands, &begin);
-        if (segment == 0 && s.timing) {
-            s.vk.vkCmdResetQueryPool(commands, s.queries, 2 * slotIndex, 2);
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, 2 * slotIndex);
+        auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
+        if (s.timing) {
+            if (segment == 0)
+                s.vk.vkCmdResetQueryPool(commands, s.queries, firstStamp, stampCount);
+            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, stamp);
         }
         for (; next < end; ++next)
             passes[next].record(commands);
         bool lastSegment = segment + 1 == segments;
-        if (lastSegment && s.timing)
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, 2 * slotIndex + 1);
+        if (s.timing)
+            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, stamp + 1);
         check(s.vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
 
         VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
