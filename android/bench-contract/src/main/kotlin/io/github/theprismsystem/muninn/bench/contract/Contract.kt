@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 // KEY_JSON. Driver code runs only in Muninn Bench, so it never has Muninn's key or data.
 
 /** Raised when a message's shape changes in a way an older app can't read. */
-const val CONTRACT_VERSION = 1
+const val CONTRACT_VERSION = 2
 
 const val BENCH_SERVICE = "io.github.theprismsystem.muninn.bench.BenchService"
 
@@ -120,6 +120,18 @@ object BenchJson {
     fun encode(report: BenchReport): String = json.encodeToString(report)
 
     fun decodeReport(text: String): BenchReport = json.decodeFromString(text)
+
+    fun encode(visit: SceneVisit): String = json.encodeToString(visit)
+
+    fun decodeVisit(text: String): SceneVisit = json.decodeFromString(text)
+
+    fun encode(event: SceneEvent): String = json.encodeToString(event)
+
+    fun decodeEvent(text: String): SceneEvent = json.decodeFromString(text)
+
+    fun encode(state: PrepareState): String = json.encodeToString(state)
+
+    fun decodePrepare(text: String): PrepareState = json.decodeFromString(text)
 }
 
 /** A Vulkan version as major.minor.patch. Qualcomm's and Mesa's driver versions pack the same way. */
