@@ -87,7 +87,7 @@
     {
       "id": "whitebelyash-turnip-ci",
       "name": "whitebelyash Turnip CI",
-      "repository": "whitebelyash/freedreno_turnip-CI",
+      "repository": "whitebelyash/AdrenoToolsDrivers",
       "gpuFamilies": ["adreno-8xx"]
     }
   ],
@@ -340,7 +340,7 @@
         "name": "v1",
         "publishedAt": "2026-09-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/whitebelyash/freedreno_turnip-CI/releases"
+        "url": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases"
       }
     ]
   }
