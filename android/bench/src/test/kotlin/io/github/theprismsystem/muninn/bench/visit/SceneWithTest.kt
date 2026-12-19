@@ -35,4 +35,23 @@ class SceneWithTest {
         writeScene { it.replace("\"indices\": 3, ", "") }
         assertEquals("mesh 0 has no indices", assertIs<Gathered.Problem>(sceneWith(folder.root, null)).reason)
     }
+
+    @Test
+    fun theEnvironmentIsSortedAndComplete() {
+        val work =
+            io.github.theprismsystem.muninn.bench.contract.WorkDescription(
+                environment = mapOf("TU_DEBUG" to "noconform", "FD_DEV_FEATURES" to "enable_tp_ubwc_flag_hint=1"),
+            )
+        assertEquals(
+            listOf("FD_DEV_FEATURES" to "enable_tp_ubwc_flag_hint=1", "TU_DEBUG" to "noconform"),
+            environmentFor(work),
+        )
+        assertEquals(
+            emptyList(),
+            environmentFor(
+                io.github.theprismsystem.muninn.bench.contract
+                    .WorkDescription(),
+            ),
+        )
+    }
 }

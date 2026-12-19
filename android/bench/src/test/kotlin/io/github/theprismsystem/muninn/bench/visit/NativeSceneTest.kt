@@ -1,6 +1,11 @@
 package io.github.theprismsystem.muninn.bench.visit
 
+import io.github.theprismsystem.muninn.bench.contract.Descriptors
 import io.github.theprismsystem.muninn.bench.contract.DriverProperties
+import io.github.theprismsystem.muninn.bench.contract.RenderApi
+import io.github.theprismsystem.muninn.bench.contract.ShaderShape
+import io.github.theprismsystem.muninn.bench.contract.Sync
+import io.github.theprismsystem.muninn.bench.contract.VertexInput
 import io.github.theprismsystem.muninn.bench.contract.WorkDescription
 import io.github.theprismsystem.muninn.bench.scene.Bounds
 import io.github.theprismsystem.muninn.bench.scene.KtxLevel
@@ -50,18 +55,65 @@ class NativeSceneTest {
         )
 
     @Test
-    fun theCountsFollowTheWork() = assertEquals(listOf(2, 3, 1), packed.ints.toList().subList(10, 13))
+    fun theNewWorkFieldsFollowTheOldOnes() {
+        val work =
+            WorkDescription(
+                renderApi = RenderApi.DYNAMIC_RENDERING,
+                generalLayouts = true,
+                postPasses = 79,
+                barriersPerFrame = 265,
+                descriptors = Descriptors.SETS_PER_DRAW,
+                descriptorLock = true,
+                bindlessTextureSlots = 4096,
+                dynamicState = true,
+                dynamicStateFilter = false,
+                vertexInput = VertexInput.DYNAMIC,
+                vertexLayouts = 3,
+                resetDepthStencilPerPass = true,
+                depthPrepass = true,
+                depthOnlyBlend = true,
+                pipelineLibraries = true,
+                backgroundCompileThreads = 2,
+                compileSlots = 1,
+                prewarmThreads = 4,
+                basePipelines = 20,
+                occlusionQueriesPerFrame = 300,
+                sync = Sync.TIMELINE_PROBED,
+                recordingThread = true,
+                presentCopy = true,
+                presentWaitsWithHostTimeline = false,
+                shaderShape = ShaderShape.TRANSLATED,
+                shaderKilobytesMin = 30,
+                shaderKilobytesMax = 120,
+            )
+        val ints = packScene(scene, draws, work).ints.toList()
+        assertEquals(
+            listOf(1, 1, 79, 265, 2, 1, 4096, 1, 0, 1, 3, 1, 1, 1, 1, 2, 1, 4, 20, 300, 2, 1, 1, 0, 1, 30, 120),
+            ints.subList(10, 37),
+        )
+        assertEquals(listOf(2, 3, 1), ints.subList(37, 40))
+    }
 
     @Test
-    fun eachMeshNamesItsTexture() = assertEquals(listOf(0, 0), packed.ints.toList().subList(13, 15))
+    fun thePlainFramesNewFieldsAreTheirDefaults() =
+        assertEquals(
+            listOf(0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 4, 0, 24, 0, 0, 0, 0, 1, 0, 20, 140),
+            packed.ints.toList().subList(10, 37),
+        )
+
+    @Test
+    fun theCountsFollowTheWork() = assertEquals(listOf(2, 3, 1), packed.ints.toList().subList(37, 40))
+
+    @Test
+    fun eachMeshNamesItsTexture() = assertEquals(listOf(0, 0), packed.ints.toList().subList(40, 42))
 
     @Test
     fun drawsFollowTheMeshTextures() =
-        assertEquals(listOf(0, 3, 0, 0, 3, 3, 0, 0, 6, 3, 4, 1), packed.ints.toList().subList(15, 27))
+        assertEquals(listOf(0, 3, 0, 0, 3, 3, 0, 0, 6, 3, 4, 1), packed.ints.toList().subList(42, 54))
 
     @Test
     fun eachLevelIsListed() =
-        assertEquals(listOf(16, 16, 2, 16, 16, 0, 64, 8, 8, 64, 16), packed.ints.toList().subList(27, packed.ints.size))
+        assertEquals(listOf(16, 16, 2, 16, 16, 0, 64, 8, 8, 64, 16), packed.ints.toList().subList(54, packed.ints.size))
 
     @Test
     fun floatsCarryLightBoundsAndTransforms() {

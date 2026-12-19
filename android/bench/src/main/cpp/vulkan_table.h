@@ -27,7 +27,9 @@
 // Present only with VK_EXT_debug_utils, which only validation turns on.
 #define MUNINN_OPTIONAL_INSTANCE_FUNCTIONS(X)                                                                          \
     X(vkCreateDebugUtilsMessengerEXT)                                                                                  \
-    X(vkDestroyDebugUtilsMessengerEXT)
+    X(vkDestroyDebugUtilsMessengerEXT)                                                                                 \
+    X(vkGetPhysicalDeviceFeatures2)                                                                                    \
+    X(vkGetPhysicalDeviceProperties2)
 
 #define MUNINN_DEVICE_FUNCTIONS(X)                                                                                     \
     X(vkDestroyDevice)                                                                                                 \

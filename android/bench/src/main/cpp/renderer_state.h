@@ -23,11 +23,25 @@ constexpr int kBloomLevels = 4;
 constexpr VkDeviceSize kVertexBytes = 32;
 constexpr uint32_t kFrameUniformBytes = 512;
 
-/** The work's fields, in NativeScene.kt's order. */
+// The work's enums, as NativeScene.kt packs their ordinals.
+enum RenderApiKind : int { kRenderPass = 0, kDynamicRendering = 1 };
+enum DescriptorKind : int { kMaterialSets = 0, kPushDescriptors = 1, kSetsPerDraw = 2 };
+enum VertexInputKind : int { kBakedVertexInput = 0, kDynamicVertexInput = 1 };
+enum SyncKind : int { kFenceSync = 0, kTimelineSync = 1, kProbedTimelineSync = 2 };
+enum ShaderShapeKind : int { kPlainShaders = 0, kTranslatedShaders = 1 };
+
+/** The work's fields, in NativeScene.kt's order; booleans are 0 or 1. */
 struct Work {
     int width, height, presentMode, swapchainImages, framesInFlight, geometryPasses, pipelines, shaderSteps,
         uniformBytes, submits;
+    int renderApi, generalLayouts, postPasses, barriers, descriptors, descriptorLock, bindlessSlots, dynamicState,
+        dynamicStateFilter, vertexInput, vertexLayouts, resetDepthStencil, depthPrepass, depthOnlyBlend,
+        pipelineLibraries, backgroundThreads, compileSlots, prewarmThreads, basePipelines, occlusionQueries, sync,
+        recordingThread, presentCopy, presentWaitsWithHostTimeline, shaderShape, shaderKilobytesMin, shaderKilobytesMax;
 };
+
+constexpr size_t kWorkInts = 37;
+static_assert(sizeof(Work) == kWorkInts * sizeof(int), "Work holds one int per packed field");
 
 struct DrawInfo {
     uint32_t firstIndex, indexCount;
@@ -128,6 +142,8 @@ struct Renderer::State {
     VkQueue queue = VK_NULL_HANDLE;
     uint32_t family = 0;
     VkPhysicalDeviceProperties properties{};
+    // The lower of the instance's and the device's Vulkan versions.
+    uint32_t apiVersion = VK_API_VERSION_1_0;
     VkPhysicalDeviceMemoryProperties memory{};
     std::string json;
 
@@ -202,7 +218,9 @@ struct Renderer::State {
     // renderer.cpp
     void readScene(const SceneInput &scene);
     void createInstance(const DriverPaths &paths);
+    // device.cpp
     void createDevice(ANativeWindow *window);
+    // renderer.cpp
     void createSwapchain(ANativeWindow *window);
     uint32_t memoryType(uint32_t bits, VkMemoryPropertyFlags wanted) const;
     render::Buffer createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible);

@@ -35,7 +35,6 @@ constexpr float kSunStrength = 3.0f;
 // Sizes as fractions of the scene's diagonal, so they hold whatever units the scene uses.
 constexpr float kParticleSize = 0.002f;
 constexpr float kShadowOffset = 0.0005f;
-constexpr size_t kWorkInts = 10;
 
 bool validationWanted() {
     char value[PROP_VALUE_MAX] = {};
@@ -96,8 +95,45 @@ void Renderer::State::readScene(const SceneInput &scene) {
     const std::vector<int32_t> &ints = scene.ints;
     if (ints.size() < kWorkInts + 3)
         throw Failure{"the scene came without its work"};
-    work = Work{ints[0], ints[1], ints[2], ints[3], ints[4], ints[5], ints[6], ints[7], ints[8], ints[9]};
-    size_t at = kWorkInts;
+    size_t at = 0;
+    for (int *field : {&work.width,
+                       &work.height,
+                       &work.presentMode,
+                       &work.swapchainImages,
+                       &work.framesInFlight,
+                       &work.geometryPasses,
+                       &work.pipelines,
+                       &work.shaderSteps,
+                       &work.uniformBytes,
+                       &work.submits,
+                       &work.renderApi,
+                       &work.generalLayouts,
+                       &work.postPasses,
+                       &work.barriers,
+                       &work.descriptors,
+                       &work.descriptorLock,
+                       &work.bindlessSlots,
+                       &work.dynamicState,
+                       &work.dynamicStateFilter,
+                       &work.vertexInput,
+                       &work.vertexLayouts,
+                       &work.resetDepthStencil,
+                       &work.depthPrepass,
+                       &work.depthOnlyBlend,
+                       &work.pipelineLibraries,
+                       &work.backgroundThreads,
+                       &work.compileSlots,
+                       &work.prewarmThreads,
+                       &work.basePipelines,
+                       &work.occlusionQueries,
+                       &work.sync,
+                       &work.recordingThread,
+                       &work.presentCopy,
+                       &work.presentWaitsWithHostTimeline,
+                       &work.shaderShape,
+                       &work.shaderKilobytesMin,
+                       &work.shaderKilobytesMax})
+        *field = ints[at++];
     int meshCount = ints[at++];
     int drawCount = ints[at++];
     int textureCount = ints[at++];
@@ -207,54 +243,7 @@ void Renderer::State::createInstance(const DriverPaths &paths) {
         throw Failure{"the driver has no ASTC textures"};
     vk.vkGetPhysicalDeviceProperties(gpu, &properties);
     vk.vkGetPhysicalDeviceMemoryProperties(gpu, &memory);
-}
-
-void Renderer::State::createDevice(ANativeWindow *window) {
-    VkAndroidSurfaceCreateInfoKHR surfaceInfo{VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR};
-    surfaceInfo.window = window;
-    check(vk.vkCreateAndroidSurfaceKHR(instance, &surfaceInfo, nullptr, &surface), "vkCreateAndroidSurfaceKHR");
-    cleanup.push_back([this] { vk.vkDestroySurfaceKHR(instance, surface, nullptr); });
-    VkBool32 presents = VK_FALSE;
-    vk.vkGetPhysicalDeviceSurfaceSupportKHR(gpu, family, surface, &presents);
-    if (!presents)
-        throw Failure{"the driver's graphics queue can't show the window"};
-
-    VkFormatProperties format{};
-    vk.vkGetPhysicalDeviceFormatProperties(gpu, kTextureFormat, &format);
-    if (!(format.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))
-        throw Failure{"the driver has no ASTC textures"};
-    // The lighting pass samples the depth buffer and the shadow map.
-    constexpr VkFormatFeatureFlags depthFeatures =
-        VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
-    vk.vkGetPhysicalDeviceFormatProperties(gpu, kDepthFormat, &format);
-    if ((format.optimalTilingFeatures & depthFeatures) != depthFeatures)
-        throw Failure{"the driver has no 32-bit depth buffer it can sample"};
-
-    float priority = 1.0f;
-    VkDeviceQueueCreateInfo queueInfo{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
-    queueInfo.queueFamilyIndex = family;
-    queueInfo.queueCount = 1;
-    queueInfo.pQueuePriorities = &priority;
-    VkPhysicalDeviceFeatures features{};
-    features.textureCompressionASTC_LDR = VK_TRUE;
-    const char *swapchainExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
-    VkDeviceCreateInfo info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
-    info.queueCreateInfoCount = 1;
-    info.pQueueCreateInfos = &queueInfo;
-    info.enabledExtensionCount = 1;
-    info.ppEnabledExtensionNames = &swapchainExtension;
-    info.pEnabledFeatures = &features;
-    check(vk.vkCreateDevice(gpu, &info, nullptr, &device), "vkCreateDevice");
-    vk.vkDestroyDevice = reinterpret_cast<PFN_vkDestroyDevice>(vk.vkGetDeviceProcAddr(device, "vkDestroyDevice"));
-    if (vk.vkDestroyDevice == nullptr)
-        throw Failure{"the driver has no vkDestroyDevice"};
-    cleanup.push_back([this] { vk.vkDestroyDevice(device, nullptr); });
-    vk.loadDevice(device);
-    vk.vkGetDeviceQueue(device, family, 0, &queue);
-
-    if (static_cast<uint32_t>(work.uniformBytes) > properties.limits.maxUniformBufferRange)
-        throw Failure{"the driver's uniform buffers hold at most " +
-                      std::to_string(properties.limits.maxUniformBufferRange) + " bytes"};
+    apiVersion = std::min(app.apiVersion, properties.apiVersion);
 }
 
 void Renderer::State::createSwapchain(ANativeWindow *window) {
