@@ -76,8 +76,8 @@ The project has failed, even if everything runs, if:
   runs at up to 120 Hz and the bottom screen at 60 Hz.
 - Peanuts Native and Eden Duo fetch drivers from the same GitHub release repositories:
   MrPurple666/purple-turnip, K11MCH1/AdrenoToolsDrivers,
-  whitebelyash/freedreno_turnip-CI, Weab-chan/freedreno_turnip-CI,
-  crueter/GameHub-8Elite-Drivers, StevenMXZ/Adreno-Tools-Drivers and
+  whitebelyash/AdrenoToolsDrivers, Weab-chan/freedreno_turnip-CI,
+  eden-emulator/GameHub-8Elite-Drivers, StevenMXZ/Adreno-Tools-Drivers and
   Balemuni/Balemunis-Aurora. Recompa lists the same set.
 
 ## Approaches considered

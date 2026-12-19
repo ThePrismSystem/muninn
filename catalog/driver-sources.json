@@ -14,7 +14,7 @@
   {
     "id": "whitebelyash-turnip-ci",
     "name": "whitebelyash Turnip CI",
-    "repository": "whitebelyash/freedreno_turnip-CI",
+    "repository": "whitebelyash/AdrenoToolsDrivers",
     "gpuFamilies": ["adreno-8xx"]
   },
   {
@@ -26,7 +26,7 @@
   {
     "id": "gamehub-8-elite",
     "name": "GameHub 8 Elite drivers",
-    "repository": "crueter/GameHub-8Elite-Drivers",
+    "repository": "eden-emulator/GameHub-8Elite-Drivers",
     "gpuFamilies": ["adreno-8xx"]
   },
   {

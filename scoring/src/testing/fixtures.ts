@@ -64,7 +64,7 @@ export function testCatalog(): Catalog {
       {
         id: "whitebelyash-turnip-ci",
         name: "whitebelyash Turnip CI",
-        repository: "whitebelyash/freedreno_turnip-CI",
+        repository: "whitebelyash/AdrenoToolsDrivers",
         gpuFamilies: ["adreno-8xx"],
       },
     ],
