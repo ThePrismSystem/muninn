@@ -903,10 +903,6 @@ void Renderer::State::createSlots() {
         check(vk.vkCreateFence(device, &fenceInfo, nullptr, &slot.fence), "vkCreateFence");
         VkFence fence = slot.fence;
         cleanup.push_back([this, fence] { vk.vkDestroyFence(device, fence, nullptr); });
-        VkFenceCreateInfo readyInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
-        check(vk.vkCreateFence(device, &readyInfo, nullptr, &slot.imageReady), "vkCreateFence");
-        VkFence ready = slot.imageReady;
-        cleanup.push_back([this, ready] { vk.vkDestroyFence(device, ready, nullptr); });
         VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
         check(vk.vkCreateSemaphore(device, &semaphoreInfo, nullptr, &slot.acquired), "vkCreateSemaphore");
         VkSemaphore semaphore = slot.acquired;
@@ -1072,17 +1068,11 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
             presents = presents || passes[p].presents;
         if (presents) {
             VkResult acquired =
-                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, slot.imageReady, &image);
+                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &image);
             if (acquired == VK_TIMEOUT)
                 throw Failure{"the window didn't free an image within 10 seconds"};
             if (acquired != VK_SUBOPTIMAL_KHR)
                 check(acquired, "vkAcquireNextImageKHR");
-            // Wait here for the image, so the GPU never waits for it inside a timed submit.
-            VkResult ready = s.vk.vkWaitForFences(s.device, 1, &slot.imageReady, VK_TRUE, kWaitNs);
-            if (ready == VK_TIMEOUT)
-                throw Failure{"the window didn't free an image within 10 seconds"};
-            check(ready, "vkWaitForFences");
-            check(s.vk.vkResetFences(s.device, 1, &slot.imageReady), "vkResetFences");
         }
         s.vk.vkBeginCommandBuffer(commands, &begin);
         auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
@@ -1101,7 +1091,9 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
         VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
         submit.commandBufferCount = 1;
         submit.pCommandBuffers = &commands;
-        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        // Everything in the submit that draws to the image waits for it, its first timestamp too, so
+        // the time the display holds the image stays out of the frame's GPU time.
+        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
         if (presents) {
             submit.waitSemaphoreCount = 1;
             submit.pWaitSemaphores = &slot.acquired;
