@@ -14,14 +14,14 @@ Scaffolded from `~/git/new-repo-templating`. The parts land plan by plan; the pl
 `docs/superpowers/plans/`. Update this file whenever a part of the layout or a check
 changes.
 
-| Path       | What                                                              | Stack                            |
-| ---------- | ----------------------------------------------------------------- | -------------------------------- |
-| `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
-| `api/`     | Stores signed sessions, serves the hourly check and the export    | Cloudflare Worker, D1, R2        |
-| `scoring/` | Hourly session checks, nightly scoring and the published dataset  | TypeScript, GitHub Actions       |
-| `site/`    | Read-only results website                                         | Astro, Workers static assets     |
-| `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
-| `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files | JSON                             |
+| Path       | What                                                                                                       | Stack                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `android/` | The app: recording, typed entry, browsing results. Muninn Bench, a second app, load-checks driver packages | Kotlin, Jetpack Compose, Shizuku, C++ |
+| `api/`     | Stores signed sessions, serves the hourly check and the export                                             | Cloudflare Worker, D1, R2             |
+| `scoring/` | Hourly session checks, nightly scoring and the published dataset                                           | TypeScript, GitHub Actions            |
+| `site/`    | Read-only results website                                                                                  | Astro, Workers static assets          |
+| `shared/`  | Catalog and data schemas used by api, scoring and site                                                     | TypeScript, Zod                       |
+| `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files                                          | JSON                                  |
 
 The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` first.
 `scripts/check-base.sh all` runs the checks every part shares.
@@ -38,12 +38,14 @@ Each part has a check script with one step per CI job; `all` runs every step:
 
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` tests run in the
 Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
-Gradle comes from the wrapper in `android/`. A new part adds its jobs to
+Gradle comes from the wrapper in `android/`. Muninn Bench's native code also needs NDK
+30.0.16248370 and CMake 3.31.6, which Gradle installs, and libadrenotools, a git submodule:
+run `git submodule update --init --recursive` after cloning. A new part adds its jobs to
 `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
-GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
+GitHub, each with the driver packages the catalog's package rules keep, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
 and `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
 database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
 `IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
@@ -77,6 +79,19 @@ Frame capture section says whether Shizuku is ready, and for each installed cata
 the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb shell setprop
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
 report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
+
+Muninn Bench (`android/bench`) is a second app that runs driver code, so a custom driver never
+loads into Muninn. Muninn binds its `BenchService`, which only an app holding the signature
+permission `io.github.theprismsystem.muninn.permission.BENCH` (`.debug` in debug builds) can
+reach. The two apps exchange JSON messages defined in the `:bench-contract` library. Asked for a
+check, Muninn Bench loads the phone's own driver first. Then for each package it downloads the
+zip into its `noBackupFilesDir/drivers`, checks GitHub's SHA-256, unpacks it and loads it through
+libadrenotools. Each load runs in a `:visit` process that ends after one check. In Debug info,
+the Driver packages section shows Muninn Bench's version and each driver's state, and Check
+drivers asks it to check the newest release's packages from each source for the Thor's GPU. On
+the emulator only the stock driver loads; every package fails with "custom drivers load only on
+an arm64 Adreno phone" and nothing downloads. Build it with `./gradlew :bench:assembleDebug` in
+`android/` and install it next to Muninn.
 
 The Record tab runs sessions against the live catalog, and checks for a newer one each time
 Muninn starts, even while the results show the sample: the owner picks a player, a game and

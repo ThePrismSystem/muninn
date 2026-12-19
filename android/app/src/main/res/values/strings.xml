@@ -27,6 +27,7 @@
     <string name="debug_reading">Reading the device…</string>
     <string name="copy">Copy</string>
     <string name="share">Share</string>
+    <string name="check_drivers">Check drivers</string>
     <string name="data_source">Source</string>
     <string name="sample">Sample</string>
     <string name="live">Live</string>

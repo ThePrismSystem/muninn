@@ -7,6 +7,11 @@ plugins {
     alias(libs.plugins.kover)
 }
 
+// Muninn Bench, the app that load-checks driver packages, and the permission that lets only
+// Muninn reach it.
+private val benchPackage = "io.github.theprismsystem.muninn.bench"
+private val benchPermission = "io.github.theprismsystem.muninn.permission.BENCH"
+
 android {
     namespace = "io.github.theprismsystem.muninn"
     compileSdk {
@@ -22,6 +27,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.0.0"
+        buildConfigField("String", "BENCH_PACKAGE", "\"$benchPackage\"")
+        manifestPlaceholders["benchPackage"] = benchPackage
+        manifestPlaceholders["benchPermission"] = benchPermission
     }
 
     buildTypes {
@@ -29,6 +37,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "API_URL", "\"https://muninn-api-staging.theprismsystem965.workers.dev\"")
+            // Debug Muninn pairs with debug Muninn Bench (android/bench).
+            buildConfigField("String", "BENCH_PACKAGE", "\"$benchPackage.debug\"")
+            manifestPlaceholders["benchPackage"] = "$benchPackage.debug"
+            manifestPlaceholders["benchPermission"] = "$benchPermission.debug"
         }
         release {
             buildConfigField("String", "API_URL", "\"https://muninn-api.theprismsystem965.workers.dev\"")

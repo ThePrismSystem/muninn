@@ -1,5 +1,13 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.bench.contract.BenchReport
+import io.github.theprismsystem.muninn.bench.contract.CheckOutcome
+import io.github.theprismsystem.muninn.bench.contract.DriverProperties
+import io.github.theprismsystem.muninn.bench.contract.PackageRef
+import io.github.theprismsystem.muninn.bench.contract.PackageState
+import io.github.theprismsystem.muninn.bench.contract.Phase
+import io.github.theprismsystem.muninn.bench.contract.STOCK_ID
+import io.github.theprismsystem.muninn.benchmark.BenchStatus
 import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.GpuGroup
@@ -88,7 +96,8 @@ class DebugReportTest {
         device: DeviceReport = thor,
         record: SessionState = sessions,
         capture: CaptureProbe? = null,
-    ) = debugSections(build, device, app, record, capture)
+        bench: BenchStatus? = null,
+    ) = withDriverPackages(debugSections(build, device, app, record, capture), bench)
 
     private fun value(
         sections: List<DebugSection>,
@@ -316,5 +325,90 @@ class DebugReportTest {
         val text = reportText(sections())
         assertTrue(text.startsWith("Muninn debug report\n\n## Detection\nChip: SM8550-AB\n"), text)
         assertTrue("\n## Launchable apps\nCemu: info.cemu.cemu, 2.6\n" in text, text)
+    }
+
+    private val turnip =
+        PackageRef("k11mch1", "v26.0.0_R8", "Turnip_v26.0.0_R8.zip", "https://example/t.zip", 41_943_040, null)
+
+    private fun connected(vararg states: PackageState) =
+        BenchStatus.Connected(BenchReport(1, "0.0.0", busy = false, packages = states.toList()))
+
+    private fun packageLine(state: PackageState) = benchLines(connected(state)).last()
+
+    @Test
+    fun benchLinesSayWhenMuninnBenchIsMissingConnectingOrFailing() {
+        assertEquals(
+            listOf(DebugLine("Muninn Bench", "not installed", mono = false)),
+            benchLines(BenchStatus.NotInstalled),
+        )
+        assertEquals(listOf(DebugLine("Muninn Bench", "connecting", mono = false)), benchLines(BenchStatus.Connecting))
+        assertEquals(listOf(DebugLine("Muninn Bench", "x", mono = false)), benchLines(BenchStatus.Failed("x")))
+    }
+
+    @Test
+    fun benchLinesBeforeAnyCheck() {
+        assertEquals(
+            listOf(
+                DebugLine("Muninn Bench", "version 0.0.0"),
+                DebugLine("Driver packages", "none checked yet", mono = false),
+            ),
+            benchLines(connected()),
+        )
+    }
+
+    @Test
+    fun benchLinesShowWhatALoadedDriverSays() {
+        val qualcomm =
+            DriverProperties(
+                driverId = 8,
+                driverVersion = (512L shl 22) or (676L shl 12) or 53,
+                driverName = "Qualcomm Technologies Inc. Adreno Vulkan Driver",
+                driverInfo = "",
+                apiVersion = (1L shl 22) or (3L shl 12) or 128,
+                vendorId = 0x5143,
+                deviceId = 0x43050a01,
+                deviceName = "Adreno (TM) 740",
+                extensions = List(113) { "VK_EXT_$it" },
+                features = emptyMap(),
+                limits = emptyMap(),
+            )
+        assertEquals(
+            DebugLine(
+                "stock",
+                "loads: Qualcomm Technologies Inc. Adreno Vulkan Driver, " +
+                    "Vulkan 1.3.128, driver 512.676.53, 113\u00A0extensions",
+            ),
+            packageLine(PackageState(STOCK_ID, null, Phase.DONE, outcome = CheckOutcome.Loads(qualcomm))),
+        )
+    }
+
+    @Test
+    fun benchLinesFollowEachPackageThroughItsCheck() {
+        val label = "k11mch1 v26.0.0_R8 Turnip_v26.0.0_R8.zip"
+        assertEquals(
+            DebugLine(label, "downloading, 12.0 of 40.0\u00A0MB"),
+            packageLine(PackageState(turnip.id, turnip, Phase.DOWNLOADING, downloadedBytes = 12_582_912)),
+        )
+        assertEquals(
+            DebugLine(label, "waiting", mono = false),
+            packageLine(PackageState(turnip.id, turnip, Phase.WAITING)),
+        )
+        assertEquals(
+            DebugLine(label, "checking", mono = false),
+            packageLine(PackageState(turnip.id, turnip, Phase.CHECKING)),
+        )
+        assertEquals(
+            DebugLine(label, "fails: the zip has no meta.json", mono = false),
+            packageLine(
+                PackageState(turnip.id, turnip, Phase.DONE, outcome = CheckOutcome.Fails("the zip has no meta.json")),
+            ),
+        )
+    }
+
+    @Test
+    fun driverPackagesFollowFrameCaptureWhenMuninnBenchIsThere() {
+        val titles = sections(bench = BenchStatus.Connecting).map { it.title }
+        assertEquals("Driver packages", titles[titles.indexOf("Frame capture") + 1])
+        assertTrue("Driver packages" !in sections().map { it.title })
     }
 }

@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import io.github.theprismsystem.muninn.benchmark.BenchStatus
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.session.CustomDriver
@@ -27,7 +28,8 @@ data class DebugSection(
  * What the app reads from the device and the catalog, for a maintainer working out why it
  * behaves as it does on someone's Thor. Detection leads, since it decides what Record offers.
  * The Players and Catalog sections use the live catalog the Record tab runs on. Frame capture
- * says whether Shizuku can read each installed player's frames.
+ * says whether Shizuku can read each installed player's frames. Driver packages, there when
+ * Muninn Bench is wired up, lists the drivers it has load-checked.
  */
 fun debugSections(
     build: BuildReport,
@@ -39,7 +41,7 @@ fun debugSections(
     val catalog = sessions.data?.catalog
     return listOf(
         DebugSection("Detection", detection(device, app, sessions)),
-        DebugSection("Frame capture", captureLines(capture)),
+        DebugSection(FRAME_CAPTURE, captureLines(capture)),
         DebugSection("Thor settings", thorLines(sessions.thor)),
         DebugSection("Your games", gamesLines(sessions.played, catalog)),
         DebugSection("Device", deviceLines(device)),
@@ -51,6 +53,21 @@ fun debugSections(
         DebugSection("App", buildLines(build, app)),
     )
 }
+
+private const val FRAME_CAPTURE = "Frame capture"
+
+/** Adds Driver packages after Frame capture, when Muninn Bench is wired up. */
+fun withDriverPackages(
+    sections: List<DebugSection>,
+    bench: BenchStatus?,
+): List<DebugSection> =
+    sections.flatMap { section ->
+        if (bench != null && section.title == FRAME_CAPTURE) {
+            listOf(section, DebugSection("Driver packages", benchLines(bench)))
+        } else {
+            listOf(section)
+        }
+    }
 
 /** The report as plain text, to paste into a message. */
 fun reportText(sections: List<DebugSection>): String =
