@@ -106,33 +106,33 @@ Expected: all pass (the app's `BenchStatusTest` reads `CONTRACT_VERSION`, so it 
 `SPONZA`, name, size and SHA-256:
 
 ```text
-background.ktx	349676	a0d1894bcb5b94447c7b5bd941bd674c91a47dd326b3a60894188487ce65e92e
-chain_texture.ktx	87564	7e6244fbff41fb99e04bf132e97c8e6d908489982d3fa14e1bb395cac5cac792
-LICENSE.md	350	7faef7881654963d67ba6f9b06c84cf192f43c93a6198656e0aec51c0abd2284
-lion.ktx	349676	c58f0fc9807f15e474328336b8a61dd78133263ae7d1ae7f3c4153eb1ee4bb5b
-spnza_bricks_a_diff.ktx	349676	fb1e9d50a36028a8eaadf1fc3dd42564f706cacff639df7abb8bfe4bffce4504
-Sponza01.bin	10714740	8abc659ba10b9b43f69d2f857e145c5f5a612ccc700cd163f92c1afa3a3fcd1b
-Sponza01.gltf	71028	2a86fdc2dc92d7c6a740682c61ec97f3101f489a06443c6823aff85bb990e5f6
-sponza_arch_diff.ktx	349676	8cfadfadefba245e48f4e31e0e7800491364244914f73c2477a0c6f040e9b9e4
-sponza_ceiling_a_diff.ktx	349676	cd8947b86e44660b2fc38318e53ef78c5490ec55efb69e45a6d739d085a4b3b2
-sponza_column_a_diff.ktx	349676	723aff8d09cc731f2637f53b8d73855c4ab72ae2be10836eee7b98d05e160b14
-sponza_column_b_diff.ktx	349676	76fe3a88277587e907e0b803ec2cb0f361b1347168fc62ff04f4cb83087b7eee
-sponza_column_c_diff.ktx	349676	cb2b47cfc30bb6d52da7fe98a94e22edd50d4e26dab9c8a524203d6b4c15d833
-sponza_curtain_blue_diff.ktx	1398256	10876eadb8b9856c22665f72fcdfe842fffa559926197041d872c9b2e96e3b96
-sponza_curtain_diff.ktx	1398256	90114be88172a7e3c76206b9846746f9fc77f43a025efb56a90c539a3dff5206
-sponza_curtain_green_diff.ktx	1398256	bebb806a76ca7794c76fb7dbfa5cfe581954ff7ca070d0081f718aa26f3d9cee
-sponza_details_diff.ktx	349676	ea988f1f176282e63a4619b010a79ff9d6e1cb11fcbce29c4e04f1e57318af8d
-sponza_fabric_blue_diff.ktx	349676	95507ba5c9ee16dccb849596a3e58b58f84913910cee2e864bb4edcb6b6c805e
-sponza_fabric_diff.ktx	349676	6c96fb23c4d2a0486c2b8f24e0edf5f23a3db083695c6aa29e96ddd2504c202e
-sponza_fabric_green_diff.ktx	349676	7bfa8c3baeb636e5c6b37889bed0db1bf1f4e993ec4789baa05a24fc50ec7b65
-sponza_flagpole_diff.ktx	349676	8dca4e6c89ef4242fb70596d7673e6d84acd0d6cc659c3c3a9a166c8e38ba1fd
-sponza_floor_a_diff.ktx	349676	ac8edac50b6476930228406772ea97b58b7b34f76f192e97f84ebce0b52b90cd
-sponza_roof_diff.ktx	349676	962f63d66bec3ce8e1bb4c6abdbea2e43679cc168bc265a95285778c47ce1469
-sponza_thorn_diff.ktx	87528	3209f60aef8053d9b3639e850213ff624d1c7585bd5754b4b0140b617927fb0a
-vase_dif.ktx	349676	da73ebf6752be82c1d159d09a7c777bf4966a9fcb9b6d6b1a972aa2bf8d7b3b0
-vase_hanging.ktx	349676	7e7d9c169c9fe1c4b56db2fc1a256d1ac7d96df4eaa9623e6182a1365af9dc8a
-vase_plant.ktx	349676	38db0c445c5ba41ce3b718fe2d549ef77abba8154c25c18cf31ff56d758c8a79
-vase_round.ktx	349676	94b69275631983d10a39f82c8793ff3599091901760de320a3a3818825e935fe
+background.ktx  349676  a0d1894bcb5b94447c7b5bd941bd674c91a47dd326b3a60894188487ce65e92e
+chain_texture.ktx  87564  7e6244fbff41fb99e04bf132e97c8e6d908489982d3fa14e1bb395cac5cac792
+LICENSE.md  350  7faef7881654963d67ba6f9b06c84cf192f43c93a6198656e0aec51c0abd2284
+lion.ktx  349676  c58f0fc9807f15e474328336b8a61dd78133263ae7d1ae7f3c4153eb1ee4bb5b
+spnza_bricks_a_diff.ktx  349676  fb1e9d50a36028a8eaadf1fc3dd42564f706cacff639df7abb8bfe4bffce4504
+Sponza01.bin  10714740  8abc659ba10b9b43f69d2f857e145c5f5a612ccc700cd163f92c1afa3a3fcd1b
+Sponza01.gltf  71028  2a86fdc2dc92d7c6a740682c61ec97f3101f489a06443c6823aff85bb990e5f6
+sponza_arch_diff.ktx  349676  8cfadfadefba245e48f4e31e0e7800491364244914f73c2477a0c6f040e9b9e4
+sponza_ceiling_a_diff.ktx  349676  cd8947b86e44660b2fc38318e53ef78c5490ec55efb69e45a6d739d085a4b3b2
+sponza_column_a_diff.ktx  349676  723aff8d09cc731f2637f53b8d73855c4ab72ae2be10836eee7b98d05e160b14
+sponza_column_b_diff.ktx  349676  76fe3a88277587e907e0b803ec2cb0f361b1347168fc62ff04f4cb83087b7eee
+sponza_column_c_diff.ktx  349676  cb2b47cfc30bb6d52da7fe98a94e22edd50d4e26dab9c8a524203d6b4c15d833
+sponza_curtain_blue_diff.ktx  1398256  10876eadb8b9856c22665f72fcdfe842fffa559926197041d872c9b2e96e3b96
+sponza_curtain_diff.ktx  1398256  90114be88172a7e3c76206b9846746f9fc77f43a025efb56a90c539a3dff5206
+sponza_curtain_green_diff.ktx  1398256  bebb806a76ca7794c76fb7dbfa5cfe581954ff7ca070d0081f718aa26f3d9cee
+sponza_details_diff.ktx  349676  ea988f1f176282e63a4619b010a79ff9d6e1cb11fcbce29c4e04f1e57318af8d
+sponza_fabric_blue_diff.ktx  349676  95507ba5c9ee16dccb849596a3e58b58f84913910cee2e864bb4edcb6b6c805e
+sponza_fabric_diff.ktx  349676  6c96fb23c4d2a0486c2b8f24e0edf5f23a3db083695c6aa29e96ddd2504c202e
+sponza_fabric_green_diff.ktx  349676  7bfa8c3baeb636e5c6b37889bed0db1bf1f4e993ec4789baa05a24fc50ec7b65
+sponza_flagpole_diff.ktx  349676  8dca4e6c89ef4242fb70596d7673e6d84acd0d6cc659c3c3a9a166c8e38ba1fd
+sponza_floor_a_diff.ktx  349676  ac8edac50b6476930228406772ea97b58b7b34f76f192e97f84ebce0b52b90cd
+sponza_roof_diff.ktx  349676  962f63d66bec3ce8e1bb4c6abdbea2e43679cc168bc265a95285778c47ce1469
+sponza_thorn_diff.ktx  87528  3209f60aef8053d9b3639e850213ff624d1c7585bd5754b4b0140b617927fb0a
+vase_dif.ktx  349676  da73ebf6752be82c1d159d09a7c777bf4966a9fcb9b6d6b1a972aa2bf8d7b3b0
+vase_hanging.ktx  349676  7e7d9c169c9fe1c4b56db2fc1a256d1ac7d96df4eaa9623e6182a1365af9dc8a
+vase_plant.ktx  349676  38db0c445c5ba41ce3b718fe2d549ef77abba8154c25c18cf31ff56d758c8a79
+vase_round.ktx  349676  94b69275631983d10a39f82c8793ff3599091901760de320a3a3818825e935fe
 ```
 
 - [ ] **Step 1: Write the failing tests** with `TestServer` serving two made-up files (`a.bin`, `b.gltf`) whose `SceneFile` entries carry their real SHA-256:
@@ -507,7 +507,7 @@ Expected: all pass, the existing capture and recorder tests included.
 - Produces:
   - `fun benchmarkVisits(report: BenchReport?, work: WorkDescription = WorkDescription()): List<SceneVisit>`: the phone's own driver, every package whose outcome is `Loads` in the report's order, then the phone's own driver again, so the two stock visits show whether the driver caches were emptied.
   - `data class VisitLine(label: String, stage: VisitStage?, outcome: VisitOutcome?)` (label "stock" or the package's name); `data class BenchmarkState(running: Boolean, lines: List<VisitLine>)`; `class BenchmarkRun(run: suspend (SceneVisit, (VisitStage) -> Unit) -> VisitOutcome, publish: (BenchmarkState) -> Unit)`, given `SceneRun::run` with `suspend fun run(visits: List<SceneVisit>)`: lines start waiting, each visit runs in turn, and cancelling stops after clearing the current visit.
-  - `fun benchmarkLines(state: BenchmarkState?, canDrawOverApps: Boolean): List<DebugLine>` and `withSceneBenchmark(sections, lines)`, a "Scene benchmark" section right after "Driver packages". Lines: "Scene", "Sponza, CC BY 3.0"; per visit its label and one of "waiting", "downloading the scene, 5.0 of 20.8 MB" (the app's MB are MiB), "loading", "first pass, warming up", "first pass, measuring", "steady pass, measuring", "58.9 fps, 1% low 41.2, 3.0 stutters a minute, GPU 9.8 ms, 96 pipelines, 615 to 680 MHz" (with ", throttled" when a pass was), or "fails: <reason>". The fps, 1% low and GPU time are the steady pass's, the stutters and pipelines the first pass's, and the clock range covers both. Without the overlay permission one line says "Muninn needs permission to draw over other apps to start each visit". Prose values use `mono = false`.
+  - `fun benchmarkLines(state: BenchmarkState?, canDrawOverApps: Boolean): List<DebugLine>` and `withSceneBenchmark(sections, lines)`, a "Scene benchmark" section right after "Driver packages". Lines: "Scene", "Sponza, CC BY 3.0"; per visit its label and one of "waiting", "downloading the scene, 5.0 of 20.8 MB" (the app's MB are MiB), "loading", "first pass, warming up", "first pass, measuring", "steady pass, measuring", "58.9 fps, 1% low 41.2, 3.0 stutters a minute, GPU 9.8 ms, 96 pipelines, 615 to 680 MHz" (with ", throttled" when a pass was), or `fails: <reason>`. The fps, 1% low and GPU time are the steady pass's, the stutters and pipelines the first pass's, and the clock range covers both. Without the overlay permission one line says "Muninn needs permission to draw over other apps to start each visit". Prose values use `mono = false`.
   - `AndroidBenchLink(context, benchPackage)`: binds `BenchService` itself for as long as the run lasts, apart from the activity's `BenchConnection`. `prepare` sends `MSG_PREPARE` with its own reply Messenger and returns at `Ready` or `Failed`; 60 seconds without a state give `Failed("Muninn Bench stopped answering")` and a dropped connection `Failed("Muninn Bench stopped")`. `clear` sends `MSG_CLEAR`. `launch` makes a Messenger on the main looper, starts `VISIT_ACTIVITY` with `FLAG_ACTIVITY_NEW_TASK` on `Display.DEFAULT_DISPLAY`, links to the death of `Started`'s `replyTo` (a `RemoteException` from `linkToDeath` means it already died) and posts `Died` through the same Handler, so an event that arrived first is read first. An exception from `startActivity` becomes `NotStarted(<message>)`. Muninn holds the overlay permission, which lets it start each visit while its own activity is behind the scene.
   - `BenchmarkService`, a foreground service like `RunService`, runs `BenchmarkRun` in its own scope with the shared `Recorders` capture and shell, publishes to a process-wide `StateFlow<BenchmarkState>`, and stops itself when the run ends or Stop is pressed.
 
