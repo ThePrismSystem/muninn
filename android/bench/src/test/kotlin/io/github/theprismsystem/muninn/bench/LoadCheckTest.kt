@@ -37,5 +37,6 @@ class LoadCheckTest {
         val unreadable = CheckOutcome.Fails("the load check answered with something unreadable")
         assertEquals(unreadable, LoadCheck.parse("{ not json"))
         assertEquals(unreadable, LoadCheck.parse("""{"driverId":8}"""))
+        assertEquals(unreadable, LoadCheck.parse("[]"))
     }
 }

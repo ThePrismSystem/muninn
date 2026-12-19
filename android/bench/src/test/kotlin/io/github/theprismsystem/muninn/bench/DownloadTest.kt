@@ -6,6 +6,7 @@ import org.junit.rules.TemporaryFolder
 import java.security.MessageDigest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 class DownloadTest {
     @get:Rule
@@ -79,5 +80,12 @@ class DownloadTest {
                 download(server.url("/missing.zip"), into(), 1_000, null) {},
             )
         }
+    }
+
+    @Test
+    fun aServerThatIsGoneFails() {
+        val url = TestServer().use { it.url("/p.zip") }
+        assertIs<DownloadResult.Failed>(download(url, into(), 1_000, null) {})
+        assertFalse(into().exists())
     }
 }

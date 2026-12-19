@@ -24,8 +24,17 @@ class PackageStoreTest {
             "%02x".format(it)
         }
 
-    private val fetch: (String, File, Long, String?, (Long) -> Unit) -> DownloadResult = { _, into, _, _, progress ->
+    private var refuse: String? = null
+
+    private val fetch: (String, File, Long, String?, (Long) -> Unit) -> DownloadResult = fetch@{
+        _,
+        into,
+        _,
+        _,
+        progress,
+        ->
         fetches += 1
+        refuse?.let { return@fetch DownloadResult.Failed(it) }
         into.parentFile.mkdirs()
         into.writeBytes(served)
         progress(served.size.toLong())
@@ -92,5 +101,12 @@ class PackageStoreTest {
         folder.root.resolve("drivers/index.json").writeText("{ not json")
         assertNull(store().outcome(ref()))
         assertIs<Prepared.Ready>(store().prepare(ref()) {})
+    }
+
+    @Test
+    fun aFailedDownloadFailsThePackageAndKeepsNothing() {
+        refuse = "HTTP 404"
+        assertEquals(Prepared.Failed("HTTP 404"), store().prepare(ref()) {})
+        assertNull(store().outcome(ref()))
     }
 }

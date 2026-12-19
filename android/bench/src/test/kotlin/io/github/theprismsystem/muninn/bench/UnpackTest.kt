@@ -14,8 +14,9 @@ class UnpackTest {
     private fun unpacked(
         zip: ByteArray,
         maxBytes: Long = 1L shl 30,
+        name: String = "p.zip",
     ): Pair<UnpackResult, java.io.File> {
-        val file = folder.newFile("p.zip").apply { writeBytes(zip) }
+        val file = folder.newFile(name).apply { writeBytes(zip) }
         val into = folder.root.resolve("out")
         return unpack(file, into, maxBytes) to into
     }
@@ -82,5 +83,40 @@ class UnpackTest {
         val meta = assertIs<UnpackResult.Unpacked>(result).meta
         assertEquals(35, meta.minApi)
         assertEquals("Mesa", meta.vendor)
+    }
+
+    @Test
+    fun refusesAFileThatIsntAZip() {
+        val file = folder.newFile("p.zip").apply { writeText("not a zip") }
+        val result = assertIs<UnpackResult.Failed>(unpack(file, folder.root.resolve("out"), 1L shl 30))
+        assertTrue(result.reason.startsWith("the zip doesn't open"))
+    }
+
+    @Test
+    fun refusesAnAbsoluteOrBackslashPath() {
+        val escapes = UnpackResult.Failed("a file in the zip points outside its folder")
+        assertEquals(escapes, unpacked(zipOf("meta.json" to meta("x.so"), "/x.so" to fakeLibrary)).first)
+        assertEquals(
+            escapes,
+            unpacked(zipOf("meta.json" to meta("x.so"), "a\\..\\..\\x.so" to fakeLibrary), 1L shl 30, "q.zip").first,
+        )
+    }
+
+    @Test
+    fun refusesFilesSplitAcrossFolders() {
+        val (result, _) = unpacked(zipOf("a/meta.json" to meta("vulkan.fake.so"), "b/vulkan.fake.so" to fakeLibrary))
+        assertEquals(UnpackResult.Failed("the zip has no meta.json"), result)
+    }
+
+    @Test
+    fun refusesMetaThatDoesntParseOrNamesABlankLibrary() {
+        assertEquals(
+            UnpackResult.Failed("meta.json doesn't parse"),
+            unpacked(zipOf("meta.json" to "{ not json".toByteArray())).first,
+        )
+        assertEquals(
+            UnpackResult.Failed("meta.json names no library"),
+            unpacked(zipOf("meta.json" to meta(" ")), 1L shl 30, "q.zip").first,
+        )
     }
 }
