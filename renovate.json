@@ -10,6 +10,9 @@
   "minimumReleaseAge": "7 days",
   "prConcurrentLimit": 10,
   "platformCommit": "enabled",
+  "git-submodules": {
+    "enabled": true
+  },
   "vulnerabilityAlerts": {
     "labels": ["security"],
     "minimumReleaseAge": null

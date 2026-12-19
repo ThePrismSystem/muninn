@@ -1,3 +1,6 @@
 name: codeql config
 queries:
   - uses: security-extended
+# Vendored code, pinned as a submodule and updated by Renovate.
+paths-ignore:
+  - android/third_party

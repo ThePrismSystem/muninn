@@ -24,6 +24,25 @@ android {
         versionCode = 1
         versionName = "0.0.0"
         manifestPlaceholders["benchPermission"] = benchPermission
+        // arm64 is the Thor; x86_64 is the emulator, which checks its own driver only.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += "-DADRENOTOOLS_DIR=$rootDir/third_party/libadrenotools"
+                cppFlags += "-std=c++20"
+            }
+        }
+    }
+
+    ndkVersion = "30.0.16248370"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
 
     buildTypes {

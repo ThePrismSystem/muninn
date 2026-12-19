@@ -42,6 +42,8 @@ out/
 .gradle/
 .kotlin/
 android/**/build/
+# CMake's working folder for Muninn Bench's native code.
+android/**/.cxx/
 local.properties
 *.jks
 *.keystore
