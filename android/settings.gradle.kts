@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "muninn"
 include(":app")
+include(":bench-contract")
