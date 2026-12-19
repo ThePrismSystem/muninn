@@ -177,6 +177,12 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
     VkPhysicalDevicePushDescriptorPropertiesKHR push{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PUSH_DESCRIPTOR_PROPERTIES_KHR};
     VkPhysicalDeviceGraphicsPipelineLibraryPropertiesEXT library{
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT};
+    VkPhysicalDeviceDescriptorIndexingProperties indexing{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES};
+    VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT libraryFeatures{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT};
+    VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT vertexInput{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_INPUT_DYNAMIC_STATE_FEATURES_EXT};
     VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
     VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
     VkPhysicalDeviceVulkan12Features features12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
@@ -195,14 +201,28 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
             *next = &push;
             next = &push.pNext;
         }
-        if (has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME))
+        if (has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME)) {
             *next = &library;
-        load<PFN_vkGetPhysicalDeviceProperties2>(gipa, instance, "vkGetPhysicalDeviceProperties2")(gpu, &properties);
-        if (v12) {
-            features.pNext = &features12;
-            if (v13)
-                features12.pNext = &features13;
+            next = &library.pNext;
         }
+        if (v12)
+            *next = &indexing;
+        load<PFN_vkGetPhysicalDeviceProperties2>(gipa, instance, "vkGetPhysicalDeviceProperties2")(gpu, &properties);
+        next = &features.pNext;
+        if (v12) {
+            *next = &features12;
+            next = &features12.pNext;
+            if (v13) {
+                *next = &features13;
+                next = &features13.pNext;
+            }
+        }
+        if (has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME)) {
+            *next = &libraryFeatures;
+            next = &libraryFeatures.pNext;
+        }
+        if (has(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME))
+            *next = &vertexInput;
         load<PFN_vkGetPhysicalDeviceFeatures2>(gipa, instance, "vkGetPhysicalDeviceFeatures2")(gpu, &features);
     } else {
         properties.properties = basic;
@@ -225,6 +245,14 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
         {"dynamicRendering", v13 && features13.dynamicRendering},
         {"synchronization2", v13 && features13.synchronization2},
         {"maintenance4", v13 && features13.maintenance4},
+        {"descriptorBindingSampledImageUpdateAfterBind",
+         v12 && features12.descriptorBindingSampledImageUpdateAfterBind},
+        {"runtimeDescriptorArray", v12 && features12.runtimeDescriptorArray},
+        {"descriptorBindingPartiallyBound", v12 && features12.descriptorBindingPartiallyBound},
+        {"graphicsPipelineLibrary",
+         has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) && libraryFeatures.graphicsPipelineLibrary},
+        {"vertexInputDynamicState",
+         has(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME) && vertexInput.vertexInputDynamicState},
     };
     std::vector<std::pair<const char *, long long>> limitList = {
         {"maxPushDescriptors", has(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME) ? push.maxPushDescriptors : 0},
@@ -232,6 +260,8 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
         {"maxBoundDescriptorSets", properties.properties.limits.maxBoundDescriptorSets},
         {"graphicsPipelineLibraryFastLinking",
          has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) && library.graphicsPipelineLibraryFastLinking ? 1 : 0},
+        {"maxDescriptorSetUpdateAfterBindSampledImages",
+         v12 ? static_cast<long long>(indexing.maxDescriptorSetUpdateAfterBindSampledImages) : 0},
     };
 
     auto queueFamilies =
