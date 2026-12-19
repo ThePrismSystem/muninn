@@ -16,9 +16,16 @@ import io.github.theprismsystem.muninn.bench.contract.CONTRACT_VERSION
 import io.github.theprismsystem.muninn.bench.contract.CheckRequest
 import io.github.theprismsystem.muninn.bench.contract.KEY_JSON
 import io.github.theprismsystem.muninn.bench.contract.MSG_CHECK
+import io.github.theprismsystem.muninn.bench.contract.MSG_CLEAR
+import io.github.theprismsystem.muninn.bench.contract.MSG_PREPARE
+import io.github.theprismsystem.muninn.bench.contract.MSG_PREPARING
 import io.github.theprismsystem.muninn.bench.contract.MSG_REPORT
 import io.github.theprismsystem.muninn.bench.contract.MSG_STATE
 import io.github.theprismsystem.muninn.bench.contract.PackageState
+import io.github.theprismsystem.muninn.bench.contract.PrepareState
+import io.github.theprismsystem.muninn.bench.contract.SceneVisit
+import io.github.theprismsystem.muninn.bench.scene.SceneStore
+import io.github.theprismsystem.muninn.bench.visit.ScenePreparation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,8 +36,9 @@ import kotlinx.coroutines.launch
 /**
  * The service Muninn binds. MSG_CHECK starts a check of the packages it names unless one is
  * running; MSG_STATE asks for the state. Each answer, and each change while a check runs, goes to
- * the last Messenger that asked. A running check keeps the service started, so it outlives Muninn
- * unbinding while its screen is recreated.
+ * the last Messenger that asked. MSG_PREPARE gets a visit's scene and driver ready, answering its
+ * own sender; MSG_CLEAR ends any visit. A running check or preparation keeps the service started,
+ * so it outlives Muninn unbinding while its screen is recreated.
  */
 @DeviceOnly
 class BenchService : Service() {
@@ -49,12 +57,20 @@ class BenchService : Service() {
     }
 
     private fun handle(message: Message): Boolean {
+        when (message.what) {
+            MSG_PREPARE -> prepare(message)
+            MSG_CLEAR -> AndroidVisitHost(this).kill()
+            else -> report(message)
+        }
+        return true
+    }
+
+    private fun report(message: Message) {
         message.replyTo?.let { replyTo = it }
         if (message.what == MSG_CHECK && running == null) {
             request(message)?.takeIf { it.contractVersion == CONTRACT_VERSION }?.let { start(it) }
         }
         if (message.what == MSG_CHECK || message.what == MSG_STATE) send()
-        return true
     }
 
     private fun request(message: Message): CheckRequest? =
@@ -63,6 +79,62 @@ class BenchService : Service() {
         } catch (_: IllegalArgumentException) {
             null
         }
+
+    private fun prepare(message: Message) {
+        val asker = message.replyTo ?: return
+        val visit =
+            try {
+                message.data.getString(KEY_JSON)?.let { BenchJson.decodeVisit(it) }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        when {
+            running != null -> answer(asker, PrepareState.Failed("Muninn Bench is busy"))
+            visit == null -> answer(asker, PrepareState.Failed("Muninn Bench couldn't read the visit"))
+            else -> startPreparing(visit, asker)
+        }
+    }
+
+    private fun startPreparing(
+        visit: SceneVisit,
+        asker: Messenger,
+    ) {
+        startService(Intent(this, BenchService::class.java))
+        val host = AndroidVisitHost(this)
+        val preparation =
+            ScenePreparation(
+                SceneStore(noBackupFilesDir.resolve("scene"))::prepare,
+                PackageStore(noBackupFilesDir.resolve("drivers")),
+                host::clearLeftovers,
+            )
+        running =
+            scope.launch {
+                try {
+                    val end = preparation.prepare(visit) { state -> main.post { answer(asker, state) } }
+                    main.post { answer(asker, end) }
+                } finally {
+                    main.post {
+                        running = null
+                        stopSelf()
+                    }
+                }
+            }
+    }
+
+    private fun answer(
+        asker: Messenger,
+        state: PrepareState,
+    ) {
+        val message =
+            Message.obtain(null, MSG_PREPARING).apply {
+                data = Bundle().apply { putString(KEY_JSON, BenchJson.encode(state)) }
+            }
+        try {
+            asker.send(message)
+        } catch (_: RemoteException) {
+            // Muninn has gone; the preparation finishes for the next visit.
+        }
+    }
 
     private fun start(request: CheckRequest) {
         startService(Intent(this, BenchService::class.java))
