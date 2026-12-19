@@ -302,6 +302,21 @@ class SceneTest {
         )
 
     @Test
+    fun translatedShadersNeedRoomForTheTextureIndex() {
+        val translated =
+            WorkDescription(
+                shaderShape = ShaderShape.TRANSLATED,
+                descriptors = Descriptors.PUSH,
+                bindlessTextureSlots = 64,
+            )
+        assertEquals(
+            "shaderShape TRANSLATED needs uniformBytesPerDraw of 80 or more",
+            translated.copy(uniformBytesPerDraw = 79).problem(),
+        )
+        assertNull(translated.copy(uniformBytesPerDraw = 80).problem())
+    }
+
+    @Test
     fun theBindlessSetNeedsTranslatedShaders() =
         assertEquals(
             "bindlessTextureSlots needs shaderShape TRANSLATED",

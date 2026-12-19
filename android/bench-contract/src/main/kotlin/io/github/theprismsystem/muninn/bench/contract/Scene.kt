@@ -36,6 +36,7 @@ private const val MAX_PASSES = 256
 private const val MAX_PIPELINES = 4096
 private const val MAX_SHADER_STEPS = 256
 private const val MIN_UNIFORM_BYTES = 64
+private const val TRANSLATED_MIN_UNIFORM_BYTES = 80
 private const val MAX_UNIFORM_BYTES = 65_536
 private const val MAX_SUBMITS = 16
 
@@ -223,6 +224,9 @@ data class WorkDescription(
                 "shaderShape TRANSLATED needs bindlessTextureSlots",
             (bindlessTextureSlots != 0 && shaderShape == ShaderShape.PLAIN) to
                 "bindlessTextureSlots needs shaderShape TRANSLATED",
+            // Translated shaders read the draw's texture index after its model matrix.
+            (shaderShape == ShaderShape.TRANSLATED && uniformBytesPerDraw < TRANSLATED_MIN_UNIFORM_BYTES) to
+                "shaderShape TRANSLATED needs uniformBytesPerDraw of $TRANSLATED_MIN_UNIFORM_BYTES or more",
         ).firstOrNull { it.first }?.second
 
     private fun environmentProblem(): String? =
