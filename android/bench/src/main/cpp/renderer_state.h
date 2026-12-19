@@ -4,11 +4,13 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "driver.h"
 #include "math.h"
+#include "pipeline_bank.h"
 #include "renderer.h"
 
 namespace render {
@@ -200,9 +202,10 @@ struct Renderer::State {
     VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> materialSets;
     VkPipelineLayout gbufferLayout = VK_NULL_HANDLE;
-    VkShaderModule gbufferVert = VK_NULL_HANDLE, gbufferFrag = VK_NULL_HANDLE, fullscreenVert = VK_NULL_HANDLE;
-    std::vector<VkPipeline> materialPipelines;
-    int built = 0;
+    // The translated shaders' layout: set 0 their buffers, set 1 the bindless textures.
+    VkPipelineLayout translatedLayout = VK_NULL_HANDLE;
+    VkShaderModule fullscreenVert = VK_NULL_HANDLE;
+    std::unique_ptr<render::PipelineBank> bank;
 
     // The rest of the frame, in frame_passes.cpp.
     render::Image shadowMap, hdr;
@@ -275,7 +278,8 @@ struct Renderer::State {
     VkPipeline graphicsPipeline(const render::PipelineSpec &spec);
     void createDescriptors();
     void createGbufferPipelines();
-    VkPipeline createMaterialPipeline(int index);
+    /** What material pipeline [key] is built from, for the bank; safe on any thread. */
+    render::PipelineDescription describePipeline(const render::PipelineKey &key) const;
     void createSlots();
     int passCount() const;
     std::vector<render::Pass> framePasses(int pipelinesInUse, uint32_t &image);

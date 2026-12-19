@@ -10,6 +10,7 @@
 #include "frame_plan.h"
 #include "gpu_time.h"
 #include "renderer_state.h"
+#include "shaders.h"
 
 using namespace render;
 
@@ -829,43 +830,72 @@ void Renderer::State::createDescriptors() {
 }
 
 void Renderer::State::createGbufferPipelines() {
-    gbufferVert = shader(kGbufferVert, sizeof kGbufferVert);
-    gbufferFrag = shader(kGbufferFrag, sizeof kGbufferFrag);
     fullscreenVert = shader(kFullscreenVert, sizeof kFullscreenVert);
     gbufferLayout = pipelineLayout({sceneLayout, materialLayout}, 0, 0);
-    materialPipelines.assign(static_cast<size_t>(work.pipelines), VK_NULL_HANDLE);
+    BankSettings settings;
+    settings.libraries = work.pipelineLibraries != 0;
+    settings.backgroundThreads = work.backgroundThreads;
+    settings.compileSlots = work.compileSlots;
+    settings.prewarmThreads = work.prewarmThreads;
+    bank = std::make_unique<PipelineBank>(vk, device, settings,
+                                          [this](const PipelineKey &key) { return describePipeline(key); });
+    // Before the layouts it builds with are destroyed.
+    cleanup.push_back([this] { bank.reset(); });
+    // The base set: a driver with prewarm threads compiles it during the warm-up, one without on
+    // first need.
+    std::vector<PipelineKey> base;
+    for (int material = 0; material < work.basePipelines; ++material)
+        base.push_back({static_cast<uint16_t>(material), 0, 0});
+    bank->prewarm(base);
 }
 
-VkPipeline Renderer::State::createMaterialPipeline(int index) {
-    VkSpecializationMapEntry entries[2] = {{0, 0, sizeof(int32_t)}, {1, sizeof(int32_t), sizeof(int32_t)}};
-    int32_t constants[2] = {index, work.shaderSteps};
-    VkSpecializationInfo specialization{2, entries, sizeof constants, constants};
-    VkVertexInputBindingDescription binding{0, static_cast<uint32_t>(kVertexBytes), VK_VERTEX_INPUT_RATE_VERTEX};
-    VkVertexInputAttributeDescription attributes[] = {
+namespace {
+
+template <typename T>
+void constant(std::vector<VkSpecializationMapEntry> &entries, std::vector<uint8_t> &data, uint32_t id, T value) {
+    entries.push_back({id, static_cast<uint32_t>(data.size()), sizeof(T)});
+    const auto *bytes = reinterpret_cast<const uint8_t *>(&value);
+    data.insert(data.end(), bytes, bytes + sizeof(T));
+}
+
+} // namespace
+
+PipelineDescription Renderer::State::describePipeline(const PipelineKey &key) const {
+    PipelineDescription d;
+    int material = key.material;
+    if (work.shaderShape == kTranslatedShaders) {
+        int kilobytes = moduleKilobytes(material, work.shaderKilobytesMin, work.shaderKilobytesMax);
+        // One vertex module per material, so its prepass and its G-buffer draw compute the same
+        // depth; a fragment module per material and variant, so every pipeline's differs.
+        d.vertexCode = withSeed(translatedModule(Stage::Vertex, kilobytes), seedFor(material));
+        Stage fragmentStage = key.variant == 0 ? Stage::Fragment : Stage::DepthFragment;
+        d.fragmentCode = withSeed(translatedModule(fragmentStage, kilobytes), seedFor(material, key.variant));
+        auto drawVec4s = static_cast<int32_t>(work.uniformBytes / 16);
+        constant<VkBool32>(d.vertexEntries, d.vertexConstants, 0, VK_TRUE);
+        constant<int32_t>(d.vertexEntries, d.vertexConstants, 2, drawVec4s);
+        // Even materials always pass the alpha test, odd ones test greater or equal against 0.
+        constexpr uint32_t always = 7, greaterOrEqual = 6;
+        constant<uint32_t>(d.fragmentEntries, d.fragmentConstants, 1, material % 2 == 0 ? always : greaterOrEqual);
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 2, drawVec4s);
+        d.layout = translatedLayout;
+    } else {
+        d.vertexCode.assign(std::begin(kGbufferVert), std::end(kGbufferVert));
+        d.fragmentCode.assign(std::begin(kGbufferFrag), std::end(kGbufferFrag));
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 0, material);
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 1, work.shaderSteps);
+        d.layout = gbufferLayout;
+    }
+    d.bindings = {{0, static_cast<uint32_t>(kVertexBytes), VK_VERTEX_INPUT_RATE_VERTEX}};
+    d.attributes = {
         {0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
         {1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12},
         {2, 0, VK_FORMAT_R32G32_SFLOAT, 24},
     };
-    VkPipelineVertexInputStateCreateInfo input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-    input.vertexBindingDescriptionCount = 1;
-    input.pVertexBindingDescriptions = &binding;
-    input.vertexAttributeDescriptionCount = 3;
-    input.pVertexAttributeDescriptions = attributes;
-    PipelineSpec spec;
-    spec.vertex = gbufferVert;
-    spec.fragment = gbufferFrag;
-    spec.specialization = &specialization;
-    spec.input = &input;
-    spec.colorAttachments = 2;
-    spec.depthTest = true;
-    spec.depthWrite = true;
-    spec.layout = gbufferLayout;
-    spec.renderPass = gbufferPasses[1][0];
-    spec.colorFormats = {kAlbedoFormat, kNormalFormat};
-    spec.depthFormat = kDepthFormat;
-    VkPipeline pipeline = graphicsPipeline(spec);
-    built += 1;
-    return pipeline;
+    d.dynamicStates = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+    d.renderPass = dynamic() ? VK_NULL_HANDLE : gbufferPasses[1][0];
+    d.colorFormats = {kAlbedoFormat, kNormalFormat};
+    d.depthFormat = kDepthFormat;
+    return d;
 }
 
 void Renderer::State::createSlots() {
@@ -965,11 +995,13 @@ void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipe
     VkPipeline bound = VK_NULL_HANDLE;
     int boundTexture = -1;
     for (size_t d = first; d < end; ++d) {
-        auto index = static_cast<size_t>(static_cast<int>(d) % pipelinesInUse);
-        if (materialPipelines[index] == VK_NULL_HANDLE)
-            materialPipelines[index] = createMaterialPipeline(static_cast<int>(index));
-        if (materialPipelines[index] != bound) {
-            bound = materialPipelines[index];
+        auto material = static_cast<uint16_t>(static_cast<int>(d) % pipelinesInUse);
+        // A pipeline still building in the background skips its draws until it's ready.
+        VkPipeline pipeline = bank->get({material, 0, 0});
+        if (pipeline == VK_NULL_HANDLE)
+            continue;
+        if (pipeline != bound) {
+            bound = pipeline;
             vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, bound);
         }
         const DrawInfo &draw = draws[d];
@@ -1035,7 +1067,7 @@ Renderer::~Renderer() = default;
 
 const std::string &Renderer::propertiesJson() const { return state->json; }
 
-int Renderer::pipelinesBuilt() const { return state->built; }
+int Renderer::pipelinesBuilt() const { return state->bank->built(); }
 
 int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
     State &s = *state;
