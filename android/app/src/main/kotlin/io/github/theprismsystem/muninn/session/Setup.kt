@@ -5,6 +5,7 @@ import io.github.theprismsystem.muninn.data.ConsoleEntry
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.data.PlayerEntry
 import io.github.theprismsystem.muninn.data.ThorModel
+import io.github.theprismsystem.muninn.data.family
 import io.github.theprismsystem.muninn.results.driverName
 import java.time.Instant
 import kotlin.random.Random
@@ -88,13 +89,6 @@ data class DriverChoice(
     val ref: DriverRef,
     val label: String,
 )
-
-private val GpuGroup.family: String
-    get() =
-        when (this) {
-            GpuGroup.ADRENO_740 -> "adreno-7xx"
-            GpuGroup.ADRENO_650 -> "adreno-6xx"
-        }
 
 /** Stock, then every release built for this group's GPU, each source newest first. */
 fun driverChoices(

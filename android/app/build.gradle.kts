@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(project(":bench-contract"))
 
     // The contract module's coverage counts in this report.
     kover(project(":bench-contract"))
