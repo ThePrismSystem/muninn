@@ -54,18 +54,21 @@ export function testCatalog(): Catalog {
         name: "Mr. Purple Turnip",
         repository: "MrPurple666/purple-turnip",
         gpuFamilies: ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
+        packageRules: [],
       },
       {
         id: "k11mch1",
         name: "K11MCH1",
         repository: "K11MCH1/AdrenoToolsDrivers",
         gpuFamilies: ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
+        packageRules: [],
       },
       {
         id: "whitebelyash-turnip-ci",
         name: "whitebelyash Turnip CI",
         repository: "whitebelyash/AdrenoToolsDrivers",
         gpuFamilies: ["adreno-8xx"],
+        packageRules: [],
       },
     ],
     thorModels: [
