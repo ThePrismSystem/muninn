@@ -402,15 +402,6 @@ shared/    Submission and dataset schemas used by api, scoring and site
 
 ## Later: the built-in benchmark
 
-Because players load drivers through libadrenotools, Muninn can load them the same
-way. That means a benchmark inside the app could run against every installed driver in
-one session with no manual switching. Candidate tests cover what drivers differ on:
-shader compile time, draw-call overhead, heavy pixel shading, render target switches,
-texture uploads and compute. Weighting the results for each player would give a
-driver profile.
-
-It can't reproduce each player's own driver-specific code paths, so it's an estimate.
-The real runs from v1 can show which tests actually predict each player's results.
-Its score would appear next to the real results and fill in where real data is thin.
-Recorded traces of real games would be more faithful, but they contain the game's own
-files and can't be published. This gets its own design once v1 is collecting data.
+The benchmark has its own design in `2026-12-19-muninn-benchmark-design.md`: a game-like
+scene drawn on every driver package the owner ticks, the way each player draws it, in a
+second app so driver code never runs as Muninn.
