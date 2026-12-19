@@ -209,6 +209,15 @@ data class WorkDescription(
                 "renderApi DYNAMIC_RENDERING needs generalLayouts",
             (vertexInput == VertexInput.DYNAMIC && !dynamicState) to "vertexInput DYNAMIC needs dynamicState",
             (resetDepthStencilPerPass && !dynamicState) to "resetDepthStencilPerPass needs dynamicState",
+            // The plain shaders' set 0 holds a dynamic uniform buffer, which a push descriptor set can't.
+            (descriptors != Descriptors.MATERIAL_SETS && shaderShape == ShaderShape.PLAIN) to
+                "descriptors $descriptors needs shaderShape TRANSLATED",
+            (shaderShape == ShaderShape.TRANSLATED && descriptors == Descriptors.MATERIAL_SETS) to
+                "shaderShape TRANSLATED needs descriptors PUSH or SETS_PER_DRAW",
+            (shaderShape == ShaderShape.TRANSLATED && bindlessTextureSlots == 0) to
+                "shaderShape TRANSLATED needs bindlessTextureSlots",
+            (bindlessTextureSlots != 0 && shaderShape == ShaderShape.PLAIN) to
+                "bindlessTextureSlots needs shaderShape TRANSLATED",
         ).firstOrNull { it.first }?.second
 
     private fun environmentProblem(): String? =

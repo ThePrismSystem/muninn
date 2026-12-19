@@ -197,7 +197,8 @@ class SceneTest {
         val slots = "bindlessTextureSlots must be 0 or from 64 to 1048576"
         assertEquals(slots, plain.copy(bindlessTextureSlots = 63).problem())
         assertEquals(slots, plain.copy(bindlessTextureSlots = 1_048_577).problem())
-        assertNull(plain.copy(bindlessTextureSlots = 64).problem())
+        val translated = plain.copy(shaderShape = ShaderShape.TRANSLATED, descriptors = Descriptors.PUSH)
+        assertNull(translated.copy(bindlessTextureSlots = 64).problem())
     }
 
     @Test
@@ -273,6 +274,39 @@ class SceneTest {
         val visit = SceneVisit(CONTRACT_VERSION, null, work)
         assertEquals(visit, BenchJson.decodeVisit(BenchJson.encode(visit)))
     }
+
+    @Test
+    fun pushedAndPerDrawSetsNeedTranslatedShaders() {
+        assertEquals(
+            "descriptors PUSH needs shaderShape TRANSLATED",
+            WorkDescription(descriptors = Descriptors.PUSH).problem(),
+        )
+        assertEquals(
+            "descriptors SETS_PER_DRAW needs shaderShape TRANSLATED",
+            WorkDescription(descriptors = Descriptors.SETS_PER_DRAW).problem(),
+        )
+    }
+
+    @Test
+    fun translatedShadersNeedPushedOrPerDrawSets() =
+        assertEquals(
+            "shaderShape TRANSLATED needs descriptors PUSH or SETS_PER_DRAW",
+            WorkDescription(shaderShape = ShaderShape.TRANSLATED, bindlessTextureSlots = 64).problem(),
+        )
+
+    @Test
+    fun translatedShadersNeedTheBindlessSet() =
+        assertEquals(
+            "shaderShape TRANSLATED needs bindlessTextureSlots",
+            WorkDescription(shaderShape = ShaderShape.TRANSLATED, descriptors = Descriptors.PUSH).problem(),
+        )
+
+    @Test
+    fun theBindlessSetNeedsTranslatedShaders() =
+        assertEquals(
+            "bindlessTextureSlots needs shaderShape TRANSLATED",
+            WorkDescription(bindlessTextureSlots = 64).problem(),
+        )
 
     @Test
     fun theContractIsVersion3() = assertEquals(3, CONTRACT_VERSION)
