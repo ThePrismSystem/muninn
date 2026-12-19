@@ -394,9 +394,9 @@ per-game rules. Nothing is sent.
   is a visit with no passes. It holds nothing of Muninn's: no key, no sessions, no identity.
 - **The contract between the apps:** a small Kotlin library module both apps use, holding the
   messages (what to fetch, a work description, load-check results, visit progress and
-  results) and their JSON form. Muninn starts Muninn Bench's activities by explicit intent;
-  Muninn Bench answers through a service in Muninn guarded by a signature-level permission,
-  so only an app signed with Muninn's key can reach it.
+  results) and their JSON form. Muninn binds to a service in Muninn Bench guarded by a
+  signature-level permission, so only an app signed with Muninn's key can reach it, and the
+  answers come back over that binding. Visits start by explicit intent.
 - **Native renderer** (C++, in Muninn Bench): loads the driver through libadrenotools, reads
   the scene, and draws it as a work description says: passes, draws, pipelines, descriptors,
   barriers, queries, submits, sync and present mode. It knows nothing of players.
