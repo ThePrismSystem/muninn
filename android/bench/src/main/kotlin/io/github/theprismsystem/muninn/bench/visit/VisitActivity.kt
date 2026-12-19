@@ -87,11 +87,12 @@ class VisitActivity :
             return
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(SurfaceView(this).also { it.holder.addCallback(this) })
+        // The window has its decor, and so an insets controller, once it has content.
         window.insetsController?.let {
             it.hide(WindowInsets.Type.systemBars())
             it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        setContentView(SurfaceView(this).also { it.holder.addCallback(this) })
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {

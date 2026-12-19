@@ -69,6 +69,7 @@ private class FakeThor(
 ) : Shell {
     var listed = true
     var unavailable = false
+    var firstFrameNs = 0L
     var gapAtNs: Long? = null
     var thermal: (Long) -> String = { "0\n" }
 
@@ -90,6 +91,7 @@ private class FakeThor(
         val frames =
             ((drawn - HISTORY + 1).coerceAtLeast(1)..drawn)
                 .map { it * FRAME_NS }
+                .filter { it >= firstFrameNs }
                 .filter { gap == null || it <= gap || it > gap + GAP_NS }
         val rows = List(HISTORY - frames.size) { "0\t0\t0" } + frames.map { "${it - 1}\t$it\t${it - 1}" }
         return "$FRAME_NS\n" + rows.joinToString("") { "$it\n" } + "\n"
@@ -351,5 +353,28 @@ class SceneRunTest {
                 }
             assertEquals(VisitOutcome.Failed("Shizuku stopped answering"), sceneRun(bench, thor).run(VISIT) {})
             assertEquals(1, bench.clears)
+        }
+
+    @Test
+    fun aFirstFrameAfterTheWarmUpIsStillFound() =
+        runTest {
+            // A driver compiling its first pipelines draws nothing until 15 s in, so the visit
+            // says it is measuring late, from a start 5 s before.
+            val thor = FakeThor { now() }.apply { firstFrameNs = 15 * NS_PER_SECOND }
+            val bench =
+                FakeBench(this) {
+                    it.event(SceneEvent.Started)
+                    it.event(SceneEvent.Loaded(PROPERTIES))
+                    it.event(SceneEvent.Warming(PassKind.FIRST, 0))
+                    delay(15_000)
+                    it.event(SceneEvent.Measuring(PassKind.FIRST, WARM_UP_MS * NS_PER_MS, 50 * NS_PER_SECOND))
+                    delay(35_000)
+                    it.event(SceneEvent.PassDone(PassKind.FIRST, 2_100, 8_000_000, 24))
+                    wholeVisit(it, passes = listOf(PassKind.STEADY), done = false)
+                    it.event(SceneEvent.Done)
+                }
+            val measured = assertIs<VisitOutcome.Measured>(sceneRun(bench, thor).run(VISIT) {})
+            assertEquals(false, measured.first.capture.complete)
+            assertEquals(true, measured.steady.capture.complete)
         }
 }

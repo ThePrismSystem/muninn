@@ -26,11 +26,14 @@ import io.github.theprismsystem.muninn.app.CaptureProbe
 import io.github.theprismsystem.muninn.app.DebugLine
 import io.github.theprismsystem.muninn.app.DebugSection
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.benchmarkLines
 import io.github.theprismsystem.muninn.app.debugSections
 import io.github.theprismsystem.muninn.app.reportText
 import io.github.theprismsystem.muninn.app.withDriverPackages
+import io.github.theprismsystem.muninn.app.withSceneBenchmark
 import io.github.theprismsystem.muninn.bench.contract.PackageRef
 import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.BenchmarkState
 import io.github.theprismsystem.muninn.benchmark.newestPackages
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.device.AppReport
@@ -61,10 +64,18 @@ class DebugTools(
     val bench: BenchTools? = null,
 )
 
-/** Muninn Bench's state, and a call that asks it to load-check packages. */
+/**
+ * Muninn Bench's state, and a call that asks it to load-check packages; the scene benchmark's
+ * state and the calls that start and stop it.
+ */
 class BenchTools(
     val status: StateFlow<BenchStatus>,
     val check: (List<PackageRef>) -> Unit,
+    val benchmark: StateFlow<BenchmarkState>,
+    val startBenchmark: () -> Unit,
+    val stopBenchmark: () -> Unit,
+    /** Android lets Muninn start each visit from behind it only with this permission. */
+    val canDrawOverApps: () -> Boolean,
 )
 
 /** Debug builds only: the device, detection and catalog facts, read once when the screen opens. */
@@ -88,10 +99,17 @@ fun DebugScreen(
             ?.status
             ?.collectAsStateWithLifecycle()
             ?.value
+    // Scene benchmark follows each visit of a run as it goes.
+    val benchmark =
+        tools.bench
+            ?.benchmark
+            ?.collectAsStateWithLifecycle()
+            ?.value
     val sections =
-        remember(read, bench, state, sessions) {
+        remember(read, bench, benchmark, state, sessions) {
             read?.let { (device, capture) ->
-                withDriverPackages(debugSections(tools.build, device, state, sessions, capture), bench)
+                val report = withDriverPackages(debugSections(tools.build, device, state, sessions, capture), bench)
+                withSceneBenchmark(report, tools.bench?.let { benchmarkLines(benchmark, it.canDrawOverApps()) })
             }
         }
     // The packages come from the live catalog, the one Record runs on.
@@ -104,6 +122,11 @@ fun DebugScreen(
             tools.bench?.let { bench ->
                 { catalog?.let { bench.check(newestPackages(it, state.group)) } }
             },
+        benchmarkRunning = benchmark?.running == true,
+        onBenchmark =
+            tools.bench?.let { bench ->
+                { if (benchmark?.running == true) bench.stopBenchmark() else bench.startBenchmark() }
+            },
     )
 }
 
@@ -113,6 +136,8 @@ private fun DebugView(
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onCheckDrivers: (() -> Unit)?,
+    benchmarkRunning: Boolean,
+    onBenchmark: (() -> Unit)?,
 ) {
     val first = remember { FocusRequester() }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -121,6 +146,12 @@ private fun DebugView(
             TonalButton(stringResource(R.string.copy), onClick = onCopy, modifier = Modifier.focusRequester(first))
             TonalButton(stringResource(R.string.share), onClick = onShare)
             onCheckDrivers?.let { TonalButton(stringResource(R.string.check_drivers), onClick = it) }
+            onBenchmark?.let {
+                TonalButton(
+                    stringResource(if (benchmarkRunning) R.string.stop_benchmark else R.string.benchmark),
+                    onClick = it,
+                )
+            }
         }
         if (sections == null) {
             Text(

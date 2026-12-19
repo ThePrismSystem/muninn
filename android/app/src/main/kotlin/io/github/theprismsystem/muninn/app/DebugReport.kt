@@ -55,6 +55,7 @@ fun debugSections(
 }
 
 private const val FRAME_CAPTURE = "Frame capture"
+private const val DRIVER_PACKAGES = "Driver packages"
 
 /** Adds Driver packages after Frame capture, when Muninn Bench is wired up. */
 fun withDriverPackages(
@@ -63,7 +64,20 @@ fun withDriverPackages(
 ): List<DebugSection> =
     sections.flatMap { section ->
         if (bench != null && section.title == FRAME_CAPTURE) {
-            listOf(section, DebugSection("Driver packages", benchLines(bench)))
+            listOf(section, DebugSection(DRIVER_PACKAGES, benchLines(bench)))
+        } else {
+            listOf(section)
+        }
+    }
+
+/** Adds the Scene benchmark section after Driver packages, when there are [lines] for it. */
+fun withSceneBenchmark(
+    sections: List<DebugSection>,
+    lines: List<DebugLine>?,
+): List<DebugSection> =
+    sections.flatMap { section ->
+        if (lines != null && section.title == DRIVER_PACKAGES) {
+            listOf(section, DebugSection("Scene benchmark", lines))
         } else {
             listOf(section)
         }

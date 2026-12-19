@@ -27,6 +27,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 private const val SIGNAL_TIMEOUT_MS = 90_000L
 private const val SEARCH_INTERVAL_MS = 500L
 private const val SEARCHES_PER_SECOND = 2
+
+/** Looks once the visit says it is measuring, for a driver whose first frame came late. */
+private const val LATE_SEARCHES = 4
 private const val SAMPLE_INTERVAL_MS = 1_000L
 private const val SECONDS_PER_MINUTE = 60.0
 
@@ -210,7 +213,7 @@ class SceneRun(
                 SceneEvent.Started -> null.also { stage(VisitStage.Loading) }
                 is SceneEvent.Loaded -> null.also { properties = event.properties }
                 is SceneEvent.Warming -> warming(event)
-                is SceneEvent.Measuring -> measuring(event)
+                is SceneEvent.Measuring -> found(event)
                 is SceneEvent.PassDone -> passDone(event)
                 is SceneEvent.Failed -> VisitOutcome.Failed(event.reason)
                 SceneEvent.Done -> done()
@@ -218,17 +221,24 @@ class SceneRun(
 
         private suspend fun warming(event: SceneEvent.Warming): VisitOutcome? {
             stage(VisitStage.Warming(event.pass))
-            return try {
-                if (layer == null) layer = search()
+            return searchUnlessFound(visit.warmUpSeconds * SEARCHES_PER_SECOND)
+        }
+
+        private suspend fun found(event: SceneEvent.Measuring): VisitOutcome? =
+            searchUnlessFound(LATE_SEARCHES) ?: measuring(event)
+
+        /** Looks for the visit's layer unless it was found already; fails only when Shizuku goes. */
+        private suspend fun searchUnlessFound(tries: Int): VisitOutcome? =
+            try {
+                if (layer == null) layer = search(tries)
                 null
             } catch (_: ShellUnavailable) {
                 VisitOutcome.Failed(SHIZUKU_LOST)
             }
-        }
 
-        /** The visit's layer, looked for through the warm-up; null when it never drew. */
-        private suspend fun search(): String? {
-            repeat(visit.warmUpSeconds * SEARCHES_PER_SECOND) {
+        /** The visit's layer, looked for [tries] times half a second apart; null when it never drew. */
+        private suspend fun search(tries: Int): String? {
+            repeat(tries) {
                 capture.findLayer(listOf(benchPackage))?.let { return it }
                 delay(SEARCH_INTERVAL_MS)
             }

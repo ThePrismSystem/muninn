@@ -54,4 +54,4 @@ private fun loadsText(loads: CheckOutcome.Loads): String =
             "driver ${vulkanVersionText(driverVersion)}, ${extensions.size}${NBSP}extensions"
     }
 
-private fun megabytes(bytes: Long): String = String.format(Locale.ROOT, "%.1f", bytes / BYTES_PER_MB)
+internal fun megabytes(bytes: Long): String = String.format(Locale.ROOT, "%.1f", bytes / BYTES_PER_MB)

@@ -55,6 +55,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Times the frames of a game the owner is benchmarking" />
         </service>
+        <service
+            android:name=".recording.BenchmarkService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Times the frames of the scene benchmark" />
+        </service>
         <!-- Receives Shizuku's binder when Shizuku is running. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

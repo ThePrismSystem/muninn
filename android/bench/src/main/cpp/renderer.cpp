@@ -674,7 +674,8 @@ VkRenderPass Renderer::State::createGbufferPass(bool clears, bool last) {
     dependencies[0].dstStageMask = attachmentStages;
     dependencies[0].dstAccessMask =
         attachmentWrites | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-    // Before the passes that read the targets.
+    // Before the passes that read the targets. Every variant carries both dependencies, so all
+    // four stay compatible with the one framebuffer and the material pipelines.
     dependencies[1].srcSubpass = 0;
     dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
     dependencies[1].srcStageMask = attachmentStages;
@@ -687,7 +688,7 @@ VkRenderPass Renderer::State::createGbufferPass(bool clears, bool last) {
     info.pAttachments = attachments;
     info.subpassCount = 1;
     info.pSubpasses = &subpass;
-    info.dependencyCount = last ? 2 : 1;
+    info.dependencyCount = 2;
     info.pDependencies = dependencies;
     VkRenderPass pass = VK_NULL_HANDLE;
     check(vk.vkCreateRenderPass(device, &info, nullptr, &pass), "vkCreateRenderPass");
