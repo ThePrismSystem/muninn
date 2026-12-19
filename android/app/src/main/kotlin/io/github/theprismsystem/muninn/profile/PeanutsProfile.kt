@@ -27,7 +27,6 @@ private const val DRIVER_BLOCK_BYTES = 2560
 private const val SUBMITS = 6
 private const val MIN_PUSH_DESCRIPTORS = 4
 private const val MIN_BINDLESS_SLOTS = 64L
-private const val MAX_BINDLESS_SLOTS = 1_048_576L
 private const val VERTEX_LAYOUTS = 3
 private const val BACKGROUND_THREADS = 2
 private const val TURNIP_COMPILE_SLOTS = 1
@@ -43,7 +42,9 @@ private const val MINOR_MASK = 0x3ffL
 object PeanutsProfile : Profile {
     override val player = "peanuts-native"
     override val name = "Peanuts Native"
+    override val playerVersion = "0.2.0"
     override val writtenFor = "f96bf82"
+    override val checked = false
 
     override fun work(
         driver: DriverProperties,
@@ -62,8 +63,13 @@ object PeanutsProfile : Profile {
         }
     }
 
-    override fun notes(game: String?): List<String> =
-        PEANUTS_GAMES.filter { it.catalogId == game }.mapNotNull { it.note }.distinct()
+    override fun notes(
+        game: String?,
+        driver: DriverProperties,
+    ): List<String> {
+        val d = peanutsDriver(driver)
+        return PEANUTS_GAMES.filter { it.catalogId == game && it.match.matches(d) }.mapNotNull { it.note }.distinct()
+    }
 
     private fun frame(
         d: PeanutsDriver,
@@ -96,12 +102,13 @@ object PeanutsProfile : Profile {
                     Descriptors.SETS_PER_DRAW
                 },
             descriptorLock = old,
-            bindlessTextureSlots = minOf(MAX_BINDLESS_SLOTS, d.bindlessSlots).toInt(),
+            bindlessTextureSlots = d.bindlessSlots.toInt(),
             dynamicState = true,
             dynamicStateFilter = !old,
             vertexInput = if (d.vertexInputDynamic && !old) VertexInput.DYNAMIC else VertexInput.BAKED,
             vertexLayouts = VERTEX_LAYOUTS,
-            resetDepthStencilPerPass = old,
+            // vka_draw.c forgets the depth and stencil state at every pass begin, on every driver.
+            resetDepthStencilPerPass = true,
             depthPrepass = true,
             depthOnlyBlend = old,
             pipelineLibraries = d.libraries,

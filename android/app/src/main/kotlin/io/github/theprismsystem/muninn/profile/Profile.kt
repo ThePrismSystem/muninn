@@ -23,8 +23,14 @@ interface Profile {
     val player: String
     val name: String
 
+    /** The player's release the profile was written for. */
+    val playerVersion: String
+
     /** The player's commit the profile was written from. */
     val writtenFor: String
+
+    /** Whether the maintainer has checked the profile's results against recorded sessions. */
+    val checked: Boolean
 
     /** The frame the player would draw on [driver] for [game], with [stock] the phone's own driver. */
     fun work(
@@ -34,8 +40,11 @@ interface Profile {
         targetFps: Int,
     ): ProfileWork
 
-    /** What the player says about [game] that changes no work, each once. */
-    fun notes(game: String?): List<String>
+    /** What the player says about [game] on [driver] that changes no work, each once. */
+    fun notes(
+        game: String?,
+        driver: DriverProperties,
+    ): List<String>
 }
 
 object Profiles {

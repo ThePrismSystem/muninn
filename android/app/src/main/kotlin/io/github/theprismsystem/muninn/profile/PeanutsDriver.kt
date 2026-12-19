@@ -20,6 +20,10 @@ private const val MAJOR_SHIFT = 22
 private const val MINOR_SHIFT = 12
 private const val MINOR_MASK = 0x3ffL
 private const val VULKAN_1_3 = (1L shl MAJOR_SHIFT) or (3L shl MINOR_SHIFT)
+private const val MAX_BINDLESS_SLOTS = 1L shl 20
+
+// Each pipeline layout holds set 0 beside the texture set: 5 stages of 64 bindings are kept for it.
+private const val SET_ZERO_RESERVE = 5L * 64
 
 /** Qualcomm's driver from the 512 branch before 512.800, which Peanuts treats as the old Qualcomm driver. */
 fun qcomOld(
@@ -42,7 +46,7 @@ data class PeanutsDriver(
     val libraries: Boolean,
     val vertexInputDynamic: Boolean,
     val pushDescriptors: Int,
-    /** Slots an update-after-bind texture set can hold, or 0 when the driver can't make one. */
+    /** Slots Peanuts gives its update-after-bind texture set (vka_tex.c), or 0 when the driver can't make one. */
     val bindlessSlots: Long,
 )
 
@@ -53,7 +57,8 @@ fun peanutsDriver(p: DriverProperties): PeanutsDriver {
     val bindless =
         feature("descriptorBindingSampledImageUpdateAfterBind") &&
             feature("runtimeDescriptorArray") &&
-            feature("descriptorBindingPartiallyBound")
+            feature("descriptorBindingPartiallyBound") &&
+            feature("shaderSampledImageArrayDynamicIndexing")
     return PeanutsDriver(
         qualcomm = p.driverId == QUALCOMM,
         turnip = p.driverId == TURNIP,
@@ -67,6 +72,21 @@ fun peanutsDriver(p: DriverProperties): PeanutsDriver {
                 limit("graphicsPipelineLibraryFastLinking") == 1L,
         vertexInputDynamic = "VK_EXT_vertex_input_dynamic_state" in p.extensions && feature("vertexInputDynamicState"),
         pushDescriptors = if ("VK_KHR_push_descriptor" in p.extensions) limit("maxPushDescriptors").toInt() else 0,
-        bindlessSlots = if (bindless) limit("maxDescriptorSetUpdateAfterBindSampledImages") else 0L,
+        bindlessSlots =
+            if (bindless) {
+                textureSlots(
+                    minOf(
+                        limit("maxDescriptorSetUpdateAfterBindSampledImages"),
+                        limit("maxPerStageDescriptorUpdateAfterBindSampledImages"),
+                    ),
+                )
+            } else {
+                0L
+            },
     )
+}
+
+private fun textureSlots(limit: Long): Long {
+    val head = if (limit > 2 * SET_ZERO_RESERVE) limit - SET_ZERO_RESERVE else limit / 2
+    return minOf(MAX_BINDLESS_SLOTS, head)
 }

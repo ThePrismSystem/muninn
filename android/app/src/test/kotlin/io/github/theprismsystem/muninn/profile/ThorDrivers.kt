@@ -3,6 +3,8 @@ package io.github.theprismsystem.muninn.profile
 import io.github.theprismsystem.muninn.bench.contract.DriverProperties
 
 // Driver properties written by hand, after what the load check reports on the Thor's Adreno 740.
+// The stock driver's extensions match a load check of 512.676.53 on the Thor: push descriptors and
+// vertex input dynamic state, no pipeline libraries.
 
 private const val QUALCOMM_VENDOR = 0x5143
 private const val SLOTS = 1_048_576L
@@ -21,12 +23,14 @@ private val bindless =
         "descriptorBindingSampledImageUpdateAfterBind" to true,
         "runtimeDescriptorArray" to true,
         "descriptorBindingPartiallyBound" to true,
+        "shaderSampledImageArrayDynamicIndexing" to true,
     )
 
 private val limits =
     mapOf(
         "maxPushDescriptors" to PUSH_DESCRIPTORS,
         "maxDescriptorSetUpdateAfterBindSampledImages" to SLOTS,
+        "maxPerStageDescriptorUpdateAfterBindSampledImages" to SLOTS,
     )
 
 /** The Thor's own driver, 512.676.53: push descriptors and vertex input dynamic state, no pipeline libraries. */

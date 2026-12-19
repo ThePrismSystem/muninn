@@ -64,26 +64,34 @@ class PeanutsGamesTest {
         assertEquals(work(thorStock, "sonic-x-shadow-generations"), work(thorStock, "metroid-prime-remastered"))
         assertEquals(
             listOf("Peanuts suggests Turnip for this game whenever Qualcomm's driver is in use"),
-            PeanutsProfile.notes("metroid-prime-remastered"),
+            PeanutsProfile.notes("metroid-prime-remastered", qualcomm840Package),
         )
+        assertEquals(emptyList(), PeanutsProfile.notes("metroid-prime-remastered", thorTurnip))
+    }
+
+    @Test
+    fun seaOfStarsNotesOnlyOldQualcomm() {
         assertEquals(
             listOf("Peanuts suggests Turnip for this game whenever Qualcomm's driver before 512.800 is in use"),
-            PeanutsProfile.notes("sea-of-stars"),
+            PeanutsProfile.notes("sea-of-stars", thorStock),
         )
+        assertEquals(emptyList(), PeanutsProfile.notes("sea-of-stars", qualcomm840Package))
     }
 
     @Test
     fun triangleStrategyHasItsRuleAndItsNote() {
         assertEquals(0, work(thorStock, "triangle-strategy").backgroundCompileThreads)
-        assertEquals(1, PeanutsProfile.notes("triangle-strategy").size)
+        assertEquals(1, PeanutsProfile.notes("triangle-strategy", thorStock).size)
     }
 
     @Test
-    fun pokemonsNoteNamesTheDriver() =
+    fun pokemonsNoteNamesTheDriver() {
         assertEquals(
             listOf("Peanuts suggests Turnip for this game with Qualcomm's driver 512.676.53 on the Adreno 740"),
-            PeanutsProfile.notes("pokemon-legends-z-a"),
+            PeanutsProfile.notes("pokemon-legends-z-a", thorStock),
         )
+        assertEquals(emptyList(), PeanutsProfile.notes("pokemon-legends-z-a", qualcomm840Package))
+    }
 
     @Test
     fun everyRowNamesACatalogGame() {
@@ -97,8 +105,8 @@ class PeanutsGamesTest {
 
     @Test
     fun aGameWithoutRowsGetsTheDefaults() {
-        assertEquals(emptyList(), PeanutsProfile.notes("sonic-x-shadow-generations"))
-        assertEquals(emptyList(), PeanutsProfile.notes(null))
+        assertEquals(emptyList(), PeanutsProfile.notes("sonic-x-shadow-generations", thorStock))
+        assertEquals(emptyList(), PeanutsProfile.notes(null, thorStock))
         assertEquals(work(thorStock, null), work(thorStock, "sonic-x-shadow-generations"))
     }
 }

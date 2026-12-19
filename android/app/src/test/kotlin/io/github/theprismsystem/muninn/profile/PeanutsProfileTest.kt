@@ -51,7 +51,7 @@ class PeanutsProfileTest {
         assertTrue(turnip.dynamicStateFilter)
         assertFalse(turnip.descriptorLock)
         assertFalse(turnip.depthOnlyBlend)
-        assertFalse(turnip.resetDepthStencilPerPass)
+        assertTrue(turnip.resetDepthStencilPerPass)
         assertTrue(turnip.pipelineLibraries)
         assertEquals(1, turnip.compileSlots)
         assertEquals(4, turnip.prewarmThreads)
@@ -123,7 +123,7 @@ class PeanutsProfileTest {
         assertEquals(240 to 120, stock.pipelines to stock.basePipelines)
         assertEquals(2560, stock.uniformBytesPerDraw)
         assertEquals(6, stock.submitsPerFrame)
-        assertEquals(1_048_576, stock.bindlessTextureSlots)
+        assertEquals(1_048_256, stock.bindlessTextureSlots)
         assertTrue(stock.depthPrepass)
         assertEquals(2, stock.backgroundCompileThreads)
         assertEquals(300, stock.occlusionQueriesPerFrame)
@@ -142,7 +142,20 @@ class PeanutsProfileTest {
                 limits =
                     thorStock.limits + ("maxDescriptorSetUpdateAfterBindSampledImages" to 500_000L),
             )
-        assertEquals(500_000, work(small).bindlessTextureSlots)
+        assertEquals(499_680, work(small).bindlessTextureSlots)
+    }
+
+    @Test
+    fun aDriverWithTooFewTextureSlotsIsRefused() {
+        val few =
+            thorStock.copy(
+                limits =
+                    thorStock.limits + ("maxPerStageDescriptorUpdateAfterBindSampledImages" to 100L),
+            )
+        assertEquals(
+            ProfileWork.Refused("Peanuts Native needs update-after-bind textures"),
+            PeanutsProfile.work(few, thorStock, SONIC, 60),
+        )
     }
 
     @Test
@@ -162,5 +175,7 @@ class PeanutsProfileTest {
         assertNull(Profiles.forPlayer("eden-duo"))
         assertNull(Profiles.forPlayer(null))
         assertEquals("f96bf82", PeanutsProfile.writtenFor)
+        assertEquals("0.2.0", PeanutsProfile.playerVersion)
+        assertFalse(PeanutsProfile.checked)
     }
 }

@@ -249,6 +249,7 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
          v12 && features12.descriptorBindingSampledImageUpdateAfterBind},
         {"runtimeDescriptorArray", v12 && features12.runtimeDescriptorArray},
         {"descriptorBindingPartiallyBound", v12 && features12.descriptorBindingPartiallyBound},
+        {"shaderSampledImageArrayDynamicIndexing", core.shaderSampledImageArrayDynamicIndexing},
         {"graphicsPipelineLibrary",
          has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) && libraryFeatures.graphicsPipelineLibrary},
         {"vertexInputDynamicState",
@@ -262,6 +263,8 @@ DriverFacts describeDriver(PFN_vkGetInstanceProcAddr gipa, VkInstance instance, 
          has(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) && library.graphicsPipelineLibraryFastLinking ? 1 : 0},
         {"maxDescriptorSetUpdateAfterBindSampledImages",
          v12 ? static_cast<long long>(indexing.maxDescriptorSetUpdateAfterBindSampledImages) : 0},
+        {"maxPerStageDescriptorUpdateAfterBindSampledImages",
+         v12 ? static_cast<long long>(indexing.maxPerStageDescriptorUpdateAfterBindSampledImages) : 0},
     };
 
     auto queueFamilies =

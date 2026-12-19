@@ -41,16 +41,41 @@ class PeanutsDriverTest {
     }
 
     @Test
-    fun bindlessNeedsAllThreeFeatures() {
-        assertEquals(1_048_576L, peanutsDriver(thorStock).bindlessSlots)
+    fun bindlessNeedsAllFourFeatures() {
+        assertEquals(1_048_256L, peanutsDriver(thorStock).bindlessSlots)
         listOf(
             "descriptorBindingSampledImageUpdateAfterBind",
             "runtimeDescriptorArray",
             "descriptorBindingPartiallyBound",
+            "shaderSampledImageArrayDynamicIndexing",
         ).forEach { feature ->
             val without = thorStock.copy(features = thorStock.features + (feature to false))
             assertEquals(0L, peanutsDriver(without).bindlessSlots, feature)
         }
+    }
+
+    private fun slots(
+        set: Long,
+        perStage: Long,
+    ) = peanutsDriver(
+        thorStock.copy(
+            limits =
+                thorStock.limits +
+                    mapOf(
+                        "maxDescriptorSetUpdateAfterBindSampledImages" to set,
+                        "maxPerStageDescriptorUpdateAfterBindSampledImages" to perStage,
+                    ),
+        ),
+    ).bindlessSlots
+
+    @Test
+    fun bindlessKeepsRoomForSetZero() {
+        assertEquals(499_680L, slots(500_000, 1_048_576))
+        assertEquals(499_680L, slots(1_048_576, 500_000))
+        assertEquals(1_048_576L, slots(4_194_304, 4_194_304))
+        assertEquals(321L, slots(641, 641))
+        assertEquals(320L, slots(640, 640))
+        assertEquals(0L, slots(0, 0))
     }
 
     @Test
