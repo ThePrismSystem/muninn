@@ -40,6 +40,7 @@
 - Modify: `shared/src/catalog/schema.ts`
 - Modify: `shared/src/catalog/validate.ts`
 - Modify: `shared/src/index.ts`
+- Modify: `shared/src/catalog/load.test.ts`
 - Modify: `catalog/driver-sources.json`
 - Modify: `docs/superpowers/specs/2026-12-10-muninn-design.md` (the list of driver repositories under Constraints)
 - Test: `shared/src/catalog/validate.test.ts`
@@ -48,31 +49,35 @@
 
 - Produces: `packageRuleSchema`, `PackageRule` = `{ match: string; skip: true } | { match: string; gpuFamilies: GpuFamily[] }`; `driverSourceSchema` gains `packageRules: PackageRule[]` (default `[]`); `driverPackageSchema`, `DriverPackage` = `{ name: string; url: string; sizeBytes: number; sha256: string | null; gpuFamilies: GpuFamily[] }`; `releaseSchema` gains `packages: DriverPackage[]`. All exported from `@muninn/shared`.
 
-- [ ] **Step 1: Write the failing tests** in `validate.test.ts`, using the file's `purpleTurnip` source:
+- [ ] **Step 1: Write the failing tests** in `validate.test.ts`, using the file's `purpleTurnip`, `catalogFixture()` and `issuesOf`. `issuesOf` needs a whole catalog to get past the parse, hence `withRules`. The existing test that compares `validateCatalog(catalogFixture())` with the fixture now expects `packageRules: []` on each source. In `load.test.ts`, the real catalog has 10 driver sources, not 7:
 
 ```ts
+function withRules(packageRules: unknown[]) {
+  return { ...catalogFixture(), driverSources: [{ ...purpleTurnip, packageRules }] };
+}
 test("a package rule's pattern must be a regular expression", () => {
-  expect(issuesOf({ driverSources: [{ ...purpleTurnip, packageRules: [{ match: "(", skip: true }] }] }))
-    .toContainEqual({ path: "driverSources[0].packageRules[0].match", message: "not a regular expression" });
+  expect(issuesOf(withRules([{ match: "(", skip: true }]))).toContainEqual({
+    path: "driverSources[0].packageRules[0].match",
+    message: "not a regular expression",
+  });
 });
 test("a package rule's families must be among its source's", () => {
-  expect(issuesOf({ driverSources: [{ ...purpleTurnip, packageRules: [{ match: "a8xx", gpuFamilies: ["adreno-8xx"] }] }] }))
-    .toContainEqual({ path: "driverSources[0].packageRules[0].gpuFamilies", message: "adreno-8xx isn't one of the source's GPU families" });
+  expect(issuesOf(withRules([{ match: "a8xx", gpuFamilies: ["adreno-8xx"] }]))).toContainEqual({
+    path: "driverSources[0].packageRules[0].gpuFamilies",
+    message: "adreno-8xx isn't one of the source's GPU families",
+  });
 });
 test("a source without package rules has none", () => {
-  expect(validateCatalog(catalogWith({})).driverSources[0]?.packageRules).toEqual([]);
+  expect(validateCatalog(catalogFixture()).driverSources[0]?.packageRules).toEqual([]);
 });
-test("the repository's catalog validates", ...) // if load.test.ts already loads catalog/, skip this one
 ```
-
-`issuesOf` and `catalogWith` are the file's existing helpers, or thin ones written beside them: build a raw catalog with the overrides and return `CatalogError.issues`.
 
 - [ ] **Step 2: Run them to see them fail**
 
 Run: `pnpm --filter @muninn/shared exec vitest run src/catalog/validate.test.ts`
 Expected: FAIL (the schema rejects `packageRules` as an unknown key).
 
-- [ ] **Step 3: Add the schemas and the check.** In `schema.ts`, the rule is a union of a `skip: z.literal(true)` object and a `gpuFamilies` object (min 1), both strict, `match: text`. `driverPackageSchema.sha256` is `z.string().regex(/^[0-9a-f]{64}$/).nullable()`, `sizeBytes` is `z.int().nonnegative()`, `gpuFamilies` min 1. In `validate.ts` add `packageRuleIssues(catalog)` to the list in `validateCatalog`, with exactly the two messages above.
+- [ ] **Step 3: Add the schemas and the check.** In `schema.ts`, the rule is a union of a `skip: z.literal(true)` object and a `gpuFamilies` object (min 1), both strict, `match: text`. `driverPackageSchema.sha256` is `z.string().regex(/^[0-9a-f]{64}$/).nullable()`, `sizeBytes` is `z.int().nonnegative()`, `gpuFamilies` min 1. `releaseSchema.packages` is `z.array(driverPackageSchema).default([])`, so a releases file written before this change still parses. In `validate.ts` add `packageRuleIssues(catalog)` to the list in `validateCatalog`, with exactly the two messages above.
 
 - [ ] **Step 4: Run the shared tests**
 
@@ -104,7 +109,7 @@ git commit -m "feat(catalog): add package rules and three Turnip sources"
 **Files:**
 
 - Modify: `scoring/src/releases.ts`
-- Modify: `scoring/src/testing/fixtures.ts`, `site/fixtures/sample/catalog.json`, `site/fixtures/empty/catalog.json`
+- Modify: `scoring/src/testing/fixtures.ts`, `scoring/src/testing/submissions.ts` and any other test helper typed as `DriverSource`, `Release` or `Catalog` (sources gain `packageRules: []`, releases `packages`), `site/fixtures/sample/catalog.json`, `site/fixtures/empty/catalog.json`
 - Test: `scoring/src/releases.test.ts`
 
 **Interfaces:**
@@ -147,12 +152,11 @@ git commit -m "feat(scoring): list each release's driver packages"
 **Files:**
 
 - Modify: `android/settings.gradle.kts` (`include(":bench-contract")`)
-- Modify: `android/gradle/libs.versions.toml` (plugin `kotlin-jvm`, id `org.jetbrains.kotlin.jvm`, `version.ref = "kotlin"`)
-- Modify: `android/build.gradle.kts` (`alias(libs.plugins.kotlin.jvm) apply false`)
-- Create: `android/bench-contract/build.gradle.kts`
+- Modify: `android/gradle/libs.versions.toml` (plugin `android-library`, id `com.android.library`, `version.ref = "agp"`)
+- Modify: `android/build.gradle.kts` (`alias(libs.plugins.android.library) apply false`)
+- Create: `android/bench-contract/build.gradle.kts`, `android/bench-contract/lint.xml` (copy of the app's)
 - Create: `android/bench-contract/src/main/kotlin/io/github/theprismsystem/muninn/bench/contract/Contract.kt`
 - Modify: `android/app/build.gradle.kts` (`kover(project(":bench-contract"))`)
-- Modify: `scripts/check-android.sh` (test step runs `:bench-contract:test`)
 - Test: `android/bench-contract/src/test/kotlin/io/github/theprismsystem/muninn/bench/contract/ContractTest.kt`
 
 **Interfaces:**
@@ -178,20 +182,20 @@ git commit -m "feat(scoring): list each release's driver packages"
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `android/gradlew -p android :bench-contract:test`
+Run: `android/gradlew -p android :bench-contract:testDebugUnitTest`
 Expected: FAIL (compilation: the types don't exist).
 
-- [ ] **Step 3: Write the module.** `build.gradle.kts` applies `kotlin-jvm`, `kotlin-serialization`, `ktlint`, `detekt` (same `config/detekt.yml`) and `kover`, with `kotlin { jvmToolchain(17) }`, `kotlinx-serialization-json`, and `junit` plus `kotlin-test-junit` for tests. Then `Contract.kt` as above.
+- [ ] **Step 3: Write the module.** An Android library, because Kover can only merge an Android module into the app's debug report: `build.gradle.kts` applies `android-library`, `kotlin-serialization`, `ktlint`, `detekt` (same `config/detekt.yml`) and `kover`; `namespace = "io.github.theprismsystem.muninn.bench.contract"`, `compileSdk` as the app, `minSdk = 33`, `lint { warningsAsErrors = true; abortOnError = true; lintConfig = file("lint.xml") }`; `kotlinx-serialization-json`, and `junit` plus `kotlin-test-junit` for tests. Then `Contract.kt` as above. The `testDebugUnitTest`, `lintDebug`, `ktlintCheck` and `detekt` tasks `check-android.sh` runs already cover every module.
 
 - [ ] **Step 4: Run the tests and the Android checks**
 
-Run: `android/gradlew -p android :bench-contract:test && scripts/check-android.sh lint && scripts/check-android.sh test`
+Run: `scripts/check-android.sh lint && scripts/check-android.sh test`
 Expected: PASS; `android/app/build/reports/kover/reportDebug.xml` lists `bench/contract/Contract.kt`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add android/settings.gradle.kts android/gradle/libs.versions.toml android/build.gradle.kts android/bench-contract android/app/build.gradle.kts scripts/check-android.sh
+git add android/settings.gradle.kts android/gradle/libs.versions.toml android/build.gradle.kts android/bench-contract android/app/build.gradle.kts
 git commit -m "feat(android): add the contract between Muninn and Muninn Bench"
 ```
 
@@ -244,9 +248,10 @@ git commit -m "feat(android): read driver packages and pick the newest per sourc
 
 - Modify: `android/settings.gradle.kts` (`include(":bench")`)
 - Create: `android/bench/build.gradle.kts`, `android/bench/proguard-rules.pro`, `android/bench/lint.xml` (copy of the app's)
-- Create: `android/bench/src/main/AndroidManifest.xml`
+- Create: `android/bench/src/main/AndroidManifest.xml`, `android/bench/src/main/res/` (the app's launcher icon mipmaps and `xml/data_extraction_rules.xml`, copied)
+- Create: `android/bench/src/main/kotlin/io/github/theprismsystem/muninn/bench/DeviceOnly.kt` (the same annotation as the app's)
 - Create in `android/bench/src/main/kotlin/io/github/theprismsystem/muninn/bench/`: `Download.kt`, `Unpack.kt`, `PackageStore.kt`
-- Modify: `android/app/build.gradle.kts` (`kover(project(":bench"))`), `scripts/check-android.sh` (lint, test and build steps cover `:bench`)
+- Modify: `android/app/build.gradle.kts` (`kover(project(":bench"))`, and `annotatedBy` also names `io.github.theprismsystem.muninn.bench.DeviceOnly`), `scripts/check-android.sh` (its Gradle tasks already run in every module; check that lint, test and build cover `:bench`)
 - Test in `android/bench/src/test/kotlin/io/github/theprismsystem/muninn/bench/`: `DownloadTest.kt`, `UnpackTest.kt`, `PackageStoreTest.kt`, `TestServer.kt` (serves byte arrays and redirects)
 
 **Interfaces:**
@@ -269,7 +274,7 @@ git commit -m "feat(android): read driver packages and pick the newest per sourc
 Run: `android/gradlew -p android :bench:testDebugUnitTest`
 Expected: FAIL (compilation).
 
-- [ ] **Step 3: Write the module and the store.** `build.gradle.kts`: plugins as the app's minus compose; `namespace` and `applicationId` `io.github.theprismsystem.muninn.bench`; `compileSdk`, `minSdk 33`, `targetSdk 36` as the app; debug `applicationIdSuffix = ".debug"`; `manifestPlaceholders["benchPermission"]` = `io.github.theprismsystem.muninn.permission.BENCH` plus `.debug` in debug; release minified with `proguard-rules.pro`; `packaging.jniLibs.useLegacyPackaging = true`; depends on `:bench-contract`, `kotlinx-serialization-json`, `kotlinx-coroutines-android`. Manifest: `INTERNET`, the `<permission android:protectionLevel="signature">` and `<uses-permission>` for `${benchPermission}`, an application with no activity yet. `download` uses `HttpURLConnection` streaming to `into` while hashing; `unpack` uses `java.util.zip.ZipFile`; `PackageStore` keeps `root/index.json` (id to sha256, library name and outcome), unpacks to `root/<sha256>/`, and downloads to `root/.partial/`.
+- [ ] **Step 3: Write the module and the store.** `build.gradle.kts`: plugins as the app's minus compose; `namespace` and `applicationId` `io.github.theprismsystem.muninn.bench`; `compileSdk`, `minSdk 33`, `targetSdk 36` as the app; debug `applicationIdSuffix = ".debug"`; `manifestPlaceholders["benchPermission"]` = `io.github.theprismsystem.muninn.permission.BENCH` plus `.debug` in debug; release minified with `proguard-rules.pro`; `packaging.jniLibs.useLegacyPackaging = true`; depends on `:bench-contract`, `kotlinx-serialization-json`, `kotlinx-coroutines-android`. Manifest: `INTERNET`, the `<permission android:protectionLevel="signature">` and `<uses-permission>` for `${benchPermission}`, an application with `allowBackup="false"`, the data extraction rules and the launcher icon (lint fails without them), and no activity yet. `download` uses `HttpURLConnection` streaming to `into` while hashing; `unpack` uses `java.util.zip.ZipFile`; `PackageStore` keeps `root/index.json` (id to sha256, library name and outcome), unpacks to `root/<sha256>/`, and downloads to `root/.partial/`.
 
 - [ ] **Step 4: Run the tests and the Android checks**
 
@@ -293,18 +298,18 @@ git commit -m "feat(bench): download, verify and unpack driver packages"
 - Create in `android/bench/src/main/kotlin/io/github/theprismsystem/muninn/bench/`: `LoadCheck.kt`, `CheckQueue.kt`, `CheckService.kt`, `VisitRunner.kt`, `BenchService.kt`
 - Create: `android/bench/src/main/assets/third-party-notices.txt` (libadrenotools and liblinkernsbypass, both BSD-2-Clause, with their copyright lines)
 - Modify: `android/bench/build.gradle.kts`, `android/bench/src/main/AndroidManifest.xml`, `android/bench/proguard-rules.pro`
-- Modify: `.github/workflows/android.yml` and `.github/workflows/codeql.yml` (checkout `submodules: recursive`; CodeQL matrix gains `language: c-cpp`, `build-mode: none`), `.github/repo-standards.json` (required check `analyze (c-cpp)`), `renovate.json` (`"git-submodules": { "enabled": true }`), `scripts/check-android.sh` (lint runs clang-format)
+- Modify: `.github/workflows/android.yml` and `.github/workflows/codeql.yml` (checkout `submodules: recursive`; CodeQL matrix gains `language: c-cpp`, `build-mode: none`), `.github/codeql/codeql-config.yml` (`paths-ignore: android/third_party`), `_typos.toml` and `.markdownlint-cli2.jsonc` (exclude `android/third_party`), `.github/repo-standards.json` (required check `analyze (c-cpp)`), `renovate.json` (`"git-submodules": { "enabled": true }`), `scripts/check-android.sh` (lint runs clang-format)
 - Test in `android/bench/src/test/kotlin/io/github/theprismsystem/muninn/bench/`: `LoadCheckTest.kt`, `CheckQueueTest.kt`
 
 **Interfaces:**
 
 - Consumes: `Packages`, `PackageStore`, `Prepared` (Task 5); contract types (Task 3).
 - Produces:
-  - JNI `object LoadCheck { external fun run(nativeLibDir: String, tmpDir: String, driverDir: String?, libraryName: String?): String; fun parse(json: String): CheckOutcome }`. The JSON is either `{"error": "<reason>"}` or the `DriverProperties` fields by name.
+  - `object LoadCheck { fun parse(json: String): CheckOutcome }` (plain Kotlin), and `@DeviceOnly object NativeLoadCheck { external fun run(nativeLibDir: String, tmpDir: String, driverDir: String?, libraryName: String?): String }`, which loads `muninnbench` in its `init`, so JVM tests never touch the native library. The JSON is either `{"error": "<reason>"}` or the `DriverProperties` fields by name.
   - `class CheckQueue(store: Packages, canLoadCustom: Boolean, visit: suspend (dir: File?, libraryName: String?) -> CheckOutcome, report: (List<PackageState>) -> Unit)` with `suspend fun run(packages: List<PackageRef>)`.
   - `class VisitRunner(context: Context) { suspend fun check(dir: File?, libraryName: String?): CheckOutcome }`, marked `@DeviceOnly` (add the annotation class to the bench module, as in the app).
-  - `BenchService`: exported, `android:permission="${benchPermission}"`, a `Messenger` answering `MSG_CHECK` (starts a queue unless one is running) and `MSG_STATE`, sending `MSG_REPORT` with `BenchJson.encode(BenchReport(...))` to the last `replyTo`.
-  - `CheckService`: `android:process=":visit"`, not exported; one `MSG_RUN` per process, answered with the JSON, then `Process.killProcess(Process.myPid())`.
+  - `@DeviceOnly BenchService`: exported, `android:permission="${benchPermission}"`, a `Messenger` answering `MSG_CHECK` (starts a queue unless one is running) and `MSG_STATE`, sending `MSG_REPORT` with `BenchJson.encode(BenchReport(...))` to the last `replyTo`. While a queue runs it has started itself with `startService`, and it calls `stopSelf` when the queue ends, so a check survives Muninn unbinding (an activity recreated on a display move or a config change).
+  - `@DeviceOnly CheckService`: `android:process=":visit"`, not exported; one `MSG_RUN` per process, answered with the JSON, then `Process.killProcess(Process.myPid())`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `LoadCheckTest`: `anErrorIsAFailure` (`{"error":"vkCreateInstance returned -9"}` gives `Fails("vkCreateInstance returned -9")`); `propertiesAreALoad` (a hand-written JSON with Qualcomm's `driverId` 8 and `driverVersion` `(512L shl 22) or (676L shl 12) or 53`); `unreadableJsonIsAFailure` (`Fails("the load check answered with something unreadable")`).
@@ -322,9 +327,9 @@ Expected: FAIL (compilation).
   - Each failing step returns `{"error": "<call> returned <VkResult>"}`, or `dlerror()` text when the library doesn't open.
   - `android/.clang-format`: `BasedOnStyle: LLVM`, `IndentWidth: 4`, `ColumnLimit: 120`.
 
-- [ ] **Step 4: Write the Kotlin side** (`LoadCheck`, `CheckQueue`, `CheckService`, `VisitRunner`, `BenchService`) and the manifest entries. `VisitRunner` binds `CheckService`, waits for the answer, then for the disconnect before returning, so each check gets a fresh process. It turns a disconnect without an answer into `Fails("the driver crashed while loading")`. After 60 seconds it kills the `:visit` process and returns `Fails("the driver didn't answer within 60 seconds")`. `canLoadCustom` is `"arm64-v8a" in Build.SUPPORTED_ABIS`. `tmpDir` is a fresh folder under `cacheDir` per visit. Proguard keeps `LoadCheck`'s native method.
+- [ ] **Step 4: Write the Kotlin side** (`LoadCheck`, `NativeLoadCheck`, `CheckQueue`, `CheckService`, `VisitRunner`, `BenchService`) and the manifest entries. `VisitRunner` binds `CheckService` and links to its binder's death. Once the answer arrives it unbinds and waits for the death, so the next check gets a fresh process and Android can't restart the old one. It turns a death or disconnect without an answer into `Fails("the driver crashed while loading")`. After 60 seconds it kills the `:visit` process and returns `Fails("the driver didn't answer within 60 seconds")`. `canLoadCustom` is `"arm64-v8a" in Build.SUPPORTED_ABIS`. `tmpDir` is a fresh folder under `cacheDir` per visit. Proguard keeps `LoadCheck`'s native method.
 
-- [ ] **Step 5: Wire up CI and formatting.** Add `submodules: recursive` to every `actions/checkout` in `android.yml` and in `codeql.yml`; the `c-cpp` CodeQL entry; `analyze (c-cpp)` to `repo-standards.json`'s required checks; `git-submodules` in Renovate. In `check-android.sh`, `step_lint` runs the NDK's `toolchains/llvm/prebuilt/linux-x86_64/bin/clang-format --dry-run --Werror` over `android/bench/src/main/cpp/*.cpp` and `*.h`, installing `ndk;30.0.16248370` with the SDK's `sdkmanager` when it's missing.
+- [ ] **Step 5: Wire up CI and formatting.** Add `submodules: recursive` to every `actions/checkout` in `android.yml` and in `codeql.yml`; the `c-cpp` CodeQL entry; `analyze (c-cpp)` to `repo-standards.json`'s required checks; `git-submodules` in Renovate. In `check-android.sh`, `step_lint` runs the NDK's `toolchains/llvm/prebuilt/linux-x86_64/bin/clang-format --dry-run --Werror` over the files `find android/bench/src/main/cpp -name '*.cpp' -o -name '*.h'` lists, installing `ndk;30.0.16248370` with the SDK's `sdkmanager` when it's missing. Exclude `android/third_party` from typos, markdownlint and CodeQL.
 
 - [ ] **Step 6: Run the checks**
 
@@ -375,7 +380,7 @@ git commit -m "feat(bench): load-check each driver package in a fresh process"
 Run: `android/gradlew -p android :app:testDebugUnitTest --tests '*DebugReportTest' --tests '*BenchStatusTest'`
 Expected: FAIL (compilation).
 
-- [ ] **Step 3: Implement `statusOf`, `benchLines` and `BenchConnection`.** The connection binds `Intent().setClassName(benchPackage, BENCH_SERVICE)` and reports `NotInstalled` when the package isn't installed. It sends `MSG_STATE` on connect and passes each `MSG_REPORT` through `statusOf`. MainActivity owns it for the activity's life and closes it in `onDestroy`, so a check keeps running while the owner moves around the app.
+- [ ] **Step 3: Implement `statusOf`, `benchLines` and `BenchConnection`.** `statusOf` reads `contractVersion` from the JSON before the full decode, as `DataFormat` does, so a newer report with a new shape still says which side is older. On a disconnect the connection goes back to `Connecting` and sends `MSG_STATE` again once rebound; the check itself keeps running in Muninn Bench (Task 6). The connection binds `Intent().setClassName(benchPackage, BENCH_SERVICE)` and reports `NotInstalled` when the package isn't installed. It sends `MSG_STATE` on connect and passes each `MSG_REPORT` through `statusOf`. MainActivity owns it for the activity's life and closes it in `onDestroy`, so a check keeps running while the owner moves around the app.
 
 - [ ] **Step 4: Add the section and the button, through the impeccable skill** (refinement in the established Splits Board world, Operate mode, the Debug info screen). The "Driver packages" section sits after "Frame capture", rebuilt as the status flow changes. A "Check drivers" `TonalButton` follows Copy and Share in the title row and calls `check(newestPackages(catalog, state.group))`; with no catalog it does nothing. String: `check_drivers` = "Check drivers".
 
