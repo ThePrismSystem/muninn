@@ -1,10 +1,12 @@
 package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.bench.contract.PassKind
+import io.github.theprismsystem.muninn.benchmark.BenchmarkPlan
 import io.github.theprismsystem.muninn.benchmark.BenchmarkState
 import io.github.theprismsystem.muninn.benchmark.VisitLine
 import io.github.theprismsystem.muninn.benchmark.VisitOutcome
 import io.github.theprismsystem.muninn.benchmark.VisitStage
+import io.github.theprismsystem.muninn.benchmark.WORK_OVERRIDE_FILE
 import java.util.Locale
 
 private const val NBSP = "\u00A0"
@@ -13,13 +15,15 @@ private const val HZ_PER_MHZ = 1_000_000L
 private const val VISITS = "Visits"
 
 /**
- * Debug info's Scene benchmark section: the scene, then each visit of the last or current run.
+ * Debug info's Scene benchmark section: the scene, the profile Record's setup picks, then each
+ * visit of the last or current run with its driver's notes.
  * A measured visit shows the steady pass's frame rate, 1% low and GPU time, the first pass's
  * stutters and pipelines, and the GPU clock range over both.
  */
 fun benchmarkLines(
     state: BenchmarkState?,
     canDrawOverApps: Boolean,
+    plan: BenchmarkPlan = BenchmarkPlan(),
 ): List<DebugLine> {
     val permission =
         DebugLine(VISITS, "Muninn needs permission to draw over other apps to start each visit", mono = false)
@@ -27,11 +31,35 @@ fun benchmarkLines(
         state
             ?.lines
             .orEmpty()
-            .map { visitLine(it, state?.running == true) }
-            .ifEmpty { listOf(DebugLine(VISITS, "none run yet", mono = false)) }
+            .flatMap { line ->
+                listOf(visitLine(line, state?.running == true)) + line.notes.map { DebugLine("Note", it, mono = false) }
+            }.ifEmpty { listOf(DebugLine(VISITS, "none run yet", mono = false)) }
     return listOf(DebugLine("Scene", "Sponza, CC BY 3.0", mono = false)) +
-        listOfNotNull(permission.takeUnless { canDrawOverApps }) +
+        profileLines(plan) +
+        listOfNotNull(
+            DebugLine("Work override", WORK_OVERRIDE_FILE).takeIf { state?.workOverride == true },
+            permission.takeUnless { canDrawOverApps },
+        ) +
         visits
+}
+
+private fun profileLines(plan: BenchmarkPlan): List<DebugLine> {
+    val profile = plan.profile
+    return when {
+        profile != null ->
+            listOf(
+                DebugLine(
+                    "Profile",
+                    "${profile.name} ${profile.playerVersion}, written from ${profile.writtenFor}" +
+                        if (profile.checked) "" else ", not checked yet",
+                    mono = false,
+                ),
+                DebugLine("Game", plan.gameTitle ?: "None picked", mono = false),
+            )
+        plan.playerName != null ->
+            listOf(DebugLine("Profile", "None for ${plan.playerName}, so it draws the plain frame", mono = false))
+        else -> listOf(DebugLine("Profile", "No player picked in Record, so it draws the plain frame", mono = false))
+    }
 }
 
 private fun visitLine(

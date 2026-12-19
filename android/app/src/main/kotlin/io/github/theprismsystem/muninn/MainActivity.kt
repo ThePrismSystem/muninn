@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.theprismsystem.muninn.app.Action
@@ -38,6 +39,7 @@ import io.github.theprismsystem.muninn.app.routeSessionKey
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.benchmark.BenchConnection
 import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.WORK_OVERRIDE_FILE
 import io.github.theprismsystem.muninn.benchmark.benchmarkVisits
 import io.github.theprismsystem.muninn.capture.AndroidShizuku
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
@@ -67,6 +69,7 @@ import io.github.theprismsystem.muninn.ui.screens.DebugTools
 import io.github.theprismsystem.muninn.ui.screens.MuninnApp
 import io.github.theprismsystem.muninn.ui.theme.MuninnTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.ZoneId
@@ -255,9 +258,17 @@ class MainActivity : ComponentActivity() {
                     connection.status,
                     connection::check,
                     BenchmarkService.state,
-                    startBenchmark = {
+                    startBenchmark = { plan ->
                         val report = (connection.status.value as? BenchStatus.Connected)?.report
-                        BenchmarkService.start(this, benchmarkVisits(report))
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            // Debug builds only: `adb push` a bench-work.json here to change every visit's work.
+                            val override =
+                                File(getExternalFilesDir(null), WORK_OVERRIDE_FILE)
+                                    .takeIf { BuildConfig.DEBUG && it.isFile }
+                                    ?.readText()
+                            val visits = benchmarkVisits(report, plan, override)
+                            BenchmarkService.start(this@MainActivity, visits, workOverride = !override.isNullOrBlank())
+                        }
                     },
                     stopBenchmark = { BenchmarkService.stop(this) },
                     canDrawOverApps = { Settings.canDrawOverlays(this) },
