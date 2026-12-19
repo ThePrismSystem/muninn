@@ -93,6 +93,9 @@
     X(vkCmdSetViewport)                                                                                                \
     X(vkCmdSetScissor)                                                                                                 \
     X(vkCmdWriteTimestamp)                                                                                             \
+    X(vkCmdBeginQuery)                                                                                                 \
+    X(vkCmdEndQuery)                                                                                                   \
+    X(vkResetDescriptorPool)                                                                                           \
     X(vkCmdResetQueryPool)                                                                                             \
     X(vkCreateQueryPool)                                                                                               \
     X(vkDestroyQueryPool)                                                                                              \
@@ -108,7 +111,21 @@
 #define MUNINN_OPTIONAL_DEVICE_FUNCTIONS(X)                                                                            \
     X(vkCmdBeginRendering)                                                                                             \
     X(vkCmdEndRendering)                                                                                               \
-    X(vkCmdPipelineBarrier2)
+    X(vkCmdPipelineBarrier2)                                                                                           \
+    X(vkCmdSetCullMode)                                                                                                \
+    X(vkCmdSetFrontFace)                                                                                               \
+    X(vkCmdSetPrimitiveTopology)                                                                                       \
+    X(vkCmdSetDepthTestEnable)                                                                                         \
+    X(vkCmdSetDepthWriteEnable)                                                                                        \
+    X(vkCmdSetDepthCompareOp)                                                                                          \
+    X(vkCmdSetDepthBoundsTestEnable)                                                                                   \
+    X(vkCmdSetStencilTestEnable)                                                                                       \
+    X(vkCmdSetStencilOp)                                                                                               \
+    X(vkCmdSetDepthBiasEnable)                                                                                         \
+    X(vkCmdSetRasterizerDiscardEnable)                                                                                 \
+    X(vkCmdSetPrimitiveRestartEnable)                                                                                  \
+    X(vkCmdSetVertexInputEXT)                                                                                          \
+    X(vkCmdPushDescriptorSetKHR)
 
 struct Vk {
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;

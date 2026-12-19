@@ -810,9 +810,14 @@ void Renderer::State::createDescriptors() {
     drawStride = (static_cast<VkDeviceSize>(work.uniformBytes) + alignment - 1) / alignment * alignment;
     VkDeviceSize slotBytes = drawStride * std::max<size_t>(draws.size(), 1);
     drawUniforms = createBuffer(slotBytes * slotCount, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true);
-    for (const auto &transform : transforms) {
+    for (size_t mesh = 0; mesh < transforms.size(); ++mesh) {
         std::vector<uint8_t> block(static_cast<size_t>(work.uniformBytes), 0);
-        std::memcpy(block.data(), transform.data(), kModelBytes);
+        std::memcpy(block.data(), transforms[mesh].data(), kModelBytes);
+        // The translated shaders take the texture's index from the block, after the matrix.
+        if (work.shaderShape == kTranslatedShaders) {
+            auto texture = static_cast<float>(meshTextures[mesh]);
+            std::memcpy(block.data() + kModelBytes, &texture, sizeof texture);
+        }
         drawBlocks.push_back(block);
     }
 
@@ -844,8 +849,13 @@ void Renderer::State::createGbufferPipelines() {
     // The base set: a driver with prewarm threads compiles it during the warm-up, one without on
     // first need.
     std::vector<PipelineKey> base;
+    int layoutCount = work.vertexInput == kDynamicVertexInput ? 1 : work.vertexLayouts;
+    int variantCount = work.depthPrepass ? 2 : 1;
     for (int material = 0; material < work.basePipelines; ++material)
-        base.push_back({static_cast<uint16_t>(material), 0, 0});
+        for (int layout = 0; layout < layoutCount; ++layout)
+            for (int variant = 0; variant < variantCount; ++variant)
+                base.push_back(
+                    {static_cast<uint16_t>(material), static_cast<uint8_t>(layout), static_cast<uint8_t>(variant)});
     bank->prewarm(base);
 }
 
@@ -885,13 +895,16 @@ PipelineDescription Renderer::State::describePipeline(const PipelineKey &key) co
         constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 1, work.shaderSteps);
         d.layout = gbufferLayout;
     }
-    d.bindings = {{0, static_cast<uint32_t>(kVertexBytes), VK_VERTEX_INPUT_RATE_VERTEX}};
-    d.attributes = {
-        {0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
-        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12},
-        {2, 0, VK_FORMAT_R32G32_SFLOAT, 24},
-    };
-    d.dynamicStates = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+    const VertexLayout &layout = layouts[key.layout];
+    d.bindings = layout.bindings;
+    d.attributes = layout.attributes;
+    d.dynamicStates = recorder->dynamicStates();
+    // The prepass lays down depth; the G-buffer draws after it test equal and leave depth alone.
+    bool prepass = key.variant == 1;
+    d.depthWrite = prepass || !work.depthPrepass;
+    d.depthCompare = !prepass && work.depthPrepass ? VK_COMPARE_OP_EQUAL : VK_COMPARE_OP_LESS_OR_EQUAL;
+    if (prepass)
+        d.color = work.depthOnlyBlend ? PipelineDescription::Color::BlendedAway : PipelineDescription::Color::Masked;
     d.renderPass = dynamic() ? VK_NULL_HANDLE : gbufferPasses[1][0];
     d.colorFormats = {kAlbedoFormat, kNormalFormat};
     d.depthFormat = kDepthFormat;
@@ -951,9 +964,10 @@ std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &ima
     std::vector<Pass> passes;
     passes.push_back({false, [this](VkCommandBuffer commands) { recordShadow(commands); }});
     for (int pass = 0; pass < work.geometryPasses; ++pass)
-        passes.push_back({false, [this, pass, pipelinesInUse](VkCommandBuffer commands) {
-                              recordGbuffer(commands, pass, pipelinesInUse);
-                          }});
+        passes.push_back(
+            {false,
+             [this, pass, pipelinesInUse](VkCommandBuffer commands) { recordGbuffer(commands, pass, pipelinesInUse); },
+             true});
     passes.push_back({false, [this](VkCommandBuffer commands) { recordLighting(commands); }});
     passes.push_back({false, [this](VkCommandBuffer commands) { recordParticles(commands); }});
     for (int pass = 0; pass < 2 * kBloomLevels - 1; ++pass)
@@ -962,61 +976,6 @@ std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &ima
         passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordPost(commands, pass); }});
     passes.push_back({true, [this, &image](VkCommandBuffer commands) { recordFinal(commands, image); }});
     return passes;
-}
-
-void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse) {
-    size_t drawCount = draws.size();
-    auto passes = static_cast<size_t>(work.geometryPasses);
-    size_t first = drawCount * static_cast<size_t>(pass) / passes;
-    size_t end = drawCount * static_cast<size_t>(pass + 1) / passes;
-    bool clears = pass == 0;
-    bool last = pass == work.geometryPasses - 1;
-    VkClearValue clearValues[3] = {};
-    clearValues[1].color = {{0.5f, 0.5f, 0.5f, 1.0f}};
-    clearValues[2].depthStencil = {1.0f, 0};
-    PassTarget target;
-    target.renderPass = gbufferPasses[clears ? 1 : 0][last ? 1 : 0];
-    target.framebuffer = gbufferFramebuffer;
-    target.extent = {static_cast<uint32_t>(work.width), static_cast<uint32_t>(work.height)};
-    if (clears)
-        target.clears.assign(clearValues, clearValues + 3);
-    target.colors = {{albedo.view, clears, clearValues[0]}, {normals.view, clears, clearValues[1]}};
-    target.depth = {depth.view, clears, clearValues[2]};
-    beginPass(commands, target);
-    VkViewport view{0.0f, 0.0f, static_cast<float>(work.width), static_cast<float>(work.height), 0.0f, 1.0f};
-    VkRect2D area{{0, 0}, target.extent};
-    vk.vkCmdSetViewport(commands, 0, 1, &view);
-    vk.vkCmdSetScissor(commands, 0, 1, &area);
-    VkDeviceSize zero = 0;
-    vk.vkCmdBindVertexBuffers(commands, 0, 1, &vertices.buffer, &zero);
-    vk.vkCmdBindIndexBuffer(commands, indices.buffer, 0, VK_INDEX_TYPE_UINT32);
-
-    Slot &slot = slots[frameIndex % slots.size()];
-    VkPipeline bound = VK_NULL_HANDLE;
-    int boundTexture = -1;
-    for (size_t d = first; d < end; ++d) {
-        auto material = static_cast<uint16_t>(static_cast<int>(d) % pipelinesInUse);
-        // A pipeline still building in the background skips its draws until it's ready.
-        VkPipeline pipeline = bank->get({material, 0, 0});
-        if (pipeline == VK_NULL_HANDLE)
-            continue;
-        if (pipeline != bound) {
-            bound = pipeline;
-            vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, bound);
-        }
-        const DrawInfo &draw = draws[d];
-        int texture = meshTextures[draw.mesh];
-        if (texture != boundTexture) {
-            boundTexture = texture;
-            vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, gbufferLayout, 1, 1,
-                                       &materialSets[static_cast<size_t>(texture)], 0, nullptr);
-        }
-        auto offset = static_cast<uint32_t>(drawStride * d);
-        vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, gbufferLayout, 0, 1, &slot.sceneSet, 1,
-                                   &offset);
-        vk.vkCmdDrawIndexed(commands, draw.indexCount, 1, draw.firstIndex, draw.vertexOffset, 0);
-    }
-    endPass(commands);
 }
 
 void Renderer::State::writeFrameUniforms(Slot &slot, const float *pose, float seconds) {
@@ -1057,6 +1016,7 @@ Renderer::Renderer(ANativeWindow *window, const DriverPaths &paths, const SceneI
         s.createFramePasses();
     }
     s.createDescriptors();
+    s.createGeometry();
     s.createGbufferPipelines();
     s.createFramePipelines();
     s.createSlots();
@@ -1092,6 +1052,8 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
     }
     check(s.vk.vkResetFences(s.device, 1, &slot.fence), "vkResetFences");
     check(s.vk.vkResetCommandPool(s.device, slot.pool, 0), "vkResetCommandPool");
+    if (slot.drawPool != VK_NULL_HANDLE)
+        check(s.vk.vkResetDescriptorPool(s.device, slot.drawPool, 0), "vkResetDescriptorPool");
 
     s.writeFrameUniforms(slot, pose, seconds);
     VkDeviceSize slotBytes = s.drawStride * s.draws.size();
@@ -1125,8 +1087,15 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
                 s.vk.vkCmdResetQueryPool(commands, s.queries, firstStamp, stampCount);
             s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, stamp);
         }
+        if (segment == 0)
+            s.beginQueries(commands, slot);
+        // A new command buffer, or a pass whose pipelines lack the dynamic state, leaves it undefined.
+        bool afterGeometry = false;
         for (; next < end; ++next) {
             s.fullBarriers(commands, s.barrierPlan[next]);
+            if (passes[next].geometry && !afterGeometry)
+                s.recorder->forgetAll();
+            afterGeometry = passes[next].geometry;
             passes[next].record(commands);
         }
         bool lastSegment = segment + 1 == segments;

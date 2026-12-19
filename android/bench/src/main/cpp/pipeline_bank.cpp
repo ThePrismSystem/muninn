@@ -135,12 +135,14 @@ VkPipeline PipelineBank::create(const PipelineDescription &d, const void *next, 
     depth.depthCompareOp = d.depthCompare;
     std::vector<VkPipelineColorBlendAttachmentState> blends(d.colorFormats.size());
     for (auto &blend : blends) {
-        blend.blendEnable = d.maskedBlend ? VK_TRUE : VK_FALSE;
-        blend.srcColorBlendFactor = blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        blend.dstColorBlendFactor = blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-        blend.colorWriteMask = d.maskedBlend ? 0
-                                             : VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
-                                                   VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        bool away = d.color == PipelineDescription::Color::BlendedAway;
+        blend.blendEnable = away ? VK_TRUE : VK_FALSE;
+        blend.srcColorBlendFactor = blend.srcAlphaBlendFactor = away ? VK_BLEND_FACTOR_ZERO : VK_BLEND_FACTOR_ONE;
+        blend.dstColorBlendFactor = blend.dstAlphaBlendFactor = away ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ZERO;
+        blend.colorWriteMask = d.color == PipelineDescription::Color::Masked
+                                   ? 0
+                                   : VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+                                         VK_COLOR_COMPONENT_A_BIT;
     }
     VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
     blend.attachmentCount = static_cast<uint32_t>(blends.size());

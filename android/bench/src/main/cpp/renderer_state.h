@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "draw_recorder.h"
 #include "driver.h"
 #include "math.h"
 #include "pipeline_bank.h"
@@ -88,6 +89,10 @@ struct Slot {
     VkDescriptorSet sceneSet = VK_NULL_HANDLE;
     VkDescriptorSet lightingSet = VK_NULL_HANDLE;
     VkDescriptorSet particleSet = VK_NULL_HANDLE;
+    // The translated shaders' per-draw sets, when the work allocates one for each draw.
+    VkDescriptorPool drawPool = VK_NULL_HANDLE;
+    VkQueryPool occlusion = VK_NULL_HANDLE;
+    uint32_t occlusionCount = 0;
     bool used = false;
 };
 
@@ -95,6 +100,8 @@ struct Slot {
 struct Pass {
     bool presents;
     std::function<void(VkCommandBuffer)> record;
+    // A geometry pass draws with the dynamic state the other passes' pipelines leave undefined.
+    bool geometry = false;
 };
 
 enum class Blend { None, Additive, Alpha };
@@ -202,8 +209,17 @@ struct Renderer::State {
     VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> materialSets;
     VkPipelineLayout gbufferLayout = VK_NULL_HANDLE;
-    // The translated shaders' layout: set 0 their buffers, set 1 the bindless textures.
+    // geometry.cpp. The translated shaders' layout: set 0 their buffers, set 1 the bindless textures.
     VkPipelineLayout translatedLayout = VK_NULL_HANDLE;
+    VkDescriptorSetLayout translatedSetLayout = VK_NULL_HANDLE, bindlessSetLayout = VK_NULL_HANDLE;
+    VkDescriptorPool bindlessPool = VK_NULL_HANDLE;
+    VkDescriptorSet bindlessSet = VK_NULL_HANDLE;
+    render::Buffer supportBuffer, constantsBuffer;
+    std::unique_ptr<render::DrawRecorder> recorder;
+    std::vector<render::VertexLayout> layouts;
+    // Each draw's vertex layout, and its occlusion query or -1.
+    std::vector<uint8_t> drawLayouts;
+    std::vector<int> queryOf;
     VkShaderModule fullscreenVert = VK_NULL_HANDLE;
     std::unique_ptr<render::PipelineBank> bank;
 
@@ -283,8 +299,16 @@ struct Renderer::State {
     void createSlots();
     int passCount() const;
     std::vector<render::Pass> framePasses(int pipelinesInUse, uint32_t &image);
-    void recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse);
     void writeFrameUniforms(render::Slot &slot, const float *pose, float seconds);
+
+    // geometry.cpp
+    void createGeometry();
+    void createTranslatedDescriptors();
+    /** Set 0 for [draw]: pushed, every binding or the draw's block alone, or a fresh set. */
+    void writeDrawSet(VkCommandBuffer commands, render::Slot &slot, size_t draw, bool everyBinding);
+    /** Reads the slot's last occlusion results and resets its queries. */
+    void beginQueries(VkCommandBuffer commands, render::Slot &slot);
+    void recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse);
 
     bool dynamic() const { return work.renderApi == render::kDynamicRendering; }
     /** The layout a pass reads an image it drew in: GENERAL with dynamic rendering. */

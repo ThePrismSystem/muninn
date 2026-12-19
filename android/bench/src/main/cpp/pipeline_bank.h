@@ -48,8 +48,8 @@ struct PipelineDescription {
     VkFormat depthFormat = VK_FORMAT_UNDEFINED;
     bool depthWrite = true;
     VkCompareOp depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
-    // Blending on every colour attachment, with writes masked off.
-    bool maskedBlend = false;
+    // Colour written, masked off, or blended away (ZERO, ONE) with every channel written.
+    enum class Color { Write, Masked, BlendedAway } color = Color::Write;
 };
 
 struct BankSettings {

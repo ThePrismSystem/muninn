@@ -23,4 +23,16 @@ inline std::vector<int> barriersAtBoundaries(int passes, int barriers, bool oneA
     return out;
 }
 
+/**
+ * The draws that run inside an occlusion query: min(draws, queries) of them, spread evenly from
+ * the first.
+ */
+inline std::vector<int> queriedDraws(int draws, int queries) {
+    int count = std::min(draws, queries);
+    std::vector<int> out;
+    for (int i = 0; i < count; ++i)
+        out.push_back(static_cast<int>(static_cast<long long>(i) * draws / count));
+    return out;
+}
+
 } // namespace render

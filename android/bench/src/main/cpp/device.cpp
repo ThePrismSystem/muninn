@@ -181,6 +181,29 @@ void Renderer::State::createDevice(ANativeWindow *window) {
         throw Failure{"the driver has no vkCmdBeginRendering"};
     if (barriers2 && vk.vkCmdPipelineBarrier2 == nullptr)
         throw Failure{"the driver has no vkCmdPipelineBarrier2"};
+    if (work.dynamicState != 0) {
+        const std::pair<const void *, const char *> setters[] = {
+            {reinterpret_cast<const void *>(vk.vkCmdSetCullMode), "vkCmdSetCullMode"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetFrontFace), "vkCmdSetFrontFace"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetPrimitiveTopology), "vkCmdSetPrimitiveTopology"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetDepthTestEnable), "vkCmdSetDepthTestEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetDepthWriteEnable), "vkCmdSetDepthWriteEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetDepthCompareOp), "vkCmdSetDepthCompareOp"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetDepthBoundsTestEnable), "vkCmdSetDepthBoundsTestEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetStencilTestEnable), "vkCmdSetStencilTestEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetStencilOp), "vkCmdSetStencilOp"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetDepthBiasEnable), "vkCmdSetDepthBiasEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetRasterizerDiscardEnable), "vkCmdSetRasterizerDiscardEnable"},
+            {reinterpret_cast<const void *>(vk.vkCmdSetPrimitiveRestartEnable), "vkCmdSetPrimitiveRestartEnable"},
+        };
+        for (const auto &[function, name] : setters)
+            if (function == nullptr)
+                throw Failure{std::string("the driver has no ") + name};
+    }
+    if (vertexInput && vk.vkCmdSetVertexInputEXT == nullptr)
+        throw Failure{"the driver has no vkCmdSetVertexInputEXT"};
+    if (push && vk.vkCmdPushDescriptorSetKHR == nullptr)
+        throw Failure{"the driver has no vkCmdPushDescriptorSetKHR"};
 
     if (static_cast<uint32_t>(work.uniformBytes) > properties.limits.maxUniformBufferRange)
         throw Failure{"the driver's uniform buffers hold at most " +

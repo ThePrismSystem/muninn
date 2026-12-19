@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(muninnbench LANGUAGES C CXX)
 
-add_library(muninnbench SHARED load_check.cpp driver.cpp renderer.cpp device.cpp pass_target.cpp frame_passes.cpp shaders.cpp pipeline_bank.cpp renderer_jni.cpp)
+add_library(muninnbench SHARED load_check.cpp driver.cpp renderer.cpp device.cpp pass_target.cpp frame_passes.cpp shaders.cpp pipeline_bank.cpp draw_recorder.cpp geometry.cpp renderer_jni.cpp)
 # Vulkan structs start as {sType}, leaving the other fields zeroed on purpose.
 target_compile_options(muninnbench PRIVATE -Wall -Wextra -Werror -Wno-missing-field-initializers)
 target_link_libraries(muninnbench android log dl)

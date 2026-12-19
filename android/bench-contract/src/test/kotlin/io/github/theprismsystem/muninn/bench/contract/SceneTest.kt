@@ -156,8 +156,8 @@ class SceneTest {
                 ),
                 Triple(
                     plain.copy(vertexLayouts = 0),
-                    plain.copy(vertexLayouts = 9),
-                    "vertexLayouts must be from 1 to 8",
+                    plain.copy(vertexLayouts = 7),
+                    "vertexLayouts must be from 1 to 6",
                 ),
                 Triple(
                     plain.copy(backgroundCompileThreads = -1),
@@ -315,6 +315,10 @@ class SceneTest {
         )
         assertNull(translated.copy(uniformBytesPerDraw = 80).problem())
     }
+
+    @Test
+    fun theDepthPrepassNeedsTranslatedShaders() =
+        assertEquals("depthPrepass needs shaderShape TRANSLATED", WorkDescription(depthPrepass = true).problem())
 
     @Test
     fun theBindlessSetNeedsTranslatedShaders() =

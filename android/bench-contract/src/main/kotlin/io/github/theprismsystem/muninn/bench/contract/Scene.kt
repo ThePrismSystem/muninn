@@ -56,7 +56,9 @@ private const val MAX_POST_PASSES = 128
 private const val MAX_BARRIERS = 1024
 private const val MIN_BINDLESS_SLOTS = 64
 private const val MAX_BINDLESS_SLOTS = 1_048_576
-private const val MAX_VERTEX_LAYOUTS = 8
+
+// Every order of a vertex's three attributes.
+private const val MAX_VERTEX_LAYOUTS = 6
 private const val MAX_BACKGROUND_THREADS = 4
 private const val MAX_COMPILE_SLOTS = 8
 private const val DEFAULT_COMPILE_SLOTS = 4
@@ -224,6 +226,8 @@ data class WorkDescription(
                 "shaderShape TRANSLATED needs bindlessTextureSlots",
             (bindlessTextureSlots != 0 && shaderShape == ShaderShape.PLAIN) to
                 "bindlessTextureSlots needs shaderShape TRANSLATED",
+            // Its depth test is equal, which needs the translated vertex shader's invariant position.
+            (depthPrepass && shaderShape == ShaderShape.PLAIN) to "depthPrepass needs shaderShape TRANSLATED",
             // Translated shaders read the draw's texture index after its model matrix.
             (shaderShape == ShaderShape.TRANSLATED && uniformBytesPerDraw < TRANSLATED_MIN_UNIFORM_BYTES) to
                 "shaderShape TRANSLATED needs uniformBytesPerDraw of $TRANSLATED_MIN_UNIFORM_BYTES or more",
