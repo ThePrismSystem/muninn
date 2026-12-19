@@ -96,6 +96,43 @@ class GltfTest {
     fun aMissingNormalIsAnError() = assertEquals("mesh 1 has no NORMAL", errorOf { it.replace("\"NORMAL\": 5, ", "") })
 
     @Test
+    fun withoutAScenesListEveryNodeIsDrawn() {
+        val listed = scene()
+        val unlisted =
+            readScene(
+                writeTwoMeshScene(folder.root) {
+                    it.replace("\"scene\": 0,\n", "").replace("\"scenes\": [{\"nodes\": [0, 1, 2]}],\n", "")
+                },
+            )
+        assertEquals(listed.meshes.size, unlisted.meshes.size)
+        assertNear(listed.bounds.max.toList(), unlisted.bounds.max)
+    }
+
+    @Test
+    fun aNodeMatrixPlacesItsMesh() {
+        val moved = scene()
+        val matrix =
+            readScene(
+                writeTwoMeshScene(folder.root) {
+                    it.replace(
+                        "\"translation\": [10, 0, 0]",
+                        "\"matrix\": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1]",
+                    )
+                },
+            )
+        assertNear(moved.bounds.max.toList(), matrix.bounds.max)
+        assertNear(moved.bounds.min.toList(), matrix.bounds.min)
+    }
+
+    @Test
+    fun anImageWithoutAFileIsAnError() =
+        assertEquals("scene.gltf names a file it doesn't have", errorOf { it.replace("{\"uri\": \"a.ktx\"}", "{}") })
+
+    @Test
+    fun aMeshWithoutIndicesIsAnError() =
+        assertEquals("mesh 0 has no indices", errorOf { it.replace("\"indices\": 3, ", "") })
+
+    @Test
     fun aNestedNodeIsAnError() =
         assertEquals(
             "nested nodes aren't supported",

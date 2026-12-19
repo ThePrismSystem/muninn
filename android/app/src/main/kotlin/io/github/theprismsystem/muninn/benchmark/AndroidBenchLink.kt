@@ -201,14 +201,14 @@ private fun watch(
     }
 }
 
-private fun decodedState(text: String): PrepareState =
+internal fun decodedState(text: String): PrepareState =
     try {
         BenchJson.decodePrepare(text)
     } catch (_: IllegalArgumentException) {
         PrepareState.Failed("Muninn Bench answered with something unreadable")
     }
 
-private fun decodedEvent(text: String): SceneEvent =
+internal fun decodedEvent(text: String): SceneEvent =
     try {
         BenchJson.decodeEvent(text)
     } catch (_: IllegalArgumentException) {

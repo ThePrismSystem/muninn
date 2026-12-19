@@ -485,6 +485,34 @@ class DebugReportTest {
     }
 
     @Test
+    fun aVisitWithoutFramesClocksOrGpuTimeSaysSo() {
+        fun blank(pass: PassKind) =
+            PassResult(
+                PassCapture(null, complete = false),
+                SceneEvent.PassDone(pass, 0, null, 12),
+                GpuWatch(null, null, null, null),
+                36.5,
+            )
+        assertEquals(
+            DebugLine("stock", "no frames captured, 12\u00A0pipelines, capture incomplete"),
+            visitLine(
+                VisitLine("stock", null, measured.copy(first = blank(PassKind.FIRST), steady = blank(PassKind.STEADY))),
+            ),
+        )
+    }
+
+    @Test
+    fun aSteadyClockShowsOneFrequency() {
+        val held = GpuWatch(680_000_000L, 680_000_000L, 0, 48.0)
+        val steadyClock =
+            measured.copy(
+                first = measured.first.copy(gpu = held),
+                steady = measured.steady.copy(gpu = held),
+            )
+        assertTrue(visitLine(VisitLine("stock", null, steadyClock)).value.endsWith(", 96\u00A0pipelines, 680\u00A0MHz"))
+    }
+
+    @Test
     fun aFailedVisitSaysWhy() {
         assertEquals(
             DebugLine("a.zip", "fails: the driver crashed the visit", mono = false),

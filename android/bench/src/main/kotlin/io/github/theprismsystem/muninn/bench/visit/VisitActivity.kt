@@ -38,7 +38,7 @@ import java.util.concurrent.locks.LockSupport
 private const val JOIN_MS = 5_000L
 
 /** What a visit needs before the driver loads, or why it can't go ahead. */
-private sealed interface Gathered {
+internal sealed interface Gathered {
     class Ready(
         val scene: SceneData,
         val driver: Prepared.Ready?,
@@ -191,7 +191,7 @@ class VisitActivity :
     }
 }
 
-private fun sceneWith(
+internal fun sceneWith(
     noBackup: File,
     driver: Prepared.Ready?,
 ): Gathered =

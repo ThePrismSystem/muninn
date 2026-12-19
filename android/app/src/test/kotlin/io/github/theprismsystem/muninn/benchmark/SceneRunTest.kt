@@ -282,6 +282,26 @@ class SceneRunTest {
         }
 
     @Test
+    fun aVisitThatNeverStartsFailsWithItsReason() =
+        runTest {
+            val bench = FakeBench(this) { it.send(VisitSignal.NotStarted("Muninn Bench's visit didn't start")) }
+            assertEquals(
+                VisitOutcome.Failed("Muninn Bench's visit didn't start"),
+                sceneRun(bench, FakeThor { now() }).run(VISIT) {},
+            )
+        }
+
+    @Test
+    fun aVisitDoneAfterOnePassFails() =
+        runTest {
+            val bench = FakeBench(this) { wholeVisit(it, passes = listOf(PassKind.FIRST)) }
+            assertEquals(
+                VisitOutcome.Failed("the visit ended before both passes"),
+                sceneRun(bench, FakeThor { now() }).run(VISIT) {},
+            )
+        }
+
+    @Test
     fun aDeadVisitFails() =
         runTest {
             val bench =
