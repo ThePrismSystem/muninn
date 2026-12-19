@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.capture
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -111,5 +112,23 @@ class ShellCommandTest {
                 listOf("dumpsys", "activity"),
             )
         for (args in refused) assertFalse(allowedCommand(args), "allowed $args")
+    }
+
+    @Test
+    fun allowsTheGpuClockTemperatureAndThermalLevel() {
+        assertEquals("/sys/class/kgsl/kgsl-3d0/gpuclk", GPU_CLOCK_FILE)
+        assertEquals("/sys/class/kgsl/kgsl-3d0/temp", GPU_TEMP_FILE)
+        assertEquals("/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel", GPU_THERMAL_FILE)
+        for (file in listOf(GPU_CLOCK_FILE, GPU_TEMP_FILE, GPU_THERMAL_FILE)) {
+            assertTrue(allowedCommand(readFileCommand(file)), "refused $file")
+        }
+    }
+
+    @Test
+    fun refusesOtherKgslFiles() {
+        assertFalse(allowedCommand(listOf("cat", "/sys/class/kgsl/kgsl-3d0/devfreq/governor")))
+        assertFalse(allowedCommand(listOf("cat", "/sys/class/kgsl/kgsl-3d0/temp2")))
+        assertFalse(allowedCommand(listOf("ls", GPU_CLOCK_FILE)))
+        assertFalse(allowedCommand(listOf("cat", GPU_CLOCK_FILE, GPU_TEMP_FILE)))
     }
 }
