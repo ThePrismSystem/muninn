@@ -1,0 +1,250 @@
+// What the renderer holds between calls, shared by renderer.cpp (the driver, the scene and the
+// G-buffer) and frame_passes.cpp (shadows, lighting, particles, bloom and the final pass).
+#pragma once
+
+#include <array>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "driver.h"
+#include "math.h"
+#include "renderer.h"
+
+namespace render {
+
+constexpr VkFormat kAlbedoFormat = VK_FORMAT_R8G8B8A8_UNORM;
+constexpr VkFormat kNormalFormat = VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+constexpr VkFormat kDepthFormat = VK_FORMAT_D32_SFLOAT;
+constexpr VkFormat kHdrFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+constexpr VkFormat kTextureFormat = VK_FORMAT_ASTC_8x8_SRGB_BLOCK;
+constexpr uint32_t kShadowSize = 2048;
+constexpr int kBloomLevels = 4;
+constexpr VkDeviceSize kVertexBytes = 32;
+constexpr uint32_t kFrameUniformBytes = 512;
+
+/** The work's fields, in NativeScene.kt's order. */
+struct Work {
+    int width, height, presentMode, swapchainImages, framesInFlight, geometryPasses, pipelines, shaderSteps,
+        uniformBytes, submits;
+};
+
+struct DrawInfo {
+    uint32_t firstIndex, indexCount;
+    int32_t vertexOffset;
+    uint32_t mesh;
+};
+
+struct MeshRange {
+    uint32_t firstIndex = 0, indexCount = 0;
+    int32_t vertexOffset = 0;
+};
+
+struct LevelInfo {
+    uint32_t width, height, offset, size;
+};
+
+struct TextureInfo {
+    uint32_t width, height;
+    std::vector<LevelInfo> levels;
+};
+
+struct Buffer {
+    VkBuffer buffer = VK_NULL_HANDLE;
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+    uint8_t *mapped = nullptr;
+};
+
+struct Image {
+    VkImage image = VK_NULL_HANDLE;
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+    VkImageView view = VK_NULL_HANDLE;
+    uint32_t width = 0, height = 0;
+};
+
+/** One frame in flight: its commands, its fence and the per-frame uniforms and sets. */
+struct Slot {
+    VkCommandPool pool = VK_NULL_HANDLE;
+    std::vector<VkCommandBuffer> commands;
+    VkFence fence = VK_NULL_HANDLE;
+    VkSemaphore acquired = VK_NULL_HANDLE;
+    Buffer frameUniforms;
+    VkDescriptorSet sceneSet = VK_NULL_HANDLE;
+    VkDescriptorSet lightingSet = VK_NULL_HANDLE;
+    VkDescriptorSet particleSet = VK_NULL_HANDLE;
+    bool used = false;
+};
+
+/** One render pass of a frame. The pass that draws to the swapchain needs the image first. */
+struct Pass {
+    bool presents;
+    std::function<void(VkCommandBuffer)> record;
+};
+
+enum class Blend { None, Additive, Alpha };
+
+/** A graphics pipeline's choices; everything else is the same for every pipeline here. */
+struct PipelineSpec {
+    VkShaderModule vertex = VK_NULL_HANDLE;
+    VkShaderModule fragment = VK_NULL_HANDLE;
+    const VkSpecializationInfo *specialization = nullptr;
+    const VkPipelineVertexInputStateCreateInfo *input = nullptr;
+    VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    uint32_t colorAttachments = 1;
+    Blend blend = Blend::None;
+    bool depthTest = false;
+    bool depthWrite = false;
+    bool depthBias = false;
+    VkPipelineLayout layout = VK_NULL_HANDLE;
+    VkRenderPass renderPass = VK_NULL_HANDLE;
+};
+
+/** The frame's uniform block, as the shaders declare it (std140). */
+struct FrameUniforms {
+    float viewProjection[16];
+    float inverseViewProjection[16];
+    float lightViewProjection[16];
+    float light[4];      // xyz: the way the light shines; w: its strength
+    float eye[4];        // xyz: the camera; w: seconds since the pass began
+    float projection[4]; // x, y: the projection's scale; z: a particle's size; w: the shadow's normal offset
+    float boundsMin[4];
+    float boundsMax[4];
+};
+
+void check(VkResult result, const char *call);
+
+VkAttachmentDescription attachment(VkFormat format, VkAttachmentLoadOp load, VkImageLayout initial,
+                                   VkImageLayout final);
+
+} // namespace render
+
+struct Renderer::State {
+    Vk vk;
+    VkInstance instance = VK_NULL_HANDLE;
+    VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    VkPhysicalDevice gpu = VK_NULL_HANDLE;
+    VkDevice device = VK_NULL_HANDLE;
+    VkQueue queue = VK_NULL_HANDLE;
+    uint32_t family = 0;
+    VkPhysicalDeviceProperties properties{};
+    VkPhysicalDeviceMemoryProperties memory{};
+    std::string json;
+
+    render::Work work{};
+    std::vector<int> meshTextures;
+    std::vector<std::array<float, 16>> transforms;
+    std::vector<render::DrawInfo> draws;
+    std::vector<render::MeshRange> meshRanges;
+    std::vector<render::TextureInfo> textureInfos;
+    Vec3 light{0.0f, -1.0f, 0.0f};
+    Vec3 boundsMin{}, boundsMax{};
+
+    VkSwapchainKHR swapchain = VK_NULL_HANDLE;
+    VkFormat swapFormat = VK_FORMAT_UNDEFINED;
+    VkExtent2D swapExtent{};
+    bool encodeGamma = false;
+    std::vector<VkImageView> swapViews;
+    std::vector<VkFramebuffer> swapFramebuffers;
+    std::vector<VkSemaphore> rendered;
+
+    render::Buffer vertices, indices, drawUniforms;
+    VkDeviceSize drawStride = 0;
+    std::vector<std::vector<uint8_t>> drawBlocks;
+    std::vector<render::Image> textures;
+    VkSampler repeatSampler = VK_NULL_HANDLE, clampSampler = VK_NULL_HANDLE, nearestSampler = VK_NULL_HANDLE,
+              shadowSampler = VK_NULL_HANDLE;
+    render::Image albedo, normals, depth;
+
+    // G-buffer passes by (clears, last): the first clears, the last leaves the targets readable.
+    VkRenderPass gbufferPasses[2][2] = {};
+    VkFramebuffer gbufferFramebuffer = VK_NULL_HANDLE;
+    VkDescriptorSetLayout sceneLayout = VK_NULL_HANDLE, materialLayout = VK_NULL_HANDLE;
+    VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
+    std::vector<VkDescriptorSet> materialSets;
+    VkPipelineLayout gbufferLayout = VK_NULL_HANDLE;
+    VkShaderModule gbufferVert = VK_NULL_HANDLE, gbufferFrag = VK_NULL_HANDLE, fullscreenVert = VK_NULL_HANDLE;
+    std::vector<VkPipeline> materialPipelines;
+    int built = 0;
+
+    // The rest of the frame, in frame_passes.cpp.
+    render::Image shadowMap, hdr;
+    std::array<render::Image, render::kBloomLevels> bloom;
+    VkRenderPass shadowPass = VK_NULL_HANDLE, lightingPass = VK_NULL_HANDLE, particlePass = VK_NULL_HANDLE,
+                 bloomDownPass = VK_NULL_HANDLE, bloomUpPass = VK_NULL_HANDLE, finalPass = VK_NULL_HANDLE;
+    VkFramebuffer shadowFramebuffer = VK_NULL_HANDLE, lightingFramebuffer = VK_NULL_HANDLE,
+                  particleFramebuffer = VK_NULL_HANDLE;
+    std::array<VkFramebuffer, render::kBloomLevels> bloomFramebuffers{};
+    VkDescriptorSetLayout lightingLayout = VK_NULL_HANDLE, particleLayout = VK_NULL_HANDLE,
+                          imageLayout = VK_NULL_HANDLE, finalLayout = VK_NULL_HANDLE;
+    std::vector<VkDescriptorSet> bloomSets;
+    VkDescriptorSet finalSet = VK_NULL_HANDLE;
+    VkPipelineLayout shadowLayout = VK_NULL_HANDLE, lightingPipelineLayout = VK_NULL_HANDLE,
+                     particlePipelineLayout = VK_NULL_HANDLE, bloomLayout = VK_NULL_HANDLE,
+                     finalPipelineLayout = VK_NULL_HANDLE, uiLayout = VK_NULL_HANDLE;
+    VkPipeline shadowPipeline = VK_NULL_HANDLE, lightingPipeline = VK_NULL_HANDLE, particlePipeline = VK_NULL_HANDLE,
+               bloomDownPipeline = VK_NULL_HANDLE, bloomUpPipeline = VK_NULL_HANDLE, tonemapPipeline = VK_NULL_HANDLE,
+               uiPipeline = VK_NULL_HANDLE;
+    Mat4 lightViewProjection = Mat4::identity();
+    std::vector<Mat4> shadowMatrices;
+
+    VkQueryPool queries = VK_NULL_HANDLE;
+    bool timing = false;
+    uint64_t timestampMask = 0;
+    std::vector<render::Slot> slots;
+    uint64_t frameIndex = 0;
+
+    // Run in reverse when the renderer goes, so each object goes before what it was made from.
+    std::vector<std::function<void()>> cleanup;
+
+    ~State();
+
+    // renderer.cpp
+    void readScene(const SceneInput &scene);
+    void createInstance(const DriverPaths &paths);
+    void createDevice(ANativeWindow *window);
+    void createSwapchain(ANativeWindow *window);
+    uint32_t memoryType(uint32_t bits, VkMemoryPropertyFlags wanted) const;
+    render::Buffer createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible);
+    render::Image createImage(uint32_t width, uint32_t height, uint32_t levels, VkFormat format,
+                              VkImageUsageFlags usage, VkImageAspectFlags aspect);
+    VkSampler createSampler(const VkSamplerCreateInfo &info);
+    void uploadScene(const SceneInput &scene);
+    void createTargets();
+    VkRenderPass createGbufferPass(bool clears, bool last);
+    /** One subpass over [attachments]; the last is depth, in [depthLayout], unless that is undefined. */
+    VkRenderPass createRenderPass(const std::vector<VkAttachmentDescription> &attachments, VkImageLayout depthLayout,
+                                  const std::array<VkSubpassDependency, 2> &dependencies);
+    VkFramebuffer createFramebuffer(VkRenderPass pass, const std::vector<VkImageView> &views, uint32_t width,
+                                    uint32_t height);
+    void createGbufferPasses();
+    VkShaderModule shader(const uint32_t *code, size_t bytes);
+    VkDescriptorSetLayout setLayout(const std::vector<VkDescriptorSetLayoutBinding> &bindings);
+    VkDescriptorSet allocateSet(VkDescriptorSetLayout layout);
+    void writeImage(VkDescriptorSet set, uint32_t binding, VkImageView view, VkSampler sampler,
+                    VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    void writeBuffer(VkDescriptorSet set, uint32_t binding, VkDescriptorType type, VkBuffer buffer, VkDeviceSize offset,
+                     VkDeviceSize range);
+    VkPipelineLayout pipelineLayout(const std::vector<VkDescriptorSetLayout> &sets, VkShaderStageFlags pushStages,
+                                    uint32_t pushBytes);
+    VkPipeline graphicsPipeline(const render::PipelineSpec &spec);
+    void createDescriptors();
+    void createGbufferPipelines();
+    VkPipeline createMaterialPipeline(int index);
+    void createSlots();
+    int passCount() const;
+    std::vector<render::Pass> framePasses(int pipelinesInUse, uint32_t &image);
+    void recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse);
+    void writeFrameUniforms(render::Slot &slot, const float *pose, float seconds);
+
+    // frame_passes.cpp
+    void createFrameTargets();
+    void createFramePasses();
+    void createFrameDescriptors();
+    void createFramePipelines();
+    void recordShadow(VkCommandBuffer commands);
+    void recordLighting(VkCommandBuffer commands);
+    void recordParticles(VkCommandBuffer commands);
+    void recordBloom(VkCommandBuffer commands, int pass);
+    void recordFinal(VkCommandBuffer commands, uint32_t image);
+};

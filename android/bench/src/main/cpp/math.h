@@ -2,9 +2,30 @@
 #pragma once
 
 #include <cmath>
+#include <cstring>
+
+struct Vec3 {
+    float x, y, z;
+    Vec3 operator-(const Vec3 &o) const { return {x - o.x, y - o.y, z - o.z}; }
+    Vec3 operator+(const Vec3 &o) const { return {x + o.x, y + o.y, z + o.z}; }
+    Vec3 operator*(float s) const { return {x * s, y * s, z * s}; }
+    float dot(const Vec3 &o) const { return x * o.x + y * o.y + z * o.z; }
+    Vec3 cross(const Vec3 &o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
+    float length() const { return std::sqrt(dot(*this)); }
+    Vec3 normalized() const {
+        float l = length();
+        return l > 0.0f ? Vec3{x / l, y / l, z / l} : *this;
+    }
+};
 
 struct Mat4 {
     float m[16] = {};
+
+    static Mat4 from(const float *values) {
+        Mat4 out;
+        std::memcpy(out.m, values, sizeof out.m);
+        return out;
+    }
 
     static Mat4 identity() {
         Mat4 out;
@@ -23,16 +44,56 @@ struct Mat4 {
             }
         return out;
     }
-};
 
-struct Vec3 {
-    float x, y, z;
-    Vec3 operator-(const Vec3 &o) const { return {x - o.x, y - o.y, z - o.z}; }
-    float dot(const Vec3 &o) const { return x * o.x + y * o.y + z * o.z; }
-    Vec3 cross(const Vec3 &o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
-    Vec3 normalized() const {
-        float length = std::sqrt(dot(*this));
-        return length > 0.0f ? Vec3{x / length, y / length, z / length} : *this;
+    /** Where this matrix takes point [p], before any divide by w. */
+    Vec3 point(const Vec3 &p) const {
+        return {m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12], m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13],
+                m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14]};
+    }
+
+    /** The inverse, by cofactors; the identity when the matrix has none. */
+    Mat4 inverse() const {
+        const float *a = m;
+        Mat4 out;
+        float *r = out.m;
+        r[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] +
+               a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+        r[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] -
+               a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+        r[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] +
+               a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+        r[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] -
+                a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+        r[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] -
+               a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+        r[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] +
+               a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+        r[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] -
+               a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+        r[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] +
+                a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+        r[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] +
+               a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+        r[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] -
+               a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+        r[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] +
+                a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+        r[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] -
+                a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+        r[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] -
+               a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+        r[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] +
+               a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+        r[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] -
+                a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+        r[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] +
+                a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+        float det = a[0] * r[0] + a[1] * r[4] + a[2] * r[8] + a[3] * r[12];
+        if (det == 0.0f)
+            return identity();
+        for (float &value : out.m)
+            value /= det;
+        return out;
     }
 };
 
