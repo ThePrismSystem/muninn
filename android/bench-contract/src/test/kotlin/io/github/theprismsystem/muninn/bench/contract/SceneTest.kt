@@ -104,4 +104,176 @@ class SceneTest {
             SceneEvent.Warming(PassKind.STEADY, 7),
             BenchJson.decodeEvent("""{"kind":"warming","pass":"STEADY","startNs":7,"later":true}"""),
         )
+
+    @Test
+    fun theDefaultWorkIsThePlainFrame() {
+        val work = WorkDescription()
+        assertEquals(RenderApi.RENDER_PASS, work.renderApi)
+        assertEquals(false, work.generalLayouts)
+        assertEquals(
+            0,
+            work.postPasses + work.barriersPerFrame + work.bindlessTextureSlots + work.occlusionQueriesPerFrame,
+        )
+        assertEquals(Descriptors.MATERIAL_SETS, work.descriptors)
+        assertEquals(
+            listOf(false, false, true, false),
+            listOf(work.descriptorLock, work.dynamicState, work.dynamicStateFilter, work.resetDepthStencilPerPass),
+        )
+        assertEquals(VertexInput.BAKED, work.vertexInput)
+        assertEquals(1, work.vertexLayouts)
+        assertEquals(
+            listOf(false, false, false),
+            listOf(work.depthPrepass, work.depthOnlyBlend, work.pipelineLibraries),
+        )
+        assertEquals(listOf(0, 4, 0), listOf(work.backgroundCompileThreads, work.compileSlots, work.prewarmThreads))
+        assertEquals(Sync.FENCE, work.sync)
+        assertEquals(
+            listOf(false, false, true),
+            listOf(work.recordingThread, work.presentCopy, work.presentWaitsWithHostTimeline),
+        )
+        assertEquals(ShaderShape.PLAIN, work.shaderShape)
+        assertEquals(20 to 140, work.shaderKilobytesMin to work.shaderKilobytesMax)
+        assertEquals(emptyMap(), work.environment)
+        assertNull(work.problem())
+        val stepTwo =
+            """{"contractVersion":2,"driver":null,"work":{"width":1920,"height":1080,"targetFps":60,""" +
+                """"presentMode":"FIFO","swapchainImages":3,"framesInFlight":2,"trianglesPerDraw":128,""" +
+                """"geometryPasses":4,"pipelines":96,""" +
+                """"basePipelines":24,"shaderSteps":16,"uniformBytesPerDraw":256,"submitsPerFrame":2}}"""
+        assertEquals(SceneVisit(2, null, WorkDescription()), BenchJson.decodeVisit(stepTwo))
+    }
+
+    @Test
+    fun eachNewRangeIsChecked() {
+        val plain = WorkDescription()
+        val cases =
+            listOf(
+                Triple(plain.copy(postPasses = -1), plain.copy(postPasses = 129), "postPasses must be from 0 to 128"),
+                Triple(
+                    plain.copy(barriersPerFrame = -1),
+                    plain.copy(barriersPerFrame = 1025),
+                    "barriersPerFrame must be from 0 to 1024",
+                ),
+                Triple(
+                    plain.copy(vertexLayouts = 0),
+                    plain.copy(vertexLayouts = 9),
+                    "vertexLayouts must be from 1 to 8",
+                ),
+                Triple(
+                    plain.copy(backgroundCompileThreads = -1),
+                    plain.copy(backgroundCompileThreads = 5),
+                    "backgroundCompileThreads must be from 0 to 4",
+                ),
+                Triple(plain.copy(compileSlots = 0), plain.copy(compileSlots = 9), "compileSlots must be from 1 to 8"),
+                Triple(
+                    plain.copy(prewarmThreads = -1),
+                    plain.copy(prewarmThreads = 9),
+                    "prewarmThreads must be from 0 to 8",
+                ),
+                Triple(
+                    plain.copy(occlusionQueriesPerFrame = -1),
+                    plain.copy(occlusionQueriesPerFrame = 4097),
+                    "occlusionQueriesPerFrame must be from 0 to 4096",
+                ),
+                Triple(
+                    plain.copy(shaderKilobytesMin = 19),
+                    plain.copy(shaderKilobytesMin = 257, shaderKilobytesMax = 257),
+                    "shaderKilobytesMin must be from 20 to 256",
+                ),
+                Triple(
+                    plain.copy(shaderKilobytesMax = 19),
+                    plain.copy(shaderKilobytesMax = 257),
+                    "shaderKilobytesMax must be from 20 to 256",
+                ),
+            )
+        cases.forEach { (low, high, problem) ->
+            assertEquals(problem, low.problem())
+            assertEquals(problem, high.problem())
+        }
+        assertEquals(
+            "shaderKilobytesMax must be from 60 to 256",
+            plain.copy(shaderKilobytesMin = 60, shaderKilobytesMax = 59).problem(),
+        )
+        val slots = "bindlessTextureSlots must be 0 or from 64 to 1048576"
+        assertEquals(slots, plain.copy(bindlessTextureSlots = 63).problem())
+        assertEquals(slots, plain.copy(bindlessTextureSlots = 1_048_577).problem())
+        assertNull(plain.copy(bindlessTextureSlots = 64).problem())
+    }
+
+    @Test
+    fun dynamicRenderingNeedsGeneralLayouts() =
+        assertEquals(
+            "renderApi DYNAMIC_RENDERING needs generalLayouts",
+            WorkDescription(renderApi = RenderApi.DYNAMIC_RENDERING).problem(),
+        )
+
+    @Test
+    fun dynamicVertexInputNeedsDynamicState() =
+        assertEquals(
+            "vertexInput DYNAMIC needs dynamicState",
+            WorkDescription(vertexInput = VertexInput.DYNAMIC).problem(),
+        )
+
+    @Test
+    fun resettingDepthStencilNeedsDynamicState() =
+        assertEquals(
+            "resetDepthStencilPerPass needs dynamicState",
+            WorkDescription(resetDepthStencilPerPass = true).problem(),
+        )
+
+    @Test
+    fun anEnvironmentKeyOutsideTheListIsAProblem() =
+        assertEquals(
+            "environment can't set LD_PRELOAD",
+            WorkDescription(environment = mapOf("LD_PRELOAD" to "x.so")).problem(),
+        )
+
+    @Test
+    fun anEnvironmentValueWithASpaceIsAProblem() {
+        assertEquals(
+            "environment's TU_DEBUG has a character it can't take",
+            WorkDescription(environment = mapOf("TU_DEBUG" to "sysmem flushall")).problem(),
+        )
+        assertNull(WorkDescription(environment = mapOf("FD_DEV_FEATURES" to "enable_tp_ubwc_flag_hint=0")).problem())
+    }
+
+    @Test
+    fun aPeanutsShapedWorkRoundTrips() {
+        val work =
+            WorkDescription(
+                renderApi = RenderApi.DYNAMIC_RENDERING,
+                generalLayouts = true,
+                postPasses = 79,
+                barriersPerFrame = 265,
+                descriptors = Descriptors.SETS_PER_DRAW,
+                descriptorLock = true,
+                bindlessTextureSlots = 1_048_576,
+                dynamicState = true,
+                dynamicStateFilter = false,
+                vertexInput = VertexInput.DYNAMIC,
+                vertexLayouts = 3,
+                resetDepthStencilPerPass = true,
+                depthPrepass = true,
+                depthOnlyBlend = true,
+                pipelineLibraries = true,
+                backgroundCompileThreads = 2,
+                compileSlots = 1,
+                prewarmThreads = 4,
+                occlusionQueriesPerFrame = 300,
+                sync = Sync.TIMELINE_PROBED,
+                recordingThread = true,
+                presentCopy = true,
+                presentWaitsWithHostTimeline = false,
+                shaderShape = ShaderShape.TRANSLATED,
+                shaderKilobytesMin = 30,
+                shaderKilobytesMax = 120,
+                environment = mapOf("IR3_SHADER_DEBUG" to "nopreamble"),
+            )
+        assertNull(work.problem())
+        val visit = SceneVisit(CONTRACT_VERSION, null, work)
+        assertEquals(visit, BenchJson.decodeVisit(BenchJson.encode(visit)))
+    }
+
+    @Test
+    fun theContractIsVersion3() = assertEquals(3, CONTRACT_VERSION)
 }

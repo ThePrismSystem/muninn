@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 // KEY_JSON. Driver code runs only in Muninn Bench, so it never has Muninn's key or data.
 
 /** Raised when a message's shape changes in a way an older app can't read. */
-const val CONTRACT_VERSION = 2
+const val CONTRACT_VERSION = 3
 
 const val BENCH_SERVICE = "io.github.theprismsystem.muninn.bench.BenchService"
 
