@@ -269,6 +269,19 @@ class SceneRunTest {
         }
 
     @Test
+    fun aVisitThatLostTheScreenIsInterrupted() =
+        runTest {
+            val bench =
+                FakeBench(this) {
+                    it.event(SceneEvent.Started)
+                    it.event(SceneEvent.Loaded(PROPERTIES))
+                    it.event(SceneEvent.Interrupted)
+                }
+            assertEquals(VisitOutcome.Interrupted, sceneRun(bench, FakeThor { now() }).run(VISIT) {})
+            assertEquals(1, bench.clears)
+        }
+
+    @Test
     fun aDeadVisitFails() =
         runTest {
             val bench =

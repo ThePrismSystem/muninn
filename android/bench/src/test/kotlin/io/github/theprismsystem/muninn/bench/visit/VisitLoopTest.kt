@@ -141,8 +141,35 @@ class VisitLoopTest {
     fun anInterruptionEndsTheVisit() {
         val start = clock.now
         run(interrupted = { clock.now - start > 5 * SECOND })
-        assertEquals(SceneEvent.Failed("the visit lost the screen"), events.last())
+        assertEquals(SceneEvent.Interrupted, events.last())
         assertTrue(all<SceneEvent.PassDone>().isEmpty())
+    }
+
+    @Test
+    fun aDriverFailureAfterTheScreenIsLostIsAnInterruption() {
+        var lost = false
+        val renderer =
+            object : Renderer {
+                override val pipelinesBuilt = 0
+
+                override fun frame(
+                    pose: FloatArray,
+                    pipelinesInUse: Int,
+                    seconds: Float,
+                ): Long {
+                    // The surface goes while the frame is drawn, and the driver fails on it.
+                    lost = true
+                    throw RendererFailure("vkQueuePresentKHR returned -1000000000")
+                }
+            }
+        run(renderer, interrupted = { lost })
+        assertEquals(SceneEvent.Interrupted, events.last())
+    }
+
+    @Test
+    fun aFailureNamesTheDriverOnlyWhileTheVisitHasTheScreen() {
+        assertEquals(SceneEvent.Failed("device lost"), failureOrInterruption("device lost", interrupted = false))
+        assertEquals(SceneEvent.Interrupted, failureOrInterruption("device lost", interrupted = true))
     }
 
     @Test

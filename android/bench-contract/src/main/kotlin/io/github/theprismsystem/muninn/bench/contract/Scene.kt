@@ -157,6 +157,11 @@ sealed interface SceneEvent {
         val reason: String,
     ) : SceneEvent
 
+    /** The visit lost the screen, so nothing is measured from it and the run stops. */
+    @Serializable
+    @SerialName("interrupted")
+    data object Interrupted : SceneEvent
+
     @Serializable
     @SerialName("done")
     data object Done : SceneEvent

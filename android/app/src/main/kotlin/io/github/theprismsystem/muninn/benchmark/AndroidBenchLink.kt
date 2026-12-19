@@ -128,7 +128,8 @@ class AndroidBenchLink(
                 .setClassName(benchPackage, VISIT_ACTIVITY)
                 .putExtra(KEY_JSON, BenchJson.encode(visit))
                 .putExtra(KEY_MESSENGER, events)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // A fresh task each time, so a leftover task can't bring back an old visit's intent.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
         try {
             context.startActivity(intent, options.toBundle())

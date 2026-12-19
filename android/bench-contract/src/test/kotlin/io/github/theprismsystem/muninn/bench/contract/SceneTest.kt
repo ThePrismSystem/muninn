@@ -82,6 +82,7 @@ class SceneTest {
                 SceneEvent.PassDone(PassKind.STEADY, 2_400, 9_800_000, 0),
                 SceneEvent.PassDone(PassKind.FIRST, 2_390, null, 96),
                 SceneEvent.Failed("device lost"),
+                SceneEvent.Interrupted,
                 SceneEvent.Done,
             )
         events.forEach { assertEquals(it, BenchJson.decodeEvent(BenchJson.encode(it))) }

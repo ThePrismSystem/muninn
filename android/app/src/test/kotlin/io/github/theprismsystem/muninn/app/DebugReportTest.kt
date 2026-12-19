@@ -493,6 +493,14 @@ class DebugReportTest {
     }
 
     @Test
+    fun aVisitThatLostTheScreenSaysTheRunStopped() {
+        assertEquals(
+            DebugLine("a.zip", "lost the screen, so the run stopped", mono = false),
+            visitLine(VisitLine("a.zip", null, VisitOutcome.Interrupted), running = false),
+        )
+    }
+
+    @Test
     fun eachStageIsWorded() {
         fun stage(
             stage: VisitStage?,

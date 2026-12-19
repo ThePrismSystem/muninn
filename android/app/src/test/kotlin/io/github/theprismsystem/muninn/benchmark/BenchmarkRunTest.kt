@@ -100,6 +100,23 @@ class BenchmarkRunTest {
         }
 
     @Test
+    fun aVisitThatLostTheScreenStopsTheRun() =
+        runTest {
+            val ran = mutableListOf<String>()
+            val states = mutableListOf<BenchmarkState>()
+            BenchmarkRun({ visit, _ ->
+                val name = visit.driver?.name ?: "stock"
+                ran += name
+                if (name == "a.zip") VisitOutcome.Interrupted else VisitOutcome.Failed("x")
+            }) { states += it }.run(benchmarkVisits(report(loads(a), loads(b))))
+            assertEquals(listOf("stock", "a.zip"), ran)
+            val last = states.last()
+            assertEquals(false, last.running)
+            assertEquals(VisitOutcome.Interrupted, last.lines[1].outcome)
+            assertEquals(listOf(VisitLine("b.zip", null, null), VisitLine("stock", null, null)), last.lines.drop(2))
+        }
+
+    @Test
     fun aVisitListOfOneRunsIt() =
         runTest {
             val ran = mutableListOf<SceneVisit>()

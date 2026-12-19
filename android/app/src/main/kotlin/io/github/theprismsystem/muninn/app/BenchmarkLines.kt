@@ -43,6 +43,12 @@ private fun visitLine(
     return when {
         outcome is VisitOutcome.Measured -> DebugLine(line.label, measuredText(outcome))
         outcome is VisitOutcome.Failed -> DebugLine(line.label, "fails: ${outcome.reason}", mono = false)
+        outcome == VisitOutcome.Interrupted ->
+            DebugLine(
+                line.label,
+                "lost the screen, so the run stopped",
+                mono = false,
+            )
         stage is VisitStage.Preparing ->
             with(stage.state) {
                 DebugLine(line.label, "downloading $what, ${megabytes(bytes)} of ${megabytes(totalBytes)}${NBSP}MB")

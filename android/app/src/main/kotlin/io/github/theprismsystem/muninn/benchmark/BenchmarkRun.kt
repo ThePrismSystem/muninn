@@ -38,7 +38,10 @@ data class BenchmarkState(
     val lines: List<VisitLine>,
 )
 
-/** Runs a benchmark's visits one after another, publishing each change to its lines. */
+/**
+ * Runs a benchmark's visits one after another, publishing each change to its lines. A visit that
+ * loses the screen stops the run, since the owner has taken the screen back.
+ */
 class BenchmarkRun(
     private val visit: suspend (SceneVisit, (VisitStage) -> Unit) -> VisitOutcome,
     private val publish: (BenchmarkState) -> Unit,
@@ -56,9 +59,10 @@ class BenchmarkRun(
         }
         publish(BenchmarkState(true, lines))
         try {
-            visits.forEachIndexed { index, visit ->
+            for ((index, visit) in visits.withIndex()) {
                 val outcome = visit(visit) { stage -> update(index) { it.copy(stage = stage) } }
                 update(index) { it.copy(stage = null, outcome = outcome) }
+                if (outcome == VisitOutcome.Interrupted) break
             }
         } finally {
             publish(BenchmarkState(false, lines))

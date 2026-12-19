@@ -167,7 +167,7 @@ class VisitActivity :
             arrayOf(applicationInfo.nativeLibraryDir, tmp.path, driver?.dir?.path ?: "", driver?.libraryName ?: "")
         val answer = NativeRenderer.create(surface, paths, packed.buffers, packed.ints, packed.floats)
         when (val opened = parseOpened(answer)) {
-            is Opened.Failed -> send(SceneEvent.Failed(opened.reason))
+            is Opened.Failed -> send(failureOrInterruption(opened.reason, interrupted))
             is Opened.Ready ->
                 NativeSceneRenderer(opened.handle).use { renderer ->
                     send(SceneEvent.Loaded(opened.properties))

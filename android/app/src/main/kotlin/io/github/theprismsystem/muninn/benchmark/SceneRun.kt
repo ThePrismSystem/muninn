@@ -118,6 +118,9 @@ sealed interface VisitOutcome {
     data class Failed(
         val reason: String,
     ) : VisitOutcome
+
+    /** The visit lost the screen, so the run stops. */
+    data object Interrupted : VisitOutcome
 }
 
 /** A pass's capture and the GPU samples taken alongside it. */
@@ -216,6 +219,7 @@ class SceneRun(
                 is SceneEvent.Measuring -> found(event)
                 is SceneEvent.PassDone -> passDone(event)
                 is SceneEvent.Failed -> VisitOutcome.Failed(event.reason)
+                SceneEvent.Interrupted -> VisitOutcome.Interrupted
                 SceneEvent.Done -> done()
             }
 

@@ -15,6 +15,15 @@ class RendererFailure(
     message: String,
 ) : Exception(message)
 
+/**
+ * What a failure means: the driver's, unless the visit had lost the screen by then, when losing
+ * the surface is the likelier cause.
+ */
+fun failureOrInterruption(
+    reason: String,
+    interrupted: Boolean,
+): SceneEvent = if (interrupted) SceneEvent.Interrupted else SceneEvent.Failed(reason)
+
 /** Draws the scene one frame at a time. */
 interface Renderer {
     /**
@@ -58,7 +67,7 @@ class VisitLoop(
         try {
             if (PassKind.entries.all { runPass(it) }) send(SceneEvent.Done)
         } catch (failure: RendererFailure) {
-            send(SceneEvent.Failed(failure.message ?: "the driver failed"))
+            send(failureOrInterruption(failure.message ?: "the driver failed", interrupted()))
         }
     }
 
@@ -75,7 +84,7 @@ class VisitLoop(
         send(SceneEvent.Warming(pass, start))
         while (true) {
             if (interrupted()) {
-                send(SceneEvent.Failed("the visit lost the screen"))
+                send(SceneEvent.Interrupted)
                 return false
             }
             val due = pacer.next(nanoTime(), last)
