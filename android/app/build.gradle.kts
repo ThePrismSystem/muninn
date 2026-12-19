@@ -77,8 +77,9 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(project(":bench-contract"))
 
-    // The contract module's coverage counts in this report.
+    // The contract's and Muninn Bench's coverage count in this report.
     kover(project(":bench-contract"))
+    kover(project(":bench"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
@@ -96,6 +97,7 @@ kover {
             excludes {
                 annotatedBy(
                     "io.github.theprismsystem.muninn.DeviceOnly",
+                    "io.github.theprismsystem.muninn.bench.DeviceOnly",
                     "androidx.compose.runtime.Composable",
                 )
                 classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*", "*.IShellService*")
