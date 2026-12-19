@@ -70,7 +70,7 @@ class BenchService : Service() {
             CheckQueue(
                 PackageStore(noBackupFilesDir.resolve("drivers")),
                 "arm64-v8a" in Build.SUPPORTED_ABIS,
-                VisitRunner(this)::check,
+                VisitRunner(AndroidVisitHost(this), cacheDir.resolve("adrenotools"))::check,
             ) { latest ->
                 main.post {
                     states = latest

@@ -17,20 +17,30 @@ const val KEY_LIBRARY = "libraryName"
 const val KEY_TMP_DIR = "tmpDir"
 
 /**
- * Runs one load check in the :visit process, answers with its JSON, then ends the process, so
- * each driver loads into a process of its own and a driver that crashes takes only that one.
+ * Runs one load check in the :visit process and answers with its JSON. The process ends when
+ * Muninn Bench unbinds, after it has the answer, so each driver loads into a process of its own
+ * and a driver that crashes takes only that one. A second request is ignored.
  */
 @DeviceOnly
 class CheckService : Service() {
+    private var ran = false
     private val messenger =
         Messenger(
             Handler(Looper.getMainLooper()) { message ->
-                if (message.what == MSG_RUN) run(message.data, message.replyTo)
+                if (message.what == MSG_RUN && !ran) {
+                    ran = true
+                    run(message.data, message.replyTo)
+                }
                 true
             },
         )
 
     override fun onBind(intent: Intent): IBinder = messenger.binder
+
+    override fun onUnbind(intent: Intent): Boolean {
+        Process.killProcess(Process.myPid())
+        return false
+    }
 
     private fun run(
         data: Bundle,
@@ -45,7 +55,6 @@ class CheckService : Service() {
                     data.getString(KEY_LIBRARY),
                 )
             replyTo.send(Message.obtain().apply { this.data = Bundle().apply { putString(KEY_JSON, json) } })
-            Process.killProcess(Process.myPid())
         }.start()
     }
 }

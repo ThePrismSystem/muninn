@@ -1,20 +1,7 @@
 package io.github.theprismsystem.muninn.bench
 
-import android.app.ActivityManager
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.Bundle
-import android.os.Handler
-import android.os.IBinder
-import android.os.Looper
-import android.os.Message
-import android.os.Messenger
-import android.os.Process
 import io.github.theprismsystem.muninn.bench.contract.CheckOutcome
-import io.github.theprismsystem.muninn.bench.contract.KEY_JSON
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.UUID
@@ -22,80 +9,80 @@ import java.util.UUID
 private const val ANSWER_TIMEOUT_MS = 60_000L
 private const val DEATH_TIMEOUT_MS = 5_000L
 
+/** What one load check needs: a scratch folder for libadrenotools, and the driver (null for stock). */
+data class VisitRequest(
+    val tmpDir: String,
+    val driverDir: String?,
+    val libraryName: String?,
+)
+
+/** What the :visit process does, in the order it happened. */
+sealed interface VisitEvent {
+    data class Answer(
+        val json: String,
+    ) : VisitEvent
+
+    data object Died : VisitEvent
+}
+
+/** The :visit process: CheckService in a process of its own, which ends when it's unbound. */
+interface VisitHost {
+    /** Ends any :visit process a cancelled check left, and waits until it's gone. */
+    suspend fun clearLeftovers()
+
+    /** Binds CheckService and sends it the request. Events must arrive in the order they happened. */
+    fun start(
+        request: VisitRequest,
+        events: (VisitEvent) -> Unit,
+    )
+
+    /** Unbinds, which ends the process. Safe to call twice. */
+    fun stop()
+
+    /** Ends the process at once. */
+    fun kill()
+}
+
 /**
- * Runs each load check in a fresh :visit process: binds CheckService, sends the driver and waits
- * for the answer, the process's death, or a minute. It always waits for the process to end before
- * returning, so the next check gets a fresh one.
+ * Runs each load check in a fresh :visit process, so a process never loads more than one driver:
+ * it clears any process left over, sends the driver, and waits for the answer, the process's
+ * death, or a minute. Whatever happens, even when the caller cancels, it ends the process
+ * before it returns.
  */
-@DeviceOnly
 class VisitRunner(
-    private val context: Context,
+    private val host: VisitHost,
+    private val tmpRoot: File,
 ) {
     suspend fun check(
         dir: File?,
         libraryName: String?,
     ): CheckOutcome {
-        val tmp =
-            context.cacheDir
-                .resolve("adrenotools")
-                .resolve(UUID.randomUUID().toString())
-                .apply { mkdirs() }
-        val answer = CompletableDeferred<String?>()
-        val died = CompletableDeferred<Unit>()
-        val replies =
-            Messenger(Handler(Looper.getMainLooper()) { message -> answer.complete(message.data.getString(KEY_JSON)) })
-        val connection =
-            object : ServiceConnection {
-                override fun onServiceConnected(
-                    name: ComponentName,
-                    binder: IBinder,
-                ) {
-                    binder.linkToDeath({
-                        died.complete(Unit)
-                        answer.complete(null)
-                    }, 0)
-                    val data =
-                        Bundle().apply {
-                            putString(KEY_TMP_DIR, tmp.path)
-                            putString(KEY_DRIVER_DIR, dir?.path)
-                            putString(KEY_LIBRARY, libraryName)
-                        }
-                    Messenger(binder).send(
-                        Message.obtain(null, MSG_RUN).apply {
-                            this.data = data
-                            replyTo = replies
-                        },
-                    )
-                }
-
-                override fun onServiceDisconnected(name: ComponentName) {
-                    died.complete(Unit)
-                    answer.complete(null)
-                }
-            }
+        val tmp = tmpRoot.resolve(UUID.randomUUID().toString()).apply { mkdirs() }
+        val events = Channel<VisitEvent>(Channel.UNLIMITED)
+        var ended = false
         try {
-            context.bindService(Intent(context, CheckService::class.java), connection, Context.BIND_AUTO_CREATE)
-            val json = withTimeoutOrNull(ANSWER_TIMEOUT_MS) { answer.await() }
-            // Unbinding first keeps Android from starting the service again when the process ends.
-            context.unbindService(connection)
-            if (json == null && !answer.isCompleted) killVisit()
-            withTimeoutOrNull(DEATH_TIMEOUT_MS) { died.await() } ?: killVisit()
-            return when {
-                json != null -> LoadCheck.parse(json)
-                answer.isCompleted -> CheckOutcome.Fails("the driver crashed while loading")
-                else -> CheckOutcome.Fails("the driver didn't answer within 60 seconds")
+            host.clearLeftovers()
+            host.start(VisitRequest(tmp.path, dir?.path, libraryName)) { events.trySend(it) }
+            val first = withTimeoutOrNull(ANSWER_TIMEOUT_MS) { events.receive() }
+            host.stop()
+            ended = first == VisitEvent.Died || (first != null && diesSoon(events))
+            return when (first) {
+                is VisitEvent.Answer -> LoadCheck.parse(first.json)
+                VisitEvent.Died -> CheckOutcome.Fails("the driver crashed while loading")
+                null -> CheckOutcome.Fails("the driver didn't answer within 60 seconds")
             }
         } finally {
+            host.stop()
+            if (!ended) host.kill()
             tmp.deleteRecursively()
         }
     }
 
-    private fun killVisit() {
-        val name = "${context.packageName}:visit"
-        context
-            .getSystemService(ActivityManager::class.java)
-            .runningAppProcesses
-            ?.filter { it.processName == name }
-            ?.forEach { Process.killProcess(it.pid) }
-    }
+    private suspend fun diesSoon(events: Channel<VisitEvent>): Boolean =
+        withTimeoutOrNull(DEATH_TIMEOUT_MS) {
+            while (events.receive() != VisitEvent.Died) {
+                // A second answer can't come, but only a death ends the wait.
+            }
+            true
+        } ?: false
 }
