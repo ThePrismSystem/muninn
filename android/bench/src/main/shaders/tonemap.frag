@@ -2,8 +2,13 @@
 
 layout(set = 0, binding = 0) uniform sampler2D hdr;
 layout(set = 0, binding = 1) uniform sampler2D bloom;
+layout(set = 0, binding = 2) uniform sampler2D post;
 
-// x: 1 when the swapchain isn't sRGB, so the shader encodes; y: how much bloom to add.
+// Whether the frame has a post chain whose last image to add.
+layout(constant_id = 0) const bool withPost = false;
+
+// x: 1 when the swapchain isn't sRGB, so the shader encodes; y: how much bloom to add; z: how
+// much of the post chain.
 layout(push_constant) uniform Constants {
     vec4 values;
 } constants;
@@ -17,7 +22,11 @@ vec3 aces(vec3 x) {
 }
 
 void main() {
-    vec3 c = aces(texture(hdr, uv).rgb + texture(bloom, uv).rgb * constants.values.y);
+    vec3 lit = texture(hdr, uv).rgb + texture(bloom, uv).rgb * constants.values.y;
+    if (withPost) {
+        lit += texture(post, uv).rgb * constants.values.z;
+    }
+    vec3 c = aces(lit);
     if (constants.values.x > 0.5) {
         c = pow(c, vec3(1.0 / 2.2));
     }

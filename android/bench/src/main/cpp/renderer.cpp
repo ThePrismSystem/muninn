@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "frame_plan.h"
 #include "gpu_time.h"
 #include "renderer_state.h"
 
@@ -314,7 +315,7 @@ void Renderer::State::createSwapchain(ANativeWindow *window) {
     cleanup.push_back([this] { vk.vkDestroySwapchainKHR(device, swapchain, nullptr); });
 
     vk.vkGetSwapchainImagesKHR(device, swapchain, &count, nullptr);
-    std::vector<VkImage> swapImages(count);
+    swapImages.resize(count);
     vk.vkGetSwapchainImagesKHR(device, swapchain, &count, swapImages.data());
     for (VkImage image : swapImages) {
         VkImageViewCreateInfo viewInfo{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
@@ -484,7 +485,7 @@ void Renderer::State::uploadScene(const SceneInput &scene) {
         vk.vkCmdCopyBufferToImage(commands, staging.buffer, textures[i].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                   static_cast<uint32_t>(copies.size()), copies.data());
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        barrier.newLayout = readLayout(false);
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0,
@@ -741,9 +742,9 @@ VkPipeline Renderer::State::graphicsPipeline(const PipelineSpec &spec) {
     blend.attachmentCount = spec.colorAttachments;
     blend.pAttachments = blends.data();
     VkDynamicState dynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-    VkPipelineDynamicStateCreateInfo dynamic{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
-    dynamic.dynamicStateCount = 2;
-    dynamic.pDynamicStates = dynamicStates;
+    VkPipelineDynamicStateCreateInfo dynamicInfo{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
+    dynamicInfo.dynamicStateCount = 2;
+    dynamicInfo.pDynamicStates = dynamicStates;
     VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
     info.stageCount = spec.fragment != VK_NULL_HANDLE ? 2 : 1;
     info.pStages = stages;
@@ -754,9 +755,17 @@ VkPipeline Renderer::State::graphicsPipeline(const PipelineSpec &spec) {
     info.pMultisampleState = &multisample;
     info.pDepthStencilState = &depthState;
     info.pColorBlendState = &blend;
-    info.pDynamicState = &dynamic;
+    info.pDynamicState = &dynamicInfo;
     info.layout = spec.layout;
     info.renderPass = spec.renderPass;
+    VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
+    if (dynamic()) {
+        rendering.colorAttachmentCount = static_cast<uint32_t>(spec.colorFormats.size());
+        rendering.pColorAttachmentFormats = spec.colorFormats.data();
+        rendering.depthAttachmentFormat = spec.depthFormat;
+        info.pNext = &rendering;
+        info.renderPass = VK_NULL_HANDLE;
+    }
     VkPipeline pipeline = VK_NULL_HANDLE;
     // No pipeline cache: each pipeline compiles as a player's first sight of a shader does.
     check(vk.vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &pipeline),
@@ -772,17 +781,18 @@ void Renderer::State::createDescriptors() {
         setLayout({{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr}});
 
     // Per frame slot: the scene's, lighting's and particles' sets. Then one per texture, one per
-    // bloom pass and the final pass's.
+    // bloom pass, one per image the post chain reads and the final pass's.
     auto slotCount = static_cast<uint32_t>(work.framesInFlight);
     auto textureCount = static_cast<uint32_t>(textures.size());
     auto bloomPasses = static_cast<uint32_t>(2 * kBloomLevels - 1);
+    constexpr uint32_t postSources = 3;
     VkDescriptorPoolSize sizes[] = {
         {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, slotCount},
         {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 3 * slotCount},
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, textureCount + 4 * slotCount + bloomPasses + 2},
+        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, textureCount + 4 * slotCount + bloomPasses + postSources + 3},
     };
     VkDescriptorPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    poolInfo.maxSets = 3 * slotCount + textureCount + bloomPasses + 1;
+    poolInfo.maxSets = 3 * slotCount + textureCount + bloomPasses + postSources + 1;
     poolInfo.poolSizeCount = 3;
     poolInfo.pPoolSizes = sizes;
     check(vk.vkCreateDescriptorPool(device, &poolInfo, nullptr, &descriptorPool), "vkCreateDescriptorPool");
@@ -790,7 +800,7 @@ void Renderer::State::createDescriptors() {
 
     for (const Image &texture : textures) {
         VkDescriptorSet set = allocateSet(materialLayout);
-        writeImage(set, 0, texture.view, repeatSampler);
+        writeImage(set, 0, texture.view, repeatSampler, readLayout(false));
         materialSets.push_back(set);
     }
 
@@ -851,6 +861,8 @@ VkPipeline Renderer::State::createMaterialPipeline(int index) {
     spec.depthWrite = true;
     spec.layout = gbufferLayout;
     spec.renderPass = gbufferPasses[1][0];
+    spec.colorFormats = {kAlbedoFormat, kNormalFormat};
+    spec.depthFormat = kDepthFormat;
     VkPipeline pipeline = graphicsPipeline(spec);
     built += 1;
     return pipeline;
@@ -900,8 +912,9 @@ void Renderer::State::createSlots() {
 }
 
 int Renderer::State::passCount() const {
-    // The shadow map, the G-buffer, lighting, particles, bloom, then tone mapping and the HUD.
-    return 1 + work.geometryPasses + 1 + 1 + (2 * kBloomLevels - 1) + 1;
+    // The shadow map, the G-buffer, lighting, particles, bloom, the post chain, then tone mapping
+    // and the HUD.
+    return 1 + work.geometryPasses + 1 + 1 + (2 * kBloomLevels - 1) + work.postPasses + 1;
 }
 
 std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &image) {
@@ -915,6 +928,8 @@ std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &ima
     passes.push_back({false, [this](VkCommandBuffer commands) { recordParticles(commands); }});
     for (int pass = 0; pass < 2 * kBloomLevels - 1; ++pass)
         passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordBloom(commands, pass); }});
+    for (int pass = 0; pass < work.postPasses; ++pass)
+        passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordPost(commands, pass); }});
     passes.push_back({true, [this, &image](VkCommandBuffer commands) { recordFinal(commands, image); }});
     return passes;
 }
@@ -929,16 +944,19 @@ void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipe
     VkClearValue clearValues[3] = {};
     clearValues[1].color = {{0.5f, 0.5f, 0.5f, 1.0f}};
     clearValues[2].depthStencil = {1.0f, 0};
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = gbufferPasses[clears ? 1 : 0][last ? 1 : 0];
-    begin.framebuffer = gbufferFramebuffer;
-    begin.renderArea.extent = {static_cast<uint32_t>(work.width), static_cast<uint32_t>(work.height)};
-    begin.clearValueCount = clears ? 3 : 0;
-    begin.pClearValues = clears ? clearValues : nullptr;
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+    PassTarget target;
+    target.renderPass = gbufferPasses[clears ? 1 : 0][last ? 1 : 0];
+    target.framebuffer = gbufferFramebuffer;
+    target.extent = {static_cast<uint32_t>(work.width), static_cast<uint32_t>(work.height)};
+    if (clears)
+        target.clears.assign(clearValues, clearValues + 3);
+    target.colors = {{albedo.view, clears, clearValues[0]}, {normals.view, clears, clearValues[1]}};
+    target.depth = {depth.view, clears, clearValues[2]};
+    beginPass(commands, target);
     VkViewport view{0.0f, 0.0f, static_cast<float>(work.width), static_cast<float>(work.height), 0.0f, 1.0f};
+    VkRect2D area{{0, 0}, target.extent};
     vk.vkCmdSetViewport(commands, 0, 1, &view);
-    vk.vkCmdSetScissor(commands, 0, 1, &begin.renderArea);
+    vk.vkCmdSetScissor(commands, 0, 1, &area);
     VkDeviceSize zero = 0;
     vk.vkCmdBindVertexBuffers(commands, 0, 1, &vertices.buffer, &zero);
     vk.vkCmdBindIndexBuffer(commands, indices.buffer, 0, VK_INDEX_TYPE_UINT32);
@@ -966,7 +984,7 @@ void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipe
                                    &offset);
         vk.vkCmdDrawIndexed(commands, draw.indexCount, 1, draw.firstIndex, draw.vertexOffset, 0);
     }
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
 }
 
 void Renderer::State::writeFrameUniforms(Slot &slot, const float *pose, float seconds) {
@@ -1000,12 +1018,17 @@ Renderer::Renderer(ANativeWindow *window, const DriverPaths &paths, const SceneI
     s.createSwapchain(window);
     s.uploadScene(scene);
     s.createTargets();
-    s.createGbufferPasses();
-    s.createFramePasses();
+    if (s.dynamic()) {
+        s.moveTargetsToGeneral();
+    } else {
+        s.createGbufferPasses();
+        s.createFramePasses();
+    }
     s.createDescriptors();
     s.createGbufferPipelines();
     s.createFramePipelines();
     s.createSlots();
+    s.barrierPlan = barriersAtBoundaries(s.passCount(), s.work.barriers, s.dynamic());
 }
 
 Renderer::~Renderer() = default;
@@ -1070,8 +1093,10 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
                 s.vk.vkCmdResetQueryPool(commands, s.queries, firstStamp, stampCount);
             s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, stamp);
         }
-        for (; next < end; ++next)
+        for (; next < end; ++next) {
+            s.fullBarriers(commands, s.barrierPlan[next]);
             passes[next].record(commands);
+        }
         bool lastSegment = segment + 1 == segments;
         if (s.timing)
             s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, stamp + 1);

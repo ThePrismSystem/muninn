@@ -111,6 +111,26 @@ struct PipelineSpec {
     bool depthBias = false;
     VkPipelineLayout layout = VK_NULL_HANDLE;
     VkRenderPass renderPass = VK_NULL_HANDLE;
+    // What a pipeline for dynamic rendering draws to, in place of the render pass.
+    std::vector<VkFormat> colorFormats;
+    VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+};
+
+/** One image a pass draws to with dynamic rendering: cleared on its first pass of a frame, else loaded. */
+struct TargetImage {
+    VkImageView view = VK_NULL_HANDLE;
+    bool clear = false;
+    VkClearValue clearValue{};
+};
+
+/** What one pass draws to: its render pass and framebuffer, or its images for dynamic rendering. */
+struct PassTarget {
+    VkRenderPass renderPass = VK_NULL_HANDLE;
+    VkFramebuffer framebuffer = VK_NULL_HANDLE;
+    std::vector<VkClearValue> clears;
+    std::vector<TargetImage> colors;
+    TargetImage depth;
+    VkExtent2D extent{};
 };
 
 /** The frame's uniform block, as the shaders declare it (std140). */
@@ -160,6 +180,7 @@ struct Renderer::State {
     VkFormat swapFormat = VK_FORMAT_UNDEFINED;
     VkExtent2D swapExtent{};
     bool encodeGamma = false;
+    std::vector<VkImage> swapImages;
     std::vector<VkImageView> swapViews;
     std::vector<VkFramebuffer> swapFramebuffers;
     std::vector<VkSemaphore> rendered;
@@ -186,6 +207,12 @@ struct Renderer::State {
     // The rest of the frame, in frame_passes.cpp.
     render::Image shadowMap, hdr;
     std::array<render::Image, render::kBloomLevels> bloom;
+    // The post chain's two quarter-size images, drawn in turn.
+    std::array<render::Image, 2> post;
+    std::vector<VkDescriptorSet> postSets;
+    VkPipeline postPipeline = VK_NULL_HANDLE;
+    // How many full memory barriers go before each pass of a frame.
+    std::vector<int> barrierPlan;
     VkRenderPass shadowPass = VK_NULL_HANDLE, lightingPass = VK_NULL_HANDLE, particlePass = VK_NULL_HANDLE,
                  bloomDownPass = VK_NULL_HANDLE, bloomUpPass = VK_NULL_HANDLE, finalPass = VK_NULL_HANDLE;
     VkFramebuffer shadowFramebuffer = VK_NULL_HANDLE, lightingFramebuffer = VK_NULL_HANDLE,
@@ -255,7 +282,18 @@ struct Renderer::State {
     void recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse);
     void writeFrameUniforms(render::Slot &slot, const float *pose, float seconds);
 
+    bool dynamic() const { return work.renderApi == render::kDynamicRendering; }
+    /** The layout a pass reads an image it drew in: GENERAL with dynamic rendering. */
+    VkImageLayout readLayout(bool depthImage) const;
+
+    // pass_target.cpp
+    void beginPass(VkCommandBuffer commands, const render::PassTarget &target);
+    void endPass(VkCommandBuffer commands);
+    void fullBarriers(VkCommandBuffer commands, int count);
+    void moveTargetsToGeneral();
+
     // frame_passes.cpp
+    void recordPost(VkCommandBuffer commands, int pass);
     void createFrameTargets();
     void createFramePasses();
     void createFrameDescriptors();

@@ -309,5 +309,17 @@ class SceneTest {
         )
 
     @Test
+    fun generalLayoutsAndPostPassesNeedDynamicRendering() {
+        assertEquals(
+            "generalLayouts needs renderApi DYNAMIC_RENDERING",
+            WorkDescription(generalLayouts = true).problem(),
+        )
+        assertEquals("postPasses needs renderApi DYNAMIC_RENDERING", WorkDescription(postPasses = 1).problem())
+        assertNull(
+            WorkDescription(renderApi = RenderApi.DYNAMIC_RENDERING, generalLayouts = true, postPasses = 1).problem(),
+        )
+    }
+
+    @Test
     fun theContractIsVersion3() = assertEquals(3, CONTRACT_VERSION)
 }

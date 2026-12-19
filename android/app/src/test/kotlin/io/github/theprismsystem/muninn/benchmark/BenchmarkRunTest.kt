@@ -8,6 +8,7 @@ import io.github.theprismsystem.muninn.bench.contract.PackageRef
 import io.github.theprismsystem.muninn.bench.contract.PackageState
 import io.github.theprismsystem.muninn.bench.contract.PassKind
 import io.github.theprismsystem.muninn.bench.contract.Phase
+import io.github.theprismsystem.muninn.bench.contract.RenderApi
 import io.github.theprismsystem.muninn.bench.contract.STOCK_ID
 import io.github.theprismsystem.muninn.bench.contract.SceneVisit
 import io.github.theprismsystem.muninn.bench.contract.WorkDescription
@@ -259,11 +260,13 @@ class BenchmarkRunTest {
 
     @Test
     fun theOverrideReplacesOnlyItsKeys() {
-        val visits = benchmarkVisits(null, override = """{"postPasses":5,"sync":"TIMELINE"}""")
+        val visits =
+            benchmarkVisits(
+                null,
+                override = """{"renderApi":"DYNAMIC_RENDERING","generalLayouts":true,"postPasses":5}""",
+            )
         assertEquals(
-            List(
-                2,
-            ) { WorkDescription(postPasses = 5, sync = io.github.theprismsystem.muninn.bench.contract.Sync.TIMELINE) },
+            List(2) { WorkDescription(renderApi = RenderApi.DYNAMIC_RENDERING, generalLayouts = true, postPasses = 5) },
             visits.map { it.visit!!.work },
         )
         assertEquals(benchmarkVisits(null), benchmarkVisits(null, override = "  "))

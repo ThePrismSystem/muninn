@@ -104,12 +104,19 @@
     X(vkCreateSemaphore)                                                                                               \
     X(vkDestroySemaphore)
 
+// Vulkan 1.3's, loaded when the driver has them; the device checks for the ones the work uses.
+#define MUNINN_OPTIONAL_DEVICE_FUNCTIONS(X)                                                                            \
+    X(vkCmdBeginRendering)                                                                                             \
+    X(vkCmdEndRendering)                                                                                               \
+    X(vkCmdPipelineBarrier2)
+
 struct Vk {
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
 #define MUNINN_DECLARE(name) PFN_##name name = nullptr;
     MUNINN_INSTANCE_FUNCTIONS(MUNINN_DECLARE)
     MUNINN_OPTIONAL_INSTANCE_FUNCTIONS(MUNINN_DECLARE)
     MUNINN_DEVICE_FUNCTIONS(MUNINN_DECLARE)
+    MUNINN_OPTIONAL_DEVICE_FUNCTIONS(MUNINN_DECLARE)
 #undef MUNINN_DECLARE
 
     // Each throws Failure naming the first function the driver doesn't have.

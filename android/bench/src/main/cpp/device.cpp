@@ -177,6 +177,10 @@ void Renderer::State::createDevice(ANativeWindow *window) {
     cleanup.push_back([this] { vk.vkDestroyDevice(device, nullptr); });
     vk.loadDevice(device);
     vk.vkGetDeviceQueue(device, family, 0, &queue);
+    if (dynamicRendering && (vk.vkCmdBeginRendering == nullptr || vk.vkCmdEndRendering == nullptr))
+        throw Failure{"the driver has no vkCmdBeginRendering"};
+    if (barriers2 && vk.vkCmdPipelineBarrier2 == nullptr)
+        throw Failure{"the driver has no vkCmdPipelineBarrier2"};
 
     if (static_cast<uint32_t>(work.uniformBytes) > properties.limits.maxUniformBufferRange)
         throw Failure{"the driver's uniform buffers hold at most " +

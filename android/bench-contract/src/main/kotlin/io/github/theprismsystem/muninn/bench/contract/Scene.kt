@@ -207,6 +207,11 @@ data class WorkDescription(
         listOf(
             (renderApi == RenderApi.DYNAMIC_RENDERING && !generalLayouts) to
                 "renderApi DYNAMIC_RENDERING needs generalLayouts",
+            // The renderer draws GENERAL layouts and the post chain only with dynamic rendering.
+            (generalLayouts && renderApi != RenderApi.DYNAMIC_RENDERING) to
+                "generalLayouts needs renderApi DYNAMIC_RENDERING",
+            (postPasses > 0 && renderApi != RenderApi.DYNAMIC_RENDERING) to
+                "postPasses needs renderApi DYNAMIC_RENDERING",
             (vertexInput == VertexInput.DYNAMIC && !dynamicState) to "vertexInput DYNAMIC needs dynamicState",
             (resetDepthStencilPerPass && !dynamicState) to "resetDepthStencilPerPass needs dynamicState",
             // The plain shaders' set 0 holds a dynamic uniform buffer, which a push descriptor set can't.

@@ -68,6 +68,9 @@ void Vk::loadDevice(VkDevice device) {
         throw Failure{"the driver has no " #name};
     MUNINN_DEVICE_FUNCTIONS(MUNINN_LOAD)
 #undef MUNINN_LOAD
+#define MUNINN_LOAD_OPTIONAL(name) name = reinterpret_cast<PFN_##name>(vkGetDeviceProcAddr(device, #name));
+    MUNINN_OPTIONAL_DEVICE_FUNCTIONS(MUNINN_LOAD_OPTIONAL)
+#undef MUNINN_LOAD_OPTIONAL
 }
 
 std::string called(const char *call, VkResult result) {
