@@ -248,6 +248,7 @@ struct Renderer::State {
     VkRenderPass outputPass = VK_NULL_HANDLE;
 
     // submission.cpp's parts, made by createSubmission.
+    render::SyncMode syncMode = render::SyncMode::Fence;
     std::unique_ptr<render::Submission> submission;
     std::unique_ptr<render::Worker> recordingWorker, presentWorker;
     // The slot whose frame is being recorded, on whichever thread records.
@@ -319,11 +320,13 @@ struct Renderer::State {
     void createSlots();
     int passCount() const;
     std::vector<render::Pass> framePasses(int pipelinesInUse);
+    /** Runs the timeline probe when the work asks for it. */
+    void chooseSync();
     void createSubmission();
     /** Waits until the slot's last frame is recorded, copied and done on the GPU. */
     void waitForSlot(render::Slot &slot);
     void rethrowThreads();
-    void recordFrame(uint32_t slotIndex, const std::vector<render::Pass> &passes);
+    void recordFrame(uint32_t slotIndex, const std::vector<render::Pass> &passes, bool reuse);
     void copyToSwapchain(uint32_t slotIndex, uint64_t frameValue);
     void writeFrameUniforms(render::Slot &slot, const float *pose, float seconds);
 
@@ -333,7 +336,7 @@ struct Renderer::State {
     /** Set 0 for [draw]: pushed, every binding or the draw's block alone, or a fresh set. */
     void writeDrawSet(VkCommandBuffer commands, render::Slot &slot, size_t draw, bool everyBinding);
     /** Reads the slot's last occlusion results and resets its queries. */
-    void beginQueries(VkCommandBuffer commands, render::Slot &slot);
+    void beginQueries(VkCommandBuffer commands, render::Slot &slot, bool reuse);
     void recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse);
 
     bool dynamic() const { return work.renderApi == render::kDynamicRendering; }

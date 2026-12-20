@@ -205,10 +205,10 @@ void Renderer::State::writeDrawSet(VkCommandBuffer commands, Slot &slot, size_t 
     vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, translatedLayout, 0, 1, &set, 0, nullptr);
 }
 
-void Renderer::State::beginQueries(VkCommandBuffer commands, Slot &slot) {
+void Renderer::State::beginQueries(VkCommandBuffer commands, Slot &slot, bool reuse) {
     if (slot.occlusion == VK_NULL_HANDLE)
         return;
-    if (slot.used) {
+    if (reuse) {
         // Read as Peanuts reads them: without waiting, a result not in yet left for another frame.
         std::vector<uint64_t> results(slot.occlusionCount);
         VkResult read =

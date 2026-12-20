@@ -1028,6 +1028,8 @@ Renderer::Renderer(ANativeWindow *window, const DriverPaths &paths, const SceneI
     s.readScene(scene);
     s.createInstance(paths);
     s.createDevice(window);
+    // Before anything else loads the CPU, so the probe times the driver alone.
+    s.chooseSync();
     s.createSwapchain(window);
     s.uploadScene(scene);
     s.createTargets();
@@ -1052,18 +1054,20 @@ const std::string &Renderer::propertiesJson() const { return state->json; }
 
 int Renderer::pipelinesBuilt() const { return state->bank->built(); }
 
-void Renderer::State::createSubmission() {
-    SyncMode mode = SyncMode::Fence;
+void Renderer::State::chooseSync() {
     if (work.sync == kTimelineSync)
-        mode = SyncMode::Timeline;
-    if (work.sync == kProbedTimelineSync) {
-        bool waits = fenceQueryWaits(vk, device, queue, family);
-        mode = waits ? SyncMode::HostTimeline : SyncMode::Timeline;
-        __android_log_print(ANDROID_LOG_INFO, kTag, "%s",
-                            waits ? "the fence query waits for the GPU, so the host signals the timeline"
-                                  : "the fence query doesn't wait, so the GPU signals the timeline");
-    }
-    submission = std::make_unique<Submission>(vk, device, queue, mode);
+        syncMode = SyncMode::Timeline;
+    if (work.sync != kProbedTimelineSync)
+        return;
+    bool waits = fenceQueryWaits(vk, device, queue, family);
+    syncMode = waits ? SyncMode::HostTimeline : SyncMode::Timeline;
+    __android_log_print(ANDROID_LOG_INFO, kTag, "%s",
+                        waits ? "the fence query waits for the GPU, so the host signals the timeline"
+                              : "the fence query doesn't wait, so the GPU signals the timeline");
+}
+
+void Renderer::State::createSubmission() {
+    submission = std::make_unique<Submission>(vk, device, queue, syncMode);
     if (work.recordingThread != 0)
         recordingWorker = std::make_unique<Worker>("muninn-record");
     if (work.presentCopy == 0)
@@ -1116,7 +1120,7 @@ void Renderer::State::waitForSlot(Slot &slot) {
     check(waited, "vkWaitForFences");
 }
 
-void Renderer::State::recordFrame(uint32_t slotIndex, const std::vector<Pass> &passes) {
+void Renderer::State::recordFrame(uint32_t slotIndex, const std::vector<Pass> &passes, bool reuse) {
     recordingSlot = slotIndex;
     Slot &slot = slots[slotIndex];
     size_t segments = slot.commands.size();
@@ -1148,7 +1152,7 @@ void Renderer::State::recordFrame(uint32_t slotIndex, const std::vector<Pass> &p
             vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, stamp);
         }
         if (segment == 0)
-            beginQueries(commands, slot);
+            beginQueries(commands, slot, reuse);
         // A new command buffer, or a pass whose pipelines lack the dynamic state, leaves it undefined.
         bool afterGeometry = false;
         for (; next < end; ++next) {
@@ -1320,11 +1324,14 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
         std::memcpy(blocks + s.drawStride * d, s.drawBlocks[s.draws[d].mesh].data(), s.drawBlocks[0].size());
 
     std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1));
-    // With the recording thread, the frame returns once its recording is queued.
+    // With the recording thread, the frame returns once its recording is queued. Whether the slot ran
+    // before goes with the job, since the frame thread marks it used meanwhile.
+    bool reuse = slot.used;
     if (s.recordingWorker)
-        slot.recordTicket = s.recordingWorker->post([&s, slotIndex, passes] { s.recordFrame(slotIndex, passes); });
+        slot.recordTicket =
+            s.recordingWorker->post([&s, slotIndex, passes, reuse] { s.recordFrame(slotIndex, passes, reuse); });
     else
-        s.recordFrame(slotIndex, passes);
+        s.recordFrame(slotIndex, passes, reuse);
     slot.used = true;
     s.frameIndex += 1;
     return gpuNs;
