@@ -104,6 +104,20 @@ Java_io_github_theprismsystem_muninn_bench_visit_NativeRenderer_pipelinesBuilt(J
     return session(handle)->renderer->pipelinesBuilt();
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_io_github_theprismsystem_muninn_bench_visit_NativeRenderer_buildPipelines(JNIEnv *, jobject, jlong handle) {
+    Session *s = session(handle);
+    try {
+        s->renderer->buildPipelines();
+        return JNI_TRUE;
+    } catch (const Failure &failure) {
+        s->error = failure.reason;
+    } catch (const std::exception &error) {
+        s->error = error.what();
+    }
+    return JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_io_github_theprismsystem_muninn_bench_visit_NativeRenderer_error(JNIEnv *env, jobject, jlong handle) {
     return env->NewStringUTF(session(handle)->error.c_str());

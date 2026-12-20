@@ -323,6 +323,8 @@ struct Renderer::State {
     /** Runs the timeline probe when the work asks for it. */
     void chooseSync();
     void createSubmission();
+    /** Every key for the first [materials] material pipelines: each layout and variant. */
+    std::vector<render::PipelineKey> keysUpTo(int materials) const;
     /** Waits until the slot's last frame is recorded, copied and done on the GPU. */
     void waitForSlot(render::Slot &slot);
     void rethrowThreads();

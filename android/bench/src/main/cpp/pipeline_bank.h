@@ -73,7 +73,9 @@ class PipelineBank {
      * queues the build and returns VK_NULL_HANDLE, and the draw is skipped; without them it builds
      * here. Throws Failure when a build failed, here or on another thread.
      */
-    VkPipeline get(const PipelineKey &key);
+    VkPipeline get(const PipelineKey &key, bool wait = false);
+    /** From now on, a pipeline not yet built is skipped: get returns VK_NULL_HANDLE for it. */
+    void stop();
     /** Queues [keys] for the prewarm threads; does nothing without them. */
     void prewarm(const std::vector<PipelineKey> &keys);
     /** How many keys have had a pipeline ready, optimised ones not counted again. */
@@ -121,6 +123,7 @@ class PipelineBank {
     int builtCount = 0;
     std::string failure;
     bool stopping = false;
+    bool abandoned = false;
 
     std::mutex gateLock;
     std::condition_variable gateChanged;

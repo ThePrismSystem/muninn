@@ -47,6 +47,8 @@ class Renderer {
     int64_t frame(const float *pose, int pipelinesInUse, float seconds);
 
     int pipelinesBuilt() const;
+    /** Builds every material pipeline the path can use, waiting for each; throws Failure. */
+    void buildPipelines();
 
     struct State;
 

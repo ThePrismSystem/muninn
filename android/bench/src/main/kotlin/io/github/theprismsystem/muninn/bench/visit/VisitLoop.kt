@@ -39,6 +39,9 @@ interface Renderer {
 
     /** Material pipelines built so far. */
     val pipelinesBuilt: Int
+
+    /** Builds every material pipeline the path can use, waiting for each. Throws [RendererFailure]. */
+    fun buildPipelines()
 }
 
 /**
@@ -73,6 +76,8 @@ class VisitLoop(
 
     /** Runs one pass; false when the visit lost the screen. */
     private fun runPass(pass: PassKind): Boolean {
+        // The steady pass draws with every pipeline built, so none is built or skipped while it runs.
+        if (pass == PassKind.STEADY) renderer.buildPipelines()
         val clock = PassClock(warmUpNs, measuredNs, work.basePipelines, work.pipelines)
         val pacer = Pacer(work.targetFps)
         val start = nanoTime()

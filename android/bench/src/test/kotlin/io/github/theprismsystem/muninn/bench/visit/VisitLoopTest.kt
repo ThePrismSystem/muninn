@@ -36,6 +36,14 @@ private class FakeRenderer(
         clock.now += frameNs
         return gpuTimes[(starts.size - 1) % gpuTimes.size]
     }
+
+    /** The frames drawn before each call to [buildPipelines]. */
+    val builtAfterFrames = mutableListOf<Int>()
+
+    override fun buildPipelines() {
+        builtAfterFrames += starts.size
+        pipelinesBuilt += 1
+    }
 }
 
 private class FakeClock {
@@ -83,6 +91,16 @@ class VisitLoopTest {
                 }
             },
         )
+    }
+
+    @Test
+    fun theSteadyPassStartsWithEveryPipelineBuilt() {
+        val renderer = FakeRenderer(clock)
+        run(renderer)
+        val firstPassFrames = renderer.starts.count { it < all<SceneEvent.Warming>().last().startNs }
+        assertEquals(listOf(firstPassFrames), renderer.builtAfterFrames)
+        // What the build between the passes made counts for neither pass.
+        assertEquals(0, all<SceneEvent.PassDone>().last().pipelinesBuilt)
     }
 
     @Test
@@ -161,6 +179,8 @@ class VisitLoopTest {
                     lost = true
                     throw RendererFailure("vkQueuePresentKHR returned -1000000000")
                 }
+
+                override fun buildPipelines() = Unit
             }
         run(renderer, interrupted = { lost })
         assertEquals(SceneEvent.Interrupted, events.last())

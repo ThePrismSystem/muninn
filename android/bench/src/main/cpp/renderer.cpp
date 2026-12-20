@@ -92,6 +92,9 @@ VkAttachmentDescription attachment(VkFormat format, VkAttachmentLoadOp load, VkI
 } // namespace render
 
 Renderer::State::~State() {
+    // A recording job still building pipelines skips them from here, so it ends soon.
+    if (bank)
+        bank->stop();
     // The threads first: they finish what's queued, and nothing may use the queue during the wait. The
     // host's timeline thread stays until the GPU is idle, since a copy can wait for a value it signals.
     recordingWorker.reset();
@@ -869,15 +872,7 @@ void Renderer::State::createGbufferPipelines() {
     cleanup.push_back([this] { bank.reset(); });
     // The base set: a driver with prewarm threads compiles it during the warm-up, one without on
     // first need.
-    std::vector<PipelineKey> base;
-    int layoutCount = work.vertexInput == kDynamicVertexInput ? 1 : work.vertexLayouts;
-    int variantCount = work.depthPrepass ? 2 : 1;
-    for (int material = 0; material < work.basePipelines; ++material)
-        for (int layout = 0; layout < layoutCount; ++layout)
-            for (int variant = 0; variant < variantCount; ++variant)
-                base.push_back(
-                    {static_cast<uint16_t>(material), static_cast<uint8_t>(layout), static_cast<uint8_t>(variant)});
-    bank->prewarm(base);
+    bank->prewarm(keysUpTo(work.basePipelines));
 }
 
 namespace {
@@ -1054,6 +1049,27 @@ const std::string &Renderer::propertiesJson() const { return state->json; }
 
 int Renderer::pipelinesBuilt() const { return state->bank->built(); }
 
+std::vector<PipelineKey> Renderer::State::keysUpTo(int materials) const {
+    std::vector<PipelineKey> keys;
+    int layoutCount = work.vertexInput == kDynamicVertexInput ? 1 : work.vertexLayouts;
+    int variantCount = work.depthPrepass ? 2 : 1;
+    for (int material = 0; material < materials; ++material)
+        for (int layout = 0; layout < layoutCount; ++layout)
+            for (int variant = 0; variant < variantCount; ++variant)
+                keys.push_back(
+                    {static_cast<uint16_t>(material), static_cast<uint8_t>(layout), static_cast<uint8_t>(variant)});
+    return keys;
+}
+
+void Renderer::buildPipelines() {
+    State &s = *state;
+    int before = s.bank->built();
+    for (const PipelineKey &key : s.keysUpTo(s.work.pipelines))
+        s.bank->get(key, true);
+    __android_log_print(ANDROID_LOG_INFO, kTag, "built %d pipelines between the passes, %d in all",
+                        s.bank->built() - before, s.bank->built());
+}
+
 void Renderer::State::chooseSync() {
     if (work.sync == kTimelineSync)
         syncMode = SyncMode::Timeline;
@@ -1103,8 +1119,16 @@ void Renderer::State::rethrowThreads() {
 void Renderer::State::waitForSlot(Slot &slot) {
     if (!slot.used)
         return;
-    if (recordingWorker && !recordingWorker->waitFor(slot.recordTicket, kWaitNs))
-        throw Failure{"the recording thread didn't finish a frame within 10 seconds"};
+    // A frame that builds its own pipelines takes as long as they do, so the wait gives up only when
+    // the recording thread has built nothing for 10 seconds.
+    if (recordingWorker) {
+        int built = bank->built();
+        while (!recordingWorker->waitFor(slot.recordTicket, kWaitNs)) {
+            if (bank->built() == built)
+                throw Failure{"the recording thread didn't finish a frame within 10 seconds"};
+            built = bank->built();
+        }
+    }
     if (presentWorker && !presentWorker->waitFor(slot.copyTicket, kWaitNs))
         throw Failure{"the present thread didn't show a frame within 10 seconds"};
     rethrowThreads();

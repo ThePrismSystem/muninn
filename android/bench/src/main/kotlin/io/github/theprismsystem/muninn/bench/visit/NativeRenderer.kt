@@ -36,6 +36,9 @@ object NativeRenderer {
 
     external fun pipelinesBuilt(handle: Long): Int
 
+    /** False when the build failed; error says why. */
+    external fun buildPipelines(handle: Long): Boolean
+
     external fun error(handle: Long): String
 
     external fun destroy(handle: Long)
@@ -59,6 +62,10 @@ class NativeSceneRenderer(
 
     override val pipelinesBuilt: Int
         get() = NativeRenderer.pipelinesBuilt(handle)
+
+    override fun buildPipelines() {
+        if (!NativeRenderer.buildPipelines(handle)) throw RendererFailure(NativeRenderer.error(handle))
+    }
 
     override fun close() = NativeRenderer.destroy(handle)
 }

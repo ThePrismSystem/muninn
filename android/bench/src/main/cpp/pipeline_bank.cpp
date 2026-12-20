@@ -318,20 +318,30 @@ void PipelineBank::fail(const std::string &reason) {
     changed.notify_all();
 }
 
-VkPipeline PipelineBank::get(const PipelineKey &key) {
+void PipelineBank::stop() {
+    {
+        std::lock_guard<std::mutex> held(lock);
+        abandoned = true;
+    }
+    changed.notify_all();
+}
+
+VkPipeline PipelineBank::get(const PipelineKey &key, bool wait) {
     std::unique_lock<std::mutex> held(lock);
     if (!failure.empty())
         throw Failure{failure};
     auto found = pipelines.find(key);
     if (found != pipelines.end())
         return found->second;
+    if (abandoned)
+        return VK_NULL_HANDLE;
     bool linkHere = false;
     if (settings.libraries && building.count(key) == 0) {
         linkHere = true;
         for (const LibraryKey &part : librariesOf(key))
             linkHere = linkHere && libraries.count(part) > 0;
     }
-    if (!linkHere && settings.backgroundThreads > 0) {
+    if (!linkHere && !wait && settings.backgroundThreads > 0) {
         if (building.count(key) == 0) {
             building.insert(key);
             frameQueue.push_back(key);
@@ -345,6 +355,8 @@ VkPipeline PipelineBank::get(const PipelineKey &key) {
         changed.wait(held);
         if (!failure.empty())
             throw Failure{failure};
+        if (abandoned)
+            return VK_NULL_HANDLE;
         found = pipelines.find(key);
         if (found != pipelines.end())
             return found->second;
