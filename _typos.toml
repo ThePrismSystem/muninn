@@ -2,6 +2,10 @@
 # Lockfiles are full of hashes and package names, not prose.
 extend-exclude = ["pnpm-lock.yaml", "package-lock.json", "*.lock", ".impeccable/", "catalog/games/", "android/app/src/test/resources/surfaceflinger/", "android/third_party/"]
 
+[default]
+# Nintendo Switch title ids: 16 hex digits starting 0100, such as 01008BA02525A000.
+extend-ignore-re = ["\\b0100[0-9A-Fa-f]{12}\\b"]
+
 [default.extend-words]
 # The OpenType width axis tag, used in font settings.
 wdth = "wdth"
