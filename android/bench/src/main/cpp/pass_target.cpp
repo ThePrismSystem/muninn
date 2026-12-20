@@ -85,6 +85,8 @@ void Renderer::State::moveTargetsToGeneral() {
     for (const Image &image : post)
         if (image.image != VK_NULL_HANDLE)
             images.emplace_back(image.image, VK_IMAGE_ASPECT_COLOR_BIT);
+    for (const Image &image : outputs)
+        images.emplace_back(image.image, VK_IMAGE_ASPECT_COLOR_BIT);
     std::vector<VkImageMemoryBarrier> barriers;
     for (const auto &[image, aspect] : images) {
         VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};

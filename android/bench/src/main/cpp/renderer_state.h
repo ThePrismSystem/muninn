@@ -13,6 +13,7 @@
 #include "math.h"
 #include "pipeline_bank.h"
 #include "renderer.h"
+#include "submission.h"
 
 namespace render {
 
@@ -93,6 +94,15 @@ struct Slot {
     VkDescriptorPool drawPool = VK_NULL_HANDLE;
     VkQueryPool occlusion = VK_NULL_HANDLE;
     uint32_t occlusionCount = 0;
+    // The swapchain image the frame drew or was copied into.
+    uint32_t image = 0;
+    // The timeline value that marks the slot's last work done, its copy's when there is one.
+    uint64_t lastValue = 0;
+    // The recording and present threads' jobs for the slot's last frame.
+    uint64_t recordTicket = 0, copyTicket = 0;
+    VkFence copyFence = VK_NULL_HANDLE;
+    VkCommandPool copyPool = VK_NULL_HANDLE;
+    VkCommandBuffer copyCommands = VK_NULL_HANDLE;
     bool used = false;
 };
 
@@ -232,6 +242,16 @@ struct Renderer::State {
     VkPipeline postPipeline = VK_NULL_HANDLE;
     // How many full memory barriers go before each pass of a frame.
     std::vector<int> barrierPlan;
+    // With presentCopy, each slot's own image the final pass draws, copied into the swapchain later.
+    std::vector<render::Image> outputs;
+    std::vector<VkFramebuffer> outputFramebuffers;
+    VkRenderPass outputPass = VK_NULL_HANDLE;
+
+    // submission.cpp's parts, made by createSubmission.
+    std::unique_ptr<render::Submission> submission;
+    std::unique_ptr<render::Worker> recordingWorker, presentWorker;
+    // The slot whose frame is being recorded, on whichever thread records.
+    uint32_t recordingSlot = 0;
     VkRenderPass shadowPass = VK_NULL_HANDLE, lightingPass = VK_NULL_HANDLE, particlePass = VK_NULL_HANDLE,
                  bloomDownPass = VK_NULL_HANDLE, bloomUpPass = VK_NULL_HANDLE, finalPass = VK_NULL_HANDLE;
     VkFramebuffer shadowFramebuffer = VK_NULL_HANDLE, lightingFramebuffer = VK_NULL_HANDLE,
@@ -298,7 +318,13 @@ struct Renderer::State {
     render::PipelineDescription describePipeline(const render::PipelineKey &key) const;
     void createSlots();
     int passCount() const;
-    std::vector<render::Pass> framePasses(int pipelinesInUse, uint32_t &image);
+    std::vector<render::Pass> framePasses(int pipelinesInUse);
+    void createSubmission();
+    /** Waits until the slot's last frame is recorded, copied and done on the GPU. */
+    void waitForSlot(render::Slot &slot);
+    void rethrowThreads();
+    void recordFrame(uint32_t slotIndex, const std::vector<render::Pass> &passes);
+    void copyToSwapchain(uint32_t slotIndex, uint64_t frameValue);
     void writeFrameUniforms(render::Slot &slot, const float *pose, float seconds);
 
     // geometry.cpp
@@ -330,5 +356,5 @@ struct Renderer::State {
     void recordLighting(VkCommandBuffer commands);
     void recordParticles(VkCommandBuffer commands);
     void recordBloom(VkCommandBuffer commands, int pass);
-    void recordFinal(VkCommandBuffer commands, uint32_t image);
+    void recordFinal(VkCommandBuffer commands);
 };

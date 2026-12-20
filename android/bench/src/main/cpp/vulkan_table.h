@@ -94,6 +94,12 @@
     X(vkCmdSetScissor)                                                                                                 \
     X(vkCmdWriteTimestamp)                                                                                             \
     X(vkCmdBeginQuery)                                                                                                 \
+    X(vkCmdBlitImage)                                                                                                  \
+    X(vkCreateEvent)                                                                                                   \
+    X(vkDestroyEvent)                                                                                                  \
+    X(vkSetEvent)                                                                                                      \
+    X(vkCmdWaitEvents)                                                                                                 \
+    X(vkGetFenceStatus)                                                                                                \
     X(vkCmdEndQuery)                                                                                                   \
     X(vkResetDescriptorPool)                                                                                           \
     X(vkCmdResetQueryPool)                                                                                             \
@@ -125,7 +131,9 @@
     X(vkCmdSetRasterizerDiscardEnable)                                                                                 \
     X(vkCmdSetPrimitiveRestartEnable)                                                                                  \
     X(vkCmdSetVertexInputEXT)                                                                                          \
-    X(vkCmdPushDescriptorSetKHR)
+    X(vkCmdPushDescriptorSetKHR)                                                                                       \
+    X(vkWaitSemaphores)                                                                                                \
+    X(vkSignalSemaphore)
 
 struct Vk {
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;

@@ -142,6 +142,12 @@ void Renderer::State::createFrameTargets() {
         for (Image &image : post)
             image = createImage(std::max(width / 4, 1u), std::max(height / 4, 1u), 1, kHdrFormat, color,
                                 VK_IMAGE_ASPECT_COLOR_BIT);
+    // In the swapchain's format, so the copy into it changes nothing.
+    if (work.presentCopy != 0)
+        for (int slot = 0; slot < work.framesInFlight; ++slot)
+            outputs.push_back(createImage(swapExtent.width, swapExtent.height, 1, swapFormat,
+                                          VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+                                          VK_IMAGE_ASPECT_COLOR_BIT));
 
     lightViewProjection = lightMatrix(light, boundsMin, boundsMax);
     for (const auto &transform : transforms)
@@ -183,6 +189,13 @@ void Renderer::State::createFramePasses() {
                                  undefined, passDependencies);
     for (VkImageView view : swapViews)
         swapFramebuffers.push_back(createFramebuffer(finalPass, {view}, swapExtent.width, swapExtent.height));
+    if (outputs.empty())
+        return;
+    // Compatible with the final pass, so its pipelines draw here too; left ready for the copy.
+    outputPass = createRenderPass({attachment(swapFormat, discard, undefined, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)},
+                                  undefined, passDependencies);
+    for (const Image &output : outputs)
+        outputFramebuffers.push_back(createFramebuffer(outputPass, {output.view}, output.width, output.height));
 }
 
 void Renderer::State::createFrameDescriptors() {
@@ -353,7 +366,7 @@ void Renderer::State::recordShadow(VkCommandBuffer commands) {
 }
 
 void Renderer::State::recordLighting(VkCommandBuffer commands) {
-    Slot &slot = slots[frameIndex % slots.size()];
+    Slot &slot = slots[recordingSlot];
     PassTarget target;
     target.renderPass = lightingPass;
     target.framebuffer = lightingFramebuffer;
@@ -369,7 +382,7 @@ void Renderer::State::recordLighting(VkCommandBuffer commands) {
 }
 
 void Renderer::State::recordParticles(VkCommandBuffer commands) {
-    Slot &slot = slots[frameIndex % slots.size()];
+    Slot &slot = slots[recordingSlot];
     PassTarget target;
     target.renderPass = particlePass;
     target.framebuffer = particleFramebuffer;
@@ -429,13 +442,21 @@ void Renderer::State::recordPost(VkCommandBuffer commands, int pass) {
     endPass(commands);
 }
 
-void Renderer::State::recordFinal(VkCommandBuffer commands, uint32_t image) {
+void Renderer::State::recordFinal(VkCommandBuffer commands) {
+    bool copied = !outputs.empty();
+    uint32_t image = copied ? 0 : slots[recordingSlot].image;
     PassTarget target;
-    target.renderPass = finalPass;
-    target.framebuffer = dynamic() ? VK_NULL_HANDLE : swapFramebuffers[image];
     target.extent = swapExtent;
-    target.colors = {{swapViews[image], true, {}}};
-    if (dynamic())
+    if (copied) {
+        target.renderPass = outputPass;
+        target.framebuffer = dynamic() ? VK_NULL_HANDLE : outputFramebuffers[recordingSlot];
+        target.colors = {{outputs[recordingSlot].view, true, {}}};
+    } else {
+        target.renderPass = finalPass;
+        target.framebuffer = dynamic() ? VK_NULL_HANDLE : swapFramebuffers[image];
+        target.colors = {{swapViews[image], true, {}}};
+    }
+    if (dynamic() && !copied)
         swapchainLayout(vk, commands, swapImages[image], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
     beginPass(commands, target);
     setViewport(vk, commands, swapExtent.width, swapExtent.height);
@@ -448,6 +469,6 @@ void Renderer::State::recordFinal(VkCommandBuffer commands, uint32_t image) {
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, uiPipeline);
     vk.vkCmdDraw(commands, 6, kHudRectangles, 0, 0);
     endPass(commands);
-    if (dynamic())
+    if (dynamic() && !copied)
         swapchainLayout(vk, commands, swapImages[image], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 }

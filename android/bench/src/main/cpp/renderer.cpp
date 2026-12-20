@@ -47,6 +47,11 @@ bool validationWanted() {
 VKAPI_ATTR VkBool32 VKAPI_CALL logValidation(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
                                              VkDebugUtilsMessageTypeFlagsEXT,
                                              const VkDebugUtilsMessengerCallbackDataEXT *data, void *) {
+    // The timeline probe sets an event on the host while a submitted command buffer waits for it, as
+    // the player's own probe does; nothing else here uses events.
+    for (const char *probe : {"VUID-vkCmdWaitEvents-srcStageMask-01158", "VUID-vkSetEvent-event-09543"})
+        if (data->pMessageIdName != nullptr && std::strcmp(data->pMessageIdName, probe) == 0)
+            return VK_FALSE;
     int priority = severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT     ? ANDROID_LOG_ERROR
                    : severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT ? ANDROID_LOG_WARN
                                                                                  : ANDROID_LOG_INFO;
@@ -87,8 +92,13 @@ VkAttachmentDescription attachment(VkFormat format, VkAttachmentLoadOp load, VkI
 } // namespace render
 
 Renderer::State::~State() {
+    // The threads first: they finish what's queued, and nothing may use the queue during the wait. The
+    // host's timeline thread stays until the GPU is idle, since a copy can wait for a value it signals.
+    recordingWorker.reset();
+    presentWorker.reset();
     if (device != VK_NULL_HANDLE)
         vk.vkDeviceWaitIdle(device);
+    submission.reset();
     for (auto it = cleanup.rbegin(); it != cleanup.rend(); ++it)
         (*it)();
 }
@@ -305,6 +315,17 @@ void Renderer::State::createSwapchain(ANativeWindow *window) {
     info.imageExtent = swapExtent;
     info.imageArrayLayers = 1;
     info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    if (work.presentCopy != 0) {
+        // The present thread copies each frame in with a blit.
+        if (!(caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT))
+            throw Failure{"the window's images can't be copied into"};
+        VkFormatProperties blit{};
+        vk.vkGetPhysicalDeviceFormatProperties(gpu, swapFormat, &blit);
+        constexpr VkFormatFeatureFlags blits = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+        if ((blit.optimalTilingFeatures & blits) != blits)
+            throw Failure{"the driver can't blit the window's format"};
+        info.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    }
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.preTransform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
                             ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR
@@ -960,7 +981,7 @@ int Renderer::State::passCount() const {
     return 1 + work.geometryPasses + 1 + 1 + (2 * kBloomLevels - 1) + work.postPasses + 1;
 }
 
-std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &image) {
+std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse) {
     std::vector<Pass> passes;
     passes.push_back({false, [this](VkCommandBuffer commands) { recordShadow(commands); }});
     for (int pass = 0; pass < work.geometryPasses; ++pass)
@@ -974,7 +995,8 @@ std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &ima
         passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordBloom(commands, pass); }});
     for (int pass = 0; pass < work.postPasses; ++pass)
         passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordPost(commands, pass); }});
-    passes.push_back({true, [this, &image](VkCommandBuffer commands) { recordFinal(commands, image); }});
+    // With presentCopy the final pass draws the slot's own image, and the present thread shows it.
+    passes.push_back({work.presentCopy == 0, [this](VkCommandBuffer commands) { recordFinal(commands); }});
     return passes;
 }
 
@@ -1020,6 +1042,7 @@ Renderer::Renderer(ANativeWindow *window, const DriverPaths &paths, const SceneI
     s.createGbufferPipelines();
     s.createFramePipelines();
     s.createSlots();
+    s.createSubmission();
     s.barrierPlan = barriersAtBoundaries(s.passCount(), s.work.barriers, s.dynamic());
 }
 
@@ -1029,14 +1052,248 @@ const std::string &Renderer::propertiesJson() const { return state->json; }
 
 int Renderer::pipelinesBuilt() const { return state->bank->built(); }
 
-int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
-    State &s = *state;
-    auto slotIndex = static_cast<uint32_t>(s.frameIndex % s.slots.size());
-    Slot &slot = s.slots[slotIndex];
-    VkResult waited = s.vk.vkWaitForFences(s.device, 1, &slot.fence, VK_TRUE, kWaitNs);
+void Renderer::State::createSubmission() {
+    SyncMode mode = SyncMode::Fence;
+    if (work.sync == kTimelineSync)
+        mode = SyncMode::Timeline;
+    if (work.sync == kProbedTimelineSync) {
+        bool waits = fenceQueryWaits(vk, device, queue, family);
+        mode = waits ? SyncMode::HostTimeline : SyncMode::Timeline;
+        __android_log_print(ANDROID_LOG_INFO, kTag, "%s",
+                            waits ? "the fence query waits for the GPU, so the host signals the timeline"
+                                  : "the fence query doesn't wait, so the GPU signals the timeline");
+    }
+    submission = std::make_unique<Submission>(vk, device, queue, mode);
+    if (work.recordingThread != 0)
+        recordingWorker = std::make_unique<Worker>("muninn-record");
+    if (work.presentCopy == 0)
+        return;
+    presentWorker = std::make_unique<Worker>("muninn-present");
+    for (Slot &slot : slots) {
+        VkCommandPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+        poolInfo.queueFamilyIndex = family;
+        check(vk.vkCreateCommandPool(device, &poolInfo, nullptr, &slot.copyPool), "vkCreateCommandPool");
+        VkCommandPool pool = slot.copyPool;
+        cleanup.push_back([this, pool] { vk.vkDestroyCommandPool(device, pool, nullptr); });
+        VkCommandBufferAllocateInfo allocation{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+        allocation.commandPool = slot.copyPool;
+        allocation.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+        allocation.commandBufferCount = 1;
+        check(vk.vkAllocateCommandBuffers(device, &allocation, &slot.copyCommands), "vkAllocateCommandBuffers");
+        VkFenceCreateInfo fenceInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        check(vk.vkCreateFence(device, &fenceInfo, nullptr, &slot.copyFence), "vkCreateFence");
+        VkFence fence = slot.copyFence;
+        cleanup.push_back([this, fence] { vk.vkDestroyFence(device, fence, nullptr); });
+    }
+}
+
+void Renderer::State::rethrowThreads() {
+    for (Worker *worker : {recordingWorker.get(), presentWorker.get()})
+        if (worker != nullptr && !worker->failure().empty())
+            throw Failure{worker->failure()};
+    std::string signalled = submission->failure();
+    if (!signalled.empty())
+        throw Failure{signalled};
+}
+
+void Renderer::State::waitForSlot(Slot &slot) {
+    if (!slot.used)
+        return;
+    if (recordingWorker && !recordingWorker->waitFor(slot.recordTicket, kWaitNs))
+        throw Failure{"the recording thread didn't finish a frame within 10 seconds"};
+    if (presentWorker && !presentWorker->waitFor(slot.copyTicket, kWaitNs))
+        throw Failure{"the present thread didn't show a frame within 10 seconds"};
+    rethrowThreads();
+    if (submission->mode() != SyncMode::Fence) {
+        if (!submission->wait(slot.lastValue, kWaitNs))
+            throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+        return;
+    }
+    VkFence fences[2] = {slot.fence, slot.copyFence};
+    VkResult waited = vk.vkWaitForFences(device, presentWorker ? 2 : 1, fences, VK_TRUE, kWaitNs);
     if (waited == VK_TIMEOUT)
         throw Failure{"the GPU didn't finish a frame within 10 seconds"};
     check(waited, "vkWaitForFences");
+}
+
+void Renderer::State::recordFrame(uint32_t slotIndex, const std::vector<Pass> &passes) {
+    recordingSlot = slotIndex;
+    Slot &slot = slots[slotIndex];
+    size_t segments = slot.commands.size();
+    auto stampCount = static_cast<uint32_t>(2 * segments);
+    uint32_t firstStamp = stampCount * slotIndex;
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    size_t next = 0;
+    uint64_t frameValue = 0;
+    for (size_t segment = 0; segment < segments; ++segment) {
+        size_t end = passes.size() * (segment + 1) / segments;
+        VkCommandBuffer commands = slot.commands[segment];
+        bool presents = false;
+        for (size_t p = next; p < end; ++p)
+            presents = presents || passes[p].presents;
+        if (presents) {
+            VkResult acquired =
+                vk.vkAcquireNextImageKHR(device, swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &slot.image);
+            if (acquired == VK_TIMEOUT)
+                throw Failure{"the window didn't free an image within 10 seconds"};
+            if (acquired != VK_SUBOPTIMAL_KHR)
+                check(acquired, "vkAcquireNextImageKHR");
+        }
+        vk.vkBeginCommandBuffer(commands, &begin);
+        auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
+        if (timing) {
+            if (segment == 0)
+                vk.vkCmdResetQueryPool(commands, queries, firstStamp, stampCount);
+            vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, stamp);
+        }
+        if (segment == 0)
+            beginQueries(commands, slot);
+        // A new command buffer, or a pass whose pipelines lack the dynamic state, leaves it undefined.
+        bool afterGeometry = false;
+        for (; next < end; ++next) {
+            fullBarriers(commands, barrierPlan[next]);
+            if (passes[next].geometry && !afterGeometry)
+                recorder->forgetAll();
+            afterGeometry = passes[next].geometry;
+            passes[next].record(commands);
+        }
+        bool lastSegment = segment + 1 == segments;
+        if (timing)
+            vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queries, stamp + 1);
+        check(vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
+
+        VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+        submit.commandBufferCount = 1;
+        submit.pCommandBuffers = &commands;
+        // Everything in the submit that draws to the image waits for it, its first timestamp too, so
+        // the time the display holds the image stays out of the frame's GPU time.
+        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        if (presents) {
+            submit.waitSemaphoreCount = 1;
+            submit.pWaitSemaphores = &slot.acquired;
+            submit.pWaitDstStageMask = &waitStage;
+        }
+        if (lastSegment && !presentWorker) {
+            submit.signalSemaphoreCount = 1;
+            submit.pSignalSemaphores = &rendered[slot.image];
+        }
+        bool fenced = lastSegment && submission->mode() == SyncMode::Fence;
+        uint64_t value = submission->submit(submit, fenced ? slot.fence : VK_NULL_HANDLE);
+        if (lastSegment)
+            frameValue = value;
+    }
+    slot.lastValue = frameValue;
+    if (presentWorker) {
+        slot.copyTicket =
+            presentWorker->post([this, slotIndex, frameValue] { copyToSwapchain(slotIndex, frameValue); });
+        return;
+    }
+    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+    present.waitSemaphoreCount = 1;
+    present.pWaitSemaphores = &rendered[slot.image];
+    present.swapchainCount = 1;
+    present.pSwapchains = &swapchain;
+    present.pImageIndices = &slot.image;
+    VkResult presented = submission->present(present);
+    if (presented != VK_SUBOPTIMAL_KHR)
+        check(presented, "vkQueuePresentKHR");
+}
+
+void Renderer::State::copyToSwapchain(uint32_t slotIndex, uint64_t frameValue) {
+    Slot &slot = slots[slotIndex];
+    SyncMode mode = submission->mode();
+    // Peanuts waits for the frame on the CPU, except with the host's timeline when the game says not
+    // to; then the copy waits for the frame's value on the GPU.
+    bool waitHere = work.presentWaitsWithHostTimeline != 0 || mode != SyncMode::HostTimeline;
+    if (waitHere && mode == SyncMode::Fence) {
+        VkResult waited = vk.vkWaitForFences(device, 1, &slot.fence, VK_TRUE, kWaitNs);
+        if (waited == VK_TIMEOUT)
+            throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+        check(waited, "vkWaitForFences");
+    } else if (waitHere && !submission->wait(frameValue, kWaitNs)) {
+        throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+    }
+    VkResult acquired =
+        vk.vkAcquireNextImageKHR(device, swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &slot.image);
+    if (acquired == VK_TIMEOUT)
+        throw Failure{"the window didn't free an image within 10 seconds"};
+    if (acquired != VK_SUBOPTIMAL_KHR)
+        check(acquired, "vkAcquireNextImageKHR");
+
+    check(vk.vkResetCommandPool(device, slot.copyPool, 0), "vkResetCommandPool");
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    VkCommandBuffer commands = slot.copyCommands;
+    vk.vkBeginCommandBuffer(commands, &begin);
+    const Image &output = outputs[slotIndex];
+    VkImageLayout outputLayout = dynamic() ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    VkImageMemoryBarrier toCopy[2] = {{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER},
+                                      {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER}};
+    for (auto &barrier : toCopy) {
+        barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    }
+    // The final pass's writes before the copy reads them; with the CPU's wait, no semaphore orders them.
+    toCopy[0].image = output.image;
+    toCopy[0].oldLayout = toCopy[0].newLayout = outputLayout;
+    toCopy[0].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    toCopy[0].dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    toCopy[1].image = swapImages[slot.image];
+    toCopy[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    toCopy[1].newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    toCopy[1].dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                            VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, toCopy);
+    VkImageBlit region{};
+    region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.srcOffsets[1] =
+        region.dstOffsets[1] = {static_cast<int32_t>(swapExtent.width), static_cast<int32_t>(swapExtent.height), 1};
+    vk.vkCmdBlitImage(commands, output.image, outputLayout, swapImages[slot.image],
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
+    VkImageMemoryBarrier toPresent = toCopy[1];
+    toPresent.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    toPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    toPresent.dstAccessMask = 0;
+    vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0,
+                            nullptr, 0, nullptr, 1, &toPresent);
+    check(vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
+
+    VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    submit.commandBufferCount = 1;
+    submit.pCommandBuffers = &commands;
+    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    submit.waitSemaphoreCount = 1;
+    submit.pWaitSemaphores = &slot.acquired;
+    submit.pWaitDstStageMask = &waitStage;
+    submit.signalSemaphoreCount = 1;
+    submit.pSignalSemaphores = &rendered[slot.image];
+    VkFence fence = VK_NULL_HANDLE;
+    if (mode == SyncMode::Fence) {
+        check(vk.vkResetFences(device, 1, &slot.copyFence), "vkResetFences");
+        fence = slot.copyFence;
+    }
+    uint64_t value = submission->submit(submit, fence, waitHere ? 0 : frameValue, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    if (mode != SyncMode::Fence)
+        slot.lastValue = value;
+    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+    present.waitSemaphoreCount = 1;
+    present.pWaitSemaphores = &rendered[slot.image];
+    present.swapchainCount = 1;
+    present.pSwapchains = &swapchain;
+    present.pImageIndices = &slot.image;
+    VkResult presented = submission->present(present);
+    if (presented != VK_SUBOPTIMAL_KHR)
+        check(presented, "vkQueuePresentKHR");
+}
+
+int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
+    State &s = *state;
+    s.rethrowThreads();
+    auto slotIndex = static_cast<uint32_t>(s.frameIndex % s.slots.size());
+    Slot &slot = s.slots[slotIndex];
+    s.waitForSlot(slot);
 
     size_t segments = slot.commands.size();
     auto stampCount = static_cast<uint32_t>(2 * segments);
@@ -1050,7 +1307,8 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
             gpuNs = static_cast<int64_t>(static_cast<double>(ticks) * s.properties.limits.timestampPeriod);
         }
     }
-    check(s.vk.vkResetFences(s.device, 1, &slot.fence), "vkResetFences");
+    if (s.submission->mode() == SyncMode::Fence)
+        check(s.vk.vkResetFences(s.device, 1, &slot.fence), "vkResetFences");
     check(s.vk.vkResetCommandPool(s.device, slot.pool, 0), "vkResetCommandPool");
     if (slot.drawPool != VK_NULL_HANDLE)
         check(s.vk.vkResetDescriptorPool(s.device, slot.drawPool, 0), "vkResetDescriptorPool");
@@ -1061,75 +1319,12 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
     for (size_t d = 0; d < s.draws.size(); ++d)
         std::memcpy(blocks + s.drawStride * d, s.drawBlocks[s.draws[d].mesh].data(), s.drawBlocks[0].size());
 
-    uint32_t image = 0;
-    std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1), image);
-    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    size_t next = 0;
-    for (size_t segment = 0; segment < segments; ++segment) {
-        size_t end = passes.size() * (segment + 1) / segments;
-        VkCommandBuffer commands = slot.commands[segment];
-        bool presents = false;
-        for (size_t p = next; p < end; ++p)
-            presents = presents || passes[p].presents;
-        if (presents) {
-            VkResult acquired =
-                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &image);
-            if (acquired == VK_TIMEOUT)
-                throw Failure{"the window didn't free an image within 10 seconds"};
-            if (acquired != VK_SUBOPTIMAL_KHR)
-                check(acquired, "vkAcquireNextImageKHR");
-        }
-        s.vk.vkBeginCommandBuffer(commands, &begin);
-        auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
-        if (s.timing) {
-            if (segment == 0)
-                s.vk.vkCmdResetQueryPool(commands, s.queries, firstStamp, stampCount);
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, stamp);
-        }
-        if (segment == 0)
-            s.beginQueries(commands, slot);
-        // A new command buffer, or a pass whose pipelines lack the dynamic state, leaves it undefined.
-        bool afterGeometry = false;
-        for (; next < end; ++next) {
-            s.fullBarriers(commands, s.barrierPlan[next]);
-            if (passes[next].geometry && !afterGeometry)
-                s.recorder->forgetAll();
-            afterGeometry = passes[next].geometry;
-            passes[next].record(commands);
-        }
-        bool lastSegment = segment + 1 == segments;
-        if (s.timing)
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, stamp + 1);
-        check(s.vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
-
-        VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-        submit.commandBufferCount = 1;
-        submit.pCommandBuffers = &commands;
-        // Everything in the submit that draws to the image waits for it, its first timestamp too, so
-        // the time the display holds the image stays out of the frame's GPU time.
-        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-        if (presents) {
-            submit.waitSemaphoreCount = 1;
-            submit.pWaitSemaphores = &slot.acquired;
-            submit.pWaitDstStageMask = &waitStage;
-        }
-        if (lastSegment) {
-            submit.signalSemaphoreCount = 1;
-            submit.pSignalSemaphores = &s.rendered[image];
-        }
-        check(s.vk.vkQueueSubmit(s.queue, 1, &submit, lastSegment ? slot.fence : VK_NULL_HANDLE), "vkQueueSubmit");
-    }
-
-    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
-    present.waitSemaphoreCount = 1;
-    present.pWaitSemaphores = &s.rendered[image];
-    present.swapchainCount = 1;
-    present.pSwapchains = &s.swapchain;
-    present.pImageIndices = &image;
-    VkResult presented = s.vk.vkQueuePresentKHR(s.queue, &present);
-    if (presented != VK_SUBOPTIMAL_KHR)
-        check(presented, "vkQueuePresentKHR");
+    std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1));
+    // With the recording thread, the frame returns once its recording is queued.
+    if (s.recordingWorker)
+        slot.recordTicket = s.recordingWorker->post([&s, slotIndex, passes] { s.recordFrame(slotIndex, passes); });
+    else
+        s.recordFrame(slotIndex, passes);
     slot.used = true;
     s.frameIndex += 1;
     return gpuNs;

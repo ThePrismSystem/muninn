@@ -165,7 +165,7 @@ void Renderer::State::createTranslatedDescriptors() {
 
 void Renderer::State::writeDrawSet(VkCommandBuffer commands, Slot &slot, size_t draw, bool everyBinding) {
     VkDeviceSize slotBytes = drawStride * draws.size();
-    VkDeviceSize slotIndex = frameIndex % slots.size();
+    VkDeviceSize slotIndex = recordingSlot;
     VkDescriptorBufferInfo infos[4] = {
         {supportBuffer.buffer, 0, kSupportBytes},
         {constantsBuffer.buffer, 0, kConstantBytes},
@@ -248,7 +248,7 @@ void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipe
     vk.vkCmdBindIndexBuffer(commands, indices.buffer, 0, VK_INDEX_TYPE_UINT32);
     recorder->beginPass(commands);
 
-    Slot &slot = slots[frameIndex % slots.size()];
+    Slot &slot = slots[recordingSlot];
     bool translated = work.shaderShape == kTranslatedShaders;
     bool baked = work.vertexInput != kDynamicVertexInput;
     if (translated) {

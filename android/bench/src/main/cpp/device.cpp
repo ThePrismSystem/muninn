@@ -202,6 +202,8 @@ void Renderer::State::createDevice(ANativeWindow *window) {
     }
     if (vertexInput && vk.vkCmdSetVertexInputEXT == nullptr)
         throw Failure{"the driver has no vkCmdSetVertexInputEXT"};
+    if (timeline && (vk.vkWaitSemaphores == nullptr || vk.vkSignalSemaphore == nullptr))
+        throw Failure{"the driver has no vkWaitSemaphores"};
     if (push && vk.vkCmdPushDescriptorSetKHR == nullptr)
         throw Failure{"the driver has no vkCmdPushDescriptorSetKHR"};
 
