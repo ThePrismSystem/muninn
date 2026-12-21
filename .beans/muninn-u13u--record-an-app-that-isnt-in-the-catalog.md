@@ -1,7 +1,7 @@
 ---
 # muninn-u13u
 title: Record an app that isn't in the catalog
-status: todo
+status: in-progress
 type: feature
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
   - api
   - scoring
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:37:05Z
+updated_at: 2026-12-21T17:53:04Z
 parent: muninn-ay3o
 blocked_by:
   - muninn-loz1
