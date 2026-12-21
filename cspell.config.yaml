@@ -12,6 +12,11 @@ words:
   - stevenmxz
   - magisk
   - adrenotools
+  - libadrenotools
+  - libhook
+  - libmain
+  - libfile
+  - libgsl
   - turnipz
   - linkernsbypass
   - freedreno

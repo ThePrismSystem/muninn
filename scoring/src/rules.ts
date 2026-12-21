@@ -1,8 +1,11 @@
 import {
+  OTHER_PLAYER,
   driverId,
   type Catalog,
+  type DriverRef,
   type GpuGroupId,
   type Issue,
+  type RequestedApp,
   type RunScoreWeights,
   type ScoringConfig,
   type Submission,
@@ -18,6 +21,8 @@ interface RulePlayer {
 export interface RuleCatalog {
   readonly thorModels: Readonly<Record<string, GpuGroupId>>;
   readonly players: Readonly<Record<string, RulePlayer>>;
+  /** The player that has each Android package. */
+  readonly packages: Readonly<Record<string, string>>;
   /** Each console's game ids. */
   readonly games: Readonly<Record<string, readonly string[]>>;
   readonly driverSources: readonly string[];
@@ -50,6 +55,9 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
         },
       ]),
     ),
+    packages: Object.fromEntries(
+      catalog.players.flatMap((player) => player.packages.map((name) => [name, player.id])),
+    ),
     games,
     driverSources: catalog.driverSources.map((source) => source.id),
     runScoreWeights: config.runScoreWeights,
@@ -68,6 +76,90 @@ const CAPTURE_SLACK_SECONDS = 1;
 
 type Run = Submission["runs"][number];
 
+/** What names a session's player and must suit it; a sent and a stored session both have it. */
+interface Identity {
+  readonly player: string;
+  readonly console: string;
+  app?: RequestedApp | null | undefined;
+  readonly runs: readonly { readonly driver: DriverRef }[];
+}
+
+/** Either proves the app loads drivers through libadrenotools; the other two only help it. */
+const LOADING_LIBRARIES = ["libhook_impl.so", "libmain_hook.so"] as const;
+
+function appIssues(app: RequestedApp | null | undefined): Issue[] {
+  if (!app) {
+    return [{ path: "app", message: "is needed for an app the catalog lacks" }];
+  }
+  return LOADING_LIBRARIES.some((name) => app.libraries.includes(name))
+    ? []
+    : [{ path: "app.libraries", message: `need ${LOADING_LIBRARIES.join(" or ")}` }];
+}
+
+/** Whether the session's player is one the catalog has, runs its console and loads its drivers. */
+function playerIssues(session: Identity, rules: RuleCatalog): Issue[] {
+  if (session.player === OTHER_PLAYER) {
+    return appIssues(session.app);
+  }
+  const issues: Issue[] = [];
+  const player = lookup(rules.players, session.player);
+  if (player === undefined) {
+    issues.push({ path: "player", message: "isn't a player in the catalog" });
+  } else if (!player.consoles.includes(session.console)) {
+    issues.push({ path: "player", message: "doesn't run this console" });
+  } else if (!player.vulkan) {
+    issues.push({
+      path: "player",
+      message: "doesn't render with Vulkan, so the driver makes no difference",
+    });
+  }
+  if (session.app) {
+    issues.push({ path: "app", message: "is only for an app the catalog lacks" });
+  }
+  session.runs.forEach((run, index) => {
+    if (run.driver.kind === "custom" && player?.customDrivers === false) {
+      issues.push({
+        path: `runs.${String(index)}.driver`,
+        message: "is a custom driver, which this player can't load",
+      });
+    }
+  });
+  return issues;
+}
+
+/** The session under the catalog player `id`, without the app it named. */
+function asPlayer<T extends Identity>(session: T, id: string): T {
+  const named = { ...session, player: id };
+  delete named.app;
+  return named;
+}
+
+/**
+ * A session in an app the catalog lacked when it was recorded, as the player that has the
+ * app's package now, with whatever keeps it from being that player's. Null while no player
+ * has the package.
+ */
+function claimed<T extends Identity>(
+  session: T,
+  rules: RuleCatalog,
+): { readonly session: T; readonly issues: readonly Issue[] } | null {
+  const id =
+    session.player === OTHER_PLAYER && session.app
+      ? lookup(rules.packages, session.app.package)
+      : undefined;
+  if (id === undefined) {
+    return null;
+  }
+  const named = asPlayer(session, id);
+  return { session: named, issues: playerIssues(named, rules) };
+}
+
+/** The session under the player that has its app now, or as it is when none does or it doesn't suit. */
+export function identified<T extends Identity>(session: T, rules: RuleCatalog): T {
+  const claim = claimed(session, rules);
+  return claim?.issues.length === 0 ? claim.session : session;
+}
+
 function catalogIssues(submission: Submission, rules: RuleCatalog): Issue[] {
   const issues: Issue[] = [];
   const issue = (path: string, message: string): void => {
@@ -80,27 +172,15 @@ function catalogIssues(submission: Submission, rules: RuleCatalog): Issue[] {
   if (games === undefined) {
     issue("console", "isn't a console in the catalog");
   }
-  const player = lookup(rules.players, submission.player);
-  if (player === undefined) {
-    issue("player", "isn't a player in the catalog");
-  } else if (!player.consoles.includes(submission.console)) {
-    issue("player", "doesn't run this console");
-  } else if (!player.vulkan) {
-    issue("player", "doesn't render with Vulkan, so the driver makes no difference");
-  }
   if (games !== undefined && !games.includes(submission.game)) {
     issue("game", "isn't one of this console's games");
   }
   submission.runs.forEach((run, index) => {
-    if (run.driver.kind === "custom") {
-      if (!rules.driverSources.includes(run.driver.source)) {
-        issue(`runs.${String(index)}.driver.source`, "isn't a driver source in the catalog");
-      } else if (player?.customDrivers === false) {
-        issue(`runs.${String(index)}.driver`, "is a custom driver, which this player can't load");
-      }
+    if (run.driver.kind === "custom" && !rules.driverSources.includes(run.driver.source)) {
+      issue(`runs.${String(index)}.driver.source`, "isn't a driver source in the catalog");
     }
   });
-  return issues;
+  return [...issues, ...playerIssues(submission, rules)];
 }
 
 function runSetIssues(runs: readonly Run[]): Issue[] {

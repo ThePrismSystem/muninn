@@ -5,7 +5,12 @@ import { describe, expect, test } from "vitest";
 
 import { checkSession } from "./check.js";
 import { device, typedSession } from "./testing/fixtures.js";
-import { recordedSubmission, testRules, typedSubmission } from "./testing/submissions.js";
+import {
+  VITA_NEXT,
+  recordedSubmission,
+  testRules,
+  typedSubmission,
+} from "./testing/submissions.js";
 
 const ARRIVED = "2026-12-10T12:00:00.000Z";
 const MINUTE_MS = 60_000;
@@ -58,6 +63,23 @@ describe("checkSession", () => {
     );
     expect(result.status).toBe("held");
     expect(result.status === "held" && result.pairs[0]?.medianLogRatio).toBe(0);
+  });
+
+  test("holds a session in an app the catalog lacks, and keeps its app", () => {
+    const result = check(typedSubmission({ ...VITA_NEXT, signedAt: minutesFromArrival(0) }));
+    expect(result.status).toBe("held");
+    expect(result.status === "held" && result.record).toMatchObject(VITA_NEXT);
+    expect(result.status === "held" && result.pairs[0]?.medianLogRatio).toBeNull();
+  });
+
+  test("checks an app the catalog has as its player", () => {
+    const app = { ...VITA_NEXT.app, package: "dev.eden.duo" };
+    const result = check(
+      typedSubmission({ player: "other", app, signedAt: minutesFromArrival(0) }),
+    );
+    expect(result.status).toBe("accepted");
+    expect(result.status === "accepted" && result.record.player).toBe("eden-duo");
+    expect(result.status === "accepted" && result.record).not.toHaveProperty("app");
   });
 
   const notUtf8 = gzipSync(Buffer.from([0x7b, 0xff, 0x7d]));

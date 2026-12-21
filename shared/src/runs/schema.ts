@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { deviceKey, label, slug } from "../fields.js";
+import { androidPackage, deviceKey, label, slug } from "../fields.js";
 
 /** The panel's top refresh rate. No target can be faster. */
 const MAX_TARGET_FPS = 120;
@@ -107,6 +107,26 @@ export function underclocked(clocks: ClockCaps | null | undefined): boolean | nu
   return caps.length === 0 ? null : caps.some(([max, stock]) => max < stock);
 }
 
+/** The player id of a session whose app the catalog lacks. */
+export const OTHER_PLAYER = "other";
+
+/** libadrenotools' hook libraries. An app that can load a custom driver ships one of the first two. */
+export const DRIVER_LIBRARIES = [
+  "libhook_impl.so",
+  "libmain_hook.so",
+  "libfile_redirect_hook.so",
+  "libgsl_alloc_hook.so",
+] as const;
+
+/** An installed app the owner recorded, as Android describes it. */
+export const requestedAppSchema = z.strictObject({
+  package: androidPackage,
+  name: label,
+  /** The hook libraries Muninn found in its APKs. */
+  libraries: z.array(z.enum(DRIVER_LIBRARIES)).min(1).max(DRIVER_LIBRARIES.length),
+});
+export type RequestedApp = z.infer<typeof requestedAppSchema>;
+
 /** The fields the app sends and signs. */
 const submissionFields = {
   /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
@@ -118,6 +138,8 @@ const submissionFields = {
   androidBuild: label,
   console: slug,
   player: slug,
+  /** Set only when the player is OTHER_PLAYER. */
+  app: requestedAppSchema.nullable().optional(),
   playerVersion: label,
   renderer: z.literal("vulkan"),
   game: slug,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { slug, text } from "../fields.js";
+import { androidPackage, slug, text } from "../fields.js";
 
 /** The Thor GPU groups results are pooled by. */
 export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
@@ -16,9 +16,6 @@ export const GPU_GROUP_FAMILY = {
   "adreno-650": "adreno-6xx",
 } as const satisfies Record<GpuGroupId, GpuFamily>;
 
-const androidPackage = z
-  .string()
-  .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");
 const repository = z.string().regex(/^[\dA-Za-z-]+\/[\w.-]+$/, 'must be "owner/name"');
 
 export const consoleSchema = z.strictObject({

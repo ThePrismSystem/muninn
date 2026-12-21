@@ -32,13 +32,16 @@ export type {
 export { CatalogError, validateCatalog } from "./catalog/validate.js";
 export type { CatalogIssue } from "./catalog/validate.js";
 export {
+  DRIVER_LIBRARIES,
   GLITCH_ANSWERS,
   MAX_RUNS,
+  OTHER_PLAYER,
   EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
   clockCapsSchema,
   driverRefSchema,
+  requestedAppSchema,
   runExportSchema,
   sessionRecordSchema,
   sessionSchema,
@@ -50,6 +53,7 @@ export type {
   DriverRef,
   GlitchAnswer,
   MeasuredRun,
+  RequestedApp,
   RunExport,
   Session,
   SessionRecord,

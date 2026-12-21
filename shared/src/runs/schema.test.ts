@@ -236,6 +236,28 @@ describe("the app's fixture with settings it read", () => {
   });
 });
 
+describe("the app's fixture for an app the catalog lacks", () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL("../../fixtures/submission-other-app.json", import.meta.url), "utf8"),
+  ) as { app: object };
+  const withApp = (change: object) => ({ ...fixture, app: { ...fixture.app, ...change } });
+
+  test("is a valid submission", () => {
+    expect(submissionSchema.safeParse(fixture).success).toBe(true);
+  });
+
+  test.each([
+    ["a package that isn't one", { package: "not a package" }],
+    ["a package over 255 characters", { package: `org.${"a".repeat(252)}` }],
+    ["a name with invisible characters", { name: "Vita\u202ENext" }],
+    ["no libraries", { libraries: [] }],
+    ["a library that isn't one of libadrenotools' hooks", { libraries: ["libadrenotools.so"] }],
+    ["a field it doesn't know", { label: "Vita Next" }],
+  ])("is refused with %s", (_name, change) => {
+    expect(submissionSchema.safeParse(withApp(change)).success).toBe(false);
+  });
+});
+
 const clusterTuneCaps = {
   tuner: { app: "clustertune", profile: "Medium Underclock" },
   cpu: [

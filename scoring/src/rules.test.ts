@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { submissionSchema } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
-import { sessionIssues } from "./rules.js";
+import { identified, sessionIssues } from "./rules.js";
 import {
   PURPLE,
   STOCK,
+  VITA_NEXT,
   frameTimes,
   recordedSubmission,
   testRules,
@@ -189,5 +190,71 @@ describe("recorded runs", () => {
     expect(paths(withFrames([]))).toEqual(["runs.1.frameTimesNs"]);
     expect(paths(withFrames([], "crashed"))).toEqual([]);
     expect(paths(withFrames(frameTimes(30, 0, 12), "crashed"))).toEqual([]);
+  });
+});
+
+describe("a session in an app the catalog lacks", () => {
+  const request = typedSubmission(VITA_NEXT);
+
+  test("has no issues", () => {
+    expect(sessionIssues(request, testRules)).toEqual([]);
+  });
+
+  test("needs an app beside the player other, and none beside a catalog player", () => {
+    const missing = "app is needed for an app the catalog lacks";
+    const extra = "app is only for an app the catalog lacks";
+    const issuesOf = (submission: TypedSubmission) =>
+      sessionIssues(submission, testRules).map((issue) => `${issue.path} ${issue.message}`);
+    expect(issuesOf(typedSubmission({ player: "other" }))).toEqual([missing]);
+    expect(issuesOf(typedSubmission({ player: "other", app: null }))).toEqual([missing]);
+    expect(issuesOf(typedSubmission({ app: VITA_NEXT.app }))).toEqual([extra]);
+  });
+
+  test("needs one of the libraries that load a driver", () => {
+    const app = { ...VITA_NEXT.app, libraries: ["libgsl_alloc_hook.so" as const] };
+    expect(sessionIssues({ ...request, app }, testRules)).toEqual([
+      { path: "app.libraries", message: "need libhook_impl.so or libmain_hook.so" },
+    ]);
+    const one = { ...VITA_NEXT.app, libraries: ["libmain_hook.so" as const] };
+    expect(sessionIssues({ ...request, app: one }, testRules)).toEqual([]);
+  });
+
+  test("still needs a console, a game and a driver source from the catalog", () => {
+    expect(paths({ ...request, console: "psp" })).toEqual(["console"]);
+    expect(paths({ ...request, game: "beta-saga" })).toEqual(["game"]);
+    const [stock, purple] = request.runs;
+    const unknown = { ...purple, driver: { ...PURPLE, source: "nobody" } } as typeof stock;
+    expect(paths({ ...request, runs: [stock, unknown] as typeof request.runs })).toEqual([
+      "runs.1.driver.source",
+    ]);
+  });
+});
+
+describe("identified", () => {
+  const request = typedSubmission(VITA_NEXT);
+  const from = (name: string) => ({ ...VITA_NEXT.app, package: name });
+
+  test("gives a session the player that has its package", () => {
+    const named = identified({ ...request, app: from("dev.eden.duo") }, testRules);
+    expect(named.player).toBe("eden-duo");
+    expect(named).not.toHaveProperty("app");
+    expect(named.runs).toEqual(request.runs);
+  });
+
+  test.each([
+    ["no player has the package", {}, "org.example.vita.next"],
+    ["the name is one every object has", {}, "constructor"],
+    ["the player doesn't run the console", { console: "3ds" }, "dev.eden.duo"],
+    ["the player can't load custom drivers", { console: "3ds" }, "test.stock.only"],
+  ])("leaves a session as it is when %s", (_name, change, packageName) => {
+    const session = { ...request, ...change, app: from(packageName) };
+    expect(identified(session, testRules)).toBe(session);
+  });
+
+  test("leaves a catalog player's session as it is", () => {
+    const session = typedSubmission();
+    expect(identified(session, testRules)).toBe(session);
+    const both = typedSubmission({ app: from("test.peanuts") });
+    expect(identified(both, testRules)).toBe(both);
   });
 });
