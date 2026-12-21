@@ -12,11 +12,59 @@ website with the same results.
 
 ## Status
 
-Being built plan by plan. The catalog, the scoring that turns driver comparisons into
-rankings, and the API that takes signed sessions are built. The Android app is a
-skeleton so far, and the website and recording in the app come next. The design is in
+Muninn is getting ready for its first alpha release. The app takes recorded and typed
+sessions, scoring runs every night and the website is up, but it has no results yet. The
+design is in
 [docs/superpowers/specs/2026-12-10-muninn-design.md](docs/superpowers/specs/2026-12-10-muninn-design.md)
 and the plans are in [docs/superpowers/plans/](docs/superpowers/plans/).
+
+## Install
+
+Muninn is for the AYN Thor. Releases are APKs on the
+[Releases page](https://github.com/ThePrismSystem/muninn/releases).
+[Obtainium](https://obtainium.imranr.dev/) can install them and keep Muninn up to date: add
+`https://github.com/ThePrismSystem/muninn` there as an app and turn on Include prereleases,
+since every alpha is one.
+
+To record sessions you also need [Shizuku](https://shizuku.rikka.app/), a free app that lets
+Muninn read a game's frame times:
+
+1. Install Shizuku and start it, following
+   [its setup guide](https://shizuku.rikka.app/guide/setup/). Start it again after each reboot,
+   unless you've set it to start at boot.
+2. Open Record in Muninn, which asks for what it still needs. You allow Muninn in Shizuku, then
+   let it draw over other apps so it can show a small bar during a run.
+
+Android also asks about notifications when you start a recorded session. Recording works
+whatever you answer.
+
+## Compare drivers
+
+A session compares drivers in one player and one game. Pick all of them in Record, then play
+the same spot once with each driver:
+
+1. Muninn opens the player with the bar on top. Switch the driver in the player's own settings
+   and go back to your spot.
+2. Tap Start warm-up. After 30 seconds, Muninn records a minute of play.
+3. Say how the run looked, then go on to the next driver.
+
+If you don't use Shizuku, start a typed session. Play about 90 seconds per driver and type in
+the average FPS from the player's overlay. Typed sessions are marked unverified and count half
+as much as recorded ones.
+
+## What Muninn sends
+
+Muninn registers your Thor with its Android ID, and the server keeps only a keyed hash of that
+ID. Each session you send holds:
+
+- the player and its version, the console, game, renderer, target frame rate and drivers
+- the Thor's model, GPU and Android build, its performance mode, and its fan and clock settings
+- for each run, the temperatures, how you said it looked, and its frame times or the numbers
+  you typed
+
+Frame times stay private. The rest of every accepted session is published each night under
+CC BY 4.0, with your Thor under a pseudonym that stays the same across its sessions. The list
+of games Muninn finds on your Thor is never sent.
 
 ## Layout
 

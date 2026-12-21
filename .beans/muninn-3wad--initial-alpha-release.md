@@ -1,11 +1,11 @@
 ---
 # muninn-3wad
 title: Initial alpha release
-status: todo
+status: in-progress
 type: milestone
 priority: high
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:37:05Z
+updated_at: 2026-12-21T15:48:23Z
 ---
 
 The first public build of Muninn: a signed APK on GitHub Releases that Obtainium can track,

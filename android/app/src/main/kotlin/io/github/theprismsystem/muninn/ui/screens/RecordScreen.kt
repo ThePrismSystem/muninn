@@ -221,7 +221,10 @@ private fun Readiness(
                     ReadinessAction.OPEN_SHIZUKU -> tools.openShizuku()
                     ReadinessAction.ALLOW_SHIZUKU -> tools.allowShizuku()
                     ReadinessAction.OPEN_OVERLAY_SETTING -> tools.openOverlaySetting()
-                    ReadinessAction.START_SESSION -> act(SessionAction.OpenSetup(Entry.RECORDED))
+                    ReadinessAction.START_SESSION -> {
+                        tools.askForNotifications()
+                        act(SessionAction.OpenSetup(Entry.RECORDED))
+                    }
                 }
             },
             modifier = Modifier.focusRequester(focus),

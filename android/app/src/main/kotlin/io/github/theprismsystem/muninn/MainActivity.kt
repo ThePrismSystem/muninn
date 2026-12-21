@@ -1,8 +1,10 @@
 package io.github.theprismsystem.muninn
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +15,7 @@ import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
@@ -166,6 +169,9 @@ class MainActivity : ComponentActivity() {
             override fun onDisplayChanged(displayId: Int) = Unit
         }
 
+    /** Recording goes on whatever the owner answers, so the answer isn't read. */
+    private val askForNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Both view models are made here, together, so they share this activity's cache.
@@ -219,6 +225,11 @@ class MainActivity : ComponentActivity() {
             allowShizuku = shizuku::requestPermission,
             openOverlaySetting = {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
+            },
+            askForNotifications = {
+                if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             },
         )
     }
