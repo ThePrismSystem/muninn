@@ -98,9 +98,9 @@ export async function heldSessions(access: ApiAccess): Promise<HeldSession[]> {
   return z.array(heldSessionSchema).parse(await call(access, "GET", "/v1/admin/held"));
 }
 
-/** Calls a moderation endpoint that changes a session or a device. */
-export async function moderate(access: ApiAccess, path: string): Promise<void> {
-  await call(access, "POST", path);
+/** Calls a moderation endpoint that changes a session or a device, and gives its answer. */
+export async function moderate(access: ApiAccess, path: string): Promise<unknown> {
+  return call(access, "POST", path);
 }
 
 /** One page of sessions waiting for the hourly check. */

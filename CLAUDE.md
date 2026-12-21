@@ -51,6 +51,10 @@ database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT
 `IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
 
+`requests` counts the held sessions in apps the catalog lacks (`--export`, `--catalog`,
+`--releases` and `--out`), and `propose` opens the pull request that asks for them (`--requests`
+and `--catalog`, plus the variables GitHub Actions sets).
+
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
 rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
 `--catalog` and `--config`). `export` writes the run export the nightly job scores
@@ -65,12 +69,14 @@ and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
 the sample and from the empty dataset in `site/fixtures/empty`.
 
-`/<group>/<console>/games/` lists a console's games, and each game under it has a page that compares
-the players that have it. The app shows the same comparison: X on the consoles screen or on a
-player's game. `site/src/lib/compare.ts` and the app's `results/CompareView.kt` hold the same rules
-and wording, so change them together. Catalog validation refuses a player with the id `games`,
-since that address is taken. Each player's fastest run comes from `scoring/src/top-run.ts`, and
-`shared/src/runs/settings.ts` lists the setting names it may publish.
+`/<group>/<console>/games/` lists a console's games, and each game under it has a page that
+compares the players that have it. The app shows the same comparison: X on the consoles screen
+or on a player's game. `site/src/lib/compare.ts` and the app's `results/CompareView.kt` hold the
+same rules and wording, so change them together. Catalog validation refuses a player with the id
+`games`, since that address is taken. It also refuses the id `other`, which stands for an app
+the catalog lacks, and driver steps, or a version for them, that start with `TODO`. Each
+player's fastest run comes from `scoring/src/top-run.ts`, and `shared/src/runs/settings.ts`
+lists the setting names it may publish.
 
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
@@ -155,20 +161,34 @@ Bench's debug build; the layer stays out of git. With `adb shell setprop
 debug.muninn.validation 1`, visits on the phone's own driver run with it and log its messages
 under the `MuninnBench` tag.
 
+A session in an app the catalog lacks has the player `other` and an `app` with the package, the
+name and the driver libraries. The hourly check holds it. When a catalog player has the package,
+the next check makes it that player's session and accepts or holds it as usual. If the player
+doesn't run the console or can't load the drivers, the session stays held and the run's log says
+why. `nightly.yml` ends by counting these requests, and its second job opens one pull request
+from a `bot/players-` branch with a draft catalog entry for each app, 20 at most. The text names
+each package in a `<!-- package: ... -->` line, and the job never asks again for a package that
+an earlier pull request named, merged or closed. It needs "Allow GitHub Actions to create and
+approve pull requests" turned on in the repository's Actions settings.
+
 The Record tab runs sessions against the live catalog, and checks for a newer one each time
-Muninn starts, even while the results show the sample: the owner picks a player, a game and
-the drivers, switches each driver in the player, and either records it or types in what the
-player's own overlay showed. While nothing is typed, the game picker starts with the owner's games
-in Peanuts Native, Asterwake, Banana Native or Cemu: the games each of the first three has
-started, newest first, or the games in Cemu's library. Muninn reads
-them through Shizuku from the player's files folder: the readiness report each of the first
-three writes for every game it starts, and Cemu's title cache. It matches them to the catalog
-by name and never sends the list. Recording needs Shizuku running with Muninn allowed, and
-Android's permission to draw over other apps; Record says which is missing and offers a typed
-session meanwhile. The app signs each session and keeps it in an outbox under
-`noBackupFilesDir/submit` until the API has it. Debug builds send to staging, release
-builds to production. A session in progress lives in `noBackupFilesDir/session`, so it
-survives the app closing.
+Muninn starts, even while the results show the sample: the owner picks a player, a game and the
+drivers, switches each driver in the player, and either records it or types in what the player's
+own overlay showed. While nothing is typed, the game picker starts with the owner's games in
+Peanuts Native, Asterwake, Banana Native or Cemu: the games each of the first three has started,
+newest first, or the games in Cemu's library. Muninn reads them through Shizuku from the
+player's files folder: the readiness report each of the first three writes for every game it
+starts, and Cemu's title cache. It matches them to the catalog by name and never sends the list.
+Recording needs Shizuku running with Muninn allowed, and Android's permission to draw over other
+apps; Record says which is missing and offers a typed session meanwhile. The app signs each
+session and keeps it in an outbox under `noBackupFilesDir/submit` until the API has it. Debug
+builds send to staging, release builds to production. A session in progress lives in
+`noBackupFilesDir/session`, so it survives the app closing.
+
+The player list ends with Other app: the installed apps whose APKs, splits included, hold
+libadrenotools' `libhook_impl.so` or `libmain_hook.so` and that no catalog player covers.
+`device/DriverApps.kt` finds them. `Catalog.withApp` adds the picked one as the player `other`,
+so Record reads `SessionState.catalog` and treats it like any player.
 
 Android sends the controller to whichever screen was touched last. When that's the bottom
 screen, Muninn's bottom-screen window takes the keys and hands each one to the top screen's
@@ -209,7 +229,8 @@ To try a session on the emulator, start it with `-memory 8192` and run `adb shel
 debug.muninn.soc SM8550`: debug builds then read the chip as a Thor Base's. The player has
 to be installed, so build a stub APK with `aapt2` (a manifest with the player's package from
 the catalog, a launcher activity and a `versionName`), sign it with `apksigner` and the debug
-keystore, and install it. `adb shell dumpsys battery set temp 361` fakes a warm battery for the
+keystore, and install it. For Other app, use a package the catalog lacks and add an empty
+`lib/x86_64/libhook_impl.so` to the APK. `adb shell dumpsys battery set temp 361` fakes a warm battery for the
 cooldown, and `adb shell dumpsys battery reset` undoes it. `adb shell settings put system
 performance_mode 2` (or `fan_mode 6` and `fan_speed 55`) sets what Muninn reads as the Thor's
 settings, and Android lets the app read them directly there.

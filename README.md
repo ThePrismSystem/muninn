@@ -52,6 +52,11 @@ If you don't use Shizuku, start a typed session. Play about 90 seconds per drive
 the average FPS from the player's overlay. Typed sessions are marked unverified and count half
 as much as recorded ones.
 
+If your player isn't in the list, pick Other app at the end of it. Muninn shows the installed
+apps that carry the library for loading custom drivers. Choose yours and the console it runs,
+then record as usual. Muninn holds the session until the player is in its catalog, and counts it
+from then on.
+
 ## What Muninn sends
 
 Muninn registers your Thor with its Android ID, and the server keeps only a keyed hash of that
@@ -61,10 +66,15 @@ ID. Each session you send holds:
 - the Thor's model, GPU and Android build, its performance mode, and its fan and clock settings
 - for each run, the temperatures, how you said it looked, and its frame times or the numbers
   you typed
+- for a player Muninn doesn't list, the app's name, its package name and which driver libraries it has
 
 Frame times stay private. The rest of every accepted session is published each night under
 CC BY 4.0, with your Thor under a pseudonym that stays the same across its sessions. The list
-of games Muninn finds on your Thor is never sent.
+of games Muninn finds on your Thor is never sent, and neither is the list of your apps.
+
+When you record a player Muninn doesn't list, a public pull request may ask for it. It gives the
+app's name, package name, versions and consoles, and how many Thors and sessions it came from. It
+doesn't name your Thor.
 
 ## Layout
 

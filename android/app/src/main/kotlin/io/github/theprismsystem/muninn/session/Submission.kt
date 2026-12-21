@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
 
-// Mirrors submissionSchema in shared/src/runs/schema.ts; shared/fixtures/submission-typed.json and
-// shared/fixtures/submission-recorded.json pin the two together.
+// Mirrors submissionSchema in shared/src/runs/schema.ts; the submission files in shared/fixtures
+// pin the two together.
 
 /** Most runs in one session. */
 const val MAX_RUNS = 12
@@ -84,6 +84,9 @@ sealed interface Submission {
     val player: String
     val game: String
 
+    /** Set only when [player] is "other". */
+    val app: RequestedApp?
+
     fun stamped(
         deviceKey: String,
         signedAt: String,
@@ -109,6 +112,7 @@ data class TypedSubmission(
     val runs: List<TypedRun>,
     val fanSpeedPercent: Int? = null,
     val clocks: ClockCaps? = null,
+    override val app: RequestedApp? = null,
 ) : Submission {
     /** Custom drivers only change Vulkan, so a session is always Vulkan. */
     @EncodeDefault
@@ -153,6 +157,7 @@ data class RecordedSubmission(
     val runs: List<RecordedRun>,
     val fanSpeedPercent: Int? = null,
     val clocks: ClockCaps? = null,
+    override val app: RequestedApp? = null,
 ) : Submission {
     @EncodeDefault
     val renderer: String = "vulkan"

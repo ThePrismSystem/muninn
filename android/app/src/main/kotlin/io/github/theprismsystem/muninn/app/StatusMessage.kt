@@ -6,6 +6,12 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 /** Where Muninn's releases are published, for a data format this build can't read. */
 const val RELEASES_URL = "https://github.com/ThePrismSystem/muninn/releases"
 
+/** The form that asks for a player the catalog lacks. */
+const val REQUESTS_URL = "https://github.com/ThePrismSystem/muninn/issues/new?template=player_request.yml"
+
+/** The README's list of what a session sends and what's published. */
+const val PRIVACY_URL = "https://github.com/ThePrismSystem/muninn#what-muninn-sends"
+
 enum class StatusAction { RETRY, UPDATE }
 
 /** What the results screens say instead of results, and what they offer. */

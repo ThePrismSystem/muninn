@@ -1,107 +1,13 @@
-import { gzipSync } from "node:zlib";
-
 import { describe, expect, test } from "vitest";
 
 import { runIntake } from "./intake.js";
-import { device, typedSession } from "./testing/fixtures.js";
+import { ARRIVED, fakeApi } from "./testing/fake-api.js";
+import { device, heldRequest, typedSession } from "./testing/fixtures.js";
 import { testRules, typedSubmission } from "./testing/submissions.js";
 
-import type { ApiAccess } from "./api.js";
-import type { HttpResponse } from "./releases.js";
-import type { IntakeResult, PendingSession, Session, Submission } from "@muninn/shared";
+import type { Session, Submission } from "@muninn/shared";
 
-const API = "https://api.test";
-const ARRIVED = "2026-12-10T12:00:00.000Z";
 const NOW = new Date("2026-12-10T12:41:00.000Z");
-const PAGE = 50;
-
-async function respond(
-  status: number,
-  body: unknown,
-  bytes = new Uint8Array(),
-): Promise<HttpResponse> {
-  const buffer = await new Response(bytes).arrayBuffer();
-  return {
-    ok: status < 400,
-    status,
-    headers: new Headers(),
-    json: () => Promise.resolve(body),
-    arrayBuffer: () => Promise.resolve(buffer),
-  };
-}
-
-interface FakeOptions {
-  readonly pool?: readonly Session[];
-  /** Status codes to answer instead of a session's file. */
-  readonly rawStatus?: Readonly<Record<string, number>>;
-  /** Ids whose result post fails with HTTP 500. */
-  readonly failReport?: ReadonlySet<string>;
-  /** Sessions on each page of the pending list. */
-  readonly pageSize?: number;
-}
-
-/** An API holding pending sessions in memory, answering the intake and export calls. */
-function fakeApi(submissions: readonly Submission[], options: FakeOptions = {}) {
-  const pending = new Map<string, PendingSession>(
-    submissions.map((submission) => [
-      submission.id,
-      { id: submission.id, deviceKey: submission.deviceKey, submittedAt: ARRIVED },
-    ]),
-  );
-  const files = new Map(
-    submissions.map((submission) => [
-      submission.id,
-      gzipSync(Buffer.from(JSON.stringify(submission), "utf8")),
-    ]),
-  );
-  const reported = new Map<string, IntakeResult>();
-  const rawReads: string[] = [];
-  const exportCalls: string[] = [];
-  const fetcher = (url: string, init: { method?: string; body?: string }) => {
-    const { pathname, searchParams } = new URL(url);
-    const method = init.method ?? "GET";
-    if (pathname.startsWith("/v1/export/")) {
-      exportCalls.push(pathname);
-      return pathname === "/v1/export/sessions"
-        ? respond(200, { sessions: options.pool ?? [], next: null })
-        : respond(200, { hiddenDevices: [] });
-    }
-    if (pathname === "/v1/intake/pending") {
-      const after = searchParams.get("after") ?? "";
-      const listed = [...pending.values()]
-        .filter((session) => session.id > after)
-        .sort((left, right) => (left.id < right.id ? -1 : 1));
-      const page = listed.slice(0, options.pageSize ?? PAGE);
-      const next = listed.length > page.length ? (page.at(-1)?.id ?? null) : null;
-      return respond(200, { sessions: page, next });
-    }
-    const raw = /^\/v1\/intake\/sessions\/([^/]+)\/raw$/.exec(pathname)?.[1];
-    if (raw !== undefined) {
-      rawReads.push(raw);
-      const status = options.rawStatus?.[raw];
-      return status === undefined ? respond(200, null, files.get(raw)) : respond(status, {});
-    }
-    const posted = /^\/v1\/intake\/sessions\/([^/]+)$/.exec(pathname)?.[1];
-    if (method === "POST" && posted !== undefined) {
-      if (options.failReport?.has(posted) === true) {
-        return respond(500, {});
-      }
-      const result = JSON.parse(init.body ?? "") as IntakeResult;
-      reported.set(posted, result);
-      pending.delete(posted);
-      return respond(200, { id: posted, status: result.status });
-    }
-    return respond(404, {});
-  };
-  const access = (token: string): ApiAccess => ({ base: API, token, fetcher });
-  return {
-    exportAccess: access("export"),
-    intakeAccess: access("intake"),
-    reported,
-    rawReads,
-    exportCalls,
-  };
-}
 
 const ID_DIGITS = 12;
 
@@ -123,6 +29,16 @@ function poolAtRatioOne(...numbers: number[]): Session[] {
   );
 }
 
+const NOTHING = {
+  accepted: 0,
+  held: 0,
+  refused: 0,
+  moved: 0,
+  waiting: [],
+  failed: [],
+  outOfBudget: false,
+};
+
 describe("runIntake", () => {
   test("checks every pending session and reports each result", async () => {
     const valid = sessionFrom(1);
@@ -130,7 +46,7 @@ describe("runIntake", () => {
     const outlier = sessionFrom(6, [10, 50]);
     const api = fakeApi([valid, invalid, outlier], { pool: poolAtRatioOne(2, 3, 4) });
     const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
-    expect(summary).toEqual({ accepted: 1, held: 1, refused: 1, failed: [], outOfBudget: false });
+    expect(summary).toEqual({ ...NOTHING, accepted: 1, held: 1, refused: 1 });
     expect(api.reported.get(valid.id)?.status).toBe("accepted");
     expect(api.reported.get(invalid.id)?.status).toBe("refused");
     expect(api.reported.get(outlier.id)?.status).toBe("held");
@@ -181,10 +97,19 @@ describe("runIntake", () => {
     expect(api.rawReads).toHaveLength(4);
   });
 
-  test("skips the export when nothing is pending", async () => {
-    const api = fakeApi([]);
+  test("moves a request to its player before checking the pending sessions", async () => {
+    const request = heldRequest(4, "dev.eden.duo");
+    const outlier = sessionFrom(5, [10, 50]);
+    const api = fakeApi([outlier], { pool: [...poolAtRatioOne(2, 3), request] });
     const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
-    expect(summary).toEqual({ accepted: 0, held: 0, refused: 0, failed: [], outOfBudget: false });
-    expect(api.exportCalls).toEqual([]);
+    expect(summary).toEqual({ ...NOTHING, moved: 1, held: 1 });
+    expect(api.reported.get(request.id)?.status).toBe("accepted");
+  });
+
+  test("looks at held requests when nothing is pending", async () => {
+    const request = heldRequest(4, "dev.eden.duo");
+    const api = fakeApi([], { pool: [request] });
+    const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
+    expect(summary).toEqual({ ...NOTHING, moved: 1 });
   });
 });

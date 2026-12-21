@@ -7,6 +7,7 @@ fun Setup.withPlayer(choice: PlayerChoice): Setup =
     copy(
         console = choice.console.id,
         player = choice.player.id,
+        app = null,
         game = game.takeIf { console == choice.console.id },
     )
 
@@ -49,5 +50,6 @@ fun sessionInfo(
         androidBuild = publishable(androidBuild),
         playerVersion = publishable(playerVersion),
         read = read,
+        app = chosen.app,
     )
 }

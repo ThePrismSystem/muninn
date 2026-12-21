@@ -116,6 +116,16 @@ export function typedSubmission(
   };
 }
 
+/** What a session in an app the catalog lacks carries in place of a catalog player. */
+export const VITA_NEXT = {
+  player: "other",
+  app: {
+    package: "org.example.vita.next",
+    name: "Vita Next",
+    libraries: ["libhook_impl.so", "libmain_hook.so"],
+  },
+} satisfies Pick<Submission, "player" | "app">;
+
 /** gzip, as the app compresses a session before signing it. */
 export async function gzip(text: string): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));

@@ -11,6 +11,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
 import io.github.theprismsystem.muninn.DeviceOnly
+import java.io.File
 
 private const val TENTHS = 10.0
 private const val PERCENT = 100
@@ -65,6 +66,24 @@ class AndroidDeviceFacts(
         }
 
     override fun glVersion(): String = GlStrings.read(GLES20.GL_VERSION)
+}
+
+@DeviceOnly
+class AndroidInstalledApps(
+    private val context: Context,
+) : InstalledApps {
+    override fun launchable(): List<InstalledApp> {
+        val packages = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packages
+            .queryIntentActivities(launcher, PackageManager.ResolveInfoFlags.of(0))
+            .distinctBy { it.activityInfo.packageName }
+            .map { entry ->
+                val app = entry.activityInfo.applicationInfo
+                val apks = listOf(app.sourceDir) + app.splitSourceDirs.orEmpty()
+                InstalledApp(app.packageName, app.loadLabel(packages).toString(), apks.map(::File))
+            }
+    }
 }
 
 @DeviceOnly

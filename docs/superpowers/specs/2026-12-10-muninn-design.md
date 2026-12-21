@@ -128,7 +128,10 @@ more drivers back to back.
    starts with those games. Peanuts Native, Asterwake and Banana Native write a report for
    each game they start, and Cemu keeps a cache of the games in its library. The app reads
    these through the Shizuku service and matches each title to the catalog by name. The
-   list is never sent with a session.
+   list is never sent with a session. A player that isn't listed can be recorded too: the
+   app offers the installed apps whose APKs hold libadrenotools' loader (`libhook_impl.so`
+   or `libmain_hook.so`), and the owner picks one and the console it runs. An app that loads
+   drivers another way isn't offered, and has to be asked for on GitHub.
 2. Pick the renderer. If it's OpenGL, the app explains that custom drivers don't apply
    and stops there.
 3. Pick two or more drivers from the catalog. Stock doesn't have to be one of them.
@@ -168,7 +171,8 @@ device key as recorded sessions, labeled unverified, and count half as much in s
 Device key, Thor model, GPU, Android build, console, player and version, renderer, game,
 driver (repository and release, or stock with its reported driver version), target
 frame rate, performance mode, fan setting and custom fan speed, the CPU and GPU clock caps,
-start and end temperature, the raw frame timestamps for recorded runs, the derived metrics,
+start and end temperature, for an app the catalog lacks its package, name and driver
+libraries, the raw frame timestamps for recorded runs, the derived metrics,
 the glitch answer, and whether the run was recorded or typed. The frame timestamps are kept
 compressed in a private R2 bucket, one file per session, and never published. Everything
 else is in D1.
@@ -203,6 +207,10 @@ pending until it has.
   driver pair. Absolute FPS isn't compared, because settings aren't recorded. Held
   sessions stay out of scoring until the maintainer approves them with the same script
   that hides data.
+- A session in an app the catalog lacks has the player id `other` and is held, whatever its
+  numbers. It can't be approved. Once a catalog player has the app's package, the next hourly
+  check makes it that player's session and accepts or holds it by the rule above. It stays
+  held when that player doesn't run its console.
 - Each device can submit at most 20 sessions a day.
 
 ## Identity and abuse
@@ -365,6 +373,12 @@ shared/    Submission and dataset schemas used by api, scoring and site
   not ranked. The nightly job never commits to `main`. It finds new releases in the
   driver repositories and adds them to the catalog it publishes with the dataset, so the
   app picks them up without a new release.
+- **Requested players:** after publishing, the nightly job counts the held sessions in apps the
+  catalog lacks and opens one pull request with a draft entry for each app. The maintainer
+  writes the driver steps and merges it, or closes it. An app in one of these pull requests is
+  never asked for again. The job that opens it has no access to the API: it gets the apps'
+  names, packages, versions, consoles and counts, with names cut down to plain characters,
+  because a phone can send any text.
 - **Games:** console games come from lists built from No-Intro and Redump DATs, a
   GameTDB database for the Switch, and IGDB for consoles no DAT covers (Switch 2, Wii U,
   DS and Vita), stored as titles only. No-Intro lists keep one title per game (1G1R).

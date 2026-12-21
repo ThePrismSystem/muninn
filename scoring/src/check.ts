@@ -2,6 +2,7 @@ import { gunzipSync } from "node:zlib";
 
 import {
   MAX_BODY_BYTES,
+  OTHER_PLAYER,
   submissionSchema,
   toRecord,
   type IntakeResult,
@@ -11,7 +12,7 @@ import {
 } from "@muninn/shared";
 
 import { holdCheck } from "./hold.js";
-import { sessionIssues, type RuleCatalog } from "./rules.js";
+import { identified, sessionIssues, type RuleCatalog } from "./rules.js";
 
 const FRESH_MINUTES = 10;
 const MINUTE_MS = 60_000;
@@ -65,7 +66,7 @@ function unpack(gzipped: Uint8Array): { readonly json: unknown } | IntakeResult 
 
 /**
  * Runs every check the spec sets on a stored session's bytes, then holds it if a driver
- * pair is far from other devices' medians. Never throws on bad input: anything wrong
+ * pair is far from other devices' medians or the catalog lacks its app. Never throws on bad input: anything wrong
  * becomes a refusal naming its issues.
  */
 export function checkSession(
@@ -88,7 +89,7 @@ export function checkSession(
       })),
     );
   }
-  const submission = parsed.data;
+  const submission = identified(parsed.data, rules);
   const issues: Issue[] = [];
   if (submission.id !== pending.id) {
     issues.push({ path: "id", message: "doesn't match the address it was sent to" });
@@ -109,5 +110,7 @@ export function checkSession(
   }
   const record = toRecord(submission);
   const { hold, pairs } = holdCheck(record, pool, hiddenDevices, rules);
-  return hold ? { status: "held", record, pairs } : { status: "accepted", record };
+  return hold || record.player === OTHER_PLAYER
+    ? { status: "held", record, pairs }
+    : { status: "accepted", record };
 }

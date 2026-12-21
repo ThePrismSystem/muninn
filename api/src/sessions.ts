@@ -26,6 +26,11 @@ export function overBudget(): Response {
   );
 }
 
+/** A session in an app the catalog lacks can be held, but it has no player to count for. */
+export function noPlayerYet(): Response {
+  return apiError("conflict", "This session's app isn't in the catalog yet.", STATUS.conflict);
+}
+
 /** The answer for a session id already stored: its status for its own device, else 409. */
 async function storedAnswer(db: D1Database, id: string, deviceKey: string) {
   const stored = await db

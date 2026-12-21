@@ -19,6 +19,14 @@ export const label = z
   .regex(/^[^\p{Cc}\p{Cf}]*$/u, "must not contain control or invisible characters")
   .refine((value) => value.trim() === value, "must not start or end with a space");
 
+/** Android's own limit on a package name. */
+const PACKAGE_MAX = 255;
+
+export const androidPackage = z
+  .string()
+  .max(PACKAGE_MAX)
+  .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");
+
 /** A device key: the keyed hash the Worker stores in place of the Android ID. */
 export const deviceKey = z.string().regex(/^[0-9a-f]{64}$/, "must be 64 lowercase hex characters");
 

@@ -20,6 +20,7 @@ private fun Session.typed(): TypedSubmission =
         runs = runs.filterIsInstance<TypedRun>(),
         fanSpeedPercent = info.read.fanSpeedPercent,
         clocks = info.read.clocks,
+        app = info.app,
     )
 
 /** The session as the outbox stores it: a draft, stamped with the device key and time when sent. */
@@ -45,6 +46,7 @@ fun Session.toSubmission(): Submission =
                     runs = runs.filterIsInstance<RecordedRun>(),
                     fanSpeedPercent = it.fanSpeedPercent,
                     clocks = it.clocks,
+                    app = it.app,
                 )
             }
     }

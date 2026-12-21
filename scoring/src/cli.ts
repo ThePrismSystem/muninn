@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import {
   gamesFileSchema,
   releaseSchema,
+  receivedSchema,
   runExportSchema,
   scoringConfigSchema,
   type HeldSession,
@@ -17,6 +18,7 @@ import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
 import { igdbTitles, type IgdbCredentials } from "./igdb.js";
 import { runIntake } from "./intake.js";
+import { proposePlayers } from "./propose.js";
 import {
   buildDataset,
   publishedCatalog,
@@ -25,6 +27,7 @@ import {
   withKnownReleases,
 } from "./publish.js";
 import { discoverReleases, type Fetcher } from "./releases.js";
+import { playerRequestSchema, playerRequests } from "./requests.js";
 import { ruleCatalog } from "./rules.js";
 
 const USAGE = `Usage:
@@ -32,6 +35,10 @@ const USAGE = `Usage:
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
   score games (--dat <file> | --gametdb <file> | --igdb <platform>) --source <text> --out <file>
                                      (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET for --igdb)
+  score requests --export <file> --catalog <dir> --releases <file> --out <file>
+  score propose --requests <file> --catalog <dir>
+                                     (GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA,
+                                      GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT)
   score export --api <url> --out <file>                 (MUNINN_EXPORT_TOKEN)
   score intake --api <url> --catalog <dir> --config <file>
                                      (MUNINN_EXPORT_TOKEN, MUNINN_INTAKE_TOKEN)
@@ -50,6 +57,7 @@ const OPTIONS = {
   igdb: { type: "string" },
   out: { type: "string" },
   releases: { type: "string" },
+  requests: { type: "string" },
   session: { type: "string" },
   source: { type: "string" },
 } as const;
@@ -58,6 +66,8 @@ const REQUIRED = {
   releases: ["catalog", "out"],
   build: ["export", "catalog", "config", "releases", "out"],
   games: ["source", "out"],
+  requests: ["export", "catalog", "releases", "out"],
+  propose: ["requests", "catalog"],
   export: ["api", "out"],
   intake: ["api", "catalog", "config"],
   held: ["api"],
@@ -67,7 +77,7 @@ const REQUIRED = {
   "show-device": ["api", "device"],
 } as const;
 
-/** What each moderation command calls, and what it prints once it's done. */
+/** What each moderation command calls, and what it prints when the answer has no status. */
 const MODERATION = {
   approve: { option: "session", path: "sessions/{}/approve", done: "accepted" },
   "hide-session": { option: "session", path: "sessions/{}/hide", done: "hidden" },
@@ -125,6 +135,35 @@ function access(options: Options, deps: CliDeps, tokenName: string): ApiAccess {
   return { base: required(options, "api"), token, fetcher: deps.fetcher };
 }
 
+/** The variables GitHub Actions sets for every step, and the token the workflow passes on. */
+const workflowSchema = z.object({
+  GITHUB_TOKEN: z.string().min(1),
+  GITHUB_REPOSITORY: z.string().min(1),
+  GITHUB_SHA: z.string().min(1),
+  GITHUB_RUN_ID: z.string().min(1),
+  GITHUB_RUN_ATTEMPT: z.string().min(1),
+});
+
+async function propose(options: Options, deps: CliDeps): Promise<string> {
+  const workflow = workflowSchema.safeParse(deps.env);
+  if (!workflow.success) {
+    const missing = workflow.error.issues.map((issue) => issue.path.join("."));
+    throw new UsageError(`set ${missing.join(", ")} to open a pull request`);
+  }
+  const dir = required(options, "catalog");
+  const result = await proposePlayers({
+    requests: z.array(playerRequestSchema).parse(readJson(required(options, "requests"))),
+    catalog: loadCatalog(dir),
+    playersFile: readFileSync(path.join(dir, "players.json"), "utf8"),
+    repository: workflow.data.GITHUB_REPOSITORY,
+    sha: workflow.data.GITHUB_SHA,
+    run: `${workflow.data.GITHUB_RUN_ID}-${workflow.data.GITHUB_RUN_ATTEMPT}`,
+    token: workflow.data.GITHUB_TOKEN,
+    fetcher: deps.fetcher,
+  });
+  return "opened" in result ? `Opened ${result.opened}` : `No pull request: ${result.skipped}.`;
+}
+
 function igdbCredentials(deps: CliDeps): IgdbCredentials {
   const clientId = deps.env.IGDB_CLIENT_ID;
   const clientSecret = deps.env.IGDB_CLIENT_SECRET;
@@ -171,7 +210,8 @@ function heldLine(session: HeldSession): string {
         `${pair.a} vs ${pair.b} ${ratio(pair.logRatio)}, median ${ratio(pair.medianLogRatio)}`,
     )
     .join("; ");
-  return `${session.id} ${session.device} ${session.console}/${session.player}/${session.game}: ${pairs}`;
+  const app = session.app === null ? "" : ` (${session.app.name}, ${session.app.package})`;
+  return `${session.id} ${session.device} ${session.console}/${session.player}${app}/${session.game}: ${pairs}`;
 }
 
 function readJson(file: string): unknown {
@@ -197,6 +237,20 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     deps.stdout(`Wrote releases for ${String(catalog.driverSources.length)} driver sources.`);
     return;
   }
+  if (command === "requests") {
+    const { runExport } = withKnownReleases(
+      runExportSchema.parse(readJson(required(options, "export"))),
+      releasesFileSchema.parse(readJson(required(options, "releases"))),
+    );
+    const requests = playerRequests(runExport, loadCatalog(required(options, "catalog")));
+    writeJson(required(options, "out"), requests, false);
+    deps.stdout(`Wrote ${String(requests.length)} requested app(s).`);
+    return;
+  }
+  if (command === "propose") {
+    deps.stdout(await propose(options, deps));
+    return;
+  }
   if (command === "export") {
     const exported = await exportRuns(access(options, deps, "MUNINN_EXPORT_TOKEN"), deps.now());
     writeJson(required(options, "out"), exported, false);
@@ -214,6 +268,12 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
       ruleCatalog(catalog, config),
       deps.now(),
     );
+    if (summary.moved > 0) {
+      deps.stdout(`Moved ${String(summary.moved)} request(s) to a catalog player.`);
+    }
+    for (const request of summary.waiting) {
+      deps.stdout(`${request.id} still waits: ${request.reason}`);
+    }
     const checked = summary.accepted + summary.held + summary.refused;
     deps.stdout(
       `Checked ${String(checked)} session(s): ${String(summary.accepted)} accepted, ${String(summary.held)} held, ${String(summary.refused)} refused.`,
@@ -243,8 +303,9 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     const action = MODERATION[command];
     const target = required(options, action.option);
     const path = `/v1/admin/${action.path.replace("{}", encodeURIComponent(target))}`;
-    await moderate(access(options, deps, "MUNINN_ADMIN_TOKEN"), path);
-    deps.stdout(`${target} ${action.done}`);
+    const answer = await moderate(access(options, deps, "MUNINN_ADMIN_TOKEN"), path);
+    const session = receivedSchema.safeParse(answer);
+    deps.stdout(`${target} ${session.success ? session.data.status : action.done}`);
     return;
   }
   if (command === "games") {

@@ -1,0 +1,117 @@
+package io.github.theprismsystem.muninn.app
+
+import io.github.theprismsystem.muninn.data.FetchResult
+import io.github.theprismsystem.muninn.data.Fetcher
+import io.github.theprismsystem.muninn.data.LiveSource
+import io.github.theprismsystem.muninn.data.fixture
+import io.github.theprismsystem.muninn.device.ClusterTuneAccess
+import io.github.theprismsystem.muninn.device.InstalledApp
+import io.github.theprismsystem.muninn.device.Reading
+import io.github.theprismsystem.muninn.device.SettingsReader
+import io.github.theprismsystem.muninn.session.CustomDriver
+import io.github.theprismsystem.muninn.session.DeviceSettings
+import io.github.theprismsystem.muninn.session.FAN_SETTINGS
+import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
+import io.github.theprismsystem.muninn.session.SessionStore
+import io.github.theprismsystem.muninn.session.Setup
+import io.github.theprismsystem.muninn.session.UNREAD_STOCK
+import io.github.theprismsystem.muninn.session.player
+import io.github.theprismsystem.muninn.submit.FakeApi
+import io.github.theprismsystem.muninn.submit.Identity
+import io.github.theprismsystem.muninn.submit.MovableClock
+import io.github.theprismsystem.muninn.submit.Outbox
+import io.github.theprismsystem.muninn.submit.Signer
+import io.github.theprismsystem.muninn.submit.SoftwareSigner
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import kotlin.random.Random
+
+/** A session view model over fakes, which tests move themselves. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal abstract class SessionHarness {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    protected val dispatcher = StandardTestDispatcher()
+    protected val clock = MovableClock()
+    protected val facts = FakeDeviceFacts()
+    protected val api = FakeApi()
+    protected var online = true
+    protected var publishedCatalog: (String) -> String = { it }
+    protected var signer: Signer = SoftwareSigner()
+    protected var net: CoroutineDispatcher = dispatcher
+    protected val fetcher =
+        Fetcher { url, _ ->
+            val name = url.substringAfterLast('/')
+            val text = fixture("sample/$name").let { if (name == "catalog.json") publishedCatalog(it) else it }
+            if (online) FetchResult.Fetched(text, null) else FetchResult.Failed("offline")
+        }
+    protected val runs = FakeRunControl()
+    protected var thor = DeviceSettings()
+    protected val asks = mutableListOf<Boolean>()
+    protected val reader =
+        SettingsReader { ask ->
+            asks += ask
+            Reading(thor, ClusterTuneAccess.NOT_INSTALLED)
+        }
+    protected var installedApps = emptyList<InstalledApp>()
+    protected val k11 = CustomDriver("k11mch1", "v26.1.0")
+    protected val ready =
+        Setup(
+            console = "switch",
+            player = "eden-duo",
+            game = "tears-of-the-kingdom",
+            drivers = listOf(UNREAD_STOCK, k11),
+            targetFps = 30.0,
+            performanceMode = PERFORMANCE_MODES.last(),
+            fanSetting = FAN_SETTINGS.first(),
+        )
+
+    @Before
+    fun main() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun reset() = Dispatchers.resetMain()
+
+    protected fun settle() = dispatcher.scheduler.advanceUntilIdle()
+
+    protected fun dir(name: String) = File(folder.root, name)
+
+    protected fun store() = SessionStore(dir("session"))
+
+    protected fun model(): SessionViewModel {
+        val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
+        val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
+        val env =
+            SessionEnv(
+                Random(1),
+                { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" },
+                clock,
+                dispatcher,
+                net,
+                settings = reader,
+                library = { emptyList() },
+                installed = { installedApps },
+            )
+        return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
+    }
+
+    protected fun SessionViewModel.run(vararg actions: SessionAction) =
+        apply {
+            actions.forEach {
+                act(it)
+                settle()
+            }
+        }
+
+    protected fun started() = model().run(SessionAction.Edit { ready }, SessionAction.Start)
+}

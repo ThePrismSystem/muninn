@@ -135,6 +135,16 @@ const sessionBase = {
   fanSetting: "auto",
 } as const;
 
+/** What a session in an app the catalog lacks carries in place of a catalog player. */
+export const VITA_NEXT = {
+  player: "other",
+  app: {
+    package: "org.example.vita.next",
+    name: "Vita Next",
+    libraries: ["libhook_impl.so", "libmain_hook.so"],
+  },
+} satisfies Pick<Submission, "player" | "app">;
+
 export const STOCK = { kind: "stock", version: "744.12" } as const;
 export const PURPLE = { kind: "custom", source: "purple-turnip", release: "v25.1.0" } as const;
 

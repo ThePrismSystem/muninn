@@ -1,8 +1,8 @@
-import { intakeResultSchema } from "@muninn/shared";
+import { OTHER_PLAYER, intakeResultSchema } from "@muninn/shared";
 
 import { releaseBytes, reserveOperation } from "./budget.js";
 import { apiError, json, parseBody, readBody, STATUS, unauthorized } from "./http.js";
-import { overBudget, rawKey } from "./sessions.js";
+import { noPlayerYet, overBudget, rawKey } from "./sessions.js";
 
 import type { Handler } from "./app.js";
 
@@ -62,7 +62,8 @@ function notPending(): Response {
 /**
  * POST /v1/intake/sessions/<id>: records what the hourly check found. A refusal updates
  * the row first, then deletes the file and frees its bytes, so a lost race changes
- * nothing.
+ * nothing. Besides pending sessions it takes a held request whose app has joined the
+ * catalog, which becomes its player's session.
  */
 export const reportResult: Handler = intakeOnly(async (request, env, _context, [id = ""]) => {
   const body = await readBody(request, MAX_RESULT_BYTES);
@@ -74,14 +75,16 @@ export const reportResult: Handler = intakeOnly(async (request, env, _context, [
     return result;
   }
   const row = await env.DB.prepare(
-    "SELECT device_key, status, raw_bytes FROM sessions WHERE id = ?",
+    `SELECT device_key, status, raw_bytes, json_extract(record, '$.player') AS player
+     FROM sessions WHERE id = ?`,
   )
     .bind(id)
-    .first<{ device_key: string; status: string; raw_bytes: number }>();
+    .first<{ device_key: string; status: string; raw_bytes: number; player: string | null }>();
   if (row === null) {
     return apiError("not_found", "There's no session with that id.", STATUS.notFound);
   }
-  if (row.status !== "pending") {
+  const waitsForPlayer = row.status === "held" && row.player === OTHER_PLAYER;
+  if (row.status !== "pending" && !(waitsForPlayer && result.status !== "refused")) {
     return notPending();
   }
   if (result.status === "refused") {
@@ -103,15 +106,20 @@ export const reportResult: Handler = intakeOnly(async (request, env, _context, [
       { path: "record", message: "must have this session's id and device" },
     ]);
   }
+  if (record.player === OTHER_PLAYER && (waitsForPlayer || result.status === "accepted")) {
+    return noPlayerYet();
+  }
   const updated = await env.DB.prepare(
     `UPDATE sessions SET status = ?, record = ?, hold_pairs = ?
-     WHERE id = ? AND status = 'pending'`,
+     WHERE id = ? AND (status = 'pending'
+       OR (status = 'held' AND json_extract(record, '$.player') = ?))`,
   )
     .bind(
       result.status,
       JSON.stringify(record),
       result.status === "held" ? JSON.stringify(result.pairs) : null,
       id,
+      OTHER_PLAYER,
     )
     .run();
   return updated.meta.changes === 0 ? notPending() : json({ id, status: result.status });

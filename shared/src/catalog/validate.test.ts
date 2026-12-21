@@ -161,6 +161,29 @@ describe("validateCatalog", () => {
     ]);
   });
 
+  test("rejects a player whose id stands for an app the catalog lacks", () => {
+    expectIssues({ ...catalogFixture(), players: [{ ...edenDuo, id: "other" }] }, [
+      {
+        path: "players[0].id",
+        message: 'the id "other" is reserved for apps the catalog lacks',
+      },
+    ]);
+  });
+
+  test("rejects a draft's unfinished driver steps", () => {
+    const customDrivers = { steps: ["Open Settings.", "TODO: finish this"], writtenFor: "1.0" };
+    expectIssues({ ...catalogFixture(), players: [{ ...edenDuo, customDrivers }] }, [
+      { path: "players[0].customDrivers.steps[1]", message: "is still to be written" },
+    ]);
+  });
+
+  test("rejects a draft that doesn't say which version its steps are for", () => {
+    const customDrivers = { steps: ["Open Settings."], writtenFor: "TODO" };
+    expectIssues({ ...catalogFixture(), players: [{ ...edenDuo, customDrivers }] }, [
+      { path: "players[0].customDrivers.writtenFor", message: "is still to be written" },
+    ]);
+  });
+
   test("rejects custom drivers without the vulkan renderer", () => {
     expectIssues(openGlOnlyWithCustomDrivers(), [
       { path: "players[0].customDrivers", message: "custom drivers need the vulkan renderer" },

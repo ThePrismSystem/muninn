@@ -80,6 +80,7 @@ fun stepsNote(
     session: Session,
     catalog: Catalog,
 ): String {
+    if (session.info.app != null) return "Muninn doesn't know this app's menus, so these steps are general."
     val name = catalog.playerOf(session.info.player).name
     val version =
         catalog.players

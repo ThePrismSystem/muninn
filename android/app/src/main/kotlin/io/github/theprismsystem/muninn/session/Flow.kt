@@ -24,6 +24,8 @@ data class SessionInfo(
     val playerVersion: String,
     /** What Muninn read from the Thor at Start, never what the owner picked; empty in older sessions. */
     val read: DeviceSettings = DeviceSettings(),
+    /** The app recorded when the catalog lacks it; [player] is then "other". */
+    val app: RequestedApp? = null,
 )
 
 /** Where a session stands. */

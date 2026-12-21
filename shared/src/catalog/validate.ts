@@ -1,3 +1,5 @@
+import { OTHER_PLAYER } from "../runs/schema.js";
+
 import { type Catalog, type CatalogGame, type RawCatalog, rawCatalogSchema } from "./schema.js";
 
 export interface CatalogIssue {
@@ -46,20 +48,48 @@ function duplicateIds(catalog: RawCatalog): CatalogIssue[] {
   });
 }
 
-/** The site puts a console's games at the address a player with this id would have. */
-const RESERVED_PLAYER_ID = "games";
+/** Ids no player can have, each with what it stands for. */
+const RESERVED_PLAYER_IDS = new Map([
+  // The site puts a console's games at the address a player with this id would have.
+  ["games", "a page on the site"],
+  [OTHER_PLAYER, "apps the catalog lacks"],
+]);
 
 function reservedPlayerIds(catalog: RawCatalog): CatalogIssue[] {
-  return catalog.players.flatMap((player, index) =>
-    player.id === RESERVED_PLAYER_ID
-      ? [
+  return catalog.players.flatMap((player, index) => {
+    const use = RESERVED_PLAYER_IDS.get(player.id);
+    return use === undefined
+      ? []
+      : [
           {
             path: `players[${String(index)}].id`,
-            message: `the id "${RESERVED_PLAYER_ID}" is reserved for a page on the site`,
+            message: `the id "${player.id}" is reserved for ${use}`,
           },
-        ]
-      : [],
-  );
+        ];
+  });
+}
+
+/** How the pull request for a requested player marks what a person has to write. */
+const UNWRITTEN = "TODO";
+
+function unwrittenDrafts(catalog: RawCatalog): CatalogIssue[] {
+  return catalog.players.flatMap(({ customDrivers }, index) => {
+    if (!customDrivers) {
+      return [];
+    }
+    const texts = [
+      ...customDrivers.steps.map(
+        (step, stepIndex) => [`steps[${String(stepIndex)}]`, step] as const,
+      ),
+      ["writtenFor", customDrivers.writtenFor] as const,
+    ];
+    return texts
+      .filter(([, text]) => text.startsWith(UNWRITTEN))
+      .map(([field]) => ({
+        path: `players[${String(index)}].customDrivers.${field}`,
+        message: "is still to be written",
+      }));
+  });
 }
 
 function duplicateRepositories(catalog: RawCatalog): CatalogIssue[] {
@@ -191,6 +221,7 @@ export function validateCatalog(raw: unknown): Catalog {
   const issues = [
     ...duplicateIds(catalog),
     ...reservedPlayerIds(catalog),
+    ...unwrittenDrafts(catalog),
     ...duplicateRepositories(catalog),
     ...sharedPackages(catalog),
     ...unknownConsoles(catalog),

@@ -37,7 +37,8 @@ import io.github.theprismsystem.muninn.app.playerGone
 import io.github.theprismsystem.muninn.app.readinessCopy
 import io.github.theprismsystem.muninn.app.sentRows
 import io.github.theprismsystem.muninn.capture.complete
-import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.data.RunScoreWeights
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.Step
@@ -65,6 +66,7 @@ fun RecordScreen(
 ) {
     val session = state.session
     val data = state.data
+    val catalog = state.catalog
     val status = catalogStatus(state)
     // The temperature, battery and installed player can change while Muninn is away, as when
     // the owner installs the player or plays a run, so Record reads them again on every return.
@@ -78,8 +80,15 @@ fun RecordScreen(
                 TitleRow(stringResource(R.string.record_title))
                 status?.let { StatusScreen(it, onAction = { act(SessionAction.RetryCatalog) }) }
             }
-        session != null && data != null -> SessionScreen(session, state, data, act)
-        state.setupOpen && data != null -> SetupScreen(state, data.catalog, act)
+        session != null && data != null && catalog != null ->
+            SessionScreen(
+                session,
+                state,
+                catalog,
+                data.dataset.config.runScoreWeights,
+                act,
+            )
+        state.setupOpen && catalog != null -> SetupScreen(state, catalog, act)
         else -> RecordHome(state, act, zone, tools)
     }
 }
@@ -89,40 +98,41 @@ fun RecordScreen(
 private fun SessionScreen(
     session: Session,
     state: SessionState,
-    data: ResultsData,
+    catalog: Catalog,
+    weights: RunScoreWeights,
     act: (SessionAction) -> Unit,
 ) {
     val recorded = session.entry == Entry.RECORDED
-    if (session.playerGone(data.catalog)) {
-        PlayerGoneScreen(session, state, data.catalog, act)
+    if (session.playerGone(catalog)) {
+        PlayerGoneScreen(session, state, catalog, act)
         return
     }
     when (val step = session.step) {
-        is Step.Switch -> SwitchScreen(session, state, data.catalog, act)
+        is Step.Switch -> SwitchScreen(session, state, catalog, act)
         is Step.Playing ->
             if (recorded) {
-                RunWaitScreen(session, state, data.catalog, act)
+                RunWaitScreen(session, state, catalog, act)
             } else {
-                NumbersScreen(session, state, data.catalog, act)
+                NumbersScreen(session, state, catalog, act)
             }
         is Step.Edit ->
             if (recorded) {
                 AnswerScreen(
                     session,
                     state,
-                    data.catalog,
+                    catalog,
                     act,
                 )
             } else {
-                NumbersScreen(session, state, data.catalog, act)
+                NumbersScreen(session, state, catalog, act)
             }
         is Step.Captured ->
             if (step.capture.complete()) {
-                AnswerScreen(session, state, data.catalog, act)
+                AnswerScreen(session, state, catalog, act)
             } else {
-                IncompleteScreen(session, step.capture, state, data.catalog, act)
+                IncompleteScreen(session, step.capture, state, catalog, act)
             }
-        Step.Done -> DoneScreen(session, data, state.confirmingDiscard, act)
+        Step.Done -> DoneScreen(session, catalog, weights, state.confirmingDiscard, act)
     }
 }
 

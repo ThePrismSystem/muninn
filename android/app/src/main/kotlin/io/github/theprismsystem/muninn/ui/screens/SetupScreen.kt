@@ -45,6 +45,7 @@ import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.Renderer
+import io.github.theprismsystem.muninn.session.RequestedApp
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.UNREAD_STOCK
@@ -73,7 +74,23 @@ private val PRESET_TARGETS = listOf(30.0, 60.0)
 
 /** What the setup's left column shows in place of the form. Back steps out of each one. */
 internal sealed interface Picker {
+    /** Where Back goes: the picker that opened this one, or null for the form. */
+    fun back(): Picker? =
+        when (this) {
+            is Releases -> Sources
+            is AppConsole -> Apps
+            Apps -> Player
+            Player, Game, Sources -> null
+        }
+
     data object Player : Picker
+
+    /** The installed apps the catalog lacks. */
+    data object Apps : Picker
+
+    data class AppConsole(
+        val app: RequestedApp,
+    ) : Picker
 
     data object Game : Picker
 
@@ -92,7 +109,7 @@ internal class SetupFocus {
 
     fun opener(picker: Picker): FocusRequester =
         when (picker) {
-            Picker.Player -> player
+            Picker.Player, Picker.Apps, is Picker.AppConsole -> player
             Picker.Game -> game
             Picker.Sources, is Picker.Releases -> drivers
         }
@@ -130,7 +147,15 @@ fun SetupScreen(
                         picker = it
                     }, edit, { act(SessionAction.AskClusterTune) }, Modifier.weight(1f))
                 } else {
-                    SetupPicker(open, state, catalog, onPicker = { picker = it }, edit, Modifier.weight(1f))
+                    SetupPicker(
+                        open,
+                        state,
+                        catalog,
+                        onPicker = { picker = it },
+                        edit,
+                        onFindApps = { act(SessionAction.FindApps) },
+                        Modifier.weight(1f),
+                    )
                 }
             },
             right = { RunOrder(state, catalog, act) },

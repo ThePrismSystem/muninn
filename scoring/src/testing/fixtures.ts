@@ -184,3 +184,27 @@ export function runExport(
 ): RunExport {
   return { exportedAt: EXPORTED_AT, sessions: [...sessions], hiddenDevices: [...hiddenDevices] };
 }
+
+const REQUEST_FPS = 10;
+
+/** A held session in an app the catalog lacked, stock at 10 fps against purple-turnip at `fps`. */
+export function heldRequest(
+  number: number,
+  packageName: string,
+  change: Partial<Session> = {},
+  fps = REQUEST_FPS,
+): Session {
+  return {
+    ...typedSession({
+      device: device(number),
+      status: "held",
+      runs: [
+        { driver: "stock", fps: REQUEST_FPS },
+        { driver: "purple-turnip@v25.1.0", fps },
+      ],
+    }),
+    player: "other",
+    app: { package: packageName, name: "Vita Next", libraries: ["libhook_impl.so"] },
+    ...change,
+  };
+}

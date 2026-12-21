@@ -27,6 +27,8 @@ enum class Renderer { VULKAN, OPENGL }
 data class Setup(
     val console: String? = null,
     val player: String? = null,
+    /** The app to record when the catalog lacks it; [player] is then "other". */
+    val app: RequestedApp? = null,
     val game: String? = null,
     val renderer: Renderer = Renderer.VULKAN,
     val drivers: List<DriverRef> = listOf(UNREAD_STOCK),
@@ -67,9 +69,9 @@ sealed interface SetupIssue {
     data object PickFan : SetupIssue
 }
 
-/** Players a session can compare drivers in: Vulkan, and able to load custom drivers. */
+/** The catalog's players a session can compare drivers in: Vulkan, and able to load custom drivers. */
 fun recordablePlayers(catalog: Catalog): List<PlayerEntry> =
-    catalog.players.filter { "vulkan" in it.renderers && it.customDrivers != null }
+    catalog.players.filter { it.id != OTHER_PLAYER && "vulkan" in it.renderers && it.customDrivers != null }
 
 /** A player under one of its consoles, as the setup's player row shows it. */
 data class PlayerChoice(

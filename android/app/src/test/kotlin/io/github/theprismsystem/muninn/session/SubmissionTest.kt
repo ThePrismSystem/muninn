@@ -181,6 +181,21 @@ class SubmissionTest {
     }
 
     @Test
+    fun sendsTheAppOfASessionOutsideTheCatalog() {
+        val expected = Json.parseToJsonElement(fixture("submission-other-app.json"))
+        val sent = fixtureSubmission()
+        val base = sessionOf(sent, sent.runs, Entry.TYPED).copy(id = "5b8d2c14-7a3e-4f60-8b19-2c4d6e8f0a12")
+        val info = base.info.copy(player = OTHER_PLAYER, app = VITA_NEXT, playerVersion = "0.9.2")
+        val submission = base.copy(info = info).toSubmission()
+        val encoded = Json.parseToJsonElement(encodeSubmission(submission.stamped(sent.deviceKey, sent.signedAt)))
+        assertEquals(normalized(expected), normalized(encoded))
+        val recorded = recordedFixtureSubmission()
+        val session = sessionOf(recorded, recorded.runs, Entry.RECORDED)
+        val request = session.copy(info = session.info.copy(player = OTHER_PLAYER, app = VITA_NEXT))
+        assertEquals(VITA_NEXT, request.toSubmission().app)
+    }
+
+    @Test
     fun namesDriversLikeTheSchema() {
         assertEquals("stock", driverId(StockDriver("V@0762.10")))
         assertEquals("k11mch1@v26.1.0", driverId(CustomDriver("k11mch1", "v26.1.0")))
