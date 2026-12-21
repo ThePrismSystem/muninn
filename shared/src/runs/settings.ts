@@ -19,8 +19,12 @@ export const TUNER_PROFILES = [
 
 const MAX_VERSION_LENGTH = 32;
 
-/** A player's version when it reads as one: "1.4.1", "v0.0.4-rc3" or "2512-123". */
+/** A player's version when it reads as one: "1.4.1", "v0.0.4-rc3" or "0.6.7+f394f5d94". After the
+ *  first number come only numbers, commit ids and release names, since a phone could send any
+ *  text and the version is published. */
 export const publishedVersion = z
   .string()
   .max(MAX_VERSION_LENGTH)
-  .regex(/^v?\d+(?:[.\-+_][0-9A-Za-z]+)*$/);
+  .regex(
+    /^v?\d+(?:[.\-+_](?:\d+|[0-9a-f]{7,}|(?:alpha|beta|canary|dev|nightly|pre|preview|rc)\d*))*$/i,
+  );

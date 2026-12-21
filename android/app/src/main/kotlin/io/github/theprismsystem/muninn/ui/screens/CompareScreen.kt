@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -132,16 +133,19 @@ private fun PlayerTable(
     ) {
         PlayerHeader()
         view.players.forEach { player ->
-            val row = rows.getValue(player.player)
-            PlayerItem(
-                player,
-                onClick = {
-                    // A tap on another row selects it, as moving to it does; the next one opens it.
-                    if (player == selected) act(Action.OpenCompared(player.player)) else row.requestFocus()
-                },
-                onFocused = { onFocused(player.player) },
-                modifier = Modifier.focusRequester(row),
-            )
+            // New data can reorder the rows, and focus has to stay with its player.
+            key(player.player) {
+                val row = rows.getValue(player.player)
+                PlayerItem(
+                    player,
+                    onClick = {
+                        // A tap on another row selects it, as moving to it does; the next one opens it.
+                        if (player == selected) act(Action.OpenCompared(player.player)) else row.requestFocus()
+                    },
+                    onFocused = { onFocused(player.player) },
+                    modifier = Modifier.focusRequester(row),
+                )
+            }
         }
         if (view.players.size > 1) {
             Text(
