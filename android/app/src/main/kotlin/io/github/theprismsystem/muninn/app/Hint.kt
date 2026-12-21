@@ -43,6 +43,7 @@ private fun screenHints(state: AppState): List<Hint> {
             listOfNotNull(
                 Hint("A", "Open").takeIf { state.results?.let { homeView(it, state.group) }?.isNotEmpty() == true },
                 BACK.takeIf { state.stack.size > 1 },
+                Hint("X", "Compare by game").takeIf { live.x != null },
                 Hint("Y", "Change device"),
             )
         is Screen.Player ->
@@ -53,10 +54,21 @@ private fun screenHints(state: AppState): List<Hint> {
                 Hint("Y", "Pick a game").takeIf { live.y != null },
             )
         is Screen.Game ->
-            listOfNotNull(release, backFromGame(state), Hint("L1 R1", "Game").takeIf { live.shoulders != null })
+            listOfNotNull(
+                release,
+                backFromGame(state),
+                Hint("X", "Compare players").takeIf { live.x != null },
+                Hint("L1 R1", "Game").takeIf { live.shoulders != null },
+            )
+        is Screen.ConsoleGames -> listOf(Hint("A", "Open"), BACK)
+        is Screen.Compare -> listOfNotNull(openSelected(state), BACK)
         else -> listOf(Hint("A", "Open game"), BACK)
     }
 }
+
+/** "Open Eden Duo", while a player row holds focus. */
+private fun openSelected(state: AppState): Hint? =
+    selectedPlayer(state)?.takeIf { state.driverFocused }?.let { Hint("A", "Open ${it.name}") }
 
 private fun releaseUrl(state: AppState): String? {
     val catalog = state.results?.catalog

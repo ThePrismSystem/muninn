@@ -68,7 +68,7 @@ internal fun customDevices(result: PlayerResult): Int =
 
 /** Where a listed driver stands when it isn't ranked: the families it is built for, the
  *  devices it still needs, or neither. */
-private fun unrankedCaption(
+internal fun unrankedCaption(
     data: ResultsData,
     driver: DriverStanding,
     devices: Int,

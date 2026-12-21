@@ -17,6 +17,7 @@ import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.AppState
 import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.bottomPrompt
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.focusedPanel
 import io.github.theprismsystem.muninn.app.gamesFooter
@@ -55,7 +56,7 @@ fun BottomScreen(
         Column(frame, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically)) {
             dataView(state, zone).updated?.let { Text(it, style = MuninnType.title) }
             Text(
-                stringResource(R.string.open_a_player),
+                bottomPrompt(state) ?: stringResource(R.string.open_a_player),
                 style = MuninnType.body,
                 color = LocalSplitsColors.current.textSoft,
             )

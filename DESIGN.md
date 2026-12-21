@@ -477,7 +477,7 @@ The website follows the visitor's system setting. Light swaps each role for a da
 
 **The One Job Rule.** Each signal hue means one thing. If a hue appears, it means that thing, and nothing else on the screen uses it.
 
-**The Gold Is Earned Rule.** Gold marks the best driver for the scope shown (the player, or one game) and never decorates a heading, button or icon.
+**The Gold Is Earned Rule.** Gold marks the best driver for the scope shown (the player, one game, or one game across players) and never decorates a heading, button or icon.
 
 **The Arrow And Sign Rule.** Green and red never appear on a number without a drawn triangle and a sign. Stock and zero deltas stay chalk with no arrow.
 
@@ -529,9 +529,11 @@ The top screen runs immersive: the system bars are hidden and a swipe from the e
 
 The app's results screens:
 
-- **Consoles:** the title row ("Results", the GPU line, the Sample tag, "Change device"), then a 250 dp console list with a seam on its right and the focused console's players on the right. Console rows are 34 dp: the name in body at 600 (700 for the selected console) and the player count or the one player's name in a muted caption. Player rows have 14 dp above and below: the name in title with its type tag, the recommended driver and device count in soft body under it, and the best driver's gain in large delta on the right. A muted note on missing players ends the list, at most 460 dp wide.
+- **Consoles:** the title row ("Results", the GPU line, the Sample tag, "Change device"), then a 250 dp console list with a seam on its right and the focused console's players on the right. Console rows are 34 dp: the name in body at 600 (700 for the selected console) and the player count or the one player's name in a muted caption. Player rows have 14 dp above and below: the name in title with its type tag, the recommended driver and device count in soft body under it, and the best driver's gain in large delta on the right. A "Compare players by game" row follows the last player, and a muted note on missing players ends the list, at most 460 dp wide.
 - **Player:** the title row with the console switcher, the player tabs 6 dp below, then a 14 dp gap to the content band: a muted meta line ("Splits against stock · Vulkan · 30 games · 7 devices") over the split rows, and the readout column on the right.
-- **Game:** a 24 dp breadcrumb row ("Switch · Eden Duo · Adreno 740") with the Sample tag at its right, the game name as a headline (two lines at most), a muted meta line, then the driver table and the 236 dp readout column.
+- **Game:** a 24 dp breadcrumb row ("Switch · Eden Duo · Adreno 740") with the Sample tag at its right, the game name as a headline (two lines at most) with a tonal "Compare players" button at its right when other players have the game, a muted meta line, then the driver table and the 236 dp readout column.
+- **Games to compare:** the breadcrumb row ("Switch · Adreno 740"), the headline "Compare players by game", then one row per game, 42 dp or taller: the title in splitName, and at the right in muted label text who leads it ("3 players · Asterwake leads at 35.1 fps"). Games several players have come first. The rest follow under the muted label "Only one player so far".
+- **Comparison:** the game screen's header with the meta line "Average fps with each player's best driver", then a table of players and a 286 dp column behind a seam. A row holds the player's name with its type tag over its driver and device count, the 1% low (64 dp) and the average fps in largeDelta (88 dp). The leader's fps is gold. A player without a rank keeps its place at the end with its numbers muted. The column is the selected player's fastest run: its fps at readout size in chalk, the driver, then its measurements and settings as a muted 112 dp label beside each value.
 - **Device:** no title row. "Which Thor is this?" is the screen's headline and title, then a soft sentence and one 360 dp choice card per GPU group, the current one focused and checked. The column is at most 520 dp wide.
 - **Data:** the "Data" title row, then 48 dp down a column at most 520 dp wide in three groups 12 dp apart: when the results were built (title) and last checked (soft body) with "Check now" as the primary button; the license line and the data page link; and, in debug builds only, a Sample or Live segmented control.
 

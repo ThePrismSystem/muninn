@@ -89,6 +89,11 @@ object Size {
     val consoleList = 250.dp
     val readoutColumn = 286.dp
     val gameReadoutColumn = 236.dp
+
+    /** The comparison's two measures, and the labels beside a top run's settings. */
+    val lowColumn = 64.dp
+    val averageColumn = 88.dp
+    val factLabel = 112.dp
     val buttonIcon = 13.dp
     val fade = 28.dp
     val graphHeight = 172.dp

@@ -43,6 +43,18 @@
     <string name="not_available">n/a</string>
     <string name="release_page">Release page</string>
     <string name="graph_caption">Lead over stock, game by game · gold where it\'s the best driver</string>
+    <!-- Comparing players on one game -->
+    <string name="compare_by_game">Compare players by game</string>
+    <string name="compare_players">Compare players</string>
+    <string name="one_player_games">Only one player so far</string>
+    <string name="compare_meta">Average fps with each player\'s best driver</string>
+    <string name="compare_note">Muninn doesn\'t record resolution or in-game settings, and people aim for different frame rates. Part of a gap between two players can come from that.</string>
+    <string name="column_player">Player</string>
+    <string name="top_run_of">%1$s\'s top run</string>
+    <string name="no_top_run">No top run yet. A run counts once it finishes without major glitches.</string>
+    <string name="stutters_a_minute">Stutters a minute</string>
+    <string name="minor_glitches">Minor glitches</string>
+    <string name="how_players_compare">How players are compared</string>
     <string name="open_a_player">Open a player to see its drivers here.</string>
     <!-- Record: typed sessions -->
     <string name="rail_record">Record</string>

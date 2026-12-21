@@ -37,7 +37,7 @@ data class AppState(
     val useSample: Boolean,
     /** Whether this build carries the sample, which only debug builds do. */
     val canUseSample: Boolean,
-    /** Whether a driver row holds focus now, rather than a tab, link or the rail. */
+    /** Whether a driver row, or a player row in a comparison, holds focus now, rather than a tab, link or the rail. */
     val driverFocused: Boolean = false,
 )
 
@@ -83,6 +83,27 @@ sealed interface Action {
     data class BottomScreen(
         val attached: Boolean,
     ) : Action
+
+    /** Comparing one game's players. */
+    sealed interface Compare : Action
+
+    /** A game picked in a console's list. */
+    data class CompareGame(
+        val game: String,
+    ) : Compare
+
+    /** From a player's game to every player that has it. */
+    data object ComparePlayers : Compare
+
+    /** Shows this player's fastest run beside the list. */
+    data class SelectPlayer(
+        val player: String,
+    ) : Compare
+
+    /** Opens this player's own screen for the game. */
+    data class OpenCompared(
+        val player: String,
+    ) : Compare
 
     /** Moves within the player on screen: its tabs, its numbered games and the game picker. */
     sealed interface Step : Action
