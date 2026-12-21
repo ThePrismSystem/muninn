@@ -86,6 +86,22 @@ class HomeViewTest {
                     delta = Delta("0.0%", Trend.EVEN),
                     best = false,
                 ),
+                PlayerRow(
+                    player = "asterwake",
+                    name = "Asterwake",
+                    kind = PlayerKind.NATIVE_PORT,
+                    line = "Use Mr. Purple Turnip T22 · 4\u00A0devices",
+                    delta = Delta("+16.0%", Trend.AHEAD),
+                    best = true,
+                ),
+                PlayerRow(
+                    player = "cherry-native",
+                    name = "Cherry Native",
+                    kind = PlayerKind.NATIVE_PORT,
+                    line = "Needs 3\u00A0devices · 1 so far",
+                    delta = null,
+                    best = false,
+                ),
             ),
             sections.first().players,
         )
@@ -94,7 +110,7 @@ class HomeViewTest {
     @Test
     fun summarizesEachConsoleByItsPlayers() {
         val sections = homeView(sample, GpuGroup.ADRENO_740)
-        assertEquals(listOf("2\u00A0players", "Azahar", "Dolphin", "Dolphin"), sections.map { it.summary })
+        assertEquals(listOf("4\u00A0players", "Azahar", "Dolphin", "Dolphin"), sections.map { it.summary })
     }
 
     @Test
@@ -288,6 +304,8 @@ class PlayerViewTest {
             listOf(
                 Tab("eden-duo", "Eden Duo", PlayerKind.EMULATOR, current = true),
                 Tab("peanuts-native", "Peanuts Native", PlayerKind.NATIVE_PORT, current = false),
+                Tab("asterwake", "Asterwake", PlayerKind.NATIVE_PORT, current = false),
+                Tab("cherry-native", "Cherry Native", PlayerKind.NATIVE_PORT, current = false),
             ),
             view.tabs,
         )

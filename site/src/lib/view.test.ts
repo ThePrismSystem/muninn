@@ -51,6 +51,22 @@ describe("homeView", () => {
         delta: { text: "0.0%", trend: "even" },
         best: false,
       },
+      {
+        name: "Asterwake",
+        kind: "native-port",
+        href: "/adreno-740/switch/asterwake/",
+        line: "Use Mr. Purple Turnip T22 · 4 devices",
+        delta: { text: "+16.0%", trend: "ahead" },
+        best: true,
+      },
+      {
+        name: "Cherry Native",
+        kind: "native-port",
+        href: "/adreno-740/switch/cherry-native/",
+        line: "Needs 3 devices · 1 so far",
+        delta: null,
+        best: false,
+      },
     ]);
   });
 
@@ -210,6 +226,8 @@ describe("playerView", () => {
     expect(view.tabs).toEqual([
       { label: "Eden Duo", href: "/adreno-740/switch/eden-duo/", current: true },
       { label: "Peanuts Native", href: "/adreno-740/switch/peanuts-native/", current: false },
+      { label: "Asterwake", href: "/adreno-740/switch/asterwake/", current: false },
+      { label: "Cherry Native", href: "/adreno-740/switch/cherry-native/", current: false },
     ]);
     expect(view.devices).toBe(7);
     expect(view.updated).toBe("updated 11 Dec 2026, 03:00 UTC");

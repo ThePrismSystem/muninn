@@ -41,6 +41,24 @@
       "customDrivers": null
     },
     {
+      "id": "asterwake",
+      "name": "Asterwake",
+      "kind": "native-port",
+      "consoles": ["switch"],
+      "packages": ["org.example.asterwake"],
+      "renderers": ["vulkan"],
+      "customDrivers": null
+    },
+    {
+      "id": "cherry-native",
+      "name": "Cherry Native",
+      "kind": "native-port",
+      "consoles": ["switch"],
+      "packages": ["org.example.cherrynative"],
+      "renderers": ["vulkan"],
+      "customDrivers": null
+    },
+    {
       "id": "azahar",
       "name": "Azahar",
       "kind": "emulator",

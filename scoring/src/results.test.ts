@@ -270,6 +270,39 @@ describe("buildResults", () => {
     expect(result.drivers.map((summary) => summary.driver)).toEqual([PURPLE, K11, "stock"]);
   });
 
+  test("publishes each player's top run for each game", () => {
+    const sessions = [
+      ...fromDevices(2, tenPercent),
+      ...fromDevices(
+        1,
+        [
+          { driver: "stock", fps: 50 },
+          { driver: K11, fps: 52 },
+        ],
+        "beta-quest",
+      ),
+    ];
+    const topRuns = only(sessions).games.map((entry) => [entry.game, entry.topRun]);
+    expect(topRuns).toMatchObject([
+      ["alpha-quest", { driver: PURPLE, averageFps: 44 }],
+      ["beta-quest", { driver: K11, averageFps: 52 }],
+    ]);
+  });
+
+  test("leaves held sessions and hidden devices out of the top run", () => {
+    const wild = [
+      { driver: "stock", fps: 40 },
+      { driver: K11, fps: 119 },
+    ];
+    const sessions = [
+      ...fromDevices(1, tenPercent),
+      typedSession({ device: device(2), runs: wild, status: "held" }),
+      typedSession({ device: device(3), runs: wild }),
+    ];
+    const [result] = buildResults(runExport(sessions, [device(3)]), testCatalog(), testConfig);
+    expect(result?.games[0]?.topRun).toMatchObject({ driver: PURPLE, averageFps: 44 });
+  });
+
   test("speed figures give each device one vote", () => {
     const busy = Array.from({ length: 5 }, () =>
       typedSession({

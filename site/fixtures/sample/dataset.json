@@ -177,7 +177,27 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 34.6,
+            "onePercentLowFps": 27.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-max",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "High performance",
+            "fanSetting": "Sport",
+            "fanSpeedPercent": null,
+            "tuning": {
+              "profile": "Stock",
+              "cpuMaxKhz": [2016000, 2803200, 3187200],
+              "gpuMaxHz": 680000000
+            }
+          }
         },
         {
           "game": "super-mario-odyssey",
@@ -257,7 +277,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.2,
+            "onePercentLowFps": 28.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "xenoblade-chronicles-3",
@@ -337,7 +373,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 36.2,
+            "onePercentLowFps": 28.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "mario-kart-8-deluxe",
@@ -417,7 +469,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.5,
+            "onePercentLowFps": 29.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "metroid-prime-remastered",
@@ -482,7 +550,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.9,
+            "onePercentLowFps": 28.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "pokemon-scarlet",
@@ -562,7 +646,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.9,
+            "onePercentLowFps": 29.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "splatoon-3",
@@ -642,7 +742,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.6,
+            "onePercentLowFps": 28.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "fire-emblem-engage",
@@ -722,7 +838,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.2,
+            "onePercentLowFps": 29.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "kirby-and-the-forgotten-land",
@@ -802,7 +934,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.3,
+            "onePercentLowFps": 28.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "bayonetta-3",
@@ -882,7 +1030,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.5,
+            "onePercentLowFps": 29.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "luigi-s-mansion-3",
@@ -962,7 +1126,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.6,
+            "onePercentLowFps": 28.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "astral-chain",
@@ -1042,7 +1222,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.8,
+            "onePercentLowFps": 30.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "animal-crossing-new-horizons",
@@ -1122,7 +1318,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.9,
+            "onePercentLowFps": 28.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "smash-bros-ultimate",
@@ -1202,7 +1414,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 36.2,
+            "onePercentLowFps": 28.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "pikmin-4",
@@ -1282,7 +1510,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.2,
+            "onePercentLowFps": 28.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "octopath-traveler-ii",
@@ -1362,7 +1606,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.9,
+            "onePercentLowFps": 28.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "hades",
@@ -1457,7 +1717,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.5,
+            "onePercentLowFps": 29.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "hollow-knight",
@@ -1537,7 +1813,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.6,
+            "onePercentLowFps": 28.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "celeste",
@@ -1617,7 +1909,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.9,
+            "onePercentLowFps": 29.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "dead-cells",
@@ -1697,7 +2005,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.3,
+            "onePercentLowFps": 28.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "monster-hunter-rise",
@@ -1777,7 +2101,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.2,
+            "onePercentLowFps": 29.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "triangle-strategy",
@@ -1857,7 +2197,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.3,
+            "onePercentLowFps": 28.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "mario-wonder",
@@ -1937,7 +2293,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.5,
+            "onePercentLowFps": 29.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "link-s-awakening",
@@ -2017,7 +2389,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.6,
+            "onePercentLowFps": 28.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "paper-mario",
@@ -2097,7 +2485,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 37.8,
+            "onePercentLowFps": 30.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "donkey-kong-returns",
@@ -2177,7 +2581,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 35.9,
+            "onePercentLowFps": 28.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "sonic-frontiers",
@@ -2257,7 +2677,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.9,
+            "onePercentLowFps": 28.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "witcher-3",
@@ -2337,7 +2773,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.2,
+            "onePercentLowFps": 28.7,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "doom-eternal",
@@ -2417,7 +2869,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 35.6,
+            "onePercentLowFps": 28.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "persona-5-royal",
@@ -2497,7 +2965,23 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 36.5,
+            "onePercentLowFps": 29.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     },
@@ -2568,7 +3052,253 @@
               "onePercentLowFps": 24.240000000000002,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 31.4,
+            "onePercentLowFps": 24.9,
+            "stuttersPerMinute": 2,
+            "glitches": "minor",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 30,
+            "playerVersion": "0.2.0",
+            "performanceMode": "Standard",
+            "fanSetting": "Quiet",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
+        }
+      ]
+    },
+    {
+      "gpuGroup": "adreno-740",
+      "console": "switch",
+      "player": "asterwake",
+      "recommendation": {
+        "kind": "driver",
+        "driver": "purple-turnip@T22"
+      },
+      "drivers": [
+        {
+          "driver": "purple-turnip@T22",
+          "percent": 0.16,
+          "ranked": true,
+          "forThisGpu": true,
+          "devices": 4,
+          "models": ["thor-max", "thor-pro"],
+          "maintainerTested": false,
+          "unverified": false,
+          "games": 2,
+          "flaggedGames": []
+        },
+        {
+          "driver": "stock",
+          "percent": 0,
+          "ranked": true,
+          "forThisGpu": true,
+          "devices": 4,
+          "models": ["thor-max", "thor-pro"],
+          "maintainerTested": false,
+          "unverified": false,
+          "games": 2,
+          "flaggedGames": []
+        }
+      ],
+      "games": [
+        {
+          "game": "tears-of-the-kingdom",
+          "drivers": [
+            {
+              "driver": "purple-turnip@T22",
+              "percent": 0.17,
+              "ranked": true,
+              "forThisGpu": true,
+              "devices": 4,
+              "models": ["thor-max", "thor-pro"],
+              "maintainerTested": false,
+              "unverified": false,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 35.1,
+              "onePercentLowFps": 28.1,
+              "stuttersPerMinute": 1.5
+            },
+            {
+              "driver": "stock",
+              "percent": 0,
+              "ranked": true,
+              "forThisGpu": true,
+              "devices": 4,
+              "models": ["thor-max", "thor-pro"],
+              "maintainerTested": false,
+              "unverified": false,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 30,
+              "onePercentLowFps": 24,
+              "stuttersPerMinute": 1.5
+            }
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 37.2,
+            "onePercentLowFps": 30.4,
+            "stuttersPerMinute": 0,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-10T21:15:00.000Z",
+            "thorModel": "thor-max",
+            "targetFps": 60,
+            "playerVersion": "1.0.13",
+            "performanceMode": "High performance",
+            "fanSetting": "Custom",
+            "fanSpeedPercent": 80,
+            "tuning": {
+              "profile": "Medium Underclock",
+              "cpuMaxKhz": [1785600, 2803200, 2592000],
+              "gpuMaxHz": 550000000
+            }
+          }
+        },
+        {
+          "game": "super-mario-odyssey",
+          "drivers": [
+            {
+              "driver": "purple-turnip@T22",
+              "percent": 0.15,
+              "ranked": true,
+              "forThisGpu": true,
+              "devices": 3,
+              "models": ["thor-max", "thor-pro"],
+              "maintainerTested": false,
+              "unverified": false,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 34.5,
+              "onePercentLowFps": 27.6,
+              "stuttersPerMinute": 1.5
+            },
+            {
+              "driver": "stock",
+              "percent": 0,
+              "ranked": true,
+              "forThisGpu": true,
+              "devices": 3,
+              "models": ["thor-max", "thor-pro"],
+              "maintainerTested": false,
+              "unverified": false,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 30,
+              "onePercentLowFps": 24,
+              "stuttersPerMinute": 1.5
+            }
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 36.3,
+            "onePercentLowFps": 29,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.0.13",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
+        }
+      ]
+    },
+    {
+      "gpuGroup": "adreno-740",
+      "console": "switch",
+      "player": "cherry-native",
+      "recommendation": {
+        "kind": "none"
+      },
+      "drivers": [
+        {
+          "driver": "stock",
+          "percent": 0,
+          "ranked": false,
+          "forThisGpu": true,
+          "devices": 1,
+          "models": ["thor-pro"],
+          "maintainerTested": false,
+          "unverified": true,
+          "games": 0,
+          "flaggedGames": []
+        },
+        {
+          "driver": "k11mch1@v26.1.0",
+          "percent": null,
+          "ranked": false,
+          "forThisGpu": true,
+          "devices": 1,
+          "models": ["thor-pro"],
+          "maintainerTested": false,
+          "unverified": true,
+          "games": 0,
+          "flaggedGames": []
+        }
+      ],
+      "games": [
+        {
+          "game": "tears-of-the-kingdom",
+          "drivers": [
+            {
+              "driver": "stock",
+              "percent": 0,
+              "ranked": false,
+              "forThisGpu": true,
+              "devices": 1,
+              "models": ["thor-pro"],
+              "maintainerTested": false,
+              "unverified": true,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 28.5,
+              "onePercentLowFps": null,
+              "stuttersPerMinute": null
+            },
+            {
+              "driver": "k11mch1@v26.1.0",
+              "percent": 0.04,
+              "ranked": false,
+              "forThisGpu": true,
+              "devices": 1,
+              "models": ["thor-pro"],
+              "maintainerTested": false,
+              "unverified": true,
+              "flagged": false,
+              "minorGlitchDevices": 0,
+              "averageFps": 29.6,
+              "onePercentLowFps": null,
+              "stuttersPerMinute": null
+            }
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 29.6,
+            "onePercentLowFps": null,
+            "stuttersPerMinute": null,
+            "glitches": "none",
+            "entry": "typed",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 30,
+            "playerVersion": null,
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     },
@@ -2639,7 +3369,8 @@
               "onePercentLowFps": 24,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": null
         }
       ]
     },
@@ -2711,7 +3442,23 @@
               "onePercentLowFps": 26.160000000000004,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 34.3,
+            "onePercentLowFps": 27.2,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         },
         {
           "game": "metroid-prime",
@@ -2746,7 +3493,23 @@
               "onePercentLowFps": 25.392000000000003,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 33.3,
+            "onePercentLowFps": 26.4,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     },
@@ -2818,7 +3581,23 @@
               "onePercentLowFps": 24.936,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "k11mch1@v26.1.0",
+            "averageFps": 32.7,
+            "onePercentLowFps": 25.9,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-pro",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     },
@@ -2890,7 +3669,23 @@
               "onePercentLowFps": 25.464,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "purple-turnip@T22",
+            "averageFps": 33.4,
+            "onePercentLowFps": 26.5,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-lite",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     },
@@ -2961,7 +3756,23 @@
               "onePercentLowFps": 23.52,
               "stuttersPerMinute": 1.5
             }
-          ]
+          ],
+          "topRun": {
+            "driver": "stock",
+            "averageFps": 31.5,
+            "onePercentLowFps": 25.0,
+            "stuttersPerMinute": 1,
+            "glitches": "none",
+            "entry": "recorded",
+            "submittedAt": "2026-12-08T19:30:00.000Z",
+            "thorModel": "thor-lite",
+            "targetFps": 60,
+            "playerVersion": "1.4.1",
+            "performanceMode": "Performance",
+            "fanSetting": "Smart",
+            "fanSpeedPercent": null,
+            "tuning": null
+          }
         }
       ]
     }

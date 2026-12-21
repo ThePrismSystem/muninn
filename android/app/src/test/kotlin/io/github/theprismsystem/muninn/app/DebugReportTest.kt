@@ -255,7 +255,7 @@ class DebugReportTest {
         val report = sections()
         assertEquals("org.example.edenduo, 1.4.1 installed", value(report, "Players", "Eden Duo"))
         assertEquals("org.example.azahar, not installed", value(report, "Players", "Azahar"))
-        assertEquals(4, report.single { it.title == "Players" }.lines.size)
+        assertEquals(6, report.single { it.title == "Players" }.lines.size)
     }
 
     @Test
@@ -271,7 +271,7 @@ class DebugReportTest {
         val report = sections()
         assertEquals("2026-12-11T03:00:00.000Z", value(report, "Catalog", "Generated"))
         assertEquals("4: switch, 3ds, gamecube, wii", value(report, "Catalog", "Consoles"))
-        assertEquals("4", value(report, "Catalog", "Players"))
+        assertEquals("6", value(report, "Catalog", "Players"))
         assertEquals("2 releases", value(report, "Catalog", "Mr. Purple Turnip"))
         assertEquals("0 releases", value(report, "Catalog", "Weab-chan Turnip CI"))
     }

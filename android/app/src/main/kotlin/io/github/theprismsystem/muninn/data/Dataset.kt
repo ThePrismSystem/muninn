@@ -118,6 +118,43 @@ data class DriverSummary(
 data class GameResult(
     val game: String,
     val drivers: List<GameDriverResult>,
+    /** Null when no run finished without major glitches, and in data from before top runs. */
+    @Serializable(with = KnownTopRun::class)
+    val topRun: TopRun? = null,
+)
+
+/**
+ * A player's fastest run of one game and the settings its session used. The settings are text,
+ * so one added later still shows; scoring publishes only the ones it knows.
+ */
+@Serializable
+data class TopRun(
+    val driver: String,
+    val averageFps: Double,
+    val onePercentLowFps: Double?,
+    val stuttersPerMinute: Double?,
+    /** "none" or "minor". */
+    val glitches: String,
+    /** "recorded" or "typed". */
+    val entry: String,
+    val submittedAt: String,
+    val thorModel: String,
+    val targetFps: Double,
+    val playerVersion: String?,
+    val performanceMode: String?,
+    val fanSetting: String?,
+    /** Only with the Custom fan setting. */
+    val fanSpeedPercent: Int?,
+    val tuning: Tuning?,
+)
+
+/** The clock caps ClusterTune set for a run. A cap it couldn't read is null. */
+@Serializable
+data class Tuning(
+    val profile: String?,
+    /** Each CPU cluster's top clock, in core order. */
+    val cpuMaxKhz: List<Long?>,
+    val gpuMaxHz: Long?,
 )
 
 /** A driver in one game. */

@@ -57,6 +57,13 @@ export type {
   Submission,
 } from "./runs/schema.js";
 export {
+  CUSTOM_FAN,
+  FAN_SETTINGS,
+  PERFORMANCE_MODES,
+  TUNER_PROFILES,
+  publishedVersion,
+} from "./runs/settings.js";
+export {
   API_ERROR_CODES,
   MAX_BODY_BYTES,
   MAX_UPLOAD_BYTES,
@@ -99,4 +106,5 @@ export type {
   GameDriverResult,
   PlayerResult,
   Recommendation,
+  TopRun,
 } from "./dataset/schema.js";

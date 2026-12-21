@@ -155,6 +155,12 @@ describe("validateCatalog", () => {
     ]);
   });
 
+  test("rejects a player whose id is a page address on the site", () => {
+    expectIssues({ ...catalogFixture(), players: [{ ...edenDuo, id: "games" }] }, [
+      { path: "players[0].id", message: 'the id "games" is reserved for a page on the site' },
+    ]);
+  });
+
   test("rejects custom drivers without the vulkan renderer", () => {
     expectIssues(openGlOnlyWithCustomDrivers(), [
       { path: "players[0].customDrivers", message: "custom drivers need the vulkan renderer" },
