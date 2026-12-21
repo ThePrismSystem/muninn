@@ -96,5 +96,7 @@ export const paths = {
   compare: (group: GpuGroupId, consoleId: string, game: string): string =>
     `/${group}/${consoleId}/games/${game}/`,
   method: "/method/",
+  /** The method page's part on comparing players, which the app links too. */
+  comparingPlayers: "/method/#players",
   data: "/data/",
 } as const;

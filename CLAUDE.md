@@ -65,6 +65,13 @@ and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
 the sample and from the empty dataset in `site/fixtures/empty`.
 
+`/<group>/<console>/games/` lists a console's games, and each game under it has a page that compares
+the players that have it. The app shows the same comparison: X on the consoles screen or on a
+player's game. `site/src/lib/compare.ts` and the app's `results/CompareView.kt` hold the same rules
+and wording, so change them together. Catalog validation refuses a player with the id `games`,
+since that address is taken. Each player's fastest run comes from `scoring/src/top-run.ts`, and
+`shared/src/runs/settings.ts` lists the setting names it may publish.
+
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
 results work offline; it asks again on launch and from Data > Check now. Debug builds

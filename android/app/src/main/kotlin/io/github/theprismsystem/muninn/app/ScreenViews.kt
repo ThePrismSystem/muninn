@@ -15,6 +15,9 @@ import java.time.ZoneId
 
 /** Where the method and the published data live on the website. */
 const val METHOD_URL = "https://muninn-thor.theprismsystem965.workers.dev/method/"
+
+/** The method page's part on comparing players. */
+const val COMPARING_PLAYERS_URL = "$METHOD_URL#players"
 const val DATA_PAGE_URL = "https://muninn-thor.theprismsystem965.workers.dev/data/"
 
 /** One choice card on the device screen: the models in a GPU group, their GPU and chip. */

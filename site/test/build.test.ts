@@ -145,6 +145,15 @@ describe("the site built from the sample", () => {
     expect(text("xenoblade-chronicles-3")).not.toContain(note);
   });
 
+  test("links a comparison to the method's part on comparing players", () => {
+    const html = page(outDir, "adreno-740/switch/games/tears-of-the-kingdom/index.html");
+    const link = html.querySelector(".players a[href^='/method/#']")?.getAttribute("href");
+    expect(link).toBe("/method/#players");
+    expect(page(outDir, "method/index.html").querySelector("#players")?.text).toBe(
+      "Comparing players",
+    );
+  });
+
   test("links a player's game to the comparison when another player has it", () => {
     const links = (game: string) =>
       page(outDir, `adreno-740/switch/eden-duo/${game}/index.html`)

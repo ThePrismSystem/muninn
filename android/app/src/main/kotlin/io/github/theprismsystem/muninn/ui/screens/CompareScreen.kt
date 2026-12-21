@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.Action
-import io.github.theprismsystem.muninn.app.METHOD_URL
+import io.github.theprismsystem.muninn.app.COMPARING_PLAYERS_URL
 import io.github.theprismsystem.muninn.results.CompareView
 import io.github.theprismsystem.muninn.results.ComparedPlayer
 import io.github.theprismsystem.muninn.results.TopRunView
@@ -252,7 +252,7 @@ private fun TopRunColumn(
         }
         TextLink(
             stringResource(R.string.how_players_compare),
-            onClick = { openLink(METHOD_URL) },
+            onClick = { openLink(COMPARING_PLAYERS_URL) },
             modifier = Modifier.leftTo(row).padding(top = Space.md),
         )
     }
