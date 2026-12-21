@@ -1,11 +1,11 @@
 ---
 # muninn-kmka
 title: Compare players for one game
-status: todo
+status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:37:05Z
+updated_at: 2026-12-21T16:33:31Z
 parent: muninn-3wad
 ---
 

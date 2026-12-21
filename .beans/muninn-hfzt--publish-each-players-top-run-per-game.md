@@ -1,7 +1,7 @@
 ---
 # muninn-hfzt
 title: Publish each player's top run per game
-status: todo
+status: in-progress
 type: task
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
   - scoring
   - android
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:37:05Z
+updated_at: 2026-12-21T16:33:31Z
 parent: muninn-kmka
 ---
 
