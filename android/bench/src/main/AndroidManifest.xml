@@ -19,6 +19,16 @@
             android:name=".BenchService"
             android:exported="true"
             android:permission="${benchPermission}" />
+        <!-- Each visit draws the scene here, in a process that ends with the visit. Muninn starts it,
+             and only Muninn holds the permission. -->
+        <activity
+            android:name=".visit.VisitActivity"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="${benchPermission}"
+            android:process=":visit"
+            android:theme="@style/Visit" />
         <!-- Each load check runs here, in a process that ends after one check. -->
         <service
             android:name=".CheckService"

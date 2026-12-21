@@ -5,9 +5,21 @@ import io.github.theprismsystem.muninn.bench.contract.CheckOutcome
 import io.github.theprismsystem.muninn.bench.contract.DriverProperties
 import io.github.theprismsystem.muninn.bench.contract.PackageRef
 import io.github.theprismsystem.muninn.bench.contract.PackageState
+import io.github.theprismsystem.muninn.bench.contract.PassKind
 import io.github.theprismsystem.muninn.bench.contract.Phase
+import io.github.theprismsystem.muninn.bench.contract.PrepareState
 import io.github.theprismsystem.muninn.bench.contract.STOCK_ID
+import io.github.theprismsystem.muninn.bench.contract.SceneEvent
 import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.BenchmarkPlan
+import io.github.theprismsystem.muninn.benchmark.BenchmarkState
+import io.github.theprismsystem.muninn.benchmark.GpuWatch
+import io.github.theprismsystem.muninn.benchmark.PassCapture
+import io.github.theprismsystem.muninn.benchmark.PassResult
+import io.github.theprismsystem.muninn.benchmark.VisitLine
+import io.github.theprismsystem.muninn.benchmark.VisitOutcome
+import io.github.theprismsystem.muninn.benchmark.VisitStage
+import io.github.theprismsystem.muninn.capture.RecordedMetrics
 import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.GpuGroup
@@ -15,6 +27,8 @@ import io.github.theprismsystem.muninn.device.AppReport
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.device.DisplayReport
+import io.github.theprismsystem.muninn.profile.PeanutsProfile
+import io.github.theprismsystem.muninn.profile.thorStock
 import io.github.theprismsystem.muninn.results.sample
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.Session
@@ -410,5 +424,217 @@ class DebugReportTest {
         val titles = sections(bench = BenchStatus.Connecting).map { it.title }
         assertEquals("Driver packages", titles[titles.indexOf("Frame capture") + 1])
         assertTrue("Driver packages" !in sections().map { it.title })
+    }
+
+    private fun pass(
+        metrics: RecordedMetrics,
+        gpuNs: Long?,
+        pipelines: Int,
+        clocks: Pair<Long, Long>,
+    ) = PassResult(
+        PassCapture(metrics, complete = true),
+        SceneEvent.PassDone(PassKind.FIRST, 2_400, gpuNs, pipelines),
+        GpuWatch(clocks.first, clocks.second, 0, 48.0),
+        36.5,
+    )
+
+    private val measured =
+        VisitOutcome.Measured(
+            DriverProperties(8, 1, "Qualcomm", "", 1, 1, 1, "Adreno (TM) 740", emptyList(), emptyMap(), emptyMap()),
+            first = pass(RecordedMetrics(57.0, 30.0, 2, 40.0), 10_400_000, 96, 615_000_000L to 680_000_000L),
+            steady = pass(RecordedMetrics(58.94, 41.21, 0, 40.0), 9_812_345, 0, 550_000_000L to 680_000_000L),
+        )
+
+    private fun visitLine(
+        line: VisitLine,
+        running: Boolean = true,
+    ) = benchmarkLines(BenchmarkState(running, listOf(line)), canDrawOverApps = true).last()
+
+    @Test
+    fun theBenchmarkSectionFollowsDriverPackages() {
+        val lines = benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = true)
+        val titles = withSceneBenchmark(sections(bench = BenchStatus.Connecting), lines).map { it.title }
+        assertEquals("Scene benchmark", titles[titles.indexOf("Driver packages") + 1])
+        assertTrue("Scene benchmark" !in withSceneBenchmark(sections(), null).map { it.title })
+        assertEquals(
+            listOf(
+                DebugLine("Scene", "Sponza, CC BY 3.0", mono = false),
+                DebugLine("Profile", "No player picked in Record, so it draws the plain frame", mono = false),
+                DebugLine("Visits", "none run yet", mono = false),
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun aMeasuredVisitShowsItsNumbers() {
+        assertEquals(
+            DebugLine(
+                "stock",
+                "58.9\u00A0fps, 1% low 41.2, 3.0\u00A0stutters a minute, GPU 9.8\u00A0ms, " +
+                    "96\u00A0pipelines, 550 to 680\u00A0MHz",
+            ),
+            visitLine(VisitLine("stock", null, measured), running = false),
+        )
+    }
+
+    @Test
+    fun aThrottledPassIsMarked() {
+        val hot = measured.steady.gpu.copy(thermalLevelMax = 2)
+        val throttled = measured.copy(steady = measured.steady.copy(gpu = hot))
+        assertTrue(visitLine(VisitLine("stock", null, throttled)).value.endsWith(", throttled"))
+        val incomplete =
+            measured.copy(first = measured.first.copy(capture = measured.first.capture.copy(complete = false)))
+        assertTrue(visitLine(VisitLine("stock", null, incomplete)).value.endsWith(", capture incomplete"))
+    }
+
+    @Test
+    fun aVisitWithoutFramesClocksOrGpuTimeSaysSo() {
+        fun blank(pass: PassKind) =
+            PassResult(
+                PassCapture(null, complete = false),
+                SceneEvent.PassDone(pass, 0, null, 12),
+                GpuWatch(null, null, null, null),
+                36.5,
+            )
+        assertEquals(
+            DebugLine("stock", "no frames captured, 12\u00A0pipelines, capture incomplete"),
+            visitLine(
+                VisitLine("stock", null, measured.copy(first = blank(PassKind.FIRST), steady = blank(PassKind.STEADY))),
+            ),
+        )
+    }
+
+    @Test
+    fun aSteadyClockShowsOneFrequency() {
+        val held = GpuWatch(680_000_000L, 680_000_000L, 0, 48.0)
+        val steadyClock =
+            measured.copy(
+                first = measured.first.copy(gpu = held),
+                steady = measured.steady.copy(gpu = held),
+            )
+        assertTrue(visitLine(VisitLine("stock", null, steadyClock)).value.endsWith(", 96\u00A0pipelines, 680\u00A0MHz"))
+    }
+
+    @Test
+    fun aFailedVisitSaysWhy() {
+        assertEquals(
+            DebugLine("a.zip", "fails: the driver crashed the visit", mono = false),
+            visitLine(VisitLine("a.zip", null, VisitOutcome.Failed("the driver crashed the visit"))),
+        )
+    }
+
+    @Test
+    fun aVisitThatLostTheScreenSaysTheRunStopped() {
+        assertEquals(
+            DebugLine("a.zip", "lost the screen, so the run stopped", mono = false),
+            visitLine(VisitLine("a.zip", null, VisitOutcome.Interrupted), running = false),
+        )
+    }
+
+    @Test
+    fun eachStageIsWorded() {
+        fun stage(
+            stage: VisitStage?,
+            running: Boolean = true,
+        ) = visitLine(VisitLine("stock", stage, null), running)
+        assertEquals(DebugLine("stock", "waiting", mono = false), stage(null))
+        assertEquals(DebugLine("stock", "not run", mono = false), stage(null, running = false))
+        assertEquals(DebugLine("stock", "stopped", mono = false), stage(VisitStage.Loading, running = false))
+        assertEquals(
+            DebugLine("stock", "downloading the scene, 5.0 of 20.8\u00A0MB"),
+            stage(VisitStage.Preparing(PrepareState.Downloading("the scene", 5_242_880, 21_799_822))),
+        )
+        assertEquals(DebugLine("stock", "loading", mono = false), stage(VisitStage.Loading))
+        assertEquals(
+            DebugLine("stock", "first pass, warming up", mono = false),
+            stage(VisitStage.Warming(PassKind.FIRST)),
+        )
+        assertEquals(
+            DebugLine("stock", "first pass, measuring", mono = false),
+            stage(VisitStage.Measuring(PassKind.FIRST)),
+        )
+        assertEquals(
+            DebugLine("stock", "steady pass, warming up", mono = false),
+            stage(VisitStage.Warming(PassKind.STEADY)),
+        )
+        assertEquals(
+            DebugLine("stock", "steady pass, measuring", mono = false),
+            stage(VisitStage.Measuring(PassKind.STEADY)),
+        )
+    }
+
+    @Test
+    fun withoutTheOverlayPermissionTheSectionSaysSo() {
+        val lines = benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = false)
+        assertTrue(
+            DebugLine("Visits", "Muninn needs permission to draw over other apps to start each visit", mono = false) in
+                lines,
+        )
+    }
+
+    @Test
+    fun theProfileAndGameShowAboveTheVisits() {
+        val plan =
+            BenchmarkPlan(
+                PeanutsProfile,
+                "Peanuts Native",
+                "sonic-x-shadow-generations",
+                "SONIC X SHADOW GENERATIONS",
+                60,
+            )
+        val lines = benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = true, plan)
+        assertEquals(
+            listOf(
+                DebugLine("Scene", "Sponza, CC BY 3.0", mono = false),
+                DebugLine("Profile", "Peanuts Native 0.2.0, written from f96bf82, not checked yet", mono = false),
+                DebugLine("Game", "SONIC X SHADOW GENERATIONS", mono = false),
+                DebugLine("Visits", "none run yet", mono = false),
+            ),
+            lines,
+        )
+        val noGame = benchmarkLines(null, canDrawOverApps = true, plan.copy(game = null, gameTitle = null))
+        assertTrue(DebugLine("Game", "None picked", mono = false) in noGame)
+    }
+
+    @Test
+    fun aPlayerWithoutAProfileSaysSo() {
+        val plan = BenchmarkPlan(null, "Eden Duo", "sonic-x-shadow-generations", "SONIC X SHADOW GENERATIONS", 60)
+        val lines = benchmarkLines(null, canDrawOverApps = true, plan)
+        assertTrue(DebugLine("Profile", "None for Eden Duo, so it draws the plain frame", mono = false) in lines)
+        assertTrue(lines.none { it.label == "Game" })
+    }
+
+    @Test
+    fun aGamesNotesShow() {
+        val plan =
+            BenchmarkPlan(PeanutsProfile, "Peanuts Native", "metroid-prime-remastered", "Metroid Prime Remastered", 60)
+        val note = PeanutsProfile.notes("metroid-prime-remastered", thorStock).single()
+        val state =
+            BenchmarkState(
+                false,
+                listOf(VisitLine("stock", null, null, listOf(note)), VisitLine("turnip.zip", null, null)),
+            )
+        val lines = benchmarkLines(state, canDrawOverApps = true, plan)
+        assertEquals(
+            listOf(
+                DebugLine("stock", "not run", mono = false),
+                DebugLine("Note", note, mono = false),
+                DebugLine("turnip.zip", "not run", mono = false),
+            ),
+            lines.takeLast(3),
+        )
+    }
+
+    @Test
+    fun anOverrideIsNamed() {
+        val lines = benchmarkLines(BenchmarkState(false, emptyList(), workOverride = true), canDrawOverApps = true)
+        assertTrue(DebugLine("Work override", "bench-work.json") in lines)
+        assertTrue(
+            benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = true).none {
+                it.label ==
+                    "Work override"
+            },
+        )
     }
 }

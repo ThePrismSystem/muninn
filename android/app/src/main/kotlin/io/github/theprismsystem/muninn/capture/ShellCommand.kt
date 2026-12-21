@@ -16,6 +16,15 @@ internal fun policyFile(
 internal const val GPU_MAX_FILE = "/sys/class/kgsl/kgsl-3d0/max_gpuclk"
 internal const val GPU_FREQUENCIES_FILE = "/sys/class/kgsl/kgsl-3d0/gpu_available_frequencies"
 
+/** The GPU's clock now, in Hz. */
+internal const val GPU_CLOCK_FILE = "/sys/class/kgsl/kgsl-3d0/gpuclk"
+
+/** The GPU's temperature, in millidegrees Celsius. */
+internal const val GPU_TEMP_FILE = "/sys/class/kgsl/kgsl-3d0/temp"
+
+/** How many clock levels heat has taken off the GPU's top; 0 when none. */
+internal const val GPU_THERMAL_FILE = "/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel"
+
 internal fun readFileCommand(path: String): List<String> = listOf("cat", path)
 
 /** What a player leaves in its shared files folder that names the games the owner has run in it. */
@@ -53,15 +62,20 @@ private fun allowedGameFile(args: List<String>): Boolean {
         }
 }
 
+private val GPU_FILES = listOf(GPU_MAX_FILE, GPU_FREQUENCIES_FILE, GPU_CLOCK_FILE, GPU_TEMP_FILE, GPU_THERMAL_FILE)
+
 private val READABLE_FILE =
-    Regex("^$CPUFREQ/policy[0-9]{1,2}/(scaling_max_freq|cpuinfo_max_freq)$|^$GPU_MAX_FILE$|^$GPU_FREQUENCIES_FILE$")
+    Regex(
+        "^$CPUFREQ/policy[0-9]{1,2}/(scaling_max_freq|cpuinfo_max_freq)$|" +
+            GPU_FILES.joinToString("|") { "^${Regex.escape(it)}$" },
+    )
 
 /**
  * Whether the shell service may run [args]: listing SurfaceFlinger's layers or one layer's
  * frame latency, reading the Thor's performance and fan settings, reading the CPU and GPU
- * clock caps, or reading the game lists Peanuts Native, Asterwake, Banana Native and Cemu
- * keep. A layer name is one line of `--list` output, so it is never empty and never
- * holds a control character.
+ * clock caps, reading the GPU's clock, temperature and thermal level, or reading the game
+ * lists Peanuts Native, Asterwake, Banana Native and Cemu keep. A layer name is one line of
+ * `--list` output, so it is never empty and never holds a control character.
  */
 fun allowedCommand(args: List<String>): Boolean {
     val last = args.lastOrNull().orEmpty()

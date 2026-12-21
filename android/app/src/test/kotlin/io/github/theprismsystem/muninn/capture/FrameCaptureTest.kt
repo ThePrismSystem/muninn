@@ -108,4 +108,32 @@ class FrameCaptureTest {
             assertEquals(counts.sorted(), counts)
             assertEquals(120, counts.last())
         }
+
+    @Test
+    fun recordsFromAGivenStart() =
+        runTest {
+            val now = clock()
+            val capture = FrameCapture(FakeGame(now, listOf(FakeLayer(GAME, fps = 60.0))), now)
+            val frames =
+                assertIs<Capture.Frames>(
+                    capture.record(GAME, 10 * NS_PER_SECOND, startNs = 5 * NS_PER_SECOND),
+                )
+            assertEquals(15_000L, testScheduler.currentTime)
+            assertEquals(0, frames.gaps)
+            assertTrue(frames.frameTimesNs.first() in 1..16_666_667, "first at ${frames.frameTimesNs.first()}")
+            assertTrue(frames.frameTimesNs.last() in 9_980_000_000..10_000_000_000)
+            assertTrue(frames.frameTimesNs.size in 599..601, "${frames.frameTimesNs.size} frames")
+        }
+
+    @Test
+    fun aStartInThePastKeepsTheFramesSinceThen() =
+        runTest {
+            val now = clock()
+            val capture = FrameCapture(FakeGame(now, listOf(FakeLayer(GAME, fps = 60.0))), now)
+            delay(1_000)
+            val frames =
+                assertIs<Capture.Frames>(capture.record(GAME, 2 * NS_PER_SECOND, startNs = NS_PER_SECOND / 2))
+            assertTrue(frames.frameTimesNs.first() in 1..16_666_667)
+            assertTrue(frames.frameTimesNs.size in 119..121, "${frames.frameTimesNs.size} frames")
+        }
 }

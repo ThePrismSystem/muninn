@@ -53,3 +53,12 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Muninn Bench downloads the following scene from GitHub the first time it draws it.
+
+Sponza (https://github.com/KhronosGroup/Vulkan-Samples-Assets/tree/e138cf0078bb7c66e35ffe8de7dbfccb41cd70dc/scenes/sponza)
+
+Licensed under the Creative Commons Attribution 3.0 licence
+(https://creativecommons.org/licenses/by/3.0/). Models from Morgan McGuire's Computer Graphics
+Archive (https://casual-effects.com/data). The Khronos Group converted the model to glTF and its
+textures to ASTC.

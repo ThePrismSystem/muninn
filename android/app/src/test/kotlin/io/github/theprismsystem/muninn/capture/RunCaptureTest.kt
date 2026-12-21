@@ -6,6 +6,7 @@ import kotlin.test.assertTrue
 
 private const val FRAME_NS = 16_666_667L
 private const val MINUTE_FRAMES = 3_600L
+private const val FORTY_SECONDS_NS = 40_000_000_000L
 
 class RunCaptureTest {
     private val minute = (1L..MINUTE_FRAMES).map { it * FRAME_NS }
@@ -45,5 +46,13 @@ class RunCaptureTest {
         assertFalse(capture(gaps = 1).complete())
         assertFalse(capture(lost = true).complete())
         assertFalse(capture(frames = minute.take(100)).complete())
+    }
+
+    @Test
+    fun coversAFortySecondWindow() {
+        val forty = minute.filter { it <= FORTY_SECONDS_NS }
+        assertTrue(coversWindow(forty, FORTY_SECONDS_NS))
+        assertFalse(coversWindow(minute, FORTY_SECONDS_NS))
+        assertFalse(coversWindow(forty.filter { it <= 38_000_000_000L }, FORTY_SECONDS_NS))
     }
 }

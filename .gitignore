@@ -52,3 +52,6 @@ local.properties
 .dev.vars*
 .astro/
 .superpowers/
+
+# The Vulkan validation layer scripts/validation-layer.sh fetches for debug builds.
+android/bench/src/debug/jniLibs/

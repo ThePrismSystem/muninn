@@ -73,6 +73,21 @@ class PackageStoreTest {
     }
 
     @Test
+    fun keptFindsAnUnpackedPackage() {
+        val ready = store().prepare(ref()) {}
+        assertEquals<Prepared?>(ready, store().kept(ref()))
+    }
+
+    @Test
+    fun keptIsNullForAnotherZip() {
+        store().prepare(ref()) {}
+        assertNull(store().kept(ref(sha256 = "ef".repeat(32))))
+    }
+
+    @Test
+    fun keptIsNullBeforeADownload() = assertNull(store().kept(ref()))
+
+    @Test
     fun keepsAnOutcomeForTheSameZip() {
         val store = store()
         store.prepare(ref()) {}

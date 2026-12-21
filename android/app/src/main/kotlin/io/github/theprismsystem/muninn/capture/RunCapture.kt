@@ -21,15 +21,20 @@ data class RunCapture(
 )
 
 /**
- * Whether frame times span the minute as scoring checks it: the first within the slack of the
- * start, the last within the slack of the end.
+ * Whether frame times span [durationNs] as scoring checks a capture: the first within the slack
+ * of the start, the last within the slack of the end.
  */
-fun coversCapture(frameTimesNs: List<Long>): Boolean {
+fun coversWindow(
+    frameTimesNs: List<Long>,
+    durationNs: Long,
+): Boolean {
     if (frameTimesNs.size < 2) return false
     val slack = CAPTURE_SLACK_SECONDS * NS_PER_SECOND
-    val end = CAPTURE_SECONDS * NS_PER_SECOND
-    return frameTimesNs.first() <= slack && frameTimesNs.last() in (end - slack)..(end + slack)
+    return frameTimesNs.first() <= slack && frameTimesNs.last() in (durationNs - slack)..(durationNs + slack)
 }
+
+/** Whether frame times span the minute as scoring checks it. */
+fun coversCapture(frameTimesNs: List<Long>): Boolean = coversWindow(frameTimesNs, CAPTURE_SECONDS * NS_PER_SECOND)
 
 /** A capture Muninn can measure: Shizuku stayed, no poll fell behind, and it spans the minute. */
 fun RunCapture.complete(): Boolean = !shizukuLost && gaps == 0 && coversCapture(frameTimesNs)

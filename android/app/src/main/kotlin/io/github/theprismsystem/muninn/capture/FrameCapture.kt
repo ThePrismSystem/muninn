@@ -51,18 +51,19 @@ class FrameCapture(
     }
 
     /**
-     * Polls [layer] for [durationNs], calling [onPoll] with the frames kept so far after each
-     * poll. The last poll comes at or after the end, so it sees the frames presented just
-     * before it, or at the first poll after [stopped] turns true. A layer that goes away leaves
-     * the frames it drew.
+     * Polls [layer] for the [durationNs] from [startNs], calling [onPoll] with the frames kept
+     * so far after each poll. The last poll comes at or after the end, so it sees the frames
+     * presented just before it, or at the first poll after [stopped] turns true. A start a
+     * moment past still gets the frames since then, from the layer's history. A layer that goes
+     * away leaves the frames it drew.
      */
     suspend fun record(
         layer: String,
         durationNs: Long,
+        startNs: Long = nanoTime(),
         stopped: () -> Boolean = { false },
         onPoll: (List<Long>) -> Unit = {},
     ): Capture {
-        val startNs = nanoTime()
         val recorder = FrameRecorder(startNs, durationNs)
         try {
             while (true) {

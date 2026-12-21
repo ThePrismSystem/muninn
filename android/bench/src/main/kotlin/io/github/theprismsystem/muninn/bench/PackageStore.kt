@@ -69,15 +69,13 @@ class PackageStore(
     override fun prepare(
         ref: PackageRef,
         progress: (Long) -> Unit,
-    ): Prepared {
-        val known = index[ref.id]
-        val kept = known?.takeIf { matches(ref, it) && root.resolve(it.sha256).resolve(it.libraryName).isFile }
-        return if (kept != null) {
-            Prepared.Ready(root.resolve(kept.sha256), kept.libraryName, kept.sha256)
-        } else {
-            fetchAndUnpack(ref, known, progress)
-        }
-    }
+    ): Prepared = kept(ref) ?: fetchAndUnpack(ref, index[ref.id], progress)
+
+    /** The package unpacked from this zip, without downloading it, or null when it isn't. */
+    fun kept(ref: PackageRef): Prepared.Ready? =
+        index[ref.id]
+            ?.takeIf { matches(ref, it) && root.resolve(it.sha256).resolve(it.libraryName).isFile }
+            ?.let { Prepared.Ready(root.resolve(it.sha256), it.libraryName, it.sha256) }
 
     private fun fetchAndUnpack(
         ref: PackageRef,
