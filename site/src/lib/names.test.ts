@@ -97,4 +97,9 @@ describe("paths", () => {
       "/adreno-650/switch/eden-duo/hades/",
     );
   });
+
+  test("put a console's comparisons under games", () => {
+    expect(paths.games("adreno-740", "switch")).toBe("/adreno-740/switch/games/");
+    expect(paths.compare("adreno-740", "switch", "hades")).toBe("/adreno-740/switch/games/hades/");
+  });
 });

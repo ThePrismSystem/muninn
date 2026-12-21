@@ -63,6 +63,11 @@ function details(row: (typeof view.rows)[number]): string[] {
       <h1>{view.title}</h1>
       {data.sample && <SampleTag />}
     </div>
+    {view.compareHref !== null && (
+      <p class="compare">
+        <a href={view.compareHref}>Compare players on this game</a>
+      </p>
+    )}
     <div class="board">
       <Readout readout={view.readout} />
       <section class="splits" aria-label="Splits against stock">
@@ -113,6 +118,11 @@ function details(row: (typeof view.rows)[number]): string[] {
 </Base>
 
 <style>
+  .compare {
+    margin-top: var(--space-md);
+    font-size: 14px;
+  }
+
   .stats {
     display: flex;
     flex-wrap: wrap;

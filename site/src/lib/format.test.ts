@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { formatDelta, formatNumber, formatUpdated, percentText, plural } from "./format.js";
+import {
+  formatDate,
+  formatDelta,
+  formatNumber,
+  formatUpdated,
+  percentText,
+  plural,
+} from "./format.js";
 
 describe("formatDelta", () => {
   test("signs a lead and marks it ahead", () => {
@@ -30,6 +37,12 @@ describe("formatUpdated", () => {
   test("gives the UTC date and time of the build, so a stale build shows its age", () => {
     expect(formatUpdated("2026-12-11T03:07:00.000Z")).toBe("updated 11 Dec 2026, 03:07 UTC");
     expect(formatUpdated("2027-01-02T23:59:00.000Z")).toBe("updated 2 Jan 2027, 23:59 UTC");
+  });
+});
+
+describe("formatDate", () => {
+  test("gives the UTC day", () => {
+    expect(formatDate("2026-12-10T23:59:00.000Z")).toBe("10 Dec 2026");
   });
 });
 

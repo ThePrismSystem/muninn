@@ -1,0 +1,66 @@
+---
+import type { GameChoice } from "../lib/compare.js";
+
+interface Props {
+  games: readonly GameChoice[];
+  label: string;
+}
+
+const { games, label } = Astro.props;
+---
+
+<ul role="list" aria-label={label}>
+  {games.map((choice) => (
+    <li>
+      <a href={choice.href}>
+        <span class="title">{choice.title}</span>
+        <span class="line">{choice.line}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--seam);
+  }
+
+  li {
+    border-bottom: 1px solid var(--seam);
+  }
+
+  a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px var(--space-lg);
+    padding-block: var(--space-md);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  a:hover .title {
+    text-decoration: underline;
+    text-decoration-color: var(--outline);
+    text-decoration-thickness: 1px;
+  }
+
+  a:focus-visible {
+    border-radius: var(--radius-row);
+  }
+
+  .title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .line {
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

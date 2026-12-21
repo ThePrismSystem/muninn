@@ -1,0 +1,87 @@
+---
+import type { GetStaticPaths } from "astro";
+
+import CompareRow from "../../../../../components/CompareRow.astro";
+import Contribute from "../../../../../components/Contribute.astro";
+import MethodNote from "../../../../../components/MethodNote.astro";
+import SampleTag from "../../../../../components/SampleTag.astro";
+import Base from "../../../../../layouts/Base.astro";
+import { compareView, comparisons } from "../../../../../lib/compare.js";
+import { loadSiteData } from "../../../../../lib/data.js";
+import { paths } from "../../../../../lib/names.js";
+
+export const getStaticPaths = (() =>
+  comparisons(loadSiteData()).map(({ group, console, game }) => ({
+    params: { group, console, game },
+    props: { group, console, game },
+  }))) satisfies GetStaticPaths;
+
+const { group, console, game } = Astro.props;
+const data = loadSiteData();
+const view = compareView(data, group, console, game);
+if (view === null) {
+  throw new Error(`No player has ${game} on ${console} for ${group}`);
+}
+const home = paths.home(group);
+---
+
+<Base
+  title={view.preview.title}
+  description={view.preview.description}
+  path={paths.compare(group, console, game)}
+  home={home}
+  groupLinks={view.groupLinks}
+>
+  <main class="wrap result">
+    <p class="crumbs">
+      <a href={home}>Consoles</a>
+      {" / "}
+      <a href={view.consoleHref}>{view.consoleName}</a>
+      {" / "}
+      <a href={view.gamesHref}>Games</a>
+      {` · ${view.gpu}`}
+    </p>
+    <div class="heading">
+      <h1>{view.title}</h1>
+      {data.sample && <SampleTag />}
+    </div>
+    <section class="players" aria-label="Players compared">
+      <p class="splits-meta">
+        Average fps with each player's best driver · Vulkan ·{" "}
+        <span class="updated">{view.updated}</span>
+      </p>
+      <ul role="list">
+        {view.players.map((player) => (
+          <CompareRow player={player} />
+        ))}
+      </ul>
+      {view.players.length > 1 && (
+        <p class="unranked-note gap">
+          Muninn doesn't record resolution or in-game settings, and people aim for different frame
+          rates. Part of a gap between two players can come from that.
+        </p>
+      )}
+    </section>
+    <section class="closing" aria-label="About these results">
+      <MethodNote />
+      <Contribute />
+    </section>
+  </main>
+</Base>
+
+<style>
+  .players {
+    margin-top: var(--space-xl);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--seam);
+  }
+
+  .gap {
+    max-width: 68ch;
+  }
+</style>

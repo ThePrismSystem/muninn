@@ -6,6 +6,8 @@ export interface Delta {
 }
 
 const MINUS = "−";
+/** Keeps a number and its unit on one line. */
+export const NBSP = "\u00A0";
 const PERCENT = 100;
 /** "HH:MM" from an ISO timestamp. */
 const TIME_START = "YYYY-MM-DDT".length;
@@ -28,12 +30,22 @@ export function formatNumber(value: number | null, digits: number): string {
   return value === null ? "n/a" : value.toFixed(digits);
 }
 
+/** A frame rate with its unit: "35.1 fps". */
+export function fpsText(value: string): string {
+  return `${value}${NBSP}fps`;
+}
+
+/** The UTC day, as "11 Dec 2026". */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  return `${String(date.getUTCDate())} ${month} ${String(date.getUTCFullYear())}`;
+}
+
 /** When the dataset was built, as "updated 11 Dec 2026, 03:07 UTC". */
 export function formatUpdated(iso: string): string {
-  const date = new Date(iso);
-  const time = date.toISOString().slice(TIME_START, TIME_END);
-  const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
-  return `updated ${String(date.getUTCDate())} ${month} ${String(date.getUTCFullYear())}, ${time} UTC`;
+  const time = new Date(iso).toISOString().slice(TIME_START, TIME_END);
+  return `updated ${formatDate(iso)}, ${time} UTC`;
 }
 
 export function plural(count: number, word: string): string {

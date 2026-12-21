@@ -99,6 +99,65 @@ describe("the site built from the sample", () => {
     }
   });
 
+  test("gives each console a list of its games, linked from the home page", () => {
+    const consoles = new Set(
+      data.dataset.results.map((entry) => paths.games(entry.gpuGroup, entry.console)),
+    );
+    const homes = ["index.html", "adreno-650/index.html"].flatMap((file) =>
+      page(outDir, file)
+        .querySelectorAll("a")
+        .map((link) => link.getAttribute("href")),
+    );
+    for (const file of consoles) {
+      expect(existsSync(path.join(outDir, file, "index.html")), file).toBe(true);
+      expect(homes).toContain(file);
+    }
+  });
+
+  test("gives each game a comparison that lists every player with it", () => {
+    for (const result of data.dataset.results) {
+      for (const entry of result.games) {
+        const file = paths.compare(result.gpuGroup, result.console, entry.game);
+        const html = page(outDir, `${file.slice(1)}index.html`);
+        const own = paths.game(result.gpuGroup, result.console, result.player, entry.game);
+        expect(html.querySelector(`main a[href="${own}"]`)?.text, file).toContain(
+          playerOf(result.player, data.catalog).name,
+        );
+      }
+    }
+  });
+
+  test("closes each top run under a line with its frame rate and driver", () => {
+    const html = page(outDir, "adreno-740/switch/games/tears-of-the-kingdom/index.html");
+    const runs = html.querySelectorAll("details");
+    expect(runs.map((run) => run.hasAttribute("open"))).toEqual([false, false, false]);
+    expect(runs[0]?.querySelector("summary")?.text.replace(/\s+/g, " ").trim()).toBe(
+      "Top run in Asterwake 37.2 fps with Mr. Purple Turnip T22",
+    );
+    expect(runs[0]?.text).toContain("Medium Underclock");
+  });
+
+  test("explains gaps between players only where there are two or more", () => {
+    const note = "Muninn doesn't record resolution";
+    const text = (game: string) =>
+      page(outDir, `adreno-740/switch/games/${game}/index.html`).text.replace(/\s+/g, " ");
+    expect(text("tears-of-the-kingdom")).toContain(note);
+    expect(text("xenoblade-chronicles-3")).not.toContain(note);
+  });
+
+  test("links a player's game to the comparison when another player has it", () => {
+    const links = (game: string) =>
+      page(outDir, `adreno-740/switch/eden-duo/${game}/index.html`)
+        .querySelectorAll("a")
+        .map((link) => link.getAttribute("href"));
+    expect(links("tears-of-the-kingdom")).toContain(
+      "/adreno-740/switch/games/tears-of-the-kingdom/",
+    );
+    expect(links("xenoblade-chronicles-3")).not.toContain(
+      "/adreno-740/switch/games/xenoblade-chronicles-3/",
+    );
+  });
+
   test("builds the method, data and missing pages", () => {
     for (const file of ["method/index.html", "data/index.html", "404.html"]) {
       expect(existsSync(path.join(outDir, file)), file).toBe(true);
