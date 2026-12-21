@@ -82,11 +82,13 @@ private fun ConsoleList(
             .verticalScroll(rememberScrollState()),
     ) {
         sections.forEach { section ->
+            val row = requesters.getValue(section.console)
             SplitRowFrame(
-                onClick = openPlayers,
+                // A tap selects another console, as moving to it does; on the selected one it opens the players.
+                onClick = { if (section == selected) openPlayers() else row.requestFocus() },
                 seam = false,
                 onFocused = { act(Action.SelectConsole(section.console)) },
-                modifier = Modifier.height(Size.compactRow).focusRequester(requesters.getValue(section.console)),
+                modifier = Modifier.height(Size.compactRow).focusRequester(row),
             ) { focused ->
                 Text(
                     section.name,
