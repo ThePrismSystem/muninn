@@ -16,6 +16,22 @@
     }
   },
   {
+    "id": "eden",
+    "name": "Eden",
+    "kind": "emulator",
+    "consoles": ["switch"],
+    "packages": ["dev.eden.eden_emulator", "dev.legacy.eden_emulator"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open Eden's settings, then GPU driver manager.",
+        "Install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.2.1"
+    }
+  },
+  {
     "id": "azahar",
     "name": "Azahar",
     "kind": "emulator",
@@ -79,6 +95,40 @@
         "Relaunch the game."
       ],
       "writtenFor": "0.3.54"
+    }
+  },
+  {
+    "id": "cherry-native",
+    "name": "Cherry Native",
+    "kind": "native-port",
+    "consoles": ["switch", "switch-2"],
+    "packages": ["dev.nxnative.android.evolved"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open the game's settings in Cherry Native, then Graphics and GPU driver.",
+        "If the driver isn't listed, tap Import driver… and choose the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.2.0"
+    }
+  },
+  {
+    "id": "3decker-nx",
+    "name": "3decker-NX",
+    "kind": "native-port",
+    "consoles": ["switch", "switch-2"],
+    "packages": ["dev.threedecker.nx"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open the game's settings in 3decker-NX, then GPU driver.",
+        "If the driver isn't listed, tap Pick a zip file and choose the driver's zip.",
+        "Pick the driver under On this phone.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.5.8"
     }
   },
   {
@@ -205,6 +255,22 @@
     }
   },
   {
+    "id": "rpcsx",
+    "name": "RPCSX",
+    "kind": "emulator",
+    "consoles": ["ps3"],
+    "packages": ["net.rpcsx"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open RPCSX's Settings, then Custom GPU Driver.",
+        "Install the driver's zip if it isn't listed, then select it.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "20250425"
+    }
+  },
+  {
     "id": "nethersx2",
     "name": "NetherSX2",
     "kind": "emulator",
@@ -264,6 +330,23 @@
     "customDrivers": null
   },
   {
+    "id": "vita3k",
+    "name": "Vita3K",
+    "kind": "emulator",
+    "consoles": ["vita"],
+    "packages": ["org.vita3k.emulator"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "Open Vita3K's Settings, then Graphics, and set Backend Renderer to Vulkan.",
+        "Under Custom GPU Driver, tap Install Driver and pick the driver's zip if it isn't installed.",
+        "Pick the driver under Custom GPU Driver.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.2.1"
+    }
+  },
+  {
     "id": "vita3k-plus",
     "name": "Vita3K+",
     "kind": "emulator",
@@ -281,6 +364,23 @@
     }
   },
   {
+    "id": "ppsspp",
+    "name": "PPSSPP",
+    "kind": "emulator",
+    "consoles": ["psp"],
+    "packages": ["org.ppsspp.ppsspp", "org.ppsspp.ppssppgold"],
+    "renderers": ["vulkan", "opengl"],
+    "customDrivers": {
+      "steps": [
+        "In PPSSPP's Settings > Graphics, set Backend to Vulkan.",
+        "Open Tools > Developer tools > Graphics, then Custom driver manager.",
+        "Tap Install custom driver... if the driver isn't listed, then pick it and tap Restart.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "2.0.1"
+    }
+  },
+  {
     "id": "ppsspp-duo",
     "name": "PPSSPP Duo",
     "kind": "emulator",
@@ -295,6 +395,56 @@
         "Relaunch the game."
       ],
       "writtenFor": "0.13.0"
+    }
+  },
+  {
+    "id": "xendroid",
+    "name": "XenDroid",
+    "kind": "emulator",
+    "consoles": ["xbox-360"],
+    "packages": ["xendroid.compose"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open XenDroid's Settings, then Vulkan, and tap Custom Vulkan driver.",
+        "Pick the driver's zip.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "c4f6863"
+    }
+  },
+  {
+    "id": "ax360e",
+    "name": "aX360e",
+    "kind": "emulator",
+    "consoles": ["xbox-360"],
+    "packages": ["aenu.ax360e", "aenu.ax360e.free"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open aX360e's Settings, then Vulkan and Custom Driver Library Path.",
+        "If the driver isn't listed, tap Add Custom Driver(*.zip) and pick the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "1.22"
+    }
+  },
+  {
+    "id": "x360-mobile",
+    "name": "X360 Mobile",
+    "kind": "emulator",
+    "consoles": ["xbox-360"],
+    "packages": ["emu.x360mobile.com"],
+    "renderers": ["vulkan"],
+    "customDrivers": {
+      "steps": [
+        "Open X360 Mobile's Settings, then Video and Drivers.",
+        "If the driver isn't listed, tap Import driver and pick the driver's zip.",
+        "Pick the driver in the list.",
+        "Relaunch the game."
+      ],
+      "writtenFor": "0.6.7"
     }
   },
   {

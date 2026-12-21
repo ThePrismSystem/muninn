@@ -17,7 +17,8 @@ Open a pull request that edits one of these files:
 | `games/<console>.json` | One console's game titles, and where the list came from                                                                                  |
 
 A player lists every console it runs. Dolphin, for example, goes under both GameCube
-and Wii. A frontend such as RetroArch lists only the consoles whose cores render with
+and Wii. 3decker-NX goes under Switch and Switch 2 only, because its other consoles run in
+players built into it and its driver steps may not reach those. A frontend such as RetroArch lists only the consoles whose cores render with
 Vulkan, since Muninn compares Vulkan drivers. A player only goes in once its own project page confirms which consoles it
 runs. The driver steps name the player version they were written for, so stale steps
 are easy to spot.
