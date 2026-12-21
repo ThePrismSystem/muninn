@@ -69,6 +69,11 @@ const title =
                 </li>
               ))}
             </ul>
+            <p class="compare">
+              <a href={section.gamesHref}>
+                Compare players by game<span class="visually-hidden"> on {section.name}</span>
+              </a>
+            </p>
           </section>
         ))}
       </div>
@@ -211,6 +216,12 @@ const title =
     flex: none;
     font-size: 13px;
     color: var(--muted);
+  }
+
+  .compare {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--seam);
+    font-size: 14px;
   }
 
   .contribute {

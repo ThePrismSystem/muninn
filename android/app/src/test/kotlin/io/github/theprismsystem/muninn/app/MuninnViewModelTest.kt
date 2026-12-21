@@ -33,6 +33,8 @@ private val CHECKED: Instant = Instant.parse("2026-12-11T09:00:00Z")
 private val SWITCH = Screen.Consoles("switch")
 private val EDEN = Screen.Player("switch", "eden-duo")
 private val PEANUTS = Screen.Player("switch", "peanuts-native")
+private val ASTERWAKE = Screen.Player("switch", "asterwake")
+private val CHERRY = Screen.Player("switch", "cherry-native")
 private val XENOBLADE = Screen.Game("switch", "eden-duo", "xenoblade-chronicles-3")
 private val WITCHER = Screen.Game("switch", "eden-duo", "witcher-3")
 
@@ -287,12 +289,19 @@ class MuninnViewModelTest {
 
     @Test
     fun stopsAtTheLastPlayer() {
-        val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
+        val settings = InMemorySettings(lastViewed = "switch" to "asterwake")
         val vm = model(settings).acts(Action.NextPlayer)
-        assertEquals(listOf(SWITCH, PEANUTS), vm.now.stack)
-        assertEquals("switch" to "peanuts-native", settings.lastViewed)
-        assertEquals(listOf(SWITCH, PEANUTS), vm.acts(Action.NextPlayer).now.stack)
-        assertEquals(listOf(SWITCH, EDEN), vm.acts(Action.PreviousPlayer, Action.PreviousPlayer).now.stack)
+        assertEquals(listOf(SWITCH, CHERRY), vm.now.stack)
+        assertEquals("switch" to "cherry-native", settings.lastViewed)
+        assertEquals(listOf(SWITCH, CHERRY), vm.acts(Action.NextPlayer).now.stack)
+        assertEquals(listOf(SWITCH, ASTERWAKE), vm.acts(Action.PreviousPlayer).now.stack)
+    }
+
+    @Test
+    fun stopsAtTheFirstPlayer() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "peanuts-native")).acts(Action.PreviousPlayer)
+        assertEquals(listOf(SWITCH, EDEN), vm.now.stack)
+        assertEquals(listOf(SWITCH, EDEN), vm.acts(Action.PreviousPlayer).now.stack)
     }
 
     @Test

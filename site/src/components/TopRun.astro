@@ -1,0 +1,76 @@
+---
+import type { TopRunView } from "../lib/top-run.js";
+
+interface Props {
+  run: TopRunView;
+}
+
+const { run } = Astro.props;
+const measured = [
+  { label: "1% low", value: run.onePercentLowFps },
+  { label: "Stutters a minute", value: run.stuttersPerMinute },
+];
+---
+
+<div class="run">
+  {run.source !== null && (
+    <p class="source">
+      <a href={run.source.url}>Get it from {run.source.repository}</a>
+    </p>
+  )}
+  <dl>
+    {measured.map((fact) => (
+      <div>
+        <dt>{fact.label}</dt>
+        <dd class="mono">{fact.value}</dd>
+      </div>
+    ))}
+    {run.facts.map((fact) => (
+      <div>
+        <dt>{fact.label}</dt>
+        <dd>{fact.value}</dd>
+      </div>
+    ))}
+  </dl>
+  <p class="origin">{[run.origin, ...(run.minorGlitches ? ["Minor glitches"] : [])].join(" · ")}</p>
+</div>
+
+<style>
+  .run {
+    padding-block: var(--space-xs);
+  }
+
+  .source {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-xs);
+    margin: var(--space-md) 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    gap: var(--space-md);
+    align-items: baseline;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .origin {
+    margin-top: var(--space-md);
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

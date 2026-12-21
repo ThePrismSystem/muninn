@@ -13,7 +13,7 @@ class SampleSourceTest {
                 fixture(name)
             }.load()
         assertEquals(listOf("sample/dataset.json", "sample/catalog.json"), read)
-        assertEquals(7, data.dataset.results.size)
+        assertEquals(9, data.dataset.results.size)
         assertEquals(4, data.catalog.consoles.size)
     }
 }

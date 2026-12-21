@@ -217,9 +217,12 @@ class KeysTest {
 
     @Test
     fun listsBackOnTheConsolesOnlyWhenThereIsSomewhereToGo() {
-        assertEquals(listOf(Hint("A", "Open"), Hint("Y", "Change device")), hints(state(Screen.Consoles(null))))
         assertEquals(
-            listOf(Hint("A", "Open"), Hint("B", "Back"), Hint("Y", "Change device")),
+            listOf(Hint("A", "Open"), Hint("X", "Compare by game"), Hint("Y", "Change device")),
+            hints(state(Screen.Consoles(null))),
+        )
+        assertEquals(
+            listOf(Hint("A", "Open"), Hint("B", "Back"), Hint("X", "Compare by game"), Hint("Y", "Change device")),
             hints(state(Screen.Data, Screen.Consoles(null))),
         )
     }
@@ -260,7 +263,11 @@ class KeysTest {
                     ),
             )
         assertEquals(listOf(Hint("Y", "Change device")), hints(empty))
-        assertEquals(listOf(Hint("A", "Open"), Hint("Y", "Change device")), hints(lite))
+        assertNull(keyAction(KeyEvent.KEYCODE_BUTTON_X, empty))
+        assertEquals(
+            listOf(Hint("A", "Open"), Hint("X", "Compare by game"), Hint("Y", "Change device")),
+            hints(lite),
+        )
     }
 
     @Test

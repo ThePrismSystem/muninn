@@ -26,7 +26,7 @@ describe("loadSiteData", () => {
     const data = loadSiteData();
     expect(data.sample).toBe(true);
     expect(SAMPLE_DATA_DIR).toBe(path.resolve("fixtures/sample"));
-    expect(data.dataset.results).toHaveLength(7);
+    expect(data.dataset.results).toHaveLength(9);
     expect(data.catalog.players.map((player) => player.id)).toContain("dolphin");
   });
 

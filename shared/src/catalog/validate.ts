@@ -46,6 +46,22 @@ function duplicateIds(catalog: RawCatalog): CatalogIssue[] {
   });
 }
 
+/** The site puts a console's games at the address a player with this id would have. */
+const RESERVED_PLAYER_ID = "games";
+
+function reservedPlayerIds(catalog: RawCatalog): CatalogIssue[] {
+  return catalog.players.flatMap((player, index) =>
+    player.id === RESERVED_PLAYER_ID
+      ? [
+          {
+            path: `players[${String(index)}].id`,
+            message: `the id "${RESERVED_PLAYER_ID}" is reserved for a page on the site`,
+          },
+        ]
+      : [],
+  );
+}
+
 function duplicateRepositories(catalog: RawCatalog): CatalogIssue[] {
   const seen = new Set<string>();
   return catalog.driverSources.flatMap((source, index) => {
@@ -174,6 +190,7 @@ export function validateCatalog(raw: unknown): Catalog {
   const catalog = parsed.data;
   const issues = [
     ...duplicateIds(catalog),
+    ...reservedPlayerIds(catalog),
     ...duplicateRepositories(catalog),
     ...sharedPackages(catalog),
     ...unknownConsoles(catalog),

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,8 +36,8 @@ import io.github.theprismsystem.muninn.results.GameView
 import io.github.theprismsystem.muninn.ui.components.DeltaText
 import io.github.theprismsystem.muninn.ui.components.GlitchFlag
 import io.github.theprismsystem.muninn.ui.components.ReadoutColumn
-import io.github.theprismsystem.muninn.ui.components.SampleTag
 import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
+import io.github.theprismsystem.muninn.ui.components.TonalButton
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
 import io.github.theprismsystem.muninn.ui.theme.Size
@@ -58,24 +57,25 @@ fun GameScreen(
     act: (Action) -> Unit,
     releaseUrl: (String) -> String?,
     openLink: (String) -> Unit,
+    /** Null when no other player has the game. */
+    onCompare: (() -> Unit)?,
 ) {
     Column {
-        Row(Modifier.fillMaxWidth().height(Size.breadcrumbRow), verticalAlignment = Alignment.CenterVertically) {
+        Breadcrumb(view.breadcrumb, sample)
+        Row(
+            Modifier.padding(top = Space.titleGap),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
             Text(
-                view.breadcrumb,
-                style = MuninnType.label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
+                view.title,
+                style = MuninnType.headline,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
-            if (sample) SampleTag()
+            onCompare?.let { TonalButton(stringResource(R.string.compare_players), onClick = it) }
         }
-        Text(
-            view.title,
-            style = MuninnType.headline,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = Space.titleGap).semantics { heading() },
-        )
         Text(
             view.meta,
             style = MuninnType.label,

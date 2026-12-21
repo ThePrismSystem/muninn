@@ -7,6 +7,12 @@ export interface DriverName {
   readonly repository: string | null;
 }
 
+/** Where a driver's releases are published. */
+export interface DriverSource {
+  readonly repository: string;
+  readonly url: string;
+}
+
 export const DEFAULT_GPU_GROUP: GpuGroupId = "adreno-740";
 
 export const REPOSITORY_URL = "https://github.com/ThePrismSystem/muninn";
@@ -33,6 +39,11 @@ export function driverName(driver: string, catalog: PublishedCatalog): DriverNam
     releaseUrl: listed?.url ?? `https://github.com/${source.repository}/releases`,
     repository: source.repository,
   };
+}
+
+/** Null for stock, and for a driver the catalog doesn't know. */
+export function driverSource({ repository, releaseUrl }: DriverName): DriverSource | null {
+  return repository === null || releaseUrl === null ? null : { repository, url: releaseUrl };
 }
 
 export function consoleName(id: string, catalog: PublishedCatalog): string {
@@ -80,6 +91,12 @@ export const paths = {
     `/${group}/${consoleId}/${player}/`,
   game: (group: GpuGroupId, consoleId: string, player: string, game: string): string =>
     `/${group}/${consoleId}/${player}/${game}/`,
+  /** The console's games, each with the players that have it. No player can have the id "games". */
+  games: (group: GpuGroupId, consoleId: string): string => `/${group}/${consoleId}/games/`,
+  compare: (group: GpuGroupId, consoleId: string, game: string): string =>
+    `/${group}/${consoleId}/games/${game}/`,
   method: "/method/",
+  /** The method page's part on comparing players, which the app links too. */
+  comparingPlayers: "/method/#players",
   data: "/data/",
 } as const;

@@ -17,17 +17,19 @@ import {
 import {
   consoleName,
   driverName,
+  driverSource,
   gameTitle,
   gpuName,
   groupLabel,
   paths,
   playerOf,
+  type DriverSource,
 } from "./names.js";
 
 import type { SiteData } from "./data.js";
 import type { GraphPoint } from "./graph.js";
 
-type Kind = "emulator" | "native-port" | null;
+export type Kind = "emulator" | "native-port" | null;
 
 interface PlayerRow {
   readonly name: string;
@@ -42,6 +44,8 @@ interface PlayerRow {
 export interface ConsoleSection {
   readonly console: string;
   readonly name: string;
+  /** The console's games, each compared across its players. */
+  readonly gamesHref: string;
   readonly players: readonly PlayerRow[];
 }
 
@@ -51,7 +55,7 @@ interface Readout {
   /** The delta is a driver's lead, so it takes gold. */
   readonly best: boolean;
   readonly sentence: string;
-  readonly source: { readonly repository: string; readonly url: string } | null;
+  readonly source: DriverSource | null;
   /** The next driver down, with its glitch flag, which says why it isn't the answer. */
   readonly runnerUp: {
     readonly label: string;
@@ -114,7 +118,7 @@ export interface Link {
   readonly current: boolean;
 }
 
-interface Preview {
+export interface Preview {
   readonly title: string;
   readonly description: string;
 }
@@ -167,6 +171,8 @@ export interface GameView extends PageBase {
   readonly game: string;
   readonly title: string;
   readonly playerHref: string;
+  /** The comparison of this game's players, or null when no other player has it. */
+  readonly compareHref: string | null;
   readonly rows: readonly GameDriverRow[];
 }
 
@@ -178,7 +184,9 @@ export type LinkTarget =
       readonly console: string;
       readonly player: string;
       readonly game: string;
-    };
+    }
+  | { readonly kind: "games"; readonly console: string }
+  | { readonly kind: "compare"; readonly console: string; readonly game: string };
 
 /** Game rows shown before "Show all". */
 export const GAMES_SHOWN = 6;
@@ -316,7 +324,7 @@ function homeLine(
 }
 
 /** One console's results in a GPU group, in catalog order. */
-function playersOf(data: SiteData, group: GpuGroupId, consoleId: string): PlayerResult[] {
+export function playersOf(data: SiteData, group: GpuGroupId, consoleId: string): PlayerResult[] {
   return catalogOrder(
     data.dataset.results.filter((entry) => entry.gpuGroup === group && entry.console === consoleId),
     (entry) => entry.player,
@@ -335,6 +343,7 @@ export function homeView(data: SiteData, group: GpuGroupId): ConsoleSection[] {
   return consoles.map((consoleId) => ({
     console: consoleId,
     name: consoleName(consoleId, data.catalog),
+    gamesHref: paths.games(group, consoleId),
     players: playersOf(data, group, consoleId).map((entry) => ({
       ...playerOf(entry.player, data.catalog),
       href: paths.player(group, consoleId, entry.player),
@@ -343,29 +352,41 @@ export function homeView(data: SiteData, group: GpuGroupId): ConsoleSection[] {
   }));
 }
 
-function hasResult(data: SiteData, group: GpuGroupId, consoleId: string, player: string) {
-  return data.dataset.results.find(
-    (entry) => entry.gpuGroup === group && entry.console === consoleId && entry.player === player,
-  );
+function hasGame(result: PlayerResult, game: string): boolean {
+  return result.games.some((entry) => entry.game === game);
+}
+
+/** The target's page in a GPU group, or null when the group has no such page. */
+function pageIn(data: SiteData, group: GpuGroupId, target: LinkTarget): string | null {
+  if (target.kind === "home") {
+    return paths.home(group);
+  }
+  const results = playersOf(data, group, target.console);
+  switch (target.kind) {
+    case "player":
+      return results.some((entry) => entry.player === target.player)
+        ? paths.player(group, target.console, target.player)
+        : null;
+    case "game":
+      return results.some((entry) => entry.player === target.player && hasGame(entry, target.game))
+        ? paths.game(group, target.console, target.player, target.game)
+        : null;
+    case "games":
+      return results.length > 0 ? paths.games(group, target.console) : null;
+    case "compare":
+      return results.some((entry) => hasGame(entry, target.game))
+        ? paths.compare(group, target.console, target.game)
+        : null;
+  }
 }
 
 /** The GPU switch: the same page in each group when it exists, else that group's home. */
 export function groupLinks(data: SiteData, group: GpuGroupId, target: LinkTarget): Link[] {
-  return GPU_GROUPS.map((other) => {
-    let href = paths.home(other);
-    if (target.kind !== "home") {
-      const found = hasResult(data, other, target.console, target.player);
-      if (target.kind === "player" && found !== undefined) {
-        href = paths.player(other, target.console, target.player);
-      } else if (
-        target.kind === "game" &&
-        found?.games.some((entry) => entry.game === target.game) === true
-      ) {
-        href = paths.game(other, target.console, target.player, target.game);
-      }
-    }
-    return { label: groupLabel(other, data.catalog), href, current: other === group };
-  });
+  return GPU_GROUPS.map((other) => ({
+    label: groupLabel(other, data.catalog),
+    href: pageIn(data, other, target) ?? paths.home(other),
+    current: other === group,
+  }));
 }
 
 function wins(result: PlayerResult, driver: string): number {
@@ -417,17 +438,14 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
     delta: formatDelta(summary.percent, ROW_DIGITS),
     best: true,
     sentence: `Faster than stock in ${scope}, backed by ${plural(summary.devices, "device")}.`,
-    source:
-      name.repository === null || name.releaseUrl === null
-        ? null
-        : { repository: name.repository, url: name.releaseUrl },
+    source: driverSource(name),
     runnerUp,
   };
 }
 
 /** The best driver for one game: the ranked, unflagged lead that beats stock by the margin. */
 /** A driver id, "stock" when no driver beats it, or "none" when nothing is ranked. */
-function gameBest(data: SiteData, drivers: readonly GameDriverResult[]): string {
+export function gameBest(data: SiteData, drivers: readonly GameDriverResult[]): string {
   const candidates = drivers
     .filter((entry) => isRanked(entry))
     .filter(
@@ -639,10 +657,7 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
       delta: winner.delta,
       best: true,
       sentence: `Faster than stock in this game, backed by ${plural(winner.devices, "device")}.`,
-      source:
-        name.repository === null || name.releaseUrl === null
-          ? null
-          : { repository: name.repository, url: name.releaseUrl },
+      source: driverSource(name),
       runnerUp,
     };
   } else if (best === "stock") {
@@ -665,6 +680,7 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
     };
   }
   const player = playerOf(result.player, data.catalog);
+  const players = playersOf(data, result.gpuGroup, result.console);
   return {
     ...pageBase(data, result, readout, `${title} in ${player.name}`, {
       kind: "game",
@@ -676,6 +692,10 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
     game,
     title,
     playerHref: paths.player(result.gpuGroup, result.console, result.player),
+    compareHref:
+      players.filter((entry) => hasGame(entry, game)).length > 1
+        ? paths.compare(result.gpuGroup, result.console, game)
+        : null,
     rows,
   };
 }

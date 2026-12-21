@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { SAMPLE_DATA_DIR, loadSiteData, type SiteData } from "./data.js";
-import { gameView, groupLinks, homeView, playerView } from "./view.js";
+import { gameView, groupLinks, homeView, playerView, type LinkTarget } from "./view.js";
 
 import type { PlayerResult } from "@muninn/shared";
 
@@ -34,6 +34,7 @@ describe("homeView", () => {
       "wii",
     ]);
     const [switchSection] = sections;
+    expect(switchSection?.gamesHref).toBe("/adreno-740/switch/games/");
     expect(switchSection?.players).toEqual([
       {
         name: "Eden Duo",
@@ -49,6 +50,22 @@ describe("homeView", () => {
         href: "/adreno-740/switch/peanuts-native/",
         line: "Stock is fine here · 4 devices",
         delta: { text: "0.0%", trend: "even" },
+        best: false,
+      },
+      {
+        name: "Asterwake",
+        kind: "native-port",
+        href: "/adreno-740/switch/asterwake/",
+        line: "Use Mr. Purple Turnip T22 · 4 devices",
+        delta: { text: "+16.0%", trend: "ahead" },
+        best: true,
+      },
+      {
+        name: "Cherry Native",
+        kind: "native-port",
+        href: "/adreno-740/switch/cherry-native/",
+        line: "Needs 3 devices · 1 so far",
+        delta: null,
         best: false,
       },
     ]);
@@ -210,6 +227,8 @@ describe("playerView", () => {
     expect(view.tabs).toEqual([
       { label: "Eden Duo", href: "/adreno-740/switch/eden-duo/", current: true },
       { label: "Peanuts Native", href: "/adreno-740/switch/peanuts-native/", current: false },
+      { label: "Asterwake", href: "/adreno-740/switch/asterwake/", current: false },
+      { label: "Cherry Native", href: "/adreno-740/switch/cherry-native/", current: false },
     ]);
     expect(view.devices).toBe(7);
     expect(view.updated).toBe("updated 11 Dec 2026, 03:00 UTC");
@@ -437,6 +456,13 @@ describe("gameView", () => {
     });
   });
 
+  test("links the comparison when another player has the game", () => {
+    expect(gameView(data, eden, "tears-of-the-kingdom").compareHref).toBe(
+      "/adreno-740/switch/games/tears-of-the-kingdom/",
+    );
+    expect(gameView(data, eden, "xenoblade-chronicles-3").compareHref).toBeNull();
+  });
+
   test("says not ranked yet for a game the result doesn't have", () => {
     const view = gameView(data, eden, "missing-game");
     expect(view.readout.title).toBe("Not ranked yet");
@@ -475,5 +501,15 @@ describe("groupLinks", () => {
       "/",
       "/adreno-650/",
     ]);
+  });
+
+  test("links a console's games and a comparison in the other group when it has them", () => {
+    const href = (target: LinkTarget) => groupLinks(data, "adreno-740", target)[1]?.href;
+    expect(href({ kind: "games", console: "switch" })).toBe("/adreno-650/switch/games/");
+    expect(href({ kind: "games", console: "wii" })).toBe("/adreno-650/");
+    expect(href({ kind: "compare", console: "switch", game: "tears-of-the-kingdom" })).toBe(
+      "/adreno-650/switch/games/tears-of-the-kingdom/",
+    );
+    expect(href({ kind: "compare", console: "switch", game: "hades" })).toBe("/adreno-650/");
   });
 });

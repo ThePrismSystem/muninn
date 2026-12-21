@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -82,11 +83,13 @@ private fun ConsoleList(
             .verticalScroll(rememberScrollState()),
     ) {
         sections.forEach { section ->
+            val row = requesters.getValue(section.console)
             SplitRowFrame(
-                onClick = openPlayers,
+                // A tap selects another console, as moving to it does; on the selected one it opens the players.
+                onClick = { if (section == selected) openPlayers() else row.requestFocus() },
                 seam = false,
                 onFocused = { act(Action.SelectConsole(section.console)) },
-                modifier = Modifier.height(Size.compactRow).focusRequester(requesters.getValue(section.console)),
+                modifier = Modifier.height(Size.compactRow).focusRequester(row),
             ) { focused ->
                 Text(
                     section.name,
@@ -133,6 +136,13 @@ private fun PlayerList(
                         .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
                         .focusProperties { left = console },
             )
+        }
+        SplitRowFrame(
+            onClick = { act(Action.Open(Screen.ConsoleGames(section.console, game = null))) },
+            vertical = Space.playerRowPadding,
+            modifier = Modifier.fillMaxWidth().focusProperties { left = console },
+        ) { _ ->
+            Text(stringResource(R.string.compare_by_game), style = MuninnType.title)
         }
         Text(
             stringResource(R.string.missing_player),

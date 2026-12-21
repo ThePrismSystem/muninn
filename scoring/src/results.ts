@@ -2,6 +2,7 @@ import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
+import { topRun } from "./top-run.js";
 
 import type {
   Catalog,
@@ -269,7 +270,11 @@ export function buildResults(
       const scorer = new PlayerScorer(catalog, config, first.gpuGroup);
       const games = [...groupBy(sessions, (counted) => counted.session.game).entries()]
         .sort(([left], [right]) => left.localeCompare(right))
-        .map(([game, gameSessions]) => ({ game, results: scorer.game(game, gameSessions) }));
+        .map(([game, gameSessions]) => ({
+          game,
+          results: scorer.game(game, gameSessions),
+          topRun: topRun(gameSessions.map((counted) => counted.session)),
+        }));
       const byDriver = groupBy(
         games.flatMap((entry) => entry.results),
         (result) => result.result.driver,
@@ -292,6 +297,7 @@ export function buildResults(
           games: games.map((entry) => ({
             game: entry.game,
             drivers: sortDrivers(entry.results.map((result) => result.result)),
+            topRun: entry.topRun,
           })),
         },
       ];

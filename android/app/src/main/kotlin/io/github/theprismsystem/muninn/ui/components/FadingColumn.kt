@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,9 @@ import io.github.theprismsystem.muninn.ui.theme.Size
 fun FadingColumn(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scroll = rememberScrollState()
     Box(modifier) {
         Column(Modifier.verticalScroll(scroll), verticalArrangement = verticalArrangement, content = content)
         if (scroll.canScrollForward) {

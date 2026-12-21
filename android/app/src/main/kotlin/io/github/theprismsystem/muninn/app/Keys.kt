@@ -82,7 +82,7 @@ private fun screenAction(
 ): Action? {
     val live = liveKeys(state)
     return when (keyCode) {
-        KeyEvent.KEYCODE_BUTTON_X -> Action.ToConsoles.takeIf { live.console }
+        KeyEvent.KEYCODE_BUTTON_X -> live.x
         KeyEvent.KEYCODE_BUTTON_Y -> live.y
         KeyEvent.KEYCODE_BUTTON_L1 -> live.shoulders?.first
         KeyEvent.KEYCODE_BUTTON_R1 -> live.shoulders?.second
@@ -92,7 +92,7 @@ private fun screenAction(
 
 /** What X, Y and the shoulders do on the screen on top, shared by the keys and the legend. */
 internal data class LiveKeys(
-    val console: Boolean = false,
+    val x: Action? = null,
     val y: Action? = null,
     val shoulders: Pair<Action, Action>? = null,
 )
@@ -100,15 +100,20 @@ internal data class LiveKeys(
 internal fun liveKeys(state: AppState): LiveKeys {
     val result = state.topResult
     return when (state.top) {
-        is Screen.Consoles -> LiveKeys(y = Action.Open(Screen.Device))
+        is Screen.Consoles ->
+            LiveKeys(
+                x = comparableConsole(state)?.let { Action.Open(Screen.ConsoleGames(it, game = null)) },
+                y = Action.Open(Screen.Device),
+            )
         is Screen.Player ->
             LiveKeys(
-                console = true,
+                x = Action.ToConsoles,
                 y = Action.StartPicking.takeIf { result?.games?.isNotEmpty() == true },
                 shoulders = (Action.PreviousPlayer to Action.NextPlayer).takeIf { tabCount(state) > 1 },
             )
         is Screen.Game ->
             LiveKeys(
+                x = Action.ComparePlayers.takeIf { canCompare(state) },
                 shoulders =
                     (Action.PreviousGame to Action.NextGame).takeIf {
                         (

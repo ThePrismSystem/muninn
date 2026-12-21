@@ -270,6 +270,10 @@ in R2. The nightly job recalculates everything after step 1 from the stored metr
    game is never recommended. Below that margin the answer is "Stock is fine here". When
    no custom driver has enough data yet, there's no answer. The margin lives in the
    scoring config. Flagged drivers are still listed, with their flags.
+9. **Top run.** For each player and game, the dataset also carries the fastest single run
+   that finished without major glitches, with its driver and the Thor's settings. A recorded
+   run comes before any typed one. The app sends the performance mode, fan setting and
+   tuning profile as text, so scoring publishes only the names it knows.
 
 Base, Pro and Max share a GPU, so their data is pooled into one group (Adreno 740). The
 Lite (Adreno 650) is a separate group. People still pick their model, which maps to its
@@ -295,8 +299,14 @@ The app and the site show the same views from the same dataset.
   still short of three devices, are listed but not ranked.
 - **By game:** the same comparison for one game, with average FPS, 1% low and stutters
   per minute.
+- **One game across players:** each console lists its games. Choosing one ranks the players
+  that have it by average FPS with each player's best driver there, then by 1% low. Players
+  without a ranked driver come last, and nobody leads when the top two match on both
+  numbers. Choosing a player shows its top run and the settings behind it. Muninn doesn't
+  record resolution or in-game settings, so the view says that part of a gap between two
+  players can come from those.
 - The website opens on results. Each player and game has its own page with a link
-  preview that names the leading driver.
+  preview that names the leading driver. A comparison's preview names the leading player.
 
 The visual design is recorded in `PRODUCT.md`, `DESIGN.md` and the surface briefs in
 `.impeccable/surfaces/`. The mockups live outside the repository; `DESIGN.md` and the

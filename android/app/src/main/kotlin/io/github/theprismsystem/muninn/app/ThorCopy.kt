@@ -3,15 +3,13 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.device.ClusterTuneAccess
 import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.device.Source
+import io.github.theprismsystem.muninn.results.clockText
+import io.github.theprismsystem.muninn.results.megahertz
 import io.github.theprismsystem.muninn.session.ClockCaps
 import io.github.theprismsystem.muninn.session.DeviceSettings
 import io.github.theprismsystem.muninn.session.Setting
 import io.github.theprismsystem.muninn.session.SettingChange
-import java.util.Locale
 
-private const val PER_GIGA = 1_000_000.0
-private const val PER_MEGA = 1_000_000L
-private const val UNREAD = "unread"
 private const val COULDNT_READ = "Couldn't read"
 
 /** Keeps a value on the line of the word before it, so "55%" never sits alone. */
@@ -29,15 +27,8 @@ const val HELD_NOTE = "The run starts once these match. Muninn checks again ever
 fun fanText(settings: DeviceSettings): String? =
     settings.fanSetting?.let { fan -> settings.fanSpeedPercent?.let { "$fan · $it%" } ?: fan }
 
-private fun gigahertz(khz: Long?): String = khz?.let { "%.2f".format(Locale.ROOT, it / PER_GIGA) } ?: UNREAD
-
-private fun megahertz(hz: Long?): String = hz?.let { "${it / PER_MEGA}$NBSP" + "MHz" } ?: UNREAD
-
 /** "CPU 2.02, 2.80, 2.59 GHz · GPU 550 MHz": each cluster's cap, then the GPU's when known. */
-fun capsLine(caps: ClockCaps): String {
-    val cpu = "CPU " + caps.cpu.joinToString(", ") { gigahertz(it.maxKhz) } + NBSP + "GHz"
-    return caps.gpu?.let { "$cpu · GPU ${megahertz(it.maxHz)}" } ?: cpu
-}
+fun capsLine(caps: ClockCaps): String = clockText(caps.cpu.map { it.maxKhz }, caps.gpu?.let { megahertz(it.maxHz) })
 
 /** The setup screen's clock caps row: its value, the notes under it, and whether it offers Use ClusterTune. */
 data class CapsCopy(

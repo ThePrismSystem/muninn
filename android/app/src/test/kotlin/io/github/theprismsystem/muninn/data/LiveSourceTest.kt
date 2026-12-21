@@ -52,7 +52,7 @@ class LiveSourceTest {
     fun cachesBothFilesWhenBothParse() =
         runTest {
             val updated = assertIs<RefreshResult.Updated>(source().refresh())
-            assertEquals(7, updated.data.dataset.results.size)
+            assertEquals(9, updated.data.dataset.results.size)
             val reread = source().cached()
             assertEquals(updated.data, reread)
             assertEquals(first, source().lastChecked())
@@ -63,7 +63,7 @@ class LiveSourceTest {
         runTest {
             val locked = folder.newFolder("locked").apply { setWritable(false) }
             val updated = assertIs<RefreshResult.Updated>(source(locked).refresh())
-            assertEquals(7, updated.data.dataset.results.size)
+            assertEquals(9, updated.data.dataset.results.size)
             assertNull(source(locked).cached())
             assertEquals(emptyList(), locked.list()?.toList())
         }
@@ -77,7 +77,7 @@ class LiveSourceTest {
                 assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
                 assertEquals(first, source().lastChecked())
                 assertEquals(
-                    7,
+                    9,
                     source()
                         .cached()
                         ?.dataset

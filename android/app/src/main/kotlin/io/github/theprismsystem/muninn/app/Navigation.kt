@@ -36,7 +36,7 @@ internal fun AppState.showing(
     val resolves =
         stack.all { screen ->
             screen.playerKey?.let { (c, p) -> ready.data.result(group, c, p) != null }
-                ?: true
+                ?: stillCompares(screen, ready.data)
         }
     return when {
         // The data or device screen on top stays where it is.
@@ -85,6 +85,7 @@ internal fun AppState.after(
 ): AppState =
     when (action) {
         is Action.Step -> step(action, zone)
+        is Action.Compare -> compare(action, zone)
         is Action.Open -> open(action.screen, zone)
         Action.Back -> back(zone)
         is Action.SelectConsole -> selectConsole(action.console)

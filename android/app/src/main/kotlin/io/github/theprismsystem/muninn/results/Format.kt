@@ -21,9 +21,11 @@ data class Delta(
 
 private const val MINUS = "−"
 private const val PERCENT = 100
+internal const val NBSP = "\u00A0"
 
 /** Month names from Locale.US whatever the device's language, as on the site. */
 private val UPDATED = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.US)
+private val DATE = DateTimeFormatter.ofPattern("d MMM uuuu", Locale.US)
 
 /** Rounds like JavaScript's toFixed: half up on the exact binary value, in plain digits. */
 private fun fixed(
@@ -56,6 +58,12 @@ fun formatTime(
     instant: Instant,
     zone: ZoneId,
 ): String = UPDATED.format(instant.atZone(zone))
+
+/** A day in the device's zone, as "11 Dec 2026". */
+fun formatDate(
+    instant: Instant,
+    zone: ZoneId,
+): String = DATE.format(instant.atZone(zone))
 
 /** When the dataset was built, in the device's zone, as "updated 11 Dec 2026, 03:07". */
 fun formatUpdated(

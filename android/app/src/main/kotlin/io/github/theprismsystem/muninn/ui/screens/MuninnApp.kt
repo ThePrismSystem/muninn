@@ -23,6 +23,7 @@ import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
 import io.github.theprismsystem.muninn.app.StatusAction
+import io.github.theprismsystem.muninn.app.canCompare
 import io.github.theprismsystem.muninn.app.dataView
 import io.github.theprismsystem.muninn.app.deviceChoices
 import io.github.theprismsystem.muninn.app.focusedPanel
@@ -33,8 +34,13 @@ import io.github.theprismsystem.muninn.app.sessionHints
 import io.github.theprismsystem.muninn.app.statusMessage
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.app.topResult
+import io.github.theprismsystem.muninn.data.GpuGroup
+import io.github.theprismsystem.muninn.results.compareView
+import io.github.theprismsystem.muninn.results.consoleName
 import io.github.theprismsystem.muninn.results.driverName
+import io.github.theprismsystem.muninn.results.gameChoices
 import io.github.theprismsystem.muninn.results.gameView
+import io.github.theprismsystem.muninn.results.gpuName
 import io.github.theprismsystem.muninn.results.groupLine
 import io.github.theprismsystem.muninn.results.homeView
 import io.github.theprismsystem.muninn.results.playerView
@@ -93,6 +99,8 @@ fun MuninnApp(
                     when {
                         onRecord -> RecordScreen(sessions, sessionAct, zone, tools)
                         state.top in SETTINGS -> SettingsScreen(state, act, zone, sessions, debug)
+                        state.top is Screen.ConsoleGames || state.top is Screen.Compare ->
+                            ComparisonScreens(state, act, zone)
                         else -> TopScreen(state, act, zone)
                     }
                 }
@@ -177,6 +185,7 @@ private fun TopScreen(
                         .releaseUrl
                 },
                 openLink,
+                onCompare = if (canCompare(state)) ({ act(Action.ComparePlayers) }) else null,
             )
         }
         top is Screen.Games -> {
@@ -189,6 +198,56 @@ private fun TopScreen(
         }
         else -> ResultsScreen(state, act)
     }
+}
+
+/** A console's games and one game's players, or the status in their place. */
+@Composable
+private fun ComparisonScreens(
+    state: AppState,
+    act: (Action) -> Unit,
+    zone: ZoneId,
+) {
+    val ready = state.data as? DataState.Ready
+    val top = state.top
+    when {
+        ready == null || statusMessage(state.data, state.group) != null -> ResultsScreen(state, act)
+        top is Screen.ConsoleGames -> ConsoleGames(ready, state.group, top, act)
+        top is Screen.Compare -> Comparison(ready, state.group, top, act, zone)
+    }
+}
+
+@Composable
+private fun ConsoleGames(
+    ready: DataState.Ready,
+    group: GpuGroup,
+    screen: Screen.ConsoleGames,
+    act: (Action) -> Unit,
+) {
+    val choices =
+        remember(ready.data, group, screen.console) { gameChoices(ready.data, group, screen.console) }
+    val catalog = ready.data.catalog
+    ConsoleGamesScreen(
+        "${catalog.consoleName(screen.console)} · ${catalog.gpuName(group)}",
+        choices,
+        screen.game,
+        ready.sample,
+        onGame = { act(Action.CompareGame(it)) },
+    )
+}
+
+@Composable
+private fun Comparison(
+    ready: DataState.Ready,
+    group: GpuGroup,
+    screen: Screen.Compare,
+    act: (Action) -> Unit,
+    zone: ZoneId,
+) {
+    val view =
+        remember(ready.data, group, screen.console, screen.game, zone) {
+            compareView(ready.data, group, screen.console, screen.game, zone)
+        }
+    view?.let { CompareScreen(it, screen.player, ready.sample, act, rememberOpenLink()) }
 }
 
 /** The consoles, player, game and game-list screens, or the status in their place. */

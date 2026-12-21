@@ -18,6 +18,19 @@ sealed interface Screen {
         val game: String,
     ) : Screen
 
+    /** A console's games with results, to compare the players of one; [game] takes focus. */
+    data class ConsoleGames(
+        val console: String,
+        val game: String?,
+    ) : Screen
+
+    /** Every player that has one game, with [player]'s fastest run; null shows the first player's. */
+    data class Compare(
+        val console: String,
+        val game: String,
+        val player: String?,
+    ) : Screen
+
     /** Which Thor this is, which picks the GPU group. */
     data object Device : Screen
 

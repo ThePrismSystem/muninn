@@ -29,6 +29,27 @@ const gameDriver = {
   stuttersPerMinute: 2.5,
 };
 
+const topRun = {
+  driver: "purple-turnip@v25.1.0",
+  averageFps: 58.4,
+  onePercentLowFps: 43.1,
+  stuttersPerMinute: 1,
+  glitches: "none",
+  entry: "recorded",
+  submittedAt: "2026-12-09T18:00:00Z",
+  thorModel: "thor-max",
+  targetFps: 60,
+  playerVersion: "1.4.1",
+  performanceMode: "High performance",
+  fanSetting: "Custom",
+  fanSpeedPercent: 55,
+  tuning: {
+    profile: "Medium Underclock",
+    cpuMaxKhz: [1785600, null],
+    gpuMaxHz: 550000000,
+  },
+};
+
 const summary = {
   driver: gameDriver.driver,
   percent: gameDriver.percent,
@@ -54,7 +75,7 @@ const dataset = {
       player: "eden-duo",
       recommendation: { kind: "driver", driver: "purple-turnip@v25.1.0" },
       drivers: [summary],
-      games: [{ game: "alpha-quest", drivers: [gameDriver] }],
+      games: [{ game: "alpha-quest", drivers: [gameDriver], topRun }],
     },
   ],
 };
@@ -64,8 +85,19 @@ function withGameDriver(changes: Record<string, unknown>) {
   return {
     ...dataset,
     results: [
-      { ...result, games: [{ game: "alpha-quest", drivers: [{ ...gameDriver, ...changes }] }] },
+      {
+        ...result,
+        games: [{ game: "alpha-quest", drivers: [{ ...gameDriver, ...changes }], topRun }],
+      },
     ],
+  };
+}
+
+function withTopRun(run: unknown) {
+  const [result] = dataset.results;
+  return {
+    ...dataset,
+    results: [{ ...result, games: [{ game: "alpha-quest", drivers: [gameDriver], topRun: run }] }],
   };
 }
 
@@ -93,6 +125,32 @@ describe("datasetSchema", () => {
     ["an unknown key", { note: "fast" }],
   ])("rejects %s", (_name, changes) => {
     expect(datasetSchema.safeParse(withGameDriver(changes)).success).toBe(false);
+  });
+
+  test("accepts a game with no top run", () => {
+    expect(datasetSchema.safeParse(withTopRun(null)).success).toBe(true);
+  });
+
+  test("accepts a top run whose settings weren't known", () => {
+    const unknown = {
+      ...topRun,
+      playerVersion: null,
+      performanceMode: null,
+      fanSetting: null,
+      fanSpeedPercent: null,
+      tuning: null,
+    };
+    expect(datasetSchema.safeParse(withTopRun(unknown)).success).toBe(true);
+  });
+
+  test.each([
+    ["with major glitches", { glitches: "major" }],
+    ["without a frame rate", { averageFps: 0 }],
+    ["naming its device", { device: "c".repeat(16) }],
+    ["with a fan setting nobody can pick", { fanSetting: "Buy my course" }],
+    ["with a profile ClusterTune doesn't ship", { tuning: { ...topRun.tuning, profile: "Mine" } }],
+  ])("rejects a top run %s", (_name, changes) => {
+    expect(datasetSchema.safeParse(withTopRun({ ...topRun, ...changes })).success).toBe(false);
   });
 
   test("rejects a device key where a pseudonym belongs", () => {
