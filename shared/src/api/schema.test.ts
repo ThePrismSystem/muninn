@@ -114,6 +114,7 @@ describe("responses", () => {
       submittedAt: session.submittedAt,
       console: "switch",
       player: "eden-duo",
+      app: null,
       game: "alpha-quest",
       pairs: [{ a: "purple-turnip@v25.1.0", b: "stock", logRatio: 1.4, medianLogRatio: 0.18 }],
     };

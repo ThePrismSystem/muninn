@@ -7,6 +7,7 @@ import {
   type ApiAccess,
 } from "./api.js";
 import { checkSession } from "./check.js";
+import { settleRequests } from "./settle.js";
 
 import type { RuleCatalog } from "./rules.js";
 import type { IntakeResult, PendingSession, Session } from "@muninn/shared";
@@ -20,6 +21,10 @@ export interface IntakeSummary {
   readonly accepted: number;
   readonly held: number;
   readonly refused: number;
+  /** Held requests that got a catalog player. */
+  readonly moved: number;
+  /** Held requests whose player is in the catalog but doesn't suit them. */
+  readonly waiting: readonly { readonly id: string; readonly reason: string }[];
   readonly failed: readonly { readonly id: string; readonly reason: string }[];
   /** The R2 read budget ran out, so the run stopped early. */
   readonly outOfBudget: boolean;
@@ -35,9 +40,10 @@ function reasonOf(error: unknown): string {
 }
 
 /**
- * Checks every pending session, page by page, and reports each result to the API. A
- * session accepted early in the run counts toward the medians for later ones. A session
- * the run can't finish is listed in `failed` and stays pending for the next run.
+ * Moves the held requests whose app has joined the catalog, then checks every pending
+ * session, page by page, and reports each result to the API. A session accepted early in
+ * the run counts toward the medians for later ones. A session the run can't finish is
+ * listed in `failed` and stays as it was for the next run.
  */
 export async function runIntake(
   exportAccess: ApiAccess,
@@ -47,14 +53,14 @@ export async function runIntake(
 ): Promise<IntakeSummary> {
   const counts = { accepted: 0, held: 0, refused: 0 };
   const failed: { id: string; reason: string }[] = [];
-  let page = await pendingSessions(intakeAccess, "");
-  if (page.sessions.length === 0) {
-    return { ...counts, failed, outOfBudget: false };
-  }
   const exported = await exportRuns(exportAccess, now);
-  const pool: Session[] = [...exported.sessions];
+  const requests = await settleRequests(intakeAccess, exported, rules);
+  failed.push(...requests.failed);
+  const settled = { moved: requests.moved.length, waiting: requests.waiting };
+  const pool: Session[] = [...exported.sessions, ...requests.moved];
   const hidden = new Set(exported.hiddenDevices);
   let handled = 0;
+  let page = await pendingSessions(intakeAccess, "");
 
   const handle = async (pending: PendingSession): Promise<"stop" | "next"> => {
     let result: IntakeResult;
@@ -92,15 +98,15 @@ export async function runIntake(
   for (;;) {
     for (const pending of page.sessions) {
       if (handled === MAX_PER_RUN) {
-        return { ...counts, failed, outOfBudget: false };
+        return { ...counts, ...settled, failed, outOfBudget: false };
       }
       handled += 1;
       if ((await handle(pending)) === "stop") {
-        return { ...counts, failed, outOfBudget: true };
+        return { ...counts, ...settled, failed, outOfBudget: true };
       }
     }
     if (page.next === null) {
-      return { ...counts, failed, outOfBudget: false };
+      return { ...counts, ...settled, failed, outOfBudget: false };
     }
     page = await pendingSessions(intakeAccess, page.next);
   }

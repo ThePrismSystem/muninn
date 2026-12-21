@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import {
   gamesFileSchema,
   releaseSchema,
+  receivedSchema,
   runExportSchema,
   scoringConfigSchema,
   type HeldSession,
@@ -67,7 +68,7 @@ const REQUIRED = {
   "show-device": ["api", "device"],
 } as const;
 
-/** What each moderation command calls, and what it prints once it's done. */
+/** What each moderation command calls, and what it prints when the answer has no status. */
 const MODERATION = {
   approve: { option: "session", path: "sessions/{}/approve", done: "accepted" },
   "hide-session": { option: "session", path: "sessions/{}/hide", done: "hidden" },
@@ -171,7 +172,8 @@ function heldLine(session: HeldSession): string {
         `${pair.a} vs ${pair.b} ${ratio(pair.logRatio)}, median ${ratio(pair.medianLogRatio)}`,
     )
     .join("; ");
-  return `${session.id} ${session.device} ${session.console}/${session.player}/${session.game}: ${pairs}`;
+  const app = session.app === null ? "" : ` (${session.app.name}, ${session.app.package})`;
+  return `${session.id} ${session.device} ${session.console}/${session.player}${app}/${session.game}: ${pairs}`;
 }
 
 function readJson(file: string): unknown {
@@ -214,6 +216,12 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
       ruleCatalog(catalog, config),
       deps.now(),
     );
+    if (summary.moved > 0) {
+      deps.stdout(`Moved ${String(summary.moved)} request(s) to a catalog player.`);
+    }
+    for (const request of summary.waiting) {
+      deps.stdout(`${request.id} still waits: ${request.reason}`);
+    }
     const checked = summary.accepted + summary.held + summary.refused;
     deps.stdout(
       `Checked ${String(checked)} session(s): ${String(summary.accepted)} accepted, ${String(summary.held)} held, ${String(summary.refused)} refused.`,
@@ -243,8 +251,9 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     const action = MODERATION[command];
     const target = required(options, action.option);
     const path = `/v1/admin/${action.path.replace("{}", encodeURIComponent(target))}`;
-    await moderate(access(options, deps, "MUNINN_ADMIN_TOKEN"), path);
-    deps.stdout(`${target} ${action.done}`);
+    const answer = await moderate(access(options, deps, "MUNINN_ADMIN_TOKEN"), path);
+    const session = receivedSchema.safeParse(answer);
+    deps.stdout(`${target} ${session.success ? session.data.status : action.done}`);
     return;
   }
   if (command === "games") {

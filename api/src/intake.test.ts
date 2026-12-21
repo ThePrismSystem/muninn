@@ -13,7 +13,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 
-import { API, storeSession, testClient, typedSubmission } from "../test/fixtures.js";
+import { API, VITA_NEXT, storeSession, testClient, typedSubmission } from "../test/fixtures.js";
 
 import { createApp } from "./app.js";
 import { rawKey } from "./sessions.js";
@@ -224,5 +224,67 @@ describe("intake endpoints", () => {
   test("answer 404 for an unknown session", async () => {
     const record = toRecord(typedSubmission());
     expect((await report(record.id, { status: "accepted", record })).status).toBe(404);
+  });
+});
+
+describe("a held request for a player the catalog lacked", () => {
+  /** Stores one, with the record the hourly check would send once its player is known. */
+  async function heldRequest(status: "held" | "hidden" = "held") {
+    const device = await newDevice();
+    const session = typedSubmission({ ...VITA_NEXT, deviceKey: device.deviceKey });
+    const record = toRecord(session);
+    await storeSession({ device, status, submittedAt: START, record });
+    const { app: named, ...rest } = record;
+    expect(named).toEqual(VITA_NEXT.app);
+    return { id: session.id, record, moved: { ...rest, player: "eden-duo" } };
+  }
+
+  async function stored(id: string) {
+    return env.DB.prepare("SELECT status, record, hold_pairs FROM sessions WHERE id = ?")
+      .bind(id)
+      .first<{ status: string; record: string; hold_pairs: string | null }>();
+  }
+
+  test("becomes that player's session, accepted or held", async () => {
+    const pairs = [{ a: "purple-turnip@v25.1.0", b: "stock", logRatio: 2, medianLogRatio: 0 }];
+    const results = { accepted: {}, held: { pairs } };
+    for (const [status, extra] of Object.entries(results)) {
+      const { id, moved } = await heldRequest();
+      const response = await report(id, { status, record: moved, ...extra });
+      expect(receivedSchema.parse(await response.json())).toEqual({ id, status });
+      const row = await stored(id);
+      expect(row?.status).toBe(status);
+      expect(JSON.parse(row?.record ?? "")).toEqual(moved);
+      expect(JSON.parse(row?.hold_pairs ?? "null")).toEqual(status === "held" ? pairs : null);
+      expect((await report(id, { status, record: moved, ...extra })).status).toBe(409);
+    }
+  });
+
+  test("stays as it is for a refusal, a record without a player, or once hidden", async () => {
+    const { id, record, moved } = await heldRequest();
+    const before = await stored(id);
+    const refusal = { status: "refused", issues: [{ path: "game", message: "isn't there" }] };
+    for (const result of [refusal, { status: "held", record, pairs: [] }]) {
+      expect((await report(id, result)).status).toBe(409);
+      expect(await stored(id)).toEqual(before);
+    }
+    const hidden = await heldRequest("hidden");
+    const late = await report(hidden.id, { status: "accepted", record: hidden.moved });
+    expect(late.status).toBe(409);
+    expect((await stored(hidden.id))?.status).toBe("hidden");
+    const other = await heldRequest();
+    expect((await report(id, { status: "accepted", record: other.moved })).status).toBe(400);
+    expect((await report(id, { status: "accepted", record: moved })).status).toBe(200);
+  });
+
+  test("can't be accepted while it has no player", async () => {
+    const device = await newDevice();
+    const session = typedSubmission({ ...VITA_NEXT, deviceKey: device.deviceKey });
+    await send(device, session);
+    const record = toRecord({ ...session, signedAt: now.toISOString() });
+    const response = await report(session.id, { status: "accepted", record });
+    expect(response.status).toBe(409);
+    expect((await errorOf(response)).message).toBe("This session's app isn't in the catalog yet.");
+    expect((await report(session.id, { status: "held", record, pairs: [] })).status).toBe(200);
   });
 });

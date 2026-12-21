@@ -139,7 +139,7 @@ function asPlayer<T extends Identity>(session: T, id: string): T {
  * app's package now, with whatever keeps it from being that player's. Null while no player
  * has the package.
  */
-function claimed<T extends Identity>(
+export function claimed<T extends Identity>(
   session: T,
   rules: RuleCatalog,
 ): { readonly session: T; readonly issues: readonly Issue[] } | null {

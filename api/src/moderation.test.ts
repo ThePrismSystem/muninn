@@ -5,13 +5,14 @@ import {
   hiddenDevicesSchema,
   receivedSchema,
   sessionSchema,
+  toRecord,
   type Session,
 } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import { API, storeSession, testClient } from "../test/fixtures.js";
+import { API, VITA_NEXT, storeSession, testClient, typedSubmission } from "../test/fixtures.js";
 
 import { createApp } from "./app.js";
 import { pseudonymFor } from "./crypto.js";
@@ -138,6 +139,7 @@ describe("moderation", () => {
       submittedAt: now.toISOString(),
       console: record.console,
       player: record.player,
+      app: null,
       game: record.game,
       pairs,
     });
@@ -188,6 +190,26 @@ describe("moderation", () => {
       expect(await statusOf(record.id)).toBe(status);
     },
   );
+
+  test("a request for a player the catalog lacks can be hidden and shown, never accepted", async () => {
+    const device = await newDevice();
+    const record = toRecord(typedSubmission({ ...VITA_NEXT, deviceKey: device.deviceKey }));
+    await storeSession({ device, status: "held", submittedAt: now, record, holdPairs: [] });
+    const listed = z
+      .array(heldSessionSchema)
+      .parse(await (await get("/v1/admin/held", env.ADMIN_TOKEN)).json());
+    expect(listed.find((session) => session.id === record.id)?.app).toEqual(VITA_NEXT.app);
+    const path = `/v1/admin/sessions/${record.id}`;
+    const refused = await post(`${path}/approve`, env.ADMIN_TOKEN);
+    expect(refused.status).toBe(409);
+    expect(apiErrorSchema.parse(await refused.json()).message).toBe(
+      "This session's app isn't in the catalog yet.",
+    );
+    await post(`${path}/hide`, env.ADMIN_TOKEN);
+    const shown = await post(`${path}/approve`, env.ADMIN_TOKEN);
+    expect(receivedSchema.parse(await shown.json())).toEqual({ id: record.id, status: "held" });
+    expect(await statusOf(record.id)).toBe("held");
+  });
 
   test("hiding a session marks it hidden", async () => {
     const record = await storeSession({

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { deviceKey, devicePseudonym, slug, text } from "../fields.js";
-import { SESSION_STATUSES, sessionRecordSchema, sessionSchema } from "../runs/schema.js";
+import {
+  SESSION_STATUSES,
+  requestedAppSchema,
+  sessionRecordSchema,
+  sessionSchema,
+} from "../runs/schema.js";
 
 /** Android's ID for an app: a 64-bit number in lowercase hex. */
 const ANDROID_ID = /^[0-9a-f]{1,16}$/;
@@ -82,6 +87,8 @@ export const heldSessionSchema = z.strictObject({
   submittedAt: z.iso.datetime(),
   console: slug,
   player: slug,
+  /** The app of a session whose player the catalog lacks. */
+  app: requestedAppSchema.nullable(),
   game: slug,
   pairs: z.array(heldPairSchema),
 });

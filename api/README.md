@@ -37,12 +37,16 @@ Sending a stored id again from the same device answers 200 with its current stat
 
 - `pending`: stored, waiting for the hourly check
 - `accepted`: checked and counted in the scores
-- `held`: checked and set aside for the maintainer, because it's far from other devices'
+- `held`: checked and set aside, because it's far from other devices' results or its app
+  isn't in the catalog
 - `refused`: broke a rule below; `issues` says which, and the file is deleted
 - `hidden`: left out by the maintainer
 
 The hourly check runs `score intake` (see `scoring/`) on sessions at least 5 minutes
-old. A held session waits until the maintainer approves or hides it.
+old. A session far from other devices' results waits until the maintainer approves or
+hides it. One in an app the catalog lacks waits until a catalog player has the app's
+package. The next check then gives it that player, and accepts or holds it like any other
+session.
 
 The other endpoints take a bearer token and are called by the `score` CLI, not the app:
 
@@ -63,7 +67,11 @@ The intake list holds pending sessions at least 5 minutes old, 50 a page by id, 
 `next` as the cursor. The export holds checked sessions only (accepted, held and hidden),
 200 a page, as per-run metrics without frame times. Approving a held session, or a hidden
 one that was checked, makes it accepted; one hidden before its check goes back to
-pending.
+pending. A session in an app the catalog lacks can't be approved, and a hidden one goes
+back to held.
+
+A result is taken for a pending session. It's also taken for a held session in an app the
+catalog lacked, when its record names a catalog player and it isn't a refusal.
 
 ## Rules
 
@@ -74,6 +82,9 @@ The hourly check refuses a session, with a list of issues, when:
 - its Thor model, console, player, game or driver source isn't in the catalog, the
   player doesn't run the console or render with Vulkan, or a custom driver is used in
   a player that can't load one
+- its player is `other` and it has no `app`, or it has an `app` beside a catalog player
+- its `app` lists neither `libhook_impl.so` nor `libmain_hook.so`, the libraries that load
+  a custom driver
 - it has fewer than two different drivers, or run orders other than 0 to n - 1
 - a typed run averages over 120 FPS, its 1% low is above its average, or it averages 0
   FPS without being marked crashed
@@ -91,6 +102,11 @@ A session is held for the maintainer, not refused, when one of its driver pairs 
 than 3 times, or under a third of, the median for that pair. The median comes from the
 other devices' accepted sessions for the same GPU group, console, player and game, one
 vote per device, and applies once 3 devices have one.
+
+A session whose player is `other` is held too. Its `app` has the package name, the app's
+label on the phone and the driver libraries Muninn found in it. If a catalog player already
+has the package, the session is checked as that player's, unless the player doesn't run the
+console or can't load the drivers.
 
 ## R2 budget
 

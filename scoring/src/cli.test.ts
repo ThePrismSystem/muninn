@@ -12,7 +12,7 @@ import {
 import { afterEach, describe, expect, test } from "vitest";
 
 import { type CliDeps, filesOverLimit, main } from "./cli.js";
-import { device, runExport, typedSession } from "./testing/fixtures.js";
+import { device, heldRequest, runExport, typedSession } from "./testing/fixtures.js";
 
 import type { HttpResponse } from "./releases.js";
 
@@ -159,6 +159,26 @@ describe("main", () => {
     );
   });
 
+  test("intake prints the requests it moved and the ones still waiting", async () => {
+    const moved = heldRequest(1, "dev.eden.eden_emulator");
+    const waiting = heldRequest(2, "dev.eden.eden_emulator", { console: "3ds" });
+    const api = fakeApi(
+      {
+        ...EMPTY_EXPORT,
+        "GET /v1/export/sessions?after=": { sessions: [moved, waiting], next: null },
+        "GET /v1/intake/pending?after=": { sessions: [], next: null },
+        [`POST /v1/intake/sessions/${moved.id}`]: { id: moved.id, status: "accepted" },
+      },
+      INTAKE_ENV,
+    );
+    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(api.out).toEqual([
+      "Moved 1 request(s) to a catalog player.",
+      `${waiting.id} still waits: player doesn't run this console`,
+      "Checked 0 session(s): 0 accepted, 0 held, 0 refused.",
+    ]);
+  });
+
   test("intake exits 1 when a session fails", async () => {
     const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
     const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
@@ -295,6 +315,7 @@ describe("main", () => {
             submittedAt: "2026-12-10T03:00:00Z",
             console: "switch",
             player: "eden-duo",
+            app: null,
             game: "alpha-quest",
             pairs: [
               { a: PURPLE, b: "stock", logRatio: Math.log(4), medianLogRatio: Math.log(1.2) },
@@ -336,6 +357,34 @@ describe("main", () => {
       `${pseudonym} hidden`,
       `${pseudonym} shown`,
     ]);
+  });
+
+  test("held names the app of a session whose player the catalog lacks", async () => {
+    const session = {
+      id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
+      device: "0123456789abcdef",
+      submittedAt: "2026-12-10T03:00:00Z",
+      console: "switch",
+      player: "other",
+      app: {
+        package: "org.example.vita.next",
+        name: "Vita Next",
+        libraries: ["libhook_impl.so"],
+      },
+      game: "alpha-quest",
+      pairs: [{ a: PURPLE, b: "stock", logRatio: 0, medianLogRatio: null }],
+    };
+    const io = fakeApi({ "GET /v1/admin/held": [session] }, ADMIN_ENV);
+    expect(await main(["held", "--api", API], io)).toBe(0);
+    expect(io.out[0]).toContain("switch/other (Vita Next, org.example.vita.next)/alpha-quest");
+  });
+
+  test("approving a hidden request prints that it's held again", async () => {
+    const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
+    const answer = { [`POST /v1/admin/sessions/${id}/approve`]: { id, status: "held" } };
+    const io = fakeApi(answer, ADMIN_ENV);
+    expect(await main(["approve", "--api", API, "--session", id], io)).toBe(0);
+    expect(io.out).toEqual([`${id} held`]);
   });
 
   test("API commands need their token and --api", async () => {

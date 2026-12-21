@@ -1,7 +1,13 @@
-import { heldPairSchema, sessionRecordSchema, type SessionStatus } from "@muninn/shared";
+import {
+  OTHER_PLAYER,
+  heldPairSchema,
+  sessionRecordSchema,
+  type SessionStatus,
+} from "@muninn/shared";
 import { z } from "zod";
 
 import { apiError, json, STATUS, unauthorized } from "./http.js";
+import { noPlayerYet } from "./sessions.js";
 
 import type { Handler } from "./app.js";
 
@@ -10,6 +16,8 @@ interface SessionRow {
   readonly status: SessionStatus;
   readonly record: string | null;
   readonly issues: string | null;
+  /** The player its record names. */
+  readonly player: string | null;
 }
 
 function notFound(what: string): Response {
@@ -50,6 +58,7 @@ export const listHeld: Handler = adminOnly(async (_request, env) => {
         submittedAt: row.submitted_at,
         console: record.console,
         player: record.player,
+        app: record.app ?? null,
         game: record.game,
         pairs: heldPairsSchema.parse(JSON.parse(row.hold_pairs ?? "[]")),
       };
@@ -59,31 +68,39 @@ export const listHeld: Handler = adminOnly(async (_request, env) => {
 
 async function sessionRow(db: D1Database, id: string): Promise<SessionRow | null> {
   return db
-    .prepare("SELECT id, status, record, issues FROM sessions WHERE id = ?")
+    .prepare(
+      `SELECT id, status, record, issues, json_extract(record, '$.player') AS player
+       FROM sessions WHERE id = ?`,
+    )
     .bind(id)
     .first<SessionRow>();
+}
+
+/** What approving a session makes of it, or null when it can't be approved. */
+function approvedStatus(row: SessionRow): SessionStatus | null {
+  if (row.record !== null && (row.status === "held" || row.status === "hidden")) {
+    return row.player === OTHER_PLAYER ? "held" : "accepted";
+  }
+  return row.status === "hidden" && row.issues === null ? "pending" : null;
 }
 
 /**
  * POST /v1/admin/sessions/<id>/approve: a held session, or a hidden one with a record,
  * becomes accepted. One hidden before the hourly check reached it goes back to pending,
  * so the check runs on it. One refused before it was hidden stays as it is: its file is
- * gone.
+ * gone. A session in an app the catalog lacks goes no further than held.
  */
 export const approveSession: Handler = adminOnly(async (_request, env, _context, [id = ""]) => {
   const row = await sessionRow(env.DB, id);
   if (row === null) {
     return notFound("session");
   }
-  const checked = row.record !== null;
-  const next: SessionStatus | null =
-    (row.status === "held" && checked) || (row.status === "hidden" && checked)
-      ? "accepted"
-      : row.status === "hidden" && row.issues === null
-        ? "pending"
-        : null;
+  const next = approvedStatus(row);
   if (next === null) {
     return apiError("conflict", `A ${row.status} session can't be approved.`, STATUS.conflict);
+  }
+  if (next === row.status) {
+    return noPlayerYet();
   }
   await env.DB.prepare("UPDATE sessions SET status = ? WHERE id = ?").bind(next, id).run();
   return json({ id, status: next });
