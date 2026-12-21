@@ -123,9 +123,9 @@
     "renderers": ["vulkan"],
     "customDrivers": {
       "steps": [
-        "Open the game's settings in 3decker-NX, then GPU driver.",
-        "If the driver isn't listed, tap Pick a zip file and choose the driver's zip.",
-        "Pick the driver under On this phone.",
+        "For a Switch game, open the game's settings in 3decker-NX, then GPU driver. If the driver isn't listed, tap Pick a zip file and choose the driver's zip.",
+        "For a Switch 2 game, tap Switch 2 on 3decker-NX's Home, then open Settings and GPU driver. If the driver isn't listed, tap Install… and choose the driver's zip.",
+        "Pick the driver in the list.",
         "Relaunch the game."
       ],
       "writtenFor": "1.5.8"

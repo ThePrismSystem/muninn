@@ -31,12 +31,13 @@ adding it, as the catalog README asks.
 - DroidPlay Core builds a separate app for each game, so it has no package name to list.
 - Citron has no official source left to confirm it from.
 - Eden's optimized build uses Genshin Impact's package name.
-- 3decker-NX's GameCube, Wii, Wii U and 3DS games run in players built into it, and nothing
-  confirms that its driver setting reaches them.
+- 3decker-NX's GameCube, Wii, Wii U and 3DS sides: they run in Dolphin, Cemu and Azahar, built
+  into the app, and nothing confirms that its driver setting reaches them.
 - Flycast needs a Dreamcast console and games list first, so it has its own bean.
 
 ## Summary of Changes
 
 Nine players joined the catalog, which now has 31. Each one's package, consoles, renderers and
 driver steps come from its own source, release APK or store page. X360 Mobile is closed source,
-so its steps come from the labels in its APK and still need a look on the Thor.
+so its steps come from the labels in its APK. All nine still need checking on the Thor
+(muninn-j224).
