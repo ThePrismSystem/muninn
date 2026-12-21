@@ -3,10 +3,12 @@ package io.github.theprismsystem.muninn.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.capture.RunPhase
+import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.device.DeviceFacts
+import io.github.theprismsystem.muninn.device.driverApps
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.Step
@@ -18,6 +20,7 @@ import io.github.theprismsystem.muninn.session.sessionInfo
 import io.github.theprismsystem.muninn.session.startSession
 import io.github.theprismsystem.muninn.session.stockDriverVersion
 import io.github.theprismsystem.muninn.session.toSubmission
+import io.github.theprismsystem.muninn.session.withApp
 import io.github.theprismsystem.muninn.session.withStockVersion
 import io.github.theprismsystem.muninn.submit.Outbox
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +31,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** The version of the setup's player on this Thor, or of its app when the catalog lacks it. */
+private fun DeviceFacts.installedFor(
+    setup: Setup,
+    catalog: Catalog?,
+): String? =
+    catalog
+        ?.withApp(setup.app)
+        ?.players
+        ?.find { it.id == setup.player }
+        ?.let { installedVersion(it.packages) }
 
 /**
  * Runs typed and recorded sessions and the outbox. It builds against the live catalog, never the sample,
@@ -94,22 +108,31 @@ class SessionViewModel(
             SessionAction.Discard -> launch { finish(submit = false) }
             SessionAction.SendNow -> launch(sendLock) { sync() }
             SessionAction.RetryCatalog -> launch { loadCatalog() }
-            SessionAction.ReadDevice, SessionAction.AskClusterTune -> {
-                launch { readDevice(ask = action == SessionAction.AskClusterTune) }
-                // Record asks on every return, and the owner may have played a new game meanwhile.
-                shelf.refresh(again = true)
-                // Outside the session lock: Shizuku can take a second to answer.
-                viewModelScope.launch {
-                    val readiness = recorded.readiness()
-                    mutable.update { it.copy(readiness = readiness).checked() }
-                }
-            }
+            is SessionAction.Read -> read(action)
             is SessionAction.DiscardSent ->
                 launch(sendLock) {
                     val sent = withContext(env.io) { outbox.discard(action.id).let { outbox.all() } }
                     mutable.update { it.copy(sent = sent) }
                 }
             else -> launch { flow(action) }
+        }
+    }
+
+    private fun read(action: SessionAction.Read) {
+        if (action == SessionAction.FindApps) {
+            viewModelScope.launch {
+                val apps = withContext(env.io) { driverApps(env.installed.launchable()) }
+                mutable.update { it.copy(apps = apps) }
+            }
+            return
+        }
+        launch { readDevice(ask = action == SessionAction.AskClusterTune) }
+        // Record asks on every return, and the owner may have played a new game meanwhile.
+        shelf.refresh(again = true)
+        // Outside the session lock: Shizuku can take a second to answer.
+        viewModelScope.launch {
+            val readiness = recorded.readiness()
+            mutable.update { it.copy(readiness = readiness).checked() }
         }
     }
 
@@ -138,24 +161,16 @@ class SessionViewModel(
         }
     }
 
-    private suspend fun installedFor(setup: Setup): String? {
-        val player =
-            state.value.data
-                ?.catalog
-                ?.players
-                ?.find { it.id == setup.player }
-        return player?.let { withContext(env.io) { facts.installedVersion(it.packages) } }
-    }
-
     private suspend fun edit(change: (Setup) -> Setup) {
         val setup = change(state.value.setup)
-        val installed = installedFor(setup)
+        val installed = withContext(env.io) { facts.installedFor(setup, state.value.data?.catalog) }
         mutable.update { it.copy(setup = setup, installedVersion = installed).checked() }
         shelf.refresh()
     }
 
     private suspend fun readDevice(ask: Boolean) {
-        val installed = installedFor(state.value.setup)
+        val now = state.value
+        val installed = withContext(env.io) { facts.installedFor(now.setup, now.data?.catalog) }
         val (temp, battery) = withContext(env.io) { facts.batteryTempC() to facts.batteryPercent() }
         val reading = thor.read(ask)
         mutable.update {
@@ -204,7 +219,7 @@ class SessionViewModel(
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
         if (next != session) withContext(env.io) { store.save(next) }
         mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp, confirmingDiscard = false) }
-        recorded.synced(session, next, action, state.value.data?.catalog)
+        recorded.synced(session, next, action, state.value.catalog)
     }
 
     /** Ends the session: into the outbox and sent when [submit], else thrown away. */

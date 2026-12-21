@@ -32,7 +32,7 @@ interface RunControl {
 /** What the bar over the game and the live panel on the bottom screen show for a run. */
 data class RunView(
     val player: String,
-    /** The catalog id of the player, which the run bar's place is kept under. */
+    /** The player's catalog id, or its package when the catalog lacks it. The run bar's place is kept under it. */
     val playerId: String,
     val driver: String,
     val game: String,
@@ -63,7 +63,7 @@ fun runView(
 ): RunView =
     RunView(
         player = catalog.players.find { it.id == session.info.player }?.name ?: session.info.player,
-        playerId = session.info.player,
+        playerId = session.info.app?.packageName ?: session.info.player,
         driver = session.driverLabel(session.currentIndex(), catalog),
         game = catalog.games.find { it.id == session.info.game }?.title ?: session.info.game,
         targetFps = session.info.targetFps,

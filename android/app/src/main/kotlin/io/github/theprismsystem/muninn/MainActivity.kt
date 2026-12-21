@@ -52,6 +52,7 @@ import io.github.theprismsystem.muninn.data.UrlConnectionFetcher
 import io.github.theprismsystem.muninn.device.AndroidClusterTune
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import io.github.theprismsystem.muninn.device.AndroidDeviceReader
+import io.github.theprismsystem.muninn.device.AndroidInstalledApps
 import io.github.theprismsystem.muninn.device.AndroidSystemSettings
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DebugProperty
@@ -139,6 +140,7 @@ class MainActivity : ComponentActivity() {
                                     SharedPrefsSettings(applicationContext),
                                 ),
                             library = ShellGameLibrary(Recorders.get(applicationContext).shell, Dispatchers.IO),
+                            installed = AndroidInstalledApps(applicationContext),
                         ),
                     // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
                     runs =

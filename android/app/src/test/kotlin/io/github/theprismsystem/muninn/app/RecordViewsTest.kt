@@ -4,6 +4,7 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.Glitches
+import io.github.theprismsystem.muninn.session.OTHER_PLAYER
 import io.github.theprismsystem.muninn.session.RecordedRun
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.SessionInfo
@@ -11,7 +12,10 @@ import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.session.TypedSubmission
+import io.github.theprismsystem.muninn.session.VITA_NEXT
+import io.github.theprismsystem.muninn.session.player
 import io.github.theprismsystem.muninn.session.sampleCatalog
+import io.github.theprismsystem.muninn.session.withApp
 import io.github.theprismsystem.muninn.submit.Sent
 import io.github.theprismsystem.muninn.submit.SentState
 import io.github.theprismsystem.muninn.submit.WaitReason
@@ -100,6 +104,44 @@ class RecordViewsTest {
             stockNote(session(Step.Switch(1))),
         )
         assertEquals("Steps for Eden Duo 1.0.", stepsNote(session(Step.Switch(1)), catalog))
+    }
+
+    @Test
+    fun givesGeneralStepsForAnAppTheCatalogLacks() {
+        val base = session(Step.Switch(0))
+        val request = base.copy(info = base.info.copy(player = OTHER_PLAYER, app = VITA_NEXT))
+        val withApp = catalog.withApp(VITA_NEXT)
+        assertEquals(
+            listOf(
+                "Open the app's settings and find its GPU driver setting.",
+                "Pick the driver there. Add its zip first if it isn't listed.",
+                "Relaunch the game.",
+            ),
+            switchSteps(request, withApp),
+        )
+        assertEquals(
+            "Muninn doesn't know this app's menus, so these steps are general.",
+            stepsNote(request, withApp),
+        )
+        assertEquals("org.example.vita.next", runView(request, withApp).playerId)
+    }
+
+    @Test
+    fun saysWhatAHeldAppSessionWaitsFor() {
+        val request = submission("tears-of-the-kingdom").copy(player = OTHER_PLAYER, app = VITA_NEXT)
+        val row = { sent: TypedSubmission, status: String ->
+            sentRows(listOf(Sent(sent, SentState.Received(status), 0, 0)), catalog, ZoneOffset.UTC).single()
+        }
+        val held = row(request, "held")
+        assertEquals("Held until Vita Next is in the catalog.", held.status)
+        assertEquals("Vita Next · 1 Jan 1970, 00:00", held.detail)
+        assertEquals("Sent. Checked within the hour.", row(request, "pending").status)
+        val listed = VITA_NEXT.copy(packageName = catalog.player("eden-duo").packages.first())
+        assertEquals("Held for the maintainer to check.", row(request.copy(app = listed), "held").status)
+        assertEquals(
+            "Held for review, because it's far from other owners' results.",
+            row(submission("tears-of-the-kingdom"), "held").status,
+        )
     }
 
     @Test

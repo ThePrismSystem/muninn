@@ -24,7 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.doneContext
-import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.data.RunScoreWeights
 import io.github.theprismsystem.muninn.results.SessionSummary
 import io.github.theprismsystem.muninn.results.SummaryRow
 import io.github.theprismsystem.muninn.results.Trend
@@ -58,12 +59,12 @@ private const val FINE = "Fine"
 @Composable
 fun DoneScreen(
     session: Session,
-    data: ResultsData,
+    catalog: Catalog,
+    weights: RunScoreWeights,
     confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
-    val catalog = data.catalog
-    val summary = remember(session, data) { sessionSummary(session, catalog, data.dataset.config.runScoreWeights) }
+    val summary = remember(session, catalog, weights) { sessionSummary(session, catalog, weights) }
     Column {
         TitleRow(stringResource(R.string.session_complete), context = doneContext(session, catalog))
         RecordColumns(

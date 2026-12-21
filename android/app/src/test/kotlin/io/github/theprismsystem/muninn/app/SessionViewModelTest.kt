@@ -3,13 +3,6 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Failure
-import io.github.theprismsystem.muninn.data.FetchResult
-import io.github.theprismsystem.muninn.data.Fetcher
-import io.github.theprismsystem.muninn.data.LiveSource
-import io.github.theprismsystem.muninn.data.fixture
-import io.github.theprismsystem.muninn.device.ClusterTuneAccess
-import io.github.theprismsystem.muninn.device.Reading
-import io.github.theprismsystem.muninn.device.SettingsReader
 import io.github.theprismsystem.muninn.session.ClockCaps
 import io.github.theprismsystem.muninn.session.CpuCap
 import io.github.theprismsystem.muninn.session.CustomDriver
@@ -20,42 +13,23 @@ import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.RecordedSubmission
-import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setting
 import io.github.theprismsystem.muninn.session.SettingChange
-import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.SetupIssue
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.Tuner
-import io.github.theprismsystem.muninn.session.UNREAD_STOCK
 import io.github.theprismsystem.muninn.session.player
 import io.github.theprismsystem.muninn.session.sampleCatalog
 import io.github.theprismsystem.muninn.submit.ApiResult
 import io.github.theprismsystem.muninn.submit.FailingSigner
-import io.github.theprismsystem.muninn.submit.FakeApi
-import io.github.theprismsystem.muninn.submit.Identity
-import io.github.theprismsystem.muninn.submit.MovableClock
-import io.github.theprismsystem.muninn.submit.Outbox
 import io.github.theprismsystem.muninn.submit.Received
 import io.github.theprismsystem.muninn.submit.SentState
-import io.github.theprismsystem.muninn.submit.Signer
-import io.github.theprismsystem.muninn.submit.SoftwareSigner
 import io.github.theprismsystem.muninn.submit.WaitReason
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
-import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -64,82 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SessionViewModelTest {
-    @get:Rule
-    val folder = TemporaryFolder()
-
-    private val dispatcher = StandardTestDispatcher()
-    private val clock = MovableClock()
-    private val facts = FakeDeviceFacts()
-    private val api = FakeApi()
-    private var online = true
-    private var publishedCatalog: (String) -> String = { it }
-    private var signer: Signer = SoftwareSigner()
-    private var net: CoroutineDispatcher = dispatcher
-    private val fetcher =
-        Fetcher { url, _ ->
-            val name = url.substringAfterLast('/')
-            val text = fixture("sample/$name").let { if (name == "catalog.json") publishedCatalog(it) else it }
-            if (online) FetchResult.Fetched(text, null) else FetchResult.Failed("offline")
-        }
-    private val runs = FakeRunControl()
-    private var thor = DeviceSettings()
-    private val asks = mutableListOf<Boolean>()
-    private val reader =
-        SettingsReader { ask ->
-            asks += ask
-            Reading(thor, ClusterTuneAccess.NOT_INSTALLED)
-        }
-    private val k11 = CustomDriver("k11mch1", "v26.1.0")
-    private val ready =
-        Setup(
-            console = "switch",
-            player = "eden-duo",
-            game = "tears-of-the-kingdom",
-            drivers = listOf(UNREAD_STOCK, k11),
-            targetFps = 30.0,
-            performanceMode = PERFORMANCE_MODES.last(),
-            fanSetting = FAN_SETTINGS.first(),
-        )
-
-    @Before
-    fun main() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun reset() = Dispatchers.resetMain()
-
-    private fun settle() = dispatcher.scheduler.advanceUntilIdle()
-
-    private fun dir(name: String) = File(folder.root, name)
-
-    private fun store() = SessionStore(dir("session"))
-
-    private fun model(): SessionViewModel {
-        val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
-        val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
-        val env =
-            SessionEnv(
-                Random(1),
-                { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" },
-                clock,
-                dispatcher,
-                net,
-                settings = reader,
-                library = { emptyList() },
-            )
-        return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
-    }
-
-    private fun SessionViewModel.run(vararg actions: SessionAction) =
-        apply {
-            actions.forEach {
-                act(it)
-                settle()
-            }
-        }
-
-    private fun started() = model().run(SessionAction.Edit { ready }, SessionAction.Start)
-
+internal class SessionViewModelTest : SessionHarness() {
     @Test
     fun opensWithTheLiveCatalogAndTheDetectedThor() {
         val state = model().state.value

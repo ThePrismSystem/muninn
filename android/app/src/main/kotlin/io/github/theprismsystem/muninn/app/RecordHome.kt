@@ -3,6 +3,9 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.formatTime
 import io.github.theprismsystem.muninn.results.playerOf
+import io.github.theprismsystem.muninn.session.RequestedApp
+import io.github.theprismsystem.muninn.session.lists
+import io.github.theprismsystem.muninn.submit.HELD_FOR_REVIEW
 import io.github.theprismsystem.muninn.submit.Sent
 import io.github.theprismsystem.muninn.submit.SentState
 import io.github.theprismsystem.muninn.submit.statusText
@@ -35,6 +38,17 @@ data class SentRow(
     val canDiscard: Boolean,
 )
 
+/** What a held session waits for: its app to join the catalog, or the maintainer. */
+private fun heldText(
+    app: RequestedApp?,
+    catalog: Catalog?,
+): String =
+    when {
+        app == null -> HELD_FOR_REVIEW
+        catalog?.lists(app) == true -> "Held for the maintainer to check."
+        else -> "Held until ${app.name} is in the catalog."
+    }
+
 fun sentRows(
     sent: List<Sent>,
     catalog: Catalog?,
@@ -43,12 +57,12 @@ fun sentRows(
     sent.map { item ->
         val submission = item.submission
         val game = catalog?.games?.find { it.id == submission.game }?.title ?: submission.game
-        val player = catalog?.playerOf(submission.player)?.name ?: submission.player
+        val player = submission.app?.name ?: catalog?.playerOf(submission.player)?.name ?: submission.player
         SentRow(
             id = submission.id,
             game = game,
             detail = "$player · ${formatTime(Instant.ofEpochMilli(item.addedAt), zone)}",
-            status = statusText(item.state),
+            status = statusText(item.state, heldText(submission.app, catalog)),
             canDiscard = item.state is SentState.Failed,
         )
     }

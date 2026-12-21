@@ -1,21 +1,25 @@
 package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.capture.RunPhase
+import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.data.ThorModel
 import io.github.theprismsystem.muninn.device.GameLibrary
+import io.github.theprismsystem.muninn.device.InstalledApps
 import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.device.SettingsReader
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FlowAction
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.NumbersIssue
+import io.github.theprismsystem.muninn.session.RequestedApp
 import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.SettingChange
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.SetupIssue
 import io.github.theprismsystem.muninn.session.setupIssues
+import io.github.theprismsystem.muninn.session.withApp
 import io.github.theprismsystem.muninn.session.withRead
 import io.github.theprismsystem.muninn.submit.Sent
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,6 +38,8 @@ data class SessionEnv(
     val settings: SettingsReader,
     /** Reads the games the owner has run in a player, for the game picker. */
     val library: GameLibrary,
+    /** Lists the installed apps, for one the catalog lacks. */
+    val installed: InstalledApps,
 )
 
 /** The Record screens' state: the live catalog, the Thor, the setup, the session and the outbox. */
@@ -66,7 +72,12 @@ data class SessionState(
     val changes: List<SettingChange> = emptyList(),
     /** The games the setup's player lists as run; null until read. */
     val played: PlayedGames? = null,
-)
+    /** The installed apps that can load a custom driver; null until looked for. */
+    val apps: List<RequestedApp>? = null,
+) {
+    /** The live catalog, with the app being recorded or set up as a player when it lacks it. */
+    val catalog: Catalog? get() = data?.catalog?.withApp(if (session == null) setup.app else session.info.app)
+}
 
 sealed interface SessionAction {
     /** A change to the setup, applied to the setup as it stands when the change runs. */
@@ -111,11 +122,17 @@ sealed interface SessionAction {
 
     data object RetryCatalog : SessionAction
 
+    /** Reads something from the Thor and leaves the session alone. */
+    sealed interface Read : SessionAction
+
     /** Reads the temperature, battery, installed player and the Thor's settings again. */
-    data object ReadDevice : SessionAction
+    data object ReadDevice : Read
 
     /** Reads again, calling ClusterTune even before it has let Muninn in, which opens its prompt. */
-    data object AskClusterTune : SessionAction
+    data object AskClusterTune : Read
+
+    /** Looks through the installed apps for ones that can load a custom driver. */
+    data object FindApps : Read
 
     data class DiscardSent(
         val id: String,
@@ -142,7 +159,7 @@ internal fun SessionState.checked(): SessionState {
             setupEntry == Entry.RECORDED && readiness != RecordReadiness.READY
         }
     val chosen = setup.withRead(thor?.settings)
-    return copy(issues = setupIssues(chosen, data?.catalog, model, installedVersion) + listOfNotNull(capture))
+    return copy(issues = setupIssues(chosen, catalog, model, installedVersion) + listOfNotNull(capture))
 }
 
 /** The flow's own action for one of the owner's, with the temperature read now. */

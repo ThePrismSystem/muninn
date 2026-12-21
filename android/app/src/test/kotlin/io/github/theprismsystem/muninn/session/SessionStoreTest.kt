@@ -41,6 +41,13 @@ class SessionStoreTest {
     }
 
     @Test
+    fun keepsTheAppOfASessionOutsideTheCatalog() {
+        val request = session.copy(info = session.info.copy(player = OTHER_PLAYER, app = VITA_NEXT))
+        SessionStore(folder.root).save(request)
+        assertEquals(request, SessionStore(folder.root).load())
+    }
+
+    @Test
     fun dropsAFileItCantRead() {
         val store = SessionStore(folder.root)
         store.save(session)

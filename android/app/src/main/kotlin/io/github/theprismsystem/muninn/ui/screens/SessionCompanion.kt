@@ -113,7 +113,7 @@ fun SessionCompanion(
     modifier: Modifier = Modifier,
 ) {
     val session = state.session
-    val catalog = state.data?.catalog
+    val catalog = state.catalog
     when {
         session != null && catalog != null -> LiveSplits(session, catalog, state.tempC, modifier)
         state.setupOpen -> BeforeYouStart(state, catalog, modifier)
