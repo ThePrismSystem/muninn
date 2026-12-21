@@ -33,7 +33,9 @@ import io.github.theprismsystem.muninn.app.withDriverPackages
 import io.github.theprismsystem.muninn.app.withSceneBenchmark
 import io.github.theprismsystem.muninn.bench.contract.PackageRef
 import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.BenchmarkPlan
 import io.github.theprismsystem.muninn.benchmark.BenchmarkState
+import io.github.theprismsystem.muninn.benchmark.benchmarkPlan
 import io.github.theprismsystem.muninn.benchmark.newestPackages
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.device.AppReport
@@ -72,7 +74,8 @@ class BenchTools(
     val status: StateFlow<BenchStatus>,
     val check: (List<PackageRef>) -> Unit,
     val benchmark: StateFlow<BenchmarkState>,
-    val startBenchmark: () -> Unit,
+    /** Starts a run of the plan Debug info shows, made from Record's setup. */
+    val startBenchmark: (BenchmarkPlan) -> Unit,
     val stopBenchmark: () -> Unit,
     /** Android lets Muninn start each visit from behind it only with this permission. */
     val canDrawOverApps: () -> Boolean,
@@ -105,11 +108,14 @@ fun DebugScreen(
             ?.benchmark
             ?.collectAsStateWithLifecycle()
             ?.value
+    // The benchmark draws the way the player picked in Record would, for its game.
+    val plan =
+        remember(sessions.setup, sessions.data?.catalog) { benchmarkPlan(sessions.setup, sessions.data?.catalog) }
     val sections =
-        remember(read, bench, benchmark, state, sessions) {
+        remember(read, bench, benchmark, state, sessions, plan) {
             read?.let { (device, capture) ->
                 val report = withDriverPackages(debugSections(tools.build, device, state, sessions, capture), bench)
-                withSceneBenchmark(report, tools.bench?.let { benchmarkLines(benchmark, it.canDrawOverApps()) })
+                withSceneBenchmark(report, tools.bench?.let { benchmarkLines(benchmark, it.canDrawOverApps(), plan) })
             }
         }
     // The packages come from the live catalog, the one Record runs on.
@@ -125,7 +131,7 @@ fun DebugScreen(
         benchmarkRunning = benchmark?.running == true,
         onBenchmark =
             tools.bench?.let { bench ->
-                { if (benchmark?.running == true) bench.stopBenchmark() else bench.startBenchmark() }
+                { if (benchmark?.running == true) bench.stopBenchmark() else bench.startBenchmark(plan) }
             },
     )
 }

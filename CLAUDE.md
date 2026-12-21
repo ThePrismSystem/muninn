@@ -110,10 +110,40 @@ Benchmark runs the phone's own driver, every package that loaded in the last che
 phone's own driver again, and the Scene benchmark section follows each visit. Muninn needs
 Android's permission to draw over other apps to start each visit from the background.
 
+Player profiles are in `profile/`. A profile reads one player's source at one commit and
+describes how it draws as work descriptions, in Muninn's own words and with none of the player's
+code. Peanuts Native's is the first. `PeanutsDriver` reads each driver as Peanuts sees it, from
+what Check drivers learned, and `PeanutsProfile` turns that into the frame Peanuts draws: dynamic
+rendering in GENERAL layouts, translated shaders, pipelines linked from libraries and rebuilt on
+background threads, dynamic state, push descriptors or a set per draw, an update-after-bind
+texture set, occlusion queries, a timeline, a recording thread and a present copy.
+`PeanutsGames` holds Peanuts' per-game rows that change how it draws on the Thor, read from each
+game's `game.tsv`. A row that suggests Turnip becomes a note, since the owner picks the drivers.
+Benchmark draws the profile for the player and game picked in Record, and the plain frame when
+no player is picked or the picked one has no profile. The Scene benchmark section shows a
+Profile line (the player's release, the commit the profile was written from, and "not checked
+yet" until the maintainer has compared its results with recorded sessions), a Game line and any
+Note. In debug builds, `adb push` a `bench-work.json` holding a JSON object of work description
+fields into Muninn's `files` folder under `/sdcard/Android/data`. Every visit then takes those
+fields in place of the profile's, and the Work override line names the file.
+
+In the renderer, `pass_target.cpp` begins and ends each pass with a render pass or with dynamic
+rendering, `shader_shape.h` and `shaders.cpp` size and seed the translated shaders,
+`pipeline_bank.cpp` builds pipelines from libraries and on background threads,
+`draw_recorder.cpp` and `state_filter.h` set each draw's dynamic state, `geometry.cpp` records
+the G-buffer draws with their descriptors and queries, and `submission.cpp` submits on fences or
+a timeline, from a recording thread, and presents from a present thread.
+
 On the emulator, gfxstream decodes the scene's ASTC textures with SwiftShader, so loading takes
-over a minute. That's longer than the renderer's 60-second upload wait and `SceneRun`'s
-90-second wait for each signal, so raise both locally to try a visit there, and expect about
-1 fps. `scripts/validation-layer.sh` copies Khronos's Vulkan validation layer into Muninn
+over a minute. That's longer than the renderer's waits (`kWaitNs` in `renderer.cpp`) and
+`SceneRun`'s 90-second wait for each signal, so raise both locally to try a visit there, and
+expect about 1 fps. gfxstream reports Vulkan 1.3 but offers no dynamic rendering,
+synchronization2, push descriptors, dynamic vertex input or pipeline libraries. Its dynamic state
+draws nothing, its timeline waits can return before the value is reached, and a texture set at
+its own limit takes 1.2 GB on the host. The last two crash the emulator. So the Peanuts profile
+runs there only with an override such as
+`{"renderApi":"RENDER_PASS","generalLayouts":false,"postPasses":0,"barriersPerFrame":0,"bindlessTextureSlots":4096,"sync":"FENCE","dynamicState":false,"resetDepthStencilPerPass":false,"presentCopy":false,"width":640,"height":360,"pipelines":8,"basePipelines":4,"shaderKilobytesMax":20,"geometryPasses":2}`,
+and the parts it turns off are checked on the Thor. `scripts/validation-layer.sh` copies Khronos's Vulkan validation layer into Muninn
 Bench's debug build; the layer stays out of git. With `adb shell setprop
 debug.muninn.validation 1`, visits on the phone's own driver run with it and log its messages
 under the `MuninnBench` tag.

@@ -7,8 +7,10 @@
 #include <cmath>
 #include <cstring>
 
+#include "frame_plan.h"
 #include "gpu_time.h"
 #include "renderer_state.h"
+#include "shaders.h"
 
 using namespace render;
 
@@ -35,7 +37,6 @@ constexpr float kSunStrength = 3.0f;
 // Sizes as fractions of the scene's diagonal, so they hold whatever units the scene uses.
 constexpr float kParticleSize = 0.002f;
 constexpr float kShadowOffset = 0.0005f;
-constexpr size_t kWorkInts = 10;
 
 bool validationWanted() {
     char value[PROP_VALUE_MAX] = {};
@@ -46,6 +47,11 @@ bool validationWanted() {
 VKAPI_ATTR VkBool32 VKAPI_CALL logValidation(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
                                              VkDebugUtilsMessageTypeFlagsEXT,
                                              const VkDebugUtilsMessengerCallbackDataEXT *data, void *) {
+    // The timeline probe sets an event on the host while a submitted command buffer waits for it, as
+    // the player's own probe does; nothing else here uses events.
+    for (const char *probe : {"VUID-vkCmdWaitEvents-srcStageMask-01158", "VUID-vkSetEvent-event-09543"})
+        if (data->pMessageIdName != nullptr && std::strcmp(data->pMessageIdName, probe) == 0)
+            return VK_FALSE;
     int priority = severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT     ? ANDROID_LOG_ERROR
                    : severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT ? ANDROID_LOG_WARN
                                                                                  : ANDROID_LOG_INFO;
@@ -86,8 +92,16 @@ VkAttachmentDescription attachment(VkFormat format, VkAttachmentLoadOp load, VkI
 } // namespace render
 
 Renderer::State::~State() {
+    // A recording job still building pipelines skips them from here, so it ends soon.
+    if (bank)
+        bank->stop();
+    // The threads first: they finish what's queued, and nothing may use the queue during the wait. The
+    // host's timeline thread stays until the GPU is idle, since a copy can wait for a value it signals.
+    recordingWorker.reset();
+    presentWorker.reset();
     if (device != VK_NULL_HANDLE)
         vk.vkDeviceWaitIdle(device);
+    submission.reset();
     for (auto it = cleanup.rbegin(); it != cleanup.rend(); ++it)
         (*it)();
 }
@@ -96,8 +110,45 @@ void Renderer::State::readScene(const SceneInput &scene) {
     const std::vector<int32_t> &ints = scene.ints;
     if (ints.size() < kWorkInts + 3)
         throw Failure{"the scene came without its work"};
-    work = Work{ints[0], ints[1], ints[2], ints[3], ints[4], ints[5], ints[6], ints[7], ints[8], ints[9]};
-    size_t at = kWorkInts;
+    size_t at = 0;
+    for (int *field : {&work.width,
+                       &work.height,
+                       &work.presentMode,
+                       &work.swapchainImages,
+                       &work.framesInFlight,
+                       &work.geometryPasses,
+                       &work.pipelines,
+                       &work.shaderSteps,
+                       &work.uniformBytes,
+                       &work.submits,
+                       &work.renderApi,
+                       &work.generalLayouts,
+                       &work.postPasses,
+                       &work.barriers,
+                       &work.descriptors,
+                       &work.descriptorLock,
+                       &work.bindlessSlots,
+                       &work.dynamicState,
+                       &work.dynamicStateFilter,
+                       &work.vertexInput,
+                       &work.vertexLayouts,
+                       &work.resetDepthStencil,
+                       &work.depthPrepass,
+                       &work.depthOnlyBlend,
+                       &work.pipelineLibraries,
+                       &work.backgroundThreads,
+                       &work.compileSlots,
+                       &work.prewarmThreads,
+                       &work.basePipelines,
+                       &work.occlusionQueries,
+                       &work.sync,
+                       &work.recordingThread,
+                       &work.presentCopy,
+                       &work.presentWaitsWithHostTimeline,
+                       &work.shaderShape,
+                       &work.shaderKilobytesMin,
+                       &work.shaderKilobytesMax})
+        *field = ints[at++];
     int meshCount = ints[at++];
     int drawCount = ints[at++];
     int textureCount = ints[at++];
@@ -207,54 +258,7 @@ void Renderer::State::createInstance(const DriverPaths &paths) {
         throw Failure{"the driver has no ASTC textures"};
     vk.vkGetPhysicalDeviceProperties(gpu, &properties);
     vk.vkGetPhysicalDeviceMemoryProperties(gpu, &memory);
-}
-
-void Renderer::State::createDevice(ANativeWindow *window) {
-    VkAndroidSurfaceCreateInfoKHR surfaceInfo{VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR};
-    surfaceInfo.window = window;
-    check(vk.vkCreateAndroidSurfaceKHR(instance, &surfaceInfo, nullptr, &surface), "vkCreateAndroidSurfaceKHR");
-    cleanup.push_back([this] { vk.vkDestroySurfaceKHR(instance, surface, nullptr); });
-    VkBool32 presents = VK_FALSE;
-    vk.vkGetPhysicalDeviceSurfaceSupportKHR(gpu, family, surface, &presents);
-    if (!presents)
-        throw Failure{"the driver's graphics queue can't show the window"};
-
-    VkFormatProperties format{};
-    vk.vkGetPhysicalDeviceFormatProperties(gpu, kTextureFormat, &format);
-    if (!(format.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))
-        throw Failure{"the driver has no ASTC textures"};
-    // The lighting pass samples the depth buffer and the shadow map.
-    constexpr VkFormatFeatureFlags depthFeatures =
-        VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
-    vk.vkGetPhysicalDeviceFormatProperties(gpu, kDepthFormat, &format);
-    if ((format.optimalTilingFeatures & depthFeatures) != depthFeatures)
-        throw Failure{"the driver has no 32-bit depth buffer it can sample"};
-
-    float priority = 1.0f;
-    VkDeviceQueueCreateInfo queueInfo{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
-    queueInfo.queueFamilyIndex = family;
-    queueInfo.queueCount = 1;
-    queueInfo.pQueuePriorities = &priority;
-    VkPhysicalDeviceFeatures features{};
-    features.textureCompressionASTC_LDR = VK_TRUE;
-    const char *swapchainExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
-    VkDeviceCreateInfo info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
-    info.queueCreateInfoCount = 1;
-    info.pQueueCreateInfos = &queueInfo;
-    info.enabledExtensionCount = 1;
-    info.ppEnabledExtensionNames = &swapchainExtension;
-    info.pEnabledFeatures = &features;
-    check(vk.vkCreateDevice(gpu, &info, nullptr, &device), "vkCreateDevice");
-    vk.vkDestroyDevice = reinterpret_cast<PFN_vkDestroyDevice>(vk.vkGetDeviceProcAddr(device, "vkDestroyDevice"));
-    if (vk.vkDestroyDevice == nullptr)
-        throw Failure{"the driver has no vkDestroyDevice"};
-    cleanup.push_back([this] { vk.vkDestroyDevice(device, nullptr); });
-    vk.loadDevice(device);
-    vk.vkGetDeviceQueue(device, family, 0, &queue);
-
-    if (static_cast<uint32_t>(work.uniformBytes) > properties.limits.maxUniformBufferRange)
-        throw Failure{"the driver's uniform buffers hold at most " +
-                      std::to_string(properties.limits.maxUniformBufferRange) + " bytes"};
+    apiVersion = std::min(app.apiVersion, properties.apiVersion);
 }
 
 void Renderer::State::createSwapchain(ANativeWindow *window) {
@@ -314,6 +318,17 @@ void Renderer::State::createSwapchain(ANativeWindow *window) {
     info.imageExtent = swapExtent;
     info.imageArrayLayers = 1;
     info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    if (work.presentCopy != 0) {
+        // The present thread copies each frame in with a blit.
+        if (!(caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT))
+            throw Failure{"the window's images can't be copied into"};
+        VkFormatProperties blit{};
+        vk.vkGetPhysicalDeviceFormatProperties(gpu, swapFormat, &blit);
+        constexpr VkFormatFeatureFlags blits = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+        if ((blit.optimalTilingFeatures & blits) != blits)
+            throw Failure{"the driver can't blit the window's format"};
+        info.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    }
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.preTransform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
                             ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR
@@ -325,7 +340,7 @@ void Renderer::State::createSwapchain(ANativeWindow *window) {
     cleanup.push_back([this] { vk.vkDestroySwapchainKHR(device, swapchain, nullptr); });
 
     vk.vkGetSwapchainImagesKHR(device, swapchain, &count, nullptr);
-    std::vector<VkImage> swapImages(count);
+    swapImages.resize(count);
     vk.vkGetSwapchainImagesKHR(device, swapchain, &count, swapImages.data());
     for (VkImage image : swapImages) {
         VkImageViewCreateInfo viewInfo{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
@@ -495,7 +510,7 @@ void Renderer::State::uploadScene(const SceneInput &scene) {
         vk.vkCmdCopyBufferToImage(commands, staging.buffer, textures[i].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                   static_cast<uint32_t>(copies.size()), copies.data());
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        barrier.newLayout = readLayout(false);
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0,
@@ -752,9 +767,9 @@ VkPipeline Renderer::State::graphicsPipeline(const PipelineSpec &spec) {
     blend.attachmentCount = spec.colorAttachments;
     blend.pAttachments = blends.data();
     VkDynamicState dynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-    VkPipelineDynamicStateCreateInfo dynamic{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
-    dynamic.dynamicStateCount = 2;
-    dynamic.pDynamicStates = dynamicStates;
+    VkPipelineDynamicStateCreateInfo dynamicInfo{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
+    dynamicInfo.dynamicStateCount = 2;
+    dynamicInfo.pDynamicStates = dynamicStates;
     VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
     info.stageCount = spec.fragment != VK_NULL_HANDLE ? 2 : 1;
     info.pStages = stages;
@@ -765,9 +780,17 @@ VkPipeline Renderer::State::graphicsPipeline(const PipelineSpec &spec) {
     info.pMultisampleState = &multisample;
     info.pDepthStencilState = &depthState;
     info.pColorBlendState = &blend;
-    info.pDynamicState = &dynamic;
+    info.pDynamicState = &dynamicInfo;
     info.layout = spec.layout;
     info.renderPass = spec.renderPass;
+    VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
+    if (dynamic()) {
+        rendering.colorAttachmentCount = static_cast<uint32_t>(spec.colorFormats.size());
+        rendering.pColorAttachmentFormats = spec.colorFormats.data();
+        rendering.depthAttachmentFormat = spec.depthFormat;
+        info.pNext = &rendering;
+        info.renderPass = VK_NULL_HANDLE;
+    }
     VkPipeline pipeline = VK_NULL_HANDLE;
     // No pipeline cache: each pipeline compiles as a player's first sight of a shader does.
     check(vk.vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &pipeline),
@@ -783,17 +806,18 @@ void Renderer::State::createDescriptors() {
         setLayout({{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr}});
 
     // Per frame slot: the scene's, lighting's and particles' sets. Then one per texture, one per
-    // bloom pass and the final pass's.
+    // bloom pass, one per image the post chain reads and the final pass's.
     auto slotCount = static_cast<uint32_t>(work.framesInFlight);
     auto textureCount = static_cast<uint32_t>(textures.size());
     auto bloomPasses = static_cast<uint32_t>(2 * kBloomLevels - 1);
+    constexpr uint32_t postSources = 3;
     VkDescriptorPoolSize sizes[] = {
         {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, slotCount},
         {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 3 * slotCount},
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, textureCount + 4 * slotCount + bloomPasses + 2},
+        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, textureCount + 4 * slotCount + bloomPasses + postSources + 3},
     };
     VkDescriptorPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    poolInfo.maxSets = 3 * slotCount + textureCount + bloomPasses + 1;
+    poolInfo.maxSets = 3 * slotCount + textureCount + bloomPasses + postSources + 1;
     poolInfo.poolSizeCount = 3;
     poolInfo.pPoolSizes = sizes;
     check(vk.vkCreateDescriptorPool(device, &poolInfo, nullptr, &descriptorPool), "vkCreateDescriptorPool");
@@ -801,7 +825,7 @@ void Renderer::State::createDescriptors() {
 
     for (const Image &texture : textures) {
         VkDescriptorSet set = allocateSet(materialLayout);
-        writeImage(set, 0, texture.view, repeatSampler);
+        writeImage(set, 0, texture.view, repeatSampler, readLayout(false));
         materialSets.push_back(set);
     }
 
@@ -810,9 +834,14 @@ void Renderer::State::createDescriptors() {
     drawStride = (static_cast<VkDeviceSize>(work.uniformBytes) + alignment - 1) / alignment * alignment;
     VkDeviceSize slotBytes = drawStride * std::max<size_t>(draws.size(), 1);
     drawUniforms = createBuffer(slotBytes * slotCount, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true);
-    for (const auto &transform : transforms) {
+    for (size_t mesh = 0; mesh < transforms.size(); ++mesh) {
         std::vector<uint8_t> block(static_cast<size_t>(work.uniformBytes), 0);
-        std::memcpy(block.data(), transform.data(), kModelBytes);
+        std::memcpy(block.data(), transforms[mesh].data(), kModelBytes);
+        // The translated shaders take the texture's index from the block, after the matrix.
+        if (work.shaderShape == kTranslatedShaders) {
+            auto texture = static_cast<float>(meshTextures[mesh]);
+            std::memcpy(block.data() + kModelBytes, &texture, sizeof texture);
+        }
         drawBlocks.push_back(block);
     }
 
@@ -830,41 +859,72 @@ void Renderer::State::createDescriptors() {
 }
 
 void Renderer::State::createGbufferPipelines() {
-    gbufferVert = shader(kGbufferVert, sizeof kGbufferVert);
-    gbufferFrag = shader(kGbufferFrag, sizeof kGbufferFrag);
     fullscreenVert = shader(kFullscreenVert, sizeof kFullscreenVert);
     gbufferLayout = pipelineLayout({sceneLayout, materialLayout}, 0, 0);
-    materialPipelines.assign(static_cast<size_t>(work.pipelines), VK_NULL_HANDLE);
+    BankSettings settings;
+    settings.libraries = work.pipelineLibraries != 0;
+    settings.backgroundThreads = work.backgroundThreads;
+    settings.compileSlots = work.compileSlots;
+    settings.prewarmThreads = work.prewarmThreads;
+    bank = std::make_unique<PipelineBank>(vk, device, settings,
+                                          [this](const PipelineKey &key) { return describePipeline(key); });
+    // Before the layouts it builds with are destroyed.
+    cleanup.push_back([this] { bank.reset(); });
+    // The base set: a driver with prewarm threads compiles it during the warm-up, one without on
+    // first need.
+    bank->prewarm(keysUpTo(work.basePipelines));
 }
 
-VkPipeline Renderer::State::createMaterialPipeline(int index) {
-    VkSpecializationMapEntry entries[2] = {{0, 0, sizeof(int32_t)}, {1, sizeof(int32_t), sizeof(int32_t)}};
-    int32_t constants[2] = {index, work.shaderSteps};
-    VkSpecializationInfo specialization{2, entries, sizeof constants, constants};
-    VkVertexInputBindingDescription binding{0, static_cast<uint32_t>(kVertexBytes), VK_VERTEX_INPUT_RATE_VERTEX};
-    VkVertexInputAttributeDescription attributes[] = {
-        {0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
-        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12},
-        {2, 0, VK_FORMAT_R32G32_SFLOAT, 24},
-    };
-    VkPipelineVertexInputStateCreateInfo input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-    input.vertexBindingDescriptionCount = 1;
-    input.pVertexBindingDescriptions = &binding;
-    input.vertexAttributeDescriptionCount = 3;
-    input.pVertexAttributeDescriptions = attributes;
-    PipelineSpec spec;
-    spec.vertex = gbufferVert;
-    spec.fragment = gbufferFrag;
-    spec.specialization = &specialization;
-    spec.input = &input;
-    spec.colorAttachments = 2;
-    spec.depthTest = true;
-    spec.depthWrite = true;
-    spec.layout = gbufferLayout;
-    spec.renderPass = gbufferPasses[1][0];
-    VkPipeline pipeline = graphicsPipeline(spec);
-    built += 1;
-    return pipeline;
+namespace {
+
+template <typename T>
+void constant(std::vector<VkSpecializationMapEntry> &entries, std::vector<uint8_t> &data, uint32_t id, T value) {
+    entries.push_back({id, static_cast<uint32_t>(data.size()), sizeof(T)});
+    const auto *bytes = reinterpret_cast<const uint8_t *>(&value);
+    data.insert(data.end(), bytes, bytes + sizeof(T));
+}
+
+} // namespace
+
+PipelineDescription Renderer::State::describePipeline(const PipelineKey &key) const {
+    PipelineDescription d;
+    int material = key.material;
+    if (work.shaderShape == kTranslatedShaders) {
+        int kilobytes = moduleKilobytes(material, work.shaderKilobytesMin, work.shaderKilobytesMax);
+        // One vertex module per material, so its prepass and its G-buffer draw compute the same
+        // depth; a fragment module per material and variant, so every pipeline's differs.
+        d.vertexCode = withSeed(translatedModule(Stage::Vertex, kilobytes), seedFor(material));
+        Stage fragmentStage = key.variant == 0 ? Stage::Fragment : Stage::DepthFragment;
+        d.fragmentCode = withSeed(translatedModule(fragmentStage, kilobytes), seedFor(material, key.variant));
+        auto drawVec4s = static_cast<int32_t>(work.uniformBytes / 16);
+        constant<VkBool32>(d.vertexEntries, d.vertexConstants, 0, VK_TRUE);
+        constant<int32_t>(d.vertexEntries, d.vertexConstants, 2, drawVec4s);
+        // Even materials always pass the alpha test, odd ones test greater or equal against 0.
+        constexpr uint32_t always = 7, greaterOrEqual = 6;
+        constant<uint32_t>(d.fragmentEntries, d.fragmentConstants, 1, material % 2 == 0 ? always : greaterOrEqual);
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 2, drawVec4s);
+        d.layout = translatedLayout;
+    } else {
+        d.vertexCode.assign(std::begin(kGbufferVert), std::end(kGbufferVert));
+        d.fragmentCode.assign(std::begin(kGbufferFrag), std::end(kGbufferFrag));
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 0, material);
+        constant<int32_t>(d.fragmentEntries, d.fragmentConstants, 1, work.shaderSteps);
+        d.layout = gbufferLayout;
+    }
+    const VertexLayout &layout = layouts[key.layout];
+    d.bindings = layout.bindings;
+    d.attributes = layout.attributes;
+    d.dynamicStates = recorder->dynamicStates();
+    // The prepass lays down depth; the G-buffer draws after it test equal and leave depth alone.
+    bool prepass = key.variant == 1;
+    d.depthWrite = prepass || !work.depthPrepass;
+    d.depthCompare = !prepass && work.depthPrepass ? VK_COMPARE_OP_EQUAL : VK_COMPARE_OP_LESS_OR_EQUAL;
+    if (prepass)
+        d.color = work.depthOnlyBlend ? PipelineDescription::Color::BlendedAway : PipelineDescription::Color::Masked;
+    d.renderPass = dynamic() ? VK_NULL_HANDLE : gbufferPasses[1][0];
+    d.colorFormats = {kAlbedoFormat, kNormalFormat};
+    d.depthFormat = kDepthFormat;
+    return d;
 }
 
 void Renderer::State::createSlots() {
@@ -911,73 +971,28 @@ void Renderer::State::createSlots() {
 }
 
 int Renderer::State::passCount() const {
-    // The shadow map, the G-buffer, lighting, particles, bloom, then tone mapping and the HUD.
-    return 1 + work.geometryPasses + 1 + 1 + (2 * kBloomLevels - 1) + 1;
+    // The shadow map, the G-buffer, lighting, particles, bloom, the post chain, then tone mapping
+    // and the HUD.
+    return 1 + work.geometryPasses + 1 + 1 + (2 * kBloomLevels - 1) + work.postPasses + 1;
 }
 
-std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse, uint32_t &image) {
+std::vector<Pass> Renderer::State::framePasses(int pipelinesInUse) {
     std::vector<Pass> passes;
     passes.push_back({false, [this](VkCommandBuffer commands) { recordShadow(commands); }});
     for (int pass = 0; pass < work.geometryPasses; ++pass)
-        passes.push_back({false, [this, pass, pipelinesInUse](VkCommandBuffer commands) {
-                              recordGbuffer(commands, pass, pipelinesInUse);
-                          }});
+        passes.push_back(
+            {false,
+             [this, pass, pipelinesInUse](VkCommandBuffer commands) { recordGbuffer(commands, pass, pipelinesInUse); },
+             true});
     passes.push_back({false, [this](VkCommandBuffer commands) { recordLighting(commands); }});
     passes.push_back({false, [this](VkCommandBuffer commands) { recordParticles(commands); }});
     for (int pass = 0; pass < 2 * kBloomLevels - 1; ++pass)
         passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordBloom(commands, pass); }});
-    passes.push_back({true, [this, &image](VkCommandBuffer commands) { recordFinal(commands, image); }});
+    for (int pass = 0; pass < work.postPasses; ++pass)
+        passes.push_back({false, [this, pass](VkCommandBuffer commands) { recordPost(commands, pass); }});
+    // With presentCopy the final pass draws the slot's own image, and the present thread shows it.
+    passes.push_back({work.presentCopy == 0, [this](VkCommandBuffer commands) { recordFinal(commands); }});
     return passes;
-}
-
-void Renderer::State::recordGbuffer(VkCommandBuffer commands, int pass, int pipelinesInUse) {
-    size_t drawCount = draws.size();
-    auto passes = static_cast<size_t>(work.geometryPasses);
-    size_t first = drawCount * static_cast<size_t>(pass) / passes;
-    size_t end = drawCount * static_cast<size_t>(pass + 1) / passes;
-    bool clears = pass == 0;
-    bool last = pass == work.geometryPasses - 1;
-    VkClearValue clearValues[3] = {};
-    clearValues[1].color = {{0.5f, 0.5f, 0.5f, 1.0f}};
-    clearValues[2].depthStencil = {1.0f, 0};
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = gbufferPasses[clears ? 1 : 0][last ? 1 : 0];
-    begin.framebuffer = gbufferFramebuffer;
-    begin.renderArea.extent = {static_cast<uint32_t>(work.width), static_cast<uint32_t>(work.height)};
-    begin.clearValueCount = clears ? 3 : 0;
-    begin.pClearValues = clears ? clearValues : nullptr;
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
-    VkViewport view{0.0f, 0.0f, static_cast<float>(work.width), static_cast<float>(work.height), 0.0f, 1.0f};
-    vk.vkCmdSetViewport(commands, 0, 1, &view);
-    vk.vkCmdSetScissor(commands, 0, 1, &begin.renderArea);
-    VkDeviceSize zero = 0;
-    vk.vkCmdBindVertexBuffers(commands, 0, 1, &vertices.buffer, &zero);
-    vk.vkCmdBindIndexBuffer(commands, indices.buffer, 0, VK_INDEX_TYPE_UINT32);
-
-    Slot &slot = slots[frameIndex % slots.size()];
-    VkPipeline bound = VK_NULL_HANDLE;
-    int boundTexture = -1;
-    for (size_t d = first; d < end; ++d) {
-        auto index = static_cast<size_t>(static_cast<int>(d) % pipelinesInUse);
-        if (materialPipelines[index] == VK_NULL_HANDLE)
-            materialPipelines[index] = createMaterialPipeline(static_cast<int>(index));
-        if (materialPipelines[index] != bound) {
-            bound = materialPipelines[index];
-            vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, bound);
-        }
-        const DrawInfo &draw = draws[d];
-        int texture = meshTextures[draw.mesh];
-        if (texture != boundTexture) {
-            boundTexture = texture;
-            vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, gbufferLayout, 1, 1,
-                                       &materialSets[static_cast<size_t>(texture)], 0, nullptr);
-        }
-        auto offset = static_cast<uint32_t>(drawStride * d);
-        vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, gbufferLayout, 0, 1, &slot.sceneSet, 1,
-                                   &offset);
-        vk.vkCmdDrawIndexed(commands, draw.indexCount, 1, draw.firstIndex, draw.vertexOffset, 0);
-    }
-    vk.vkCmdEndRenderPass(commands);
 }
 
 void Renderer::State::writeFrameUniforms(Slot &slot, const float *pose, float seconds) {
@@ -1008,31 +1023,305 @@ Renderer::Renderer(ANativeWindow *window, const DriverPaths &paths, const SceneI
     s.readScene(scene);
     s.createInstance(paths);
     s.createDevice(window);
+    // Before anything else loads the CPU, so the probe times the driver alone.
+    s.chooseSync();
     s.createSwapchain(window);
     s.uploadScene(scene);
     s.createTargets();
-    s.createGbufferPasses();
-    s.createFramePasses();
+    if (s.dynamic()) {
+        s.moveTargetsToGeneral();
+    } else {
+        s.createGbufferPasses();
+        s.createFramePasses();
+    }
     s.createDescriptors();
+    s.createGeometry();
     s.createGbufferPipelines();
     s.createFramePipelines();
     s.createSlots();
+    s.createSubmission();
+    s.barrierPlan = barriersAtBoundaries(s.passCount(), s.work.barriers, s.dynamic());
 }
 
 Renderer::~Renderer() = default;
 
 const std::string &Renderer::propertiesJson() const { return state->json; }
 
-int Renderer::pipelinesBuilt() const { return state->built; }
+int Renderer::pipelinesBuilt() const { return state->bank->built(); }
 
-int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
+std::vector<PipelineKey> Renderer::State::keysUpTo(int materials) const {
+    std::vector<PipelineKey> keys;
+    int layoutCount = work.vertexInput == kDynamicVertexInput ? 1 : work.vertexLayouts;
+    int variantCount = work.depthPrepass ? 2 : 1;
+    for (int material = 0; material < materials; ++material)
+        for (int layout = 0; layout < layoutCount; ++layout)
+            for (int variant = 0; variant < variantCount; ++variant)
+                keys.push_back(
+                    {static_cast<uint16_t>(material), static_cast<uint8_t>(layout), static_cast<uint8_t>(variant)});
+    return keys;
+}
+
+void Renderer::buildPipelines() {
     State &s = *state;
-    auto slotIndex = static_cast<uint32_t>(s.frameIndex % s.slots.size());
-    Slot &slot = s.slots[slotIndex];
-    VkResult waited = s.vk.vkWaitForFences(s.device, 1, &slot.fence, VK_TRUE, kWaitNs);
+    int before = s.bank->built();
+    for (const PipelineKey &key : s.keysUpTo(s.work.pipelines))
+        s.bank->get(key, true);
+    __android_log_print(ANDROID_LOG_INFO, kTag, "built %d pipelines between the passes, %d in all",
+                        s.bank->built() - before, s.bank->built());
+}
+
+void Renderer::State::chooseSync() {
+    if (work.sync == kTimelineSync)
+        syncMode = SyncMode::Timeline;
+    if (work.sync != kProbedTimelineSync)
+        return;
+    bool waits = fenceQueryWaits(vk, device, queue, family);
+    syncMode = waits ? SyncMode::HostTimeline : SyncMode::Timeline;
+    __android_log_print(ANDROID_LOG_INFO, kTag, "%s",
+                        waits ? "the fence query waits for the GPU, so the host signals the timeline"
+                              : "the fence query doesn't wait, so the GPU signals the timeline");
+}
+
+void Renderer::State::createSubmission() {
+    submission = std::make_unique<Submission>(vk, device, queue, syncMode);
+    if (work.recordingThread != 0)
+        recordingWorker = std::make_unique<Worker>("muninn-record");
+    if (work.presentCopy == 0)
+        return;
+    presentWorker = std::make_unique<Worker>("muninn-present");
+    for (Slot &slot : slots) {
+        VkCommandPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+        poolInfo.queueFamilyIndex = family;
+        check(vk.vkCreateCommandPool(device, &poolInfo, nullptr, &slot.copyPool), "vkCreateCommandPool");
+        VkCommandPool pool = slot.copyPool;
+        cleanup.push_back([this, pool] { vk.vkDestroyCommandPool(device, pool, nullptr); });
+        VkCommandBufferAllocateInfo allocation{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+        allocation.commandPool = slot.copyPool;
+        allocation.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+        allocation.commandBufferCount = 1;
+        check(vk.vkAllocateCommandBuffers(device, &allocation, &slot.copyCommands), "vkAllocateCommandBuffers");
+        VkFenceCreateInfo fenceInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        check(vk.vkCreateFence(device, &fenceInfo, nullptr, &slot.copyFence), "vkCreateFence");
+        VkFence fence = slot.copyFence;
+        cleanup.push_back([this, fence] { vk.vkDestroyFence(device, fence, nullptr); });
+    }
+}
+
+void Renderer::State::rethrowThreads() {
+    for (Worker *worker : {recordingWorker.get(), presentWorker.get()})
+        if (worker != nullptr && !worker->failure().empty())
+            throw Failure{worker->failure()};
+    std::string signalled = submission->failure();
+    if (!signalled.empty())
+        throw Failure{signalled};
+}
+
+void Renderer::State::waitForSlot(Slot &slot) {
+    if (!slot.used)
+        return;
+    // A frame that builds its own pipelines takes as long as they do, so the wait gives up only when
+    // the recording thread has built nothing for 10 seconds.
+    if (recordingWorker) {
+        int built = bank->built();
+        while (!recordingWorker->waitFor(slot.recordTicket, kWaitNs)) {
+            if (bank->built() == built)
+                throw Failure{"the recording thread didn't finish a frame within 10 seconds"};
+            built = bank->built();
+        }
+    }
+    if (presentWorker && !presentWorker->waitFor(slot.copyTicket, kWaitNs))
+        throw Failure{"the present thread didn't show a frame within 10 seconds"};
+    rethrowThreads();
+    if (submission->mode() != SyncMode::Fence) {
+        if (!submission->wait(slot.lastValue, kWaitNs))
+            throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+        return;
+    }
+    VkFence fences[2] = {slot.fence, slot.copyFence};
+    VkResult waited = vk.vkWaitForFences(device, presentWorker ? 2 : 1, fences, VK_TRUE, kWaitNs);
     if (waited == VK_TIMEOUT)
         throw Failure{"the GPU didn't finish a frame within 10 seconds"};
     check(waited, "vkWaitForFences");
+}
+
+void Renderer::State::recordFrame(uint32_t slotIndex, const std::vector<Pass> &passes, bool reuse) {
+    recordingSlot = slotIndex;
+    Slot &slot = slots[slotIndex];
+    size_t segments = slot.commands.size();
+    auto stampCount = static_cast<uint32_t>(2 * segments);
+    uint32_t firstStamp = stampCount * slotIndex;
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    size_t next = 0;
+    uint64_t frameValue = 0;
+    for (size_t segment = 0; segment < segments; ++segment) {
+        size_t end = passes.size() * (segment + 1) / segments;
+        VkCommandBuffer commands = slot.commands[segment];
+        bool presents = false;
+        for (size_t p = next; p < end; ++p)
+            presents = presents || passes[p].presents;
+        if (presents) {
+            VkResult acquired =
+                vk.vkAcquireNextImageKHR(device, swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &slot.image);
+            if (acquired == VK_TIMEOUT)
+                throw Failure{"the window didn't free an image within 10 seconds"};
+            if (acquired != VK_SUBOPTIMAL_KHR)
+                check(acquired, "vkAcquireNextImageKHR");
+        }
+        vk.vkBeginCommandBuffer(commands, &begin);
+        auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
+        if (timing) {
+            if (segment == 0)
+                vk.vkCmdResetQueryPool(commands, queries, firstStamp, stampCount);
+            vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, stamp);
+        }
+        if (segment == 0)
+            beginQueries(commands, slot, reuse);
+        // A new command buffer, or a pass whose pipelines lack the dynamic state, leaves it undefined.
+        bool afterGeometry = false;
+        for (; next < end; ++next) {
+            fullBarriers(commands, barrierPlan[next]);
+            if (passes[next].geometry && !afterGeometry)
+                recorder->forgetAll();
+            afterGeometry = passes[next].geometry;
+            passes[next].record(commands);
+        }
+        bool lastSegment = segment + 1 == segments;
+        if (timing)
+            vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queries, stamp + 1);
+        check(vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
+
+        VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+        submit.commandBufferCount = 1;
+        submit.pCommandBuffers = &commands;
+        // Everything in the submit that draws to the image waits for it, its first timestamp too, so
+        // the time the display holds the image stays out of the frame's GPU time.
+        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        if (presents) {
+            submit.waitSemaphoreCount = 1;
+            submit.pWaitSemaphores = &slot.acquired;
+            submit.pWaitDstStageMask = &waitStage;
+        }
+        if (lastSegment && !presentWorker) {
+            submit.signalSemaphoreCount = 1;
+            submit.pSignalSemaphores = &rendered[slot.image];
+        }
+        bool fenced = lastSegment && submission->mode() == SyncMode::Fence;
+        uint64_t value = submission->submit(submit, fenced ? slot.fence : VK_NULL_HANDLE);
+        if (lastSegment)
+            frameValue = value;
+    }
+    slot.lastValue = frameValue;
+    if (presentWorker) {
+        slot.copyTicket =
+            presentWorker->post([this, slotIndex, frameValue] { copyToSwapchain(slotIndex, frameValue); });
+        return;
+    }
+    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+    present.waitSemaphoreCount = 1;
+    present.pWaitSemaphores = &rendered[slot.image];
+    present.swapchainCount = 1;
+    present.pSwapchains = &swapchain;
+    present.pImageIndices = &slot.image;
+    VkResult presented = submission->present(present);
+    if (presented != VK_SUBOPTIMAL_KHR)
+        check(presented, "vkQueuePresentKHR");
+}
+
+void Renderer::State::copyToSwapchain(uint32_t slotIndex, uint64_t frameValue) {
+    Slot &slot = slots[slotIndex];
+    SyncMode mode = submission->mode();
+    // Peanuts waits for the frame on the CPU, except with the host's timeline when the game says not
+    // to; then the copy waits for the frame's value on the GPU.
+    bool waitHere = work.presentWaitsWithHostTimeline != 0 || mode != SyncMode::HostTimeline;
+    if (waitHere && mode == SyncMode::Fence) {
+        VkResult waited = vk.vkWaitForFences(device, 1, &slot.fence, VK_TRUE, kWaitNs);
+        if (waited == VK_TIMEOUT)
+            throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+        check(waited, "vkWaitForFences");
+    } else if (waitHere && !submission->wait(frameValue, kWaitNs)) {
+        throw Failure{"the GPU didn't finish a frame within 10 seconds"};
+    }
+    VkResult acquired =
+        vk.vkAcquireNextImageKHR(device, swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &slot.image);
+    if (acquired == VK_TIMEOUT)
+        throw Failure{"the window didn't free an image within 10 seconds"};
+    if (acquired != VK_SUBOPTIMAL_KHR)
+        check(acquired, "vkAcquireNextImageKHR");
+
+    check(vk.vkResetCommandPool(device, slot.copyPool, 0), "vkResetCommandPool");
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    VkCommandBuffer commands = slot.copyCommands;
+    vk.vkBeginCommandBuffer(commands, &begin);
+    const Image &output = outputs[slotIndex];
+    VkImageLayout outputLayout = dynamic() ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    VkImageMemoryBarrier toCopy[2] = {{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER},
+                                      {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER}};
+    for (auto &barrier : toCopy) {
+        barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    }
+    // The final pass's writes before the copy reads them; with the CPU's wait, no semaphore orders them.
+    toCopy[0].image = output.image;
+    toCopy[0].oldLayout = toCopy[0].newLayout = outputLayout;
+    toCopy[0].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    toCopy[0].dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    toCopy[1].image = swapImages[slot.image];
+    toCopy[1].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    toCopy[1].newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    toCopy[1].dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                            VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, toCopy);
+    VkImageBlit region{};
+    region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.srcOffsets[1] =
+        region.dstOffsets[1] = {static_cast<int32_t>(swapExtent.width), static_cast<int32_t>(swapExtent.height), 1};
+    vk.vkCmdBlitImage(commands, output.image, outputLayout, swapImages[slot.image],
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
+    VkImageMemoryBarrier toPresent = toCopy[1];
+    toPresent.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    toPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    toPresent.dstAccessMask = 0;
+    vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0,
+                            nullptr, 0, nullptr, 1, &toPresent);
+    check(vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
+
+    VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    submit.commandBufferCount = 1;
+    submit.pCommandBuffers = &commands;
+    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    submit.waitSemaphoreCount = 1;
+    submit.pWaitSemaphores = &slot.acquired;
+    submit.pWaitDstStageMask = &waitStage;
+    submit.signalSemaphoreCount = 1;
+    submit.pSignalSemaphores = &rendered[slot.image];
+    VkFence fence = VK_NULL_HANDLE;
+    if (mode == SyncMode::Fence) {
+        check(vk.vkResetFences(device, 1, &slot.copyFence), "vkResetFences");
+        fence = slot.copyFence;
+    }
+    uint64_t value = submission->submit(submit, fence, waitHere ? 0 : frameValue, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    if (mode != SyncMode::Fence)
+        slot.lastValue = value;
+    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+    present.waitSemaphoreCount = 1;
+    present.pWaitSemaphores = &rendered[slot.image];
+    present.swapchainCount = 1;
+    present.pSwapchains = &swapchain;
+    present.pImageIndices = &slot.image;
+    VkResult presented = submission->present(present);
+    if (presented != VK_SUBOPTIMAL_KHR)
+        check(presented, "vkQueuePresentKHR");
+}
+
+int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
+    State &s = *state;
+    s.rethrowThreads();
+    auto slotIndex = static_cast<uint32_t>(s.frameIndex % s.slots.size());
+    Slot &slot = s.slots[slotIndex];
+    s.waitForSlot(slot);
 
     size_t segments = slot.commands.size();
     auto stampCount = static_cast<uint32_t>(2 * segments);
@@ -1046,8 +1335,11 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
             gpuNs = static_cast<int64_t>(static_cast<double>(ticks) * s.properties.limits.timestampPeriod);
         }
     }
-    check(s.vk.vkResetFences(s.device, 1, &slot.fence), "vkResetFences");
+    if (s.submission->mode() == SyncMode::Fence)
+        check(s.vk.vkResetFences(s.device, 1, &slot.fence), "vkResetFences");
     check(s.vk.vkResetCommandPool(s.device, slot.pool, 0), "vkResetCommandPool");
+    if (slot.drawPool != VK_NULL_HANDLE)
+        check(s.vk.vkResetDescriptorPool(s.device, slot.drawPool, 0), "vkResetDescriptorPool");
 
     s.writeFrameUniforms(slot, pose, seconds);
     VkDeviceSize slotBytes = s.drawStride * s.draws.size();
@@ -1055,66 +1347,15 @@ int64_t Renderer::frame(const float *pose, int pipelinesInUse, float seconds) {
     for (size_t d = 0; d < s.draws.size(); ++d)
         std::memcpy(blocks + s.drawStride * d, s.drawBlocks[s.draws[d].mesh].data(), s.drawBlocks[0].size());
 
-    uint32_t image = 0;
-    std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1), image);
-    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    size_t next = 0;
-    for (size_t segment = 0; segment < segments; ++segment) {
-        size_t end = passes.size() * (segment + 1) / segments;
-        VkCommandBuffer commands = slot.commands[segment];
-        bool presents = false;
-        for (size_t p = next; p < end; ++p)
-            presents = presents || passes[p].presents;
-        if (presents) {
-            VkResult acquired =
-                s.vk.vkAcquireNextImageKHR(s.device, s.swapchain, kWaitNs, slot.acquired, VK_NULL_HANDLE, &image);
-            if (acquired == VK_TIMEOUT)
-                throw Failure{"the window didn't free an image within 10 seconds"};
-            if (acquired != VK_SUBOPTIMAL_KHR)
-                check(acquired, "vkAcquireNextImageKHR");
-        }
-        s.vk.vkBeginCommandBuffer(commands, &begin);
-        auto stamp = static_cast<uint32_t>(firstStamp + 2 * segment);
-        if (s.timing) {
-            if (segment == 0)
-                s.vk.vkCmdResetQueryPool(commands, s.queries, firstStamp, stampCount);
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s.queries, stamp);
-        }
-        for (; next < end; ++next)
-            passes[next].record(commands);
-        bool lastSegment = segment + 1 == segments;
-        if (s.timing)
-            s.vk.vkCmdWriteTimestamp(commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, stamp + 1);
-        check(s.vk.vkEndCommandBuffer(commands), "vkEndCommandBuffer");
-
-        VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-        submit.commandBufferCount = 1;
-        submit.pCommandBuffers = &commands;
-        // Everything in the submit that draws to the image waits for it, its first timestamp too, so
-        // the time the display holds the image stays out of the frame's GPU time.
-        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-        if (presents) {
-            submit.waitSemaphoreCount = 1;
-            submit.pWaitSemaphores = &slot.acquired;
-            submit.pWaitDstStageMask = &waitStage;
-        }
-        if (lastSegment) {
-            submit.signalSemaphoreCount = 1;
-            submit.pSignalSemaphores = &s.rendered[image];
-        }
-        check(s.vk.vkQueueSubmit(s.queue, 1, &submit, lastSegment ? slot.fence : VK_NULL_HANDLE), "vkQueueSubmit");
-    }
-
-    VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
-    present.waitSemaphoreCount = 1;
-    present.pWaitSemaphores = &s.rendered[image];
-    present.swapchainCount = 1;
-    present.pSwapchains = &s.swapchain;
-    present.pImageIndices = &image;
-    VkResult presented = s.vk.vkQueuePresentKHR(s.queue, &present);
-    if (presented != VK_SUBOPTIMAL_KHR)
-        check(presented, "vkQueuePresentKHR");
+    std::vector<Pass> passes = s.framePasses(std::max(pipelinesInUse, 1));
+    // With the recording thread, the frame returns once its recording is queued. Whether the slot ran
+    // before goes with the job, since the frame thread marks it used meanwhile.
+    bool reuse = slot.used;
+    if (s.recordingWorker)
+        slot.recordTicket =
+            s.recordingWorker->post([&s, slotIndex, passes, reuse] { s.recordFrame(slotIndex, passes, reuse); });
+    else
+        s.recordFrame(slotIndex, passes, reuse);
     slot.used = true;
     s.frameIndex += 1;
     return gpuNs;

@@ -38,12 +38,17 @@ const uint32_t kUiVert[] =
 const uint32_t kUiFrag[] =
 #include "ui.frag.inc"
     ;
+const uint32_t kPostFrag[] =
+#include "post.frag.inc"
+    ;
 
 constexpr uint32_t kParticles = 4096;
 constexpr uint32_t kHudRectangles = 32;
 constexpr float kBloomThreshold = 1.0f;
 constexpr float kBloomStrength = 0.3f;
 constexpr uint32_t kPushBytes = 16;
+// How much of the post chain's last image tone mapping adds, enough that it can't be left out.
+constexpr float kPostWeight = 1.0f / 64.0f;
 
 constexpr VkPipelineStageFlags kAttachmentStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
                                                    VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
@@ -95,6 +100,23 @@ Mat4 lightMatrix(const Vec3 &light, const Vec3 &low, const Vec3 &high) {
     return orthographic(lowest.x, highest.x, lowest.y, highest.y, -highest.z, -lowest.z) * view;
 }
 
+/** Moves a swapchain image between the layout it's presented in and GENERAL, for dynamic rendering. */
+void swapchainLayout(const Vk &vk, VkCommandBuffer commands, VkImage image, VkImageLayout from, VkImageLayout to) {
+    bool drawing = to == VK_IMAGE_LAYOUT_GENERAL;
+    VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+    barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.image = image;
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    barrier.oldLayout = from;
+    barrier.newLayout = to;
+    barrier.srcAccessMask = drawing ? 0 : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    barrier.dstAccessMask = drawing ? VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT : 0;
+    vk.vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                            drawing ? VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
+                                    : VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+                            0, 0, nullptr, 0, nullptr, 1, &barrier);
+}
+
 void setViewport(const Vk &vk, VkCommandBuffer commands, uint32_t width, uint32_t height) {
     VkViewport view{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f};
     VkRect2D area{{0, 0}, {width, height}};
@@ -116,6 +138,16 @@ void Renderer::State::createFrameTargets() {
     for (int level = 0; level < kBloomLevels; ++level)
         bloom[level] = createImage(std::max(width >> (level + 1), 1u), std::max(height >> (level + 1), 1u), 1,
                                    kHdrFormat, color, VK_IMAGE_ASPECT_COLOR_BIT);
+    if (work.postPasses > 0)
+        for (Image &image : post)
+            image = createImage(std::max(width / 4, 1u), std::max(height / 4, 1u), 1, kHdrFormat, color,
+                                VK_IMAGE_ASPECT_COLOR_BIT);
+    // In the swapchain's format, so the copy into it changes nothing.
+    if (work.presentCopy != 0)
+        for (int slot = 0; slot < work.framesInFlight; ++slot)
+            outputs.push_back(createImage(swapExtent.width, swapExtent.height, 1, swapFormat,
+                                          VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+                                          VK_IMAGE_ASPECT_COLOR_BIT));
 
     lightViewProjection = lightMatrix(light, boundsMin, boundsMax);
     for (const auto &transform : transforms)
@@ -157,6 +189,13 @@ void Renderer::State::createFramePasses() {
                                  undefined, passDependencies);
     for (VkImageView view : swapViews)
         swapFramebuffers.push_back(createFramebuffer(finalPass, {view}, swapExtent.width, swapExtent.height));
+    if (outputs.empty())
+        return;
+    // Compatible with the final pass, so its pipelines draw here too; left ready for the copy.
+    outputPass = createRenderPass({attachment(swapFormat, discard, undefined, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)},
+                                  undefined, passDependencies);
+    for (const Image &output : outputs)
+        outputFramebuffers.push_back(createFramebuffer(outputPass, {output.view}, output.width, output.height));
 }
 
 void Renderer::State::createFrameDescriptors() {
@@ -171,15 +210,16 @@ void Renderer::State::createFrameDescriptors() {
                                 {4, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr}});
     particleLayout = setLayout({{0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_VERTEX_BIT, nullptr}});
     imageLayout = setLayout({sampled(0)});
-    finalLayout = setLayout({sampled(0), sampled(1)});
+    finalLayout = setLayout({sampled(0), sampled(1), sampled(2)});
 
-    constexpr VkImageLayout readOnlyDepth = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+    VkImageLayout colorRead = readLayout(false);
+    VkImageLayout depthRead = readLayout(true);
     for (Slot &slot : slots) {
         slot.lightingSet = allocateSet(lightingLayout);
-        writeImage(slot.lightingSet, 0, albedo.view, nearestSampler);
-        writeImage(slot.lightingSet, 1, normals.view, nearestSampler);
-        writeImage(slot.lightingSet, 2, depth.view, nearestSampler, readOnlyDepth);
-        writeImage(slot.lightingSet, 3, shadowMap.view, shadowSampler, readOnlyDepth);
+        writeImage(slot.lightingSet, 0, albedo.view, nearestSampler, colorRead);
+        writeImage(slot.lightingSet, 1, normals.view, nearestSampler, colorRead);
+        writeImage(slot.lightingSet, 2, depth.view, nearestSampler, depthRead);
+        writeImage(slot.lightingSet, 3, shadowMap.view, shadowSampler, depthRead);
         writeBuffer(slot.lightingSet, 4, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, slot.frameUniforms.buffer, 0,
                     kFrameUniformBytes);
         slot.particleSet = allocateSet(particleLayout);
@@ -196,12 +236,23 @@ void Renderer::State::createFrameDescriptors() {
         sources.push_back(bloom[level].view);
     for (VkImageView view : sources) {
         VkDescriptorSet set = allocateSet(imageLayout);
-        writeImage(set, 0, view, clampSampler);
+        writeImage(set, 0, view, clampSampler, colorRead);
         bloomSets.push_back(set);
     }
+    // What the post chain reads: the bloom, then each of its own two images.
+    if (work.postPasses > 0)
+        for (VkImageView view : {bloom[0].view, post[0].view, post[1].view}) {
+            VkDescriptorSet set = allocateSet(imageLayout);
+            writeImage(set, 0, view, clampSampler, colorRead);
+            postSets.push_back(set);
+        }
     finalSet = allocateSet(finalLayout);
-    writeImage(finalSet, 0, hdr.view, clampSampler);
-    writeImage(finalSet, 1, bloom[0].view, clampSampler);
+    writeImage(finalSet, 0, hdr.view, clampSampler, colorRead);
+    writeImage(finalSet, 1, bloom[0].view, clampSampler, colorRead);
+    // The post chain's last image; without one, the bloom stands in and tone mapping skips it.
+    VkImageView lastPost =
+        work.postPasses > 0 ? post[static_cast<size_t>((work.postPasses - 1) % 2)].view : bloom[0].view;
+    writeImage(finalSet, 2, lastPost, clampSampler, colorRead);
 }
 
 void Renderer::State::createFramePipelines() {
@@ -239,21 +290,33 @@ void Renderer::State::createFramePipelines() {
     spec.depthBias = true;
     spec.layout = shadowLayout;
     spec.renderPass = shadowPass;
+    spec.depthFormat = kDepthFormat;
     shadowPipeline = graphicsPipeline(spec);
 
-    auto fullscreen = [&](VkShaderModule fragment, Blend blend, VkPipelineLayout layout, VkRenderPass pass) {
+    auto fullscreen = [&](VkShaderModule fragment, Blend blend, VkPipelineLayout layout, VkRenderPass pass,
+                          VkFormat format, const VkSpecializationInfo *specialization = nullptr) {
         PipelineSpec full;
         full.vertex = fullscreenVert;
         full.fragment = fragment;
+        full.specialization = specialization;
         full.blend = blend;
         full.layout = layout;
         full.renderPass = pass;
+        full.colorFormats = {format};
         return graphicsPipeline(full);
     };
-    lightingPipeline = fullscreen(lightingFrag, Blend::None, lightingPipelineLayout, lightingPass);
-    bloomDownPipeline = fullscreen(bloomDownFrag, Blend::None, bloomLayout, bloomDownPass);
-    bloomUpPipeline = fullscreen(bloomUpFrag, Blend::Additive, bloomLayout, bloomUpPass);
-    tonemapPipeline = fullscreen(tonemapFrag, Blend::None, finalPipelineLayout, finalPass);
+    lightingPipeline = fullscreen(lightingFrag, Blend::None, lightingPipelineLayout, lightingPass, kHdrFormat);
+    bloomDownPipeline = fullscreen(bloomDownFrag, Blend::None, bloomLayout, bloomDownPass, kHdrFormat);
+    bloomUpPipeline = fullscreen(bloomUpFrag, Blend::Additive, bloomLayout, bloomUpPass, kHdrFormat);
+    // Tone mapping reads the post chain only when there is one.
+    VkSpecializationMapEntry postEntry{0, 0, sizeof(VkBool32)};
+    VkBool32 withPost = work.postPasses > 0 ? VK_TRUE : VK_FALSE;
+    VkSpecializationInfo postSpecialization{1, &postEntry, sizeof withPost, &withPost};
+    tonemapPipeline =
+        fullscreen(tonemapFrag, Blend::None, finalPipelineLayout, finalPass, swapFormat, &postSpecialization);
+    if (work.postPasses > 0)
+        postPipeline =
+            fullscreen(shader(kPostFrag, sizeof kPostFrag), Blend::None, bloomLayout, VK_NULL_HANDLE, kHdrFormat);
 
     spec = PipelineSpec{};
     spec.vertex = particlesVert;
@@ -262,6 +325,8 @@ void Renderer::State::createFramePipelines() {
     spec.depthTest = true;
     spec.layout = particlePipelineLayout;
     spec.renderPass = particlePass;
+    spec.colorFormats = {kHdrFormat};
+    spec.depthFormat = kDepthFormat;
     particlePipeline = graphicsPipeline(spec);
 
     spec = PipelineSpec{};
@@ -270,19 +335,20 @@ void Renderer::State::createFramePipelines() {
     spec.blend = Blend::Alpha;
     spec.layout = uiLayout;
     spec.renderPass = finalPass;
+    spec.colorFormats = {swapFormat};
     uiPipeline = graphicsPipeline(spec);
 }
 
 void Renderer::State::recordShadow(VkCommandBuffer commands) {
     VkClearValue clear{};
     clear.depthStencil = {1.0f, 0};
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = shadowPass;
-    begin.framebuffer = shadowFramebuffer;
-    begin.renderArea.extent = {kShadowSize, kShadowSize};
-    begin.clearValueCount = 1;
-    begin.pClearValues = &clear;
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+    PassTarget target;
+    target.renderPass = shadowPass;
+    target.framebuffer = shadowFramebuffer;
+    target.extent = {kShadowSize, kShadowSize};
+    target.clears = {clear};
+    target.depth = {shadowMap.view, true, clear};
+    beginPass(commands, target);
     setViewport(vk, commands, kShadowSize, kShadowSize);
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, shadowPipeline);
     VkDeviceSize zero = 0;
@@ -296,37 +362,40 @@ void Renderer::State::recordShadow(VkCommandBuffer commands) {
                               shadowMatrices[mesh].m);
         vk.vkCmdDrawIndexed(commands, range.indexCount, 1, range.firstIndex, range.vertexOffset, 0);
     }
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
 }
 
 void Renderer::State::recordLighting(VkCommandBuffer commands) {
-    Slot &slot = slots[frameIndex % slots.size()];
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = lightingPass;
-    begin.framebuffer = lightingFramebuffer;
-    begin.renderArea.extent = {hdr.width, hdr.height};
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+    Slot &slot = slots[recordingSlot];
+    PassTarget target;
+    target.renderPass = lightingPass;
+    target.framebuffer = lightingFramebuffer;
+    target.extent = {hdr.width, hdr.height};
+    target.colors = {{hdr.view, true, {}}};
+    beginPass(commands, target);
     setViewport(vk, commands, hdr.width, hdr.height);
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, lightingPipeline);
     vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, lightingPipelineLayout, 0, 1,
                                &slot.lightingSet, 0, nullptr);
     vk.vkCmdDraw(commands, 3, 1, 0, 0);
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
 }
 
 void Renderer::State::recordParticles(VkCommandBuffer commands) {
-    Slot &slot = slots[frameIndex % slots.size()];
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = particlePass;
-    begin.framebuffer = particleFramebuffer;
-    begin.renderArea.extent = {hdr.width, hdr.height};
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+    Slot &slot = slots[recordingSlot];
+    PassTarget target;
+    target.renderPass = particlePass;
+    target.framebuffer = particleFramebuffer;
+    target.extent = {hdr.width, hdr.height};
+    target.colors = {{hdr.view, false, {}}};
+    target.depth = {depth.view, false, {}};
+    beginPass(commands, target);
     setViewport(vk, commands, hdr.width, hdr.height);
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, particlePipeline);
     vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, particlePipelineLayout, 0, 1,
                                &slot.particleSet, 0, nullptr);
     vk.vkCmdDraw(commands, 6, kParticles, 0, 0);
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
 }
 
 void Renderer::State::recordBloom(VkCommandBuffer commands, int pass) {
@@ -335,11 +404,12 @@ void Renderer::State::recordBloom(VkCommandBuffer commands, int pass) {
     int level = down ? pass : 2 * kBloomLevels - 2 - pass;
     const Image &source = down ? (pass == 0 ? hdr : bloom[pass - 1]) : bloom[level + 1];
     const Image &target = bloom[level];
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = down ? bloomDownPass : bloomUpPass;
-    begin.framebuffer = bloomFramebuffers[level];
-    begin.renderArea.extent = {target.width, target.height};
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+    PassTarget pass2;
+    pass2.renderPass = down ? bloomDownPass : bloomUpPass;
+    pass2.framebuffer = bloomFramebuffers[level];
+    pass2.extent = {target.width, target.height};
+    pass2.colors = {{target.view, down, {}}};
+    beginPass(commands, pass2);
     setViewport(vk, commands, target.width, target.height);
     VkPipelineLayout layout = bloomLayout;
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, down ? bloomDownPipeline : bloomUpPipeline);
@@ -350,23 +420,55 @@ void Renderer::State::recordBloom(VkCommandBuffer commands, int pass) {
                           pass == 0 ? kBloomThreshold : 0.0f, 0.0f};
     vk.vkCmdPushConstants(commands, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof constants, constants);
     vk.vkCmdDraw(commands, 3, 1, 0, 0);
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
 }
 
-void Renderer::State::recordFinal(VkCommandBuffer commands, uint32_t image) {
-    VkRenderPassBeginInfo begin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    begin.renderPass = finalPass;
-    begin.framebuffer = swapFramebuffers[image];
-    begin.renderArea.extent = swapExtent;
-    vk.vkCmdBeginRenderPass(commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
+void Renderer::State::recordPost(VkCommandBuffer commands, int pass) {
+    // Each pass reads the one before, the first the bloom, and the two images take turns.
+    const Image &target = post[static_cast<size_t>(pass % 2)];
+    const Image &source = pass == 0 ? bloom[0] : post[static_cast<size_t>((pass + 1) % 2)];
+    VkDescriptorSet set = postSets[pass == 0 ? 0 : static_cast<size_t>(1 + (pass + 1) % 2)];
+    PassTarget postTarget;
+    postTarget.extent = {target.width, target.height};
+    postTarget.colors = {{target.view, pass < 2, {}}};
+    beginPass(commands, postTarget);
+    setViewport(vk, commands, target.width, target.height);
+    vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, postPipeline);
+    vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, bloomLayout, 0, 1, &set, 0, nullptr);
+    float constants[4] = {1.0f / static_cast<float>(source.width), 1.0f / static_cast<float>(source.height), 0.0f,
+                          0.0f};
+    vk.vkCmdPushConstants(commands, bloomLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof constants, constants);
+    vk.vkCmdDraw(commands, 3, 1, 0, 0);
+    endPass(commands);
+}
+
+void Renderer::State::recordFinal(VkCommandBuffer commands) {
+    bool copied = !outputs.empty();
+    uint32_t image = copied ? 0 : slots[recordingSlot].image;
+    PassTarget target;
+    target.extent = swapExtent;
+    if (copied) {
+        target.renderPass = outputPass;
+        target.framebuffer = dynamic() ? VK_NULL_HANDLE : outputFramebuffers[recordingSlot];
+        target.colors = {{outputs[recordingSlot].view, true, {}}};
+    } else {
+        target.renderPass = finalPass;
+        target.framebuffer = dynamic() ? VK_NULL_HANDLE : swapFramebuffers[image];
+        target.colors = {{swapViews[image], true, {}}};
+    }
+    if (dynamic() && !copied)
+        swapchainLayout(vk, commands, swapImages[image], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+    beginPass(commands, target);
     setViewport(vk, commands, swapExtent.width, swapExtent.height);
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, tonemapPipeline);
     vk.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, finalPipelineLayout, 0, 1, &finalSet, 0,
                                nullptr);
-    float constants[4] = {encodeGamma ? 1.0f : 0.0f, kBloomStrength, 0.0f, 0.0f};
+    float constants[4] = {encodeGamma ? 1.0f : 0.0f, kBloomStrength, work.postPasses > 0 ? kPostWeight : 0.0f, 0.0f};
     vk.vkCmdPushConstants(commands, finalPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof constants, constants);
     vk.vkCmdDraw(commands, 3, 1, 0, 0);
     vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, uiPipeline);
     vk.vkCmdDraw(commands, 6, kHudRectangles, 0, 0);
-    vk.vkCmdEndRenderPass(commands);
+    endPass(commands);
+    if (dynamic() && !copied)
+        swapchainLayout(vk, commands, swapImages[image], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 }

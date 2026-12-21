@@ -27,7 +27,9 @@
 // Present only with VK_EXT_debug_utils, which only validation turns on.
 #define MUNINN_OPTIONAL_INSTANCE_FUNCTIONS(X)                                                                          \
     X(vkCreateDebugUtilsMessengerEXT)                                                                                  \
-    X(vkDestroyDebugUtilsMessengerEXT)
+    X(vkDestroyDebugUtilsMessengerEXT)                                                                                 \
+    X(vkGetPhysicalDeviceFeatures2)                                                                                    \
+    X(vkGetPhysicalDeviceProperties2)
 
 #define MUNINN_DEVICE_FUNCTIONS(X)                                                                                     \
     X(vkDestroyDevice)                                                                                                 \
@@ -91,6 +93,15 @@
     X(vkCmdSetViewport)                                                                                                \
     X(vkCmdSetScissor)                                                                                                 \
     X(vkCmdWriteTimestamp)                                                                                             \
+    X(vkCmdBeginQuery)                                                                                                 \
+    X(vkCmdBlitImage)                                                                                                  \
+    X(vkCreateEvent)                                                                                                   \
+    X(vkDestroyEvent)                                                                                                  \
+    X(vkSetEvent)                                                                                                      \
+    X(vkCmdWaitEvents)                                                                                                 \
+    X(vkGetFenceStatus)                                                                                                \
+    X(vkCmdEndQuery)                                                                                                   \
+    X(vkResetDescriptorPool)                                                                                           \
     X(vkCmdResetQueryPool)                                                                                             \
     X(vkCreateQueryPool)                                                                                               \
     X(vkDestroyQueryPool)                                                                                              \
@@ -102,12 +113,35 @@
     X(vkCreateSemaphore)                                                                                               \
     X(vkDestroySemaphore)
 
+// Vulkan 1.3's, loaded when the driver has them; the device checks for the ones the work uses.
+#define MUNINN_OPTIONAL_DEVICE_FUNCTIONS(X)                                                                            \
+    X(vkCmdBeginRendering)                                                                                             \
+    X(vkCmdEndRendering)                                                                                               \
+    X(vkCmdPipelineBarrier2)                                                                                           \
+    X(vkCmdSetCullMode)                                                                                                \
+    X(vkCmdSetFrontFace)                                                                                               \
+    X(vkCmdSetPrimitiveTopology)                                                                                       \
+    X(vkCmdSetDepthTestEnable)                                                                                         \
+    X(vkCmdSetDepthWriteEnable)                                                                                        \
+    X(vkCmdSetDepthCompareOp)                                                                                          \
+    X(vkCmdSetDepthBoundsTestEnable)                                                                                   \
+    X(vkCmdSetStencilTestEnable)                                                                                       \
+    X(vkCmdSetStencilOp)                                                                                               \
+    X(vkCmdSetDepthBiasEnable)                                                                                         \
+    X(vkCmdSetRasterizerDiscardEnable)                                                                                 \
+    X(vkCmdSetPrimitiveRestartEnable)                                                                                  \
+    X(vkCmdSetVertexInputEXT)                                                                                          \
+    X(vkCmdPushDescriptorSetKHR)                                                                                       \
+    X(vkWaitSemaphores)                                                                                                \
+    X(vkSignalSemaphore)
+
 struct Vk {
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
 #define MUNINN_DECLARE(name) PFN_##name name = nullptr;
     MUNINN_INSTANCE_FUNCTIONS(MUNINN_DECLARE)
     MUNINN_OPTIONAL_INSTANCE_FUNCTIONS(MUNINN_DECLARE)
     MUNINN_DEVICE_FUNCTIONS(MUNINN_DECLARE)
+    MUNINN_OPTIONAL_DEVICE_FUNCTIONS(MUNINN_DECLARE)
 #undef MUNINN_DECLARE
 
     // Each throws Failure naming the first function the driver doesn't have.

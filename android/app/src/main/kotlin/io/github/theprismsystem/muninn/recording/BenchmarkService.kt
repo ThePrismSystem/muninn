@@ -13,10 +13,10 @@ import androidx.lifecycle.lifecycleScope
 import io.github.theprismsystem.muninn.BuildConfig
 import io.github.theprismsystem.muninn.DeviceOnly
 import io.github.theprismsystem.muninn.R
-import io.github.theprismsystem.muninn.bench.contract.SceneVisit
 import io.github.theprismsystem.muninn.benchmark.AndroidBenchLink
 import io.github.theprismsystem.muninn.benchmark.BenchmarkRun
 import io.github.theprismsystem.muninn.benchmark.BenchmarkState
+import io.github.theprismsystem.muninn.benchmark.PlannedVisit
 import io.github.theprismsystem.muninn.benchmark.SceneRun
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +31,9 @@ import kotlinx.serialization.json.Json
 private const val NOTIFICATION_ID = 2
 private const val CHANNEL = "benchmark"
 private const val EXTRA_VISITS = "visits"
+private const val EXTRA_WORK_OVERRIDE = "workOverride"
 private const val ACTION_STOP = "io.github.theprismsystem.muninn.STOP_BENCHMARK"
-private val visitList = ListSerializer(SceneVisit.serializer())
+private val visitList = ListSerializer(PlannedVisit.serializer())
 
 /**
  * Runs the scene benchmark in the foreground, one visit after another, and publishes its state
@@ -57,19 +58,26 @@ class BenchmarkService : LifecycleService() {
         goForeground()
         when {
             intent?.action == ACTION_STOP -> run?.cancel() ?: stopSelf()
-            run == null -> start(intent?.getStringExtra(EXTRA_VISITS)?.let { Json.decodeFromString(visitList, it) })
+            run == null ->
+                start(
+                    intent?.getStringExtra(EXTRA_VISITS)?.let { Json.decodeFromString(visitList, it) },
+                    intent?.getBooleanExtra(EXTRA_WORK_OVERRIDE, false) == true,
+                )
         }
         return START_NOT_STICKY
     }
 
-    private fun start(visits: List<SceneVisit>?) {
+    private fun start(
+        visits: List<PlannedVisit>?,
+        workOverride: Boolean,
+    ) {
         if (visits.isNullOrEmpty()) return stopSelf()
         val link = AndroidBenchLink(this, BuildConfig.BENCH_PACKAGE)
         val parts = Recorders.get(this)
         val facts = AndroidDeviceFacts(this, readDebugSoc = BuildConfig.DEBUG)
         val scene = SceneRun(link, parts.capture, parts.shell, { facts.batteryTempC() }, BuildConfig.BENCH_PACKAGE)
         val benchmark = BenchmarkRun(scene::run) { current.value = it }
-        val job = lifecycleScope.launch(Dispatchers.Default) { benchmark.run(visits) }
+        val job = lifecycleScope.launch(Dispatchers.Default) { benchmark.run(visits, workOverride) }
         job.invokeOnCompletion {
             link.close()
             stopSelf()
@@ -106,11 +114,13 @@ class BenchmarkService : LifecycleService() {
 
         fun start(
             context: Context,
-            visits: List<SceneVisit>,
+            visits: List<PlannedVisit>,
+            workOverride: Boolean,
         ) {
             val intent =
                 Intent(context, BenchmarkService::class.java)
                     .putExtra(EXTRA_VISITS, Json.encodeToString(visitList, visits))
+                    .putExtra(EXTRA_WORK_OVERRIDE, workOverride)
             context.startForegroundService(intent)
         }
 

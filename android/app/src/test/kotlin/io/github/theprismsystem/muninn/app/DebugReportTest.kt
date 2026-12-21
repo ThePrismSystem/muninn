@@ -11,6 +11,7 @@ import io.github.theprismsystem.muninn.bench.contract.PrepareState
 import io.github.theprismsystem.muninn.bench.contract.STOCK_ID
 import io.github.theprismsystem.muninn.bench.contract.SceneEvent
 import io.github.theprismsystem.muninn.benchmark.BenchStatus
+import io.github.theprismsystem.muninn.benchmark.BenchmarkPlan
 import io.github.theprismsystem.muninn.benchmark.BenchmarkState
 import io.github.theprismsystem.muninn.benchmark.GpuWatch
 import io.github.theprismsystem.muninn.benchmark.PassCapture
@@ -26,6 +27,8 @@ import io.github.theprismsystem.muninn.device.AppReport
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.device.DisplayReport
+import io.github.theprismsystem.muninn.profile.PeanutsProfile
+import io.github.theprismsystem.muninn.profile.thorStock
 import io.github.theprismsystem.muninn.results.sample
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.Session
@@ -456,6 +459,7 @@ class DebugReportTest {
         assertEquals(
             listOf(
                 DebugLine("Scene", "Sponza, CC BY 3.0", mono = false),
+                DebugLine("Profile", "No player picked in Record, so it draws the plain frame", mono = false),
                 DebugLine("Visits", "none run yet", mono = false),
             ),
             lines,
@@ -566,6 +570,71 @@ class DebugReportTest {
         assertTrue(
             DebugLine("Visits", "Muninn needs permission to draw over other apps to start each visit", mono = false) in
                 lines,
+        )
+    }
+
+    @Test
+    fun theProfileAndGameShowAboveTheVisits() {
+        val plan =
+            BenchmarkPlan(
+                PeanutsProfile,
+                "Peanuts Native",
+                "sonic-x-shadow-generations",
+                "SONIC X SHADOW GENERATIONS",
+                60,
+            )
+        val lines = benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = true, plan)
+        assertEquals(
+            listOf(
+                DebugLine("Scene", "Sponza, CC BY 3.0", mono = false),
+                DebugLine("Profile", "Peanuts Native 0.2.0, written from f96bf82, not checked yet", mono = false),
+                DebugLine("Game", "SONIC X SHADOW GENERATIONS", mono = false),
+                DebugLine("Visits", "none run yet", mono = false),
+            ),
+            lines,
+        )
+        val noGame = benchmarkLines(null, canDrawOverApps = true, plan.copy(game = null, gameTitle = null))
+        assertTrue(DebugLine("Game", "None picked", mono = false) in noGame)
+    }
+
+    @Test
+    fun aPlayerWithoutAProfileSaysSo() {
+        val plan = BenchmarkPlan(null, "Eden Duo", "sonic-x-shadow-generations", "SONIC X SHADOW GENERATIONS", 60)
+        val lines = benchmarkLines(null, canDrawOverApps = true, plan)
+        assertTrue(DebugLine("Profile", "None for Eden Duo, so it draws the plain frame", mono = false) in lines)
+        assertTrue(lines.none { it.label == "Game" })
+    }
+
+    @Test
+    fun aGamesNotesShow() {
+        val plan =
+            BenchmarkPlan(PeanutsProfile, "Peanuts Native", "metroid-prime-remastered", "Metroid Prime Remastered", 60)
+        val note = PeanutsProfile.notes("metroid-prime-remastered", thorStock).single()
+        val state =
+            BenchmarkState(
+                false,
+                listOf(VisitLine("stock", null, null, listOf(note)), VisitLine("turnip.zip", null, null)),
+            )
+        val lines = benchmarkLines(state, canDrawOverApps = true, plan)
+        assertEquals(
+            listOf(
+                DebugLine("stock", "not run", mono = false),
+                DebugLine("Note", note, mono = false),
+                DebugLine("turnip.zip", "not run", mono = false),
+            ),
+            lines.takeLast(3),
+        )
+    }
+
+    @Test
+    fun anOverrideIsNamed() {
+        val lines = benchmarkLines(BenchmarkState(false, emptyList(), workOverride = true), canDrawOverApps = true)
+        assertTrue(DebugLine("Work override", "bench-work.json") in lines)
+        assertTrue(
+            benchmarkLines(BenchmarkState(false, emptyList()), canDrawOverApps = true).none {
+                it.label ==
+                    "Work override"
+            },
         )
     }
 }

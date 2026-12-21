@@ -26,6 +26,7 @@ import io.github.theprismsystem.muninn.bench.contract.KEY_MESSENGER
 import io.github.theprismsystem.muninn.bench.contract.MSG_SCENE_EVENT
 import io.github.theprismsystem.muninn.bench.contract.SceneEvent
 import io.github.theprismsystem.muninn.bench.contract.SceneVisit
+import io.github.theprismsystem.muninn.bench.contract.WorkDescription
 import io.github.theprismsystem.muninn.bench.scene.SCENE_GLTF
 import io.github.theprismsystem.muninn.bench.scene.SceneData
 import io.github.theprismsystem.muninn.bench.scene.SceneError
@@ -159,6 +160,9 @@ class VisitActivity :
         gathered: Gathered.Ready,
     ) {
         emptyDriverCache(cacheDir)
+        // Before the driver loads, which reads its switches once. The work's problem() allows only Turnip's.
+        val unset = environmentFor(visit.work).firstOrNull { (key, value) -> !setEnvironment(key, value) }
+        if (unset != null) return send(failureOrInterruption("couldn't set ${unset.first}", interrupted))
         val draws = splitDraws(gathered.scene.meshes, visit.work.trianglesPerDraw)
         val packed = packScene(gathered.scene, draws, visit.work)
         val tmp = cacheDir.resolve("adrenotools").apply { mkdirs() }
@@ -203,6 +207,10 @@ internal fun sceneWith(
         Gathered.Problem("the scene didn't read: ${error.message}")
     }
 
+/** What the visit sets in its process's environment, by name. */
+internal fun environmentFor(work: WorkDescription): List<Pair<String, String>> =
+    work.environment.toList().sortedBy { it.first }
+
 /** Each visit starts with an empty driver disk cache, so the first pass compiles everything. */
 private fun emptyDriverCache(cacheDir: File) {
     val cache = cacheDir.resolve("driver-cache")
@@ -214,6 +222,17 @@ private fun emptyDriverCache(cacheDir: File) {
         // Without it Mesa's cache stays where it was; the stock driver doesn't read it.
     }
 }
+
+private fun setEnvironment(
+    key: String,
+    value: String,
+): Boolean =
+    try {
+        Os.setenv(key, value, true)
+        true
+    } catch (_: ErrnoException) {
+        false
+    }
 
 private fun sleepUntil(deadlineNs: Long) {
     while (true) {

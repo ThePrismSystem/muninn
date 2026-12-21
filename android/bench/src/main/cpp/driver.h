@@ -5,12 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "failure.h"
 #include "vulkan_table.h"
-
-/** A step that failed, in words the owner sees. */
-struct Failure {
-    std::string reason;
-};
 
 std::string called(const char *call, VkResult result);
 
