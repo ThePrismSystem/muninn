@@ -13,7 +13,6 @@ import { z } from "zod";
 import { slugify } from "./games.js";
 import { groupBy } from "./results.js";
 
-const MAX_REQUESTS = 20;
 const MAX_VERSIONS = 5;
 const MAX_NAME = 50;
 
@@ -35,12 +34,12 @@ export type PlayerRequest = z.infer<typeof playerRequestSchema>;
  * text, and the name goes into a public pull request.
  */
 function plainName(app: RequestedApp): string {
-  const plain = app.name
+  const words = app.name
     .replaceAll(/[^\p{L}\p{M}\p{N} .+_'()-]/gu, " ")
     .replaceAll(/ +/g, " ")
-    .trim()
-    .slice(0, MAX_NAME)
     .trim();
+  // By code point, so the cut can't leave half a character.
+  const plain = Array.from(words).slice(0, MAX_NAME).join("").trim();
   return plain === "" ? app.package : plain;
 }
 
@@ -99,8 +98,7 @@ export function playerRequests(runExport: RunExport, catalog: Catalog): PlayerRe
         right.devices - left.devices ||
         right.sessions - left.sessions ||
         left.package.localeCompare(right.package),
-    )
-    .slice(0, MAX_REQUESTS);
+    );
 }
 
 /** Marks what a person has to write. Catalog validation refuses it. */

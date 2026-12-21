@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      requests: ${{ steps.requests.outputs.requests }}
+      requested: ${{ steps.requests.outputs.requested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,18 +70,26 @@ jobs:
         run: pnpm exec wrangler deploy --config ../site/wrangler.jsonc
       - name: Count the requested apps
         id: requests
-        # One line of JSON with names and counts. The export itself holds device keys,
-        # so it never leaves this job.
+        # Only names and counts go to the next job. The export itself holds device keys,
+        # so it never leaves this one.
         run: |
           pnpm --filter @muninn/scoring score requests \
             --export "$RUNNER_TEMP/export.json" --catalog "$GITHUB_WORKSPACE/catalog" \
             --releases "$RUNNER_TEMP/releases.json" --out "$RUNNER_TEMP/requests.json"
-          echo "requests=$(cat "$RUNNER_TEMP/requests.json")" >> "$GITHUB_OUTPUT"
+          echo "requested=$(jq 'length > 0' "$RUNNER_TEMP/requests.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.requests.outputs.requested == 'true'
+        with:
+          name: requests
+          path: ${{ runner.temp }}/requests.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   request-players:
     name: request players
     needs: publish
-    if: github.ref == 'refs/heads/main' && needs.publish.outputs.requests != '[]'
+    if: github.ref == 'refs/heads/main' && needs.publish.outputs.requested == 'true'
     runs-on: ubuntu-latest
     permissions:
       # Creates the pull request's branch and commit.
@@ -98,11 +106,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: requests
+          path: ${{ runner.temp }}/requests
       - name: Open the pull request
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          REQUESTS: ${{ needs.publish.outputs.requests }}
-        run: |
-          printf '%s\n' "$REQUESTS" > "$RUNNER_TEMP/requests.json"
-          pnpm --filter @muninn/scoring score propose \
-            --requests "$RUNNER_TEMP/requests.json" --catalog "$GITHUB_WORKSPACE/catalog"
+        run: >-
+          pnpm --filter @muninn/scoring score propose
+          --requests "$RUNNER_TEMP/requests/requests.json" --catalog "$GITHUB_WORKSPACE/catalog"

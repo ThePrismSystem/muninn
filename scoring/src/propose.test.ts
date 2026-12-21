@@ -122,7 +122,36 @@ const pullSchema = z.object({
   body: z.string(),
 });
 
+/** [count] requests, each in an app of its own. */
+function manyRequests(count: number): PlayerRequest[] {
+  return Array.from({ length: count }, (_unused, index) => ({
+    ...vita,
+    package: `org.example.app${String(index).padStart(2, "0")}`,
+  }));
+}
+
+/** The packages the opened pull request's text asks for. */
+function askedFor(github: ReturnType<typeof fakeGithub>): string[] {
+  const { body } = pullSchema.parse(github.writes().at(-1)?.body);
+  return [...body.matchAll(/<!-- package: (\S+) -->/g)].map(([, name]) => name ?? "");
+}
+
 describe("proposePlayers", () => {
+  test("asks for 20 apps at most, the first in the list", async () => {
+    const github = fakeGithub();
+    const requests = manyRequests(25);
+    await github.propose(requests);
+    expect(askedFor(github)).toEqual(requests.slice(0, 20).map((request) => request.package));
+  });
+
+  test("gives no place to an app that an earlier pull request settled", async () => {
+    const settled = manyRequests(25);
+    const body = settled.map((request) => `<!-- package: ${request.package} -->`).join("\n");
+    const github = fakeGithub({ pulls: [[pull({ body })]] });
+    await github.propose([...settled, vita]);
+    expect(askedFor(github)).toEqual([vita.package]);
+  });
+
   test("opens a pull request with the drafts from the commit it was given", async () => {
     const github = fakeGithub();
     expect(await github.propose()).toEqual({ opened: PULL_URL });

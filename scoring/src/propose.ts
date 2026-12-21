@@ -14,6 +14,8 @@ const BRANCH_PREFIX = "bot/players-";
 /** Who opens a pull request made with a workflow's own token. */
 const WORKFLOW_AUTHOR = "github-actions[bot]";
 const TITLE = "feat(catalog): add requested players";
+/** Apps in one pull request. The rest wait for the next one. */
+const MAX_APPS = 20;
 /** Pages of 100 pull requests to read before giving up. */
 const MAX_PAGES = 50;
 /** The repository's Prettier width, so the file keeps its format. */
@@ -133,7 +135,7 @@ ${requests.map((request) => marker(request.package)).join("\n")}
 ## Before merging
 
 1. Check that each app is a player, and take out the entry of any that isn't.
-2. In \`${PLAYERS_PATH}\`, replace each \`TODO\` with the app's own steps for picking a driver, and correct its id, name, kind, consoles and renderers.
+2. In \`${PLAYERS_PATH}\`, replace each \`TODO\` with the app's own steps for picking a driver, say in \`writtenFor\` which version they're for, and correct its id, name, kind, consoles and renderers.
 3. Add the new ids to the list in \`shared/src/catalog/load.test.ts\`.
 
 The checks fail until the steps are written. They run once you push to this branch or approve them here.
@@ -198,7 +200,9 @@ export async function proposePlayers(
     return { skipped: "an earlier pull request is still open" };
   }
   const settled = new Set(earlier.flatMap((pull) => markedPackages(pull.body)));
-  const requests = proposal.requests.filter((request) => !settled.has(request.package));
+  const requests = proposal.requests
+    .filter((request) => !settled.has(request.package))
+    .slice(0, MAX_APPS);
   if (requests.length === 0) {
     return { skipped: "earlier pull requests settled every requested app" };
   }

@@ -177,6 +177,13 @@ describe("validateCatalog", () => {
     ]);
   });
 
+  test("rejects a draft that doesn't say which version its steps are for", () => {
+    const customDrivers = { steps: ["Open Settings."], writtenFor: "TODO" };
+    expectIssues({ ...catalogFixture(), players: [{ ...edenDuo, customDrivers }] }, [
+      { path: "players[0].customDrivers.writtenFor", message: "is still to be written" },
+    ]);
+  });
+
   test("rejects custom drivers without the vulkan renderer", () => {
     expectIssues(openGlOnlyWithCustomDrivers(), [
       { path: "players[0].customDrivers", message: "custom drivers need the vulkan renderer" },

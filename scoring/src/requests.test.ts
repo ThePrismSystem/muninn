@@ -44,12 +44,12 @@ describe("playerRequests", () => {
     ]);
   });
 
-  test("lists the apps most devices asked for first, 20 at most", () => {
+  test("lists every app, the ones most devices asked for first", () => {
     const one = Array.from({ length: 25 }, (_unused, index) =>
       heldRequest(1, `org.example.app${String(index).padStart(2, "0")}`),
     );
     const listed = requests(...one, heldRequest(1, VITA), heldRequest(2, VITA));
-    expect(listed).toHaveLength(20);
+    expect(listed).toHaveLength(26);
     expect(listed.slice(0, 2).map((request) => request.package)).toEqual([
       VITA,
       "org.example.app00",
@@ -73,6 +73,7 @@ describe("playerRequests", () => {
       "Vita Next -- package a.b --",
     ],
     ["more than 50 characters", "V".repeat(80), "V".repeat(50)],
+    ["more than 50 letters of two code units", `A${"𝐕".repeat(60)}`, `A${"𝐕".repeat(49)}`],
     ["other alphabets", "ヴィータ 2+", "ヴィータ 2+"],
     ["nothing readable", "@@@", VITA],
   ])("cuts a name with %s down to plain words", (_name, sent, expected) => {

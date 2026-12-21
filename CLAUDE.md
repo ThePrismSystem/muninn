@@ -69,13 +69,14 @@ and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
 the sample and from the empty dataset in `site/fixtures/empty`.
 
-`/<group>/<console>/games/` lists a console's games, and each game under it has a page that compares
-the players that have it. The app shows the same comparison: X on the consoles screen or on a
-player's game. `site/src/lib/compare.ts` and the app's `results/CompareView.kt` hold the same rules
-and wording, so change them together. Catalog validation refuses a player with the id `games`,
-since that address is taken. It also refuses the id `other`, which stands for an app the catalog
-lacks, and driver steps that start with `TODO`. Each player's fastest run comes from `scoring/src/top-run.ts`, and
-`shared/src/runs/settings.ts` lists the setting names it may publish.
+`/<group>/<console>/games/` lists a console's games, and each game under it has a page that
+compares the players that have it. The app shows the same comparison: X on the consoles screen
+or on a player's game. `site/src/lib/compare.ts` and the app's `results/CompareView.kt` hold the
+same rules and wording, so change them together. Catalog validation refuses a player with the id
+`games`, since that address is taken. It also refuses the id `other`, which stands for an app
+the catalog lacks, and driver steps, or a version for them, that start with `TODO`. Each
+player's fastest run comes from `scoring/src/top-run.ts`, and `shared/src/runs/settings.ts`
+lists the setting names it may publish.
 
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
@@ -165,10 +166,10 @@ name and the driver libraries. The hourly check holds it. When a catalog player 
 the next check makes it that player's session and accepts or holds it as usual. If the player
 doesn't run the console or can't load the drivers, the session stays held and the run's log says
 why. `nightly.yml` ends by counting these requests, and its second job opens one pull request
-from a `bot/players-` branch with a draft catalog entry for each app. The text names each package
-in a `<!-- package: ... -->` line, and the job never asks again for a package that an earlier
-pull request named, merged or closed. It needs "Allow GitHub Actions to create and approve pull
-requests" turned on in the repository's Actions settings.
+from a `bot/players-` branch with a draft catalog entry for each app, 20 at most. The text names
+each package in a `<!-- package: ... -->` line, and the job never asks again for a package that
+an earlier pull request named, merged or closed. It needs "Allow GitHub Actions to create and
+approve pull requests" turned on in the repository's Actions settings.
 
 The Record tab runs sessions against the live catalog, and checks for a newer one each time
 Muninn starts, even while the results show the sample: the owner picks a player, a game and the

@@ -72,19 +72,24 @@ function reservedPlayerIds(catalog: RawCatalog): CatalogIssue[] {
 /** How the pull request for a requested player marks what a person has to write. */
 const UNWRITTEN = "TODO";
 
-function unwrittenSteps(catalog: RawCatalog): CatalogIssue[] {
-  return catalog.players.flatMap((player, playerIndex) =>
-    (player.customDrivers?.steps ?? []).flatMap((step, stepIndex) =>
-      step.startsWith(UNWRITTEN)
-        ? [
-            {
-              path: `players[${String(playerIndex)}].customDrivers.steps[${String(stepIndex)}]`,
-              message: "is still to be written",
-            },
-          ]
-        : [],
-    ),
-  );
+function unwrittenDrafts(catalog: RawCatalog): CatalogIssue[] {
+  return catalog.players.flatMap(({ customDrivers }, index) => {
+    if (!customDrivers) {
+      return [];
+    }
+    const texts = [
+      ...customDrivers.steps.map(
+        (step, stepIndex) => [`steps[${String(stepIndex)}]`, step] as const,
+      ),
+      ["writtenFor", customDrivers.writtenFor] as const,
+    ];
+    return texts
+      .filter(([, text]) => text.startsWith(UNWRITTEN))
+      .map(([field]) => ({
+        path: `players[${String(index)}].customDrivers.${field}`,
+        message: "is still to be written",
+      }));
+  });
 }
 
 function duplicateRepositories(catalog: RawCatalog): CatalogIssue[] {
@@ -216,7 +221,7 @@ export function validateCatalog(raw: unknown): Catalog {
   const issues = [
     ...duplicateIds(catalog),
     ...reservedPlayerIds(catalog),
-    ...unwrittenSteps(catalog),
+    ...unwrittenDrafts(catalog),
     ...duplicateRepositories(catalog),
     ...sharedPackages(catalog),
     ...unknownConsoles(catalog),
