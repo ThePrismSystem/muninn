@@ -20,7 +20,11 @@ release signing config, and `versionName` is 0.0.0.
 - [x] `versionName` and `versionCode` taken from the tag; the first tag is `v0.1.0-alpha.1`
 - [x] Workflow on `v*` tags that builds, signs and attaches the APK to a GitHub prerelease,
       with actions pinned to SHAs
-- [ ] Owner: generate the release key, back it up and add it to the repository secrets.
-      The key never changes after the first release: it scopes the Android ID, so a new key
-      gives every Thor a new device key.
+- [ ] Owner: make the release key and back it up. The key can't change after the first release,
+      because Android ties the Android ID to it and a new key would give every Thor a new device
+      key.
+- [ ] Owner: add the repository secrets `MUNINN_KEYSTORE_BASE64`, `MUNINN_KEYSTORE_PASSWORD`,
+      `MUNINN_KEY_ALIAS` and `MUNINN_KEY_PASSWORD`
+- [ ] Commit `android/release-certificate.sha256`, which holds the certificate's SHA-256 as 64
+      lowercase hex digits. `keytool` prints it in capitals with colons, so convert it first.
 - [x] Check the release tags ruleset lets the workflow run

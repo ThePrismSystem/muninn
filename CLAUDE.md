@@ -245,12 +245,13 @@ publishes both to the `muninn-thor` Worker, which serves `site/dist` as static f
 and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set.
 
 Pushing a tag such as `v0.1.0-alpha.1` on a commit that's on main builds a release.
-`release.yml` reads the version with `scripts/release-version.sh` and builds Muninn, but not
-Muninn Bench, in a job that has no secrets. A second job, which never runs Gradle, signs the
-APK with the key from the repository secrets and stops unless its certificate matches
-`android/release-certificate.sha256`. It then attaches the APK to a GitHub Release, marked as a
-prerelease for alpha, beta and rc versions. The tag ruleset keeps a `v*` tag from being moved
-or deleted, so a failed release takes the next tag.
+`release.yml` reads the version with `scripts/release-version.sh`, checks that
+`android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn, but not
+Muninn Bench, in a job that has no secrets. A second job signs the APK with the key from the
+repository secrets and never runs Gradle. It stops unless the APK's certificate matches that
+file, then attaches the APK and its checksum to a GitHub Release, marked as a prerelease for
+alpha, beta and rc versions. The tag ruleset keeps a `v*` tag from being moved or deleted, so
+a release that needs a fix takes the next tag.
 
 ## Tracking work
 
