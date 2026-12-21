@@ -244,6 +244,14 @@ publishes both to the `muninn-thor` Worker, which serves `site/dist` as static f
 (`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and tokens,
 and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set.
 
+## Tracking work
+
+Work is tracked with beans: one markdown file per item in `.beans/`. `beans roadmap` shows the
+milestones and epics, and `beans list --ready` lists what can start now. The Initial alpha
+release milestone holds what ships first. Everything else sits under the Backlog epic,
+including minor findings deferred from reviews. Update a bean's checklist and status in the
+same commit as its work, and give each newly deferred finding its own bean in the backlog.
+
 ## Writing and design
 
 - Run all prose through the humanizer skill before it lands: README, docs, specs, app
