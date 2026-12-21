@@ -1,14 +1,14 @@
 ---
 # muninn-sg52
 title: Build a signed release from a version tag
-status: in-progress
+status: completed
 type: task
 priority: high
 tags:
   - android
   - ci
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:48:23Z
+updated_at: 2026-12-21T16:22:43Z
 parent: muninn-slzi
 ---
 
@@ -20,11 +20,8 @@ release signing config, and `versionName` is 0.0.0.
 - [x] `versionName` and `versionCode` taken from the tag; the first tag is `v0.1.0-alpha.1`
 - [x] Workflow on `v*` tags that builds, signs and attaches the APK to a GitHub prerelease,
       with actions pinned to SHAs
-- [ ] Owner: make the release key and back it up. The key can't change after the first release,
-      because Android ties the Android ID to it and a new key would give every Thor a new device
-      key.
-- [ ] Owner: add the repository secrets `MUNINN_KEYSTORE_BASE64`, `MUNINN_KEYSTORE_PASSWORD`,
-      `MUNINN_KEY_ALIAS` and `MUNINN_KEY_PASSWORD`
-- [ ] Commit `android/release-certificate.sha256`, which holds the certificate's SHA-256 as 64
-      lowercase hex digits. `keytool` prints it in capitals with colons, so convert it first.
 - [x] Check the release tags ruleset lets the workflow run
+
+## Summary of Changes
+
+`release.yml` builds, signs and publishes an APK for each version tag, and `scripts/release-version.sh` reads the version from the tag. The signing steps pass locally with a throwaway key. The owner's key, the secrets and the first tag are in muninn-vsbl.
