@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.session
 
 import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.data.ConsoleEntry
 import io.github.theprismsystem.muninn.data.CustomDrivers
 import io.github.theprismsystem.muninn.data.PlayerEntry
 import kotlinx.serialization.SerialName
@@ -25,8 +26,14 @@ private val GENERAL_STEPS =
         "Relaunch the game.",
     )
 
-/** Whether one of the catalog's players has [app]'s package. */
-fun Catalog.lists(app: RequestedApp): Boolean = players.any { app.packageName in it.packages }
+/** Whether one of the catalog's own players has [app]'s package. */
+fun Catalog.lists(app: RequestedApp): Boolean = players.any { it.id != OTHER_PLAYER && app.packageName in it.packages }
+
+/** The consoles with games to pick from, in catalog order. */
+fun playableConsoles(catalog: Catalog): List<ConsoleEntry> {
+    val withGames = catalog.games.mapTo(mutableSetOf()) { it.console }
+    return catalog.consoles.filter { it.id in withGames }
+}
 
 /** The [apps] no catalog player covers. */
 fun otherApps(

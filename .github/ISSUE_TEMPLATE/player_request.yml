@@ -1,0 +1,35 @@
+name: Player Request
+description: Ask for an emulator or native port that Muninn doesn't list
+labels: ["enhancement"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Player
+      description: Its name, and the version you use if you know it.
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Where to get it
+      description: A link to its website, repository or store page.
+    validations:
+      required: true
+
+  - type: input
+    id: consoles
+    attributes:
+      label: Consoles
+      description: The consoles whose games it runs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: driver
+    attributes:
+      label: Picking a driver
+      description: Where its settings let you pick a custom GPU driver.
+    validations:
+      required: false

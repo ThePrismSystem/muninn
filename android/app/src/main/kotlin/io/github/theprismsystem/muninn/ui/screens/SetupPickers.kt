@@ -1,7 +1,9 @@
 package io.github.theprismsystem.muninn.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,11 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.PickerFocus
@@ -53,13 +57,18 @@ internal fun SetupPicker(
     catalog: Catalog,
     onPicker: (Picker?) -> Unit,
     edit: EditSetup,
+    onFindApps: () -> Unit,
     modifier: Modifier,
 ) {
-    BackHandler { onPicker(if (picker is Picker.Releases) Picker.Sources else null) }
+    BackHandler { onPicker(picker.back()) }
     val setup = state.setup
     Column(modifier.fillMaxWidth()) {
         when (picker) {
-            Picker.Player -> PlayerPicker(setup, catalog, edit, onDone = { onPicker(null) })
+            Picker.Player ->
+                PlayerPicker(setup, catalog, edit, onOther = { onPicker(Picker.Apps) }, onDone = { onPicker(null) })
+            Picker.Apps ->
+                AppPicker(state.apps, setup, catalog, onFindApps, onPick = { onPicker(Picker.AppConsole(it)) })
+            is Picker.AppConsole -> AppConsolePicker(picker.app, setup, catalog, edit, onDone = { onPicker(null) })
             Picker.Game ->
                 GamePicker(setup, state.played, catalog, onPick = { game ->
                     edit { it.copy(game = game) }
@@ -100,6 +109,7 @@ private fun PlayerPicker(
     setup: Setup,
     catalog: Catalog,
     edit: EditSetup,
+    onOther: () -> Unit,
     onDone: () -> Unit,
 ) {
     PickList(stringResource(R.string.choose_player), Picker.Player) { first ->
@@ -115,6 +125,12 @@ private fun PlayerPicker(
                 modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
             )
         }
+        PickRow(
+            stringResource(R.string.other_app),
+            stringResource(R.string.not_in_this_list),
+            chosen = setup.app != null,
+            onClick = onOther,
+        )
     }
 }
 
@@ -188,13 +204,13 @@ private fun GroupLabel(
 }
 
 @Composable
-private fun PickerTitle(text: String) {
+internal fun PickerTitle(text: String) {
     Text(text, style = MuninnType.title, modifier = Modifier.padding(bottom = Space.sm))
 }
 
 /** A picker's title over its rows; the first row takes focus when the picker opens. */
 @Composable
-private fun PickList(
+internal fun PickList(
     title: String,
     key: Picker,
     rows: @Composable (first: FocusRequester) -> Unit,
@@ -205,8 +221,9 @@ private fun PickList(
     LaunchedEffect(key) { first.requestFocus() }
 }
 
+/** A row to pick: its name, and a detail at the right that moves under the name when both don't fit. */
 @Composable
-private fun PickRow(
+internal fun PickRow(
     title: String,
     detail: String?,
     chosen: Boolean,
@@ -215,21 +232,26 @@ private fun PickRow(
 ) {
     val colors = LocalSplitsColors.current
     SplitRowFrame(onClick, modifier.fillMaxWidth().heightIn(min = Size.compactRow), vertical = Space.xs) { focused ->
-        Text(
-            title,
-            style = MuninnType.body,
-            fontWeight = if (chosen) androidx.compose.ui.text.font.FontWeight.Bold else null,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        detail?.let {
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                it,
-                style = MuninnType.caption,
-                color = if (focused) colors.textOnFocus else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.md),
+                title,
+                style = MuninnType.body,
+                fontWeight = if (chosen) FontWeight.Bold else null,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = Space.md),
             )
+            detail?.let {
+                Text(
+                    it,
+                    style = MuninnType.caption,
+                    color = if (focused) colors.textOnFocus else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (chosen) {
             Icon(

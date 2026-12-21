@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.PRIVACY_URL
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.doneContext
 import io.github.theprismsystem.muninn.data.Catalog
@@ -40,7 +42,9 @@ import io.github.theprismsystem.muninn.ui.components.GlitchFlag
 import io.github.theprismsystem.muninn.ui.components.PrimaryButton
 import io.github.theprismsystem.muninn.ui.components.ReadoutNumber
 import io.github.theprismsystem.muninn.ui.components.SplitRowFrame
+import io.github.theprismsystem.muninn.ui.components.TextLink
 import io.github.theprismsystem.muninn.ui.components.TitleRow
+import io.github.theprismsystem.muninn.ui.components.rememberOpenLink
 import io.github.theprismsystem.muninn.ui.components.seamBelow
 import io.github.theprismsystem.muninn.ui.theme.LocalSplitsColors
 import io.github.theprismsystem.muninn.ui.theme.MuninnType
@@ -65,6 +69,7 @@ fun DoneScreen(
     act: (SessionAction) -> Unit,
 ) {
     val summary = remember(session, catalog, weights) { sessionSummary(session, catalog, weights) }
+    val player = catalog.playerOf(session.info.player).name
     Column {
         TitleRow(stringResource(R.string.session_complete), context = doneContext(session, catalog))
         RecordColumns(
@@ -79,13 +84,38 @@ fun DoneScreen(
                             if (session.canChangeAnswer(row.index)) act(SessionAction.ChangeAnswer(row.index))
                         })
                     }
+                    SessionNotes(session, player)
                 }
             },
             right = {
-                Verdict(summary, catalog.playerOf(session.info.player).name, session.entry, confirming, act)
+                Verdict(summary, session, player, confirming, act)
             },
         )
     }
+}
+
+/** What submitting sends and shows, under the runs, with the full list a link away. */
+@Composable
+private fun SessionNotes(
+    session: Session,
+    player: String,
+) {
+    val typed = session.entry == Entry.TYPED
+    val openLink = rememberOpenLink()
+    Column(
+        Modifier.padding(horizontal = Size.rowPadding, vertical = Space.md).widthIn(max = Size.noteWidth),
+        verticalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        if (typed) NoteText(stringResource(R.string.typed_weight))
+        if (session.info.app != null) NoteText(stringResource(R.string.app_posted, player))
+        NoteText(stringResource(if (typed) R.string.privacy_line_typed else R.string.privacy_line_recorded))
+        TextLink(stringResource(R.string.what_muninn_sends), onClick = { openLink(PRIVACY_URL) })
+    }
+}
+
+@Composable
+private fun NoteText(text: String) {
+    Text(text, style = MuninnType.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -165,37 +195,30 @@ private fun SummaryLine(
 @Composable
 private fun Verdict(
     summary: SessionSummary,
+    session: Session,
     player: String,
-    entry: Entry,
     confirming: Boolean,
     act: (SessionAction) -> Unit,
 ) {
     val submit = remember { FocusRequester() }
-    val typed = entry == Entry.TYPED
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxHeight()) {
         FadingColumn(Modifier.weight(1f)) {
             summary.best?.let { Text(stringResource(R.string.was_fastest, it), style = MuninnType.title) }
             summary.lead?.let { ReadoutNumber(it.text, best = it.trend == Trend.AHEAD, key = it.text) }
             Text(
-                stringResource(R.string.counts_toward, player),
+                stringResource(
+                    if (session.info.app ==
+                        null
+                    ) {
+                        R.string.counts_toward
+                    } else {
+                        R.string.waits_for_app
+                    },
+                    player,
+                ),
                 style = MuninnType.body,
                 color = LocalSplitsColors.current.textSoft,
                 modifier = Modifier.padding(top = Space.readoutGap),
-            )
-            if (typed) {
-                Text(
-                    stringResource(R.string.typed_weight),
-                    style = MuninnType.label,
-                    color = muted,
-                    modifier = Modifier.padding(top = Space.md),
-                )
-            }
-            Text(
-                stringResource(if (typed) R.string.privacy_line else R.string.privacy_line_recorded),
-                style = MuninnType.caption,
-                color = muted,
-                modifier = Modifier.padding(top = Space.md),
             )
         }
         PrimaryButton(

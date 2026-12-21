@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.session
 
+import io.github.theprismsystem.muninn.data.ConsoleEntry
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,6 +17,13 @@ class OtherAppTest {
     fun offersOnlyAppsTheCatalogLacks() {
         val known = RequestedApp(catalog.player("eden-duo").packages.first(), "Eden Duo", VITA_NEXT.libraries)
         assertEquals(listOf(VITA_NEXT), otherApps(listOf(known, VITA_NEXT), catalog))
+        assertEquals(listOf(VITA_NEXT), otherApps(listOf(known, VITA_NEXT), catalog.withApp(VITA_NEXT)))
+    }
+
+    @Test
+    fun asksOnlyForConsolesWithGames() {
+        val empty = catalog.copy(consoles = catalog.consoles + ConsoleEntry("pc", "PC"))
+        assertEquals(catalog.consoles, playableConsoles(empty))
     }
 
     @Test
