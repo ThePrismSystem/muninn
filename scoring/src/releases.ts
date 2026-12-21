@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { githubHeaders, nextPage } from "./github.js";
+
 import type { DriverPackage, DriverSource, Release } from "@muninn/shared";
 
 export interface HttpResponse {
@@ -12,17 +14,6 @@ export interface HttpResponse {
 
 /** Pages of 100 releases to read before giving up: 5,000 releases. */
 const MAX_PAGES = 50;
-
-/** The rel="next" URL from a GitHub Link header, if there is one. */
-function nextPage(link: string | null): string | null {
-  for (const part of (link ?? "").split(",")) {
-    const match = /<([^>]+)>\s*;\s*rel="next"/.exec(part);
-    if (match?.[1] !== undefined) {
-      return match[1];
-    }
-  }
-  return null;
-}
 
 export type Fetcher = (
   url: string,
@@ -84,14 +75,7 @@ async function listReleases(
   fetcher: Fetcher,
   token?: string,
 ): Promise<Release[]> {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "muninn-scoring",
-  };
-  if (token !== undefined) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+  const headers = githubHeaders(token);
   const failure = (reason: unknown): Error =>
     new Error(
       `Couldn't list the releases of ${source.repository}: ${reason instanceof Error ? reason.message : String(reason)}`,

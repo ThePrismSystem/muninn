@@ -387,6 +387,53 @@ describe("main", () => {
     expect(io.out).toEqual([`${id} held`]);
   });
 
+  test("requests counts the held apps, and propose reads the file it wrote", async () => {
+    const dir = tempDir();
+    const file = (name: string) => path.join(dir, name);
+    const known = heldRequest(1, "org.example.vita.next");
+    const unknown = heldRequest(2, "org.example.vita.next", {
+      runs: known.runs.map((run) =>
+        run.driver.kind === "custom" ? { ...run, driver: { ...run.driver, release: "v0" } } : run,
+      ),
+    });
+    writeFileSync(file("export.json"), JSON.stringify(runExport([known, unknown])));
+    writeFileSync(
+      file("releases.json"),
+      JSON.stringify({ "purple-turnip": [{ ...V1_RELEASE, tag: "v25.1.0" }] }),
+    );
+    const io = deps();
+    const args = ["--export", file("export.json"), "--releases", file("releases.json")];
+    const out = ["--catalog", CATALOG, "--out", file("requests.json")];
+    expect(await main(["requests", ...args, ...out], io)).toBe(0);
+    expect(io.out).toEqual(["Wrote 1 requested app(s)."]);
+    const written = readFileSync(file("requests.json"), "utf8");
+    expect(written.trimEnd()).not.toContain("\n");
+    expect(JSON.parse(written)).toMatchObject([{ package: "org.example.vita.next", devices: 1 }]);
+
+    const propose = ["propose", "--requests", file("requests.json"), "--catalog", CATALOG];
+    expect(await main(propose, io)).toBe(2);
+    expect(io.errors.join("\n")).toContain("GITHUB_TOKEN");
+    const pulls = "https://api.github.com/repos/o/r/pulls?state=all&per_page=100";
+    const open = {
+      state: "open",
+      body: null,
+      user: { login: "github-actions[bot]" },
+      head: { ref: "bot/players-1-1", repo: { full_name: "o/r" } },
+    };
+    const github = fakeApi(
+      { [`GET ${new URL(pulls).pathname}${new URL(pulls).search}`]: [open] },
+      {
+        GITHUB_TOKEN: "token",
+        GITHUB_REPOSITORY: "o/r",
+        GITHUB_SHA: "0".repeat(40),
+        GITHUB_RUN_ID: "42",
+        GITHUB_RUN_ATTEMPT: "1",
+      },
+    );
+    expect(await main(propose, github)).toBe(0);
+    expect(github.out).toEqual(["No pull request: an earlier pull request is still open."]);
+  });
+
   test("API commands need their token and --api", async () => {
     const io = deps();
     expect(await main(["export", "--api", API, "--out", "export.json"], io)).toBe(2);

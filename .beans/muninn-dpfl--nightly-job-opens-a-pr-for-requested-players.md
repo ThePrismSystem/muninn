@@ -1,14 +1,14 @@
 ---
 # muninn-dpfl
 title: Nightly job opens a PR for requested players
-status: todo
+status: in-progress
 type: feature
 priority: high
 tags:
   - scoring
   - ci
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T15:37:05Z
+updated_at: 2026-12-21T18:04:46Z
 parent: muninn-ay3o
 blocked_by:
   - muninn-u13u
