@@ -96,7 +96,7 @@ git commit -m "build(android): take the release version from Gradle properties"
 
 - [ ] **Step 1: Write the workflow**
 
-On `push` of tags `v*`, `permissions: {}` at the top. Actions at the SHAs `android.yml` pins, plus `actions/upload-artifact` and `actions/download-artifact` pinned the same way. The tag reaches scripts through `env`, never interpolated.
+On `push` of tags `v*`, `permissions: {}` at the top. Actions at the SHAs `android.yml` pins, plus `actions/upload-artifact` and `actions/download-artifact` pinned the same way. Scripts read the tag from `env`, and the workflow never interpolates it into them.
 
 Job `build`, `contents: read`, no secrets:
 
@@ -187,7 +187,14 @@ git commit -m "fix(android): ask for notification permission when a session star
 
 - [ ] **Step 1: Confirm each player from its own source**
 
-For each of Cherry Native, 3decker-NX, DroidPlay Core, Eden, Citron, PPSSPP (with PPSSPP Gold), Vita3K, XenDroid, aX360e and X360 Mobile, read its source through `gh api` or its official release page. Never clone or run it. Record in the ledger: the source, the `applicationId` of every flavor and suffix it releases (from the release APK's manifest or the Gradle file; the store listing for closed apps), the consoles its README or site lists, its renderers, whether it loads custom drivers and the menu path to its driver manager (from its strings or UI code), and the newest release's version. A player whose package or consoles can't be confirmed stays out, with a ruling, and so does any build whose package name is borrowed from another app, such as Eden's optimized build (`com.miHoYo.Yuanshen`, Genshin Impact's). Search once more for a Vulkan player that loads custom drivers on Android and isn't in the catalog or this list.
+For each of Cherry Native, 3decker-NX, DroidPlay Core, Eden, Citron, PPSSPP (with PPSSPP Gold), Vita3K, XenDroid, aX360e and X360 Mobile, read its source through `gh api` or its official release page. Never clone or run it. Record these in the ledger:
+
+- the source and the newest release's version
+- the `applicationId` of every flavor and suffix it releases, from the release APK's manifest or the Gradle file, or from the store listing for closed apps
+- the consoles its README or site lists, and its renderers
+- whether it loads custom drivers, and the menu path to its driver manager, from its strings or UI code
+
+A player whose package or consoles can't be confirmed stays out, with a ruling, and so does any build whose package name is borrowed from another app, such as Eden's optimized build (`com.miHoYo.Yuanshen`, Genshin Impact's). Search once more for a Vulkan player that loads custom drivers on Android and isn't in the catalog or this list.
 
 - [ ] **Step 2: Add the entries**
 
@@ -213,7 +220,16 @@ git commit -m "feat(catalog): add the players Thor owners run that were missing"
 
 - [ ] **Step 1: Write the guide, through the humanizer**
 
-A "Using Muninn" section before "Layout": installing from GitHub Releases with Obtainium (the repository URL, with prereleases turned on while Muninn is in alpha), Shizuku (installed, started, set to start at boot, Muninn allowed), the overlay and notification permissions, recording a session (warm-up, the timed minute, one run per driver), typing a session in from the player's own overlay, and what Muninn sends: the Thor model, its Android build, the player's version, the Thor's performance, fan and clock settings, temperatures, and each run's numbers or frame times. Frame times stay private. The app sends the device's Android ID, and the server keeps only a keyed hash of it. Wording follows `privacy_line` and `privacy_line_recorded` in `strings.xml`. Replace the README's Status section, which still calls the repository a skeleton.
+A "Using Muninn" section goes before "Layout". It covers:
+
+- installing from GitHub Releases with Obtainium: the repository URL, with prereleases turned on while Muninn is in alpha
+- Shizuku: installed, started, set to start at boot, with Muninn allowed
+- the overlay and notification permissions
+- recording a session: the warm-up, the timed minute and one run per driver
+- typing a session in from the player's own overlay
+- what Muninn sends: the Thor model, its Android build, the player's version, the Thor's performance, fan and clock settings, temperatures, and each run's numbers or frame times
+
+Frame times stay private. The app sends the device's Android ID, and the server keeps only a keyed hash of it. Wording follows `privacy_line` and `privacy_line_recorded` in `strings.xml`. Replace the README's Status section, which still calls the repository a skeleton.
 
 - [ ] **Step 2: Check it**
 

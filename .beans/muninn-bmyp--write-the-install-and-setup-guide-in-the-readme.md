@@ -11,7 +11,8 @@ updated_at: 2026-12-21T16:08:25Z
 parent: muninn-slzi
 ---
 
-The README describes the repository but not how to use Muninn. Add, through the humanizer:
+The README describes the repository. It should also explain how to use Muninn, in text that has
+been through the humanizer:
 
 - [x] Installing with Obtainium from GitHub Releases
 - [x] Shizuku, which the Thor starts at boot, and allowing Muninn in it
@@ -22,5 +23,5 @@ The README describes the repository but not how to use Muninn. Add, through the 
 ## Summary of Changes
 
 The README explains installing Muninn with Obtainium, setting up Shizuku and the permissions,
-recording or typing in a session, and what Muninn sends. Its Status section no longer calls the
-app a skeleton.
+recording or typing in a session, and what Muninn sends and publishes. Its Status section is up
+to date.
