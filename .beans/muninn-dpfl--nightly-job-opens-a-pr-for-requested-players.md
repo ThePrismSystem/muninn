@@ -8,7 +8,7 @@ tags:
   - scoring
   - ci
 created_at: 2026-12-21T15:37:05Z
-updated_at: 2026-12-21T18:27:28Z
+updated_at: 2026-12-21T20:25:07Z
 parent: muninn-ay3o
 blocked_by:
   - muninn-u13u
@@ -26,5 +26,5 @@ The nightly publish job counts the held requests, and a second job, which has no
 opens one pull request with a draft catalog entry for each app. GitHub signs the commit. An app named
 in an earlier pull request is never asked for again.
 
-- [ ] Turn on the repository setting (`muninn-y730`)
+- [x] Turn on the repository setting (`muninn-y730`)
 - [ ] Run the nightly workflow with a held request and check the pull request it opens
