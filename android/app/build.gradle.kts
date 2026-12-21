@@ -25,8 +25,9 @@ android {
         applicationId = "io.github.theprismsystem.muninn"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.0"
+        // The release workflow passes the version its tag names (scripts/release-version.sh).
+        versionCode = providers.gradleProperty("muninn.versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("muninn.versionName").getOrElse("0.0.0")
         buildConfigField("String", "BENCH_PACKAGE", "\"$benchPackage\"")
         manifestPlaceholders["benchPackage"] = benchPackage
         manifestPlaceholders["benchPermission"] = benchPermission
