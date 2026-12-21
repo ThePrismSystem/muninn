@@ -103,12 +103,15 @@ private fun SessionNotes(
     val typed = session.entry == Entry.TYPED
     val openLink = rememberOpenLink()
     Column(
-        Modifier.padding(horizontal = Size.rowPadding, vertical = Space.md).widthIn(max = Size.noteWidth),
+        // Nothing under the link, so focusing it scrolls to the end and clears the fade.
+        Modifier
+            .padding(start = Size.rowPadding, top = Space.md, end = Size.rowPadding)
+            .widthIn(max = Size.noteWidth),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         if (typed) NoteText(stringResource(R.string.typed_weight))
-        if (session.info.app != null) NoteText(stringResource(R.string.app_posted, player))
         NoteText(stringResource(if (typed) R.string.privacy_line_typed else R.string.privacy_line_recorded))
+        if (session.info.app != null) NoteText(stringResource(R.string.app_posted, player))
         TextLink(stringResource(R.string.what_muninn_sends), onClick = { openLink(PRIVACY_URL) })
     }
 }

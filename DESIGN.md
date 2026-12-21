@@ -691,7 +691,7 @@ Under the right column's button on the switch and numbers screens, a "Discard se
 
 When the last run is in, a table of every run in the game table's frame: driver 32%, average fps and 1% low at 12% each, how it looked at 24% (the glitch flag wraps to two lines there instead of cutting), and the lead at 20%. Each row is a button that reopens its run to change the answer. The right column is a readout: "[driver] was fastest", the lead in gold (chalk when stock was fastest), and where the session counts, or what it waits for when the catalog lacks its app. Submit session sits at its foot with focus, and a Discard text link under it asks once more ("Press again to discard").
 
-The notes sit under the table in muted label, at most 460 dp wide: how typed sessions are weighed, what Muninn posts on GitHub about an app the catalog lacks, and what it sends. They end in a "What Muninn sends" text link to the README. The D-pad scrolls to a link but not to plain text, so the link also brings the notes into view.
+The notes sit under the table in muted label, at most 460 dp wide: how typed sessions are weighed, what Muninn sends, and what it posts on GitHub about an app the catalog lacks. They end in a "What Muninn sends" text link to the README. The D-pad scrolls to a link but not to plain text, so the link also brings the notes into view.
 
 ### Your sessions (app)
 

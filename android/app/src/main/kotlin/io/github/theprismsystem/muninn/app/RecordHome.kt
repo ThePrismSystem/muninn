@@ -39,7 +39,7 @@ data class SentRow(
 )
 
 /** What a held session waits for: its app to join the catalog, or the maintainer. */
-private fun heldText(
+internal fun heldText(
     app: RequestedApp?,
     catalog: Catalog?,
 ): String =

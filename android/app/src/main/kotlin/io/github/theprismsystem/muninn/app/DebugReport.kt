@@ -129,7 +129,10 @@ private fun drivers(sessions: SessionState): String {
 
 private fun sessionLines(sessions: SessionState): List<DebugLine> =
     listOf(DebugLine("In progress", sessions.session?.let(::progress) ?: NONE, mono = false)) +
-        sessions.sent.map { DebugLine("Sent", "${statusText(it.state)} (${it.submission.id})", mono = false) }
+        sessions.sent.map {
+            val status = statusText(it.state, heldText(it.submission.app, sessions.data?.catalog))
+            DebugLine("Sent", "$status (${it.submission.id})", mono = false)
+        }
 
 private fun progress(session: Session): String {
     val drivers = session.order.size

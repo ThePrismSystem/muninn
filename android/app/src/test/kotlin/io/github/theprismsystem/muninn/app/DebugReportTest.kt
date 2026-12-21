@@ -36,6 +36,7 @@ import io.github.theprismsystem.muninn.session.SessionInfo
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.TypedRun
+import io.github.theprismsystem.muninn.session.VITA_NEXT
 import io.github.theprismsystem.muninn.session.fixtureSubmission
 import io.github.theprismsystem.muninn.submit.Sent
 import io.github.theprismsystem.muninn.submit.SentState
@@ -293,6 +294,15 @@ class DebugReportTest {
         val report = sections(record = sessions.copy(session = playing, sent = listOf(sent)))
         assertEquals("Driver 2 of 2, switching", value(report, "Sessions", "In progress"))
         assertEquals("Sent. Checked within the hour. (${fixtureSubmission().id})", value(report, "Sessions", "Sent"))
+    }
+
+    @Test
+    fun saysWhatAHeldRequestWaitsFor() {
+        val request = fixtureSubmission().copy(app = VITA_NEXT)
+        val held = Sent(request, SentState.Received("held"), 0, 0)
+        val report = sections(record = sessions.copy(sent = listOf(held)))
+
+        assertEquals("Held until Vita Next is in the catalog. (${request.id})", value(report, "Sessions", "Sent"))
     }
 
     @Test

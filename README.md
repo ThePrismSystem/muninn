@@ -66,7 +66,7 @@ ID. Each session you send holds:
 - the Thor's model, GPU and Android build, its performance mode, and its fan and clock settings
 - for each run, the temperatures, how you said it looked, and its frame times or the numbers
   you typed
-- for a player Muninn doesn't list, the app's name, its package name and the driver libraries in it
+- for a player Muninn doesn't list, the app's name, its package name and which driver libraries it has
 
 Frame times stay private. The rest of every accepted session is published each night under
 CC BY 4.0, with your Thor under a pseudonym that stays the same across its sessions. The list

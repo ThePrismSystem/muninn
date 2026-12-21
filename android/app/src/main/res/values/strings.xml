@@ -117,9 +117,9 @@
     <string name="was_fastest">%1$s was fastest</string>
     <string name="counts_toward">It counts toward %1$s\'s results once it\'s checked and the nightly update runs.</string>
     <string name="waits_for_app">It\'s held until %1$s is in Muninn\'s catalog, then counts toward its results.</string>
-    <string name="app_posted">To ask for %1$s, Muninn may post its name, package name, version and console on GitHub, with how many Thors sent it.</string>
-    <string name="privacy_line_typed">Muninn sends what\'s on this screen with the player\'s version, the temperatures, and the Thor\'s model, GPU, Android build and settings. Once accepted, the session is published under a pseudonym for this Thor. The server keeps only a keyed hash of its ID.</string>
-    <string name="privacy_line_recorded">Muninn sends what\'s on this screen with the player\'s version, the temperatures, and the Thor\'s model, GPU, Android build and settings. It also sends each run\'s frame times, which stay private. Once accepted, the session is published under a pseudonym for this Thor. The server keeps only a keyed hash of its ID.</string>
+    <string name="privacy_line_typed">Muninn sends what\'s on this screen with the player\'s version, the temperatures, and the Thor\'s model, GPU, Android build and settings. Once accepted, the session is published under a pseudonym for this Thor. The server keeps only a hash of its ID.</string>
+    <string name="privacy_line_recorded">Muninn sends what\'s on this screen with the player\'s version, the temperatures, and the Thor\'s model, GPU, Android build and settings. It also sends each run\'s frame times, which stay private. Once accepted, the session is published under a pseudonym for this Thor. The server keeps only a hash of its ID.</string>
+    <string name="app_posted">Muninn also sends %1$s\'s package name and which driver libraries it has. A GitHub request may give its name, package, versions and consoles, and how many Thors and sessions used it.</string>
     <string name="what_muninn_sends">What Muninn sends</string>
     <string name="submit_session">Submit session</string>
     <string name="discard_again">Press again to discard</string>
