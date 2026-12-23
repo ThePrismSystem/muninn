@@ -38,11 +38,12 @@ import io.github.theprismsystem.muninn.ui.theme.Size
 
 private val IndicatorShape = RoundedCornerShape(Radius.railIndicator)
 
-/** The 84 dp navigation rail: the wordmark, then Results, Record and Data. */
+/** The 84 dp navigation rail: the wordmark, then Results, Record and Data, and a link to Ko-fi. */
 @Composable
 fun Rail(
     current: RailItem,
     onSelect: (RailItem) -> Unit,
+    onKoFi: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val seam = MaterialTheme.colorScheme.outlineVariant
@@ -82,6 +83,13 @@ fun Rail(
                 modifier = if (current == item) Modifier.focusRequester(currentItem) else Modifier,
             )
         }
+        RailButton(
+            MuninnIcons.koFi,
+            stringResource(R.string.rail_ko_fi),
+            active = false,
+            onClick = onKoFi,
+            role = Role.Button,
+        )
     }
 }
 
@@ -92,6 +100,7 @@ private fun RailButton(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    role: Role = Role.Tab,
 ) {
     val focusable = rememberFocusable()
     val colors = LocalSplitsColors.current
@@ -99,8 +108,8 @@ private fun RailButton(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier
-            .semantics { selected = active }
-            .control(focusable, onClick, role = Role.Tab),
+            .then(if (role == Role.Tab) Modifier.semantics { selected = active } else Modifier)
+            .control(focusable, onClick, role = role),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Size.railLabelGap),
     ) {
