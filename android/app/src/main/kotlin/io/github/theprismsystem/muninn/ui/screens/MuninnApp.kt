@@ -68,6 +68,7 @@ fun MuninnApp(
     debug: DebugTools? = null,
 ) {
     val onRecord = state.top == Screen.Record
+    val openLink = rememberOpenLink()
     val inSession = if (onRecord) sessionBack(sessions) else null
     BackHandler(enabled = state.stack.size > 1 || state.picking != null || inSession != null) {
         inSession?.let(sessionAct) ?: act(Action.Back)
@@ -88,6 +89,7 @@ fun MuninnApp(
                     },
                 )
             },
+            onKoFi = { openLink(KO_FI_URL) },
         )
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(start = Size.mainSide, end = Size.mainSide, top = Size.mainTop),
@@ -118,6 +120,8 @@ private fun railItem(top: Screen): RailItem =
     }
 
 private val SETTINGS = setOf(Screen.Device, Screen.Data, Screen.Debug)
+
+private const val KO_FI_URL = "https://ko-fi.com/theprismsystem"
 
 /** Device, Data and Debug info: the screens that work whether or not results have loaded. */
 @Composable
