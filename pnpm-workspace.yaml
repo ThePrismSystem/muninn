@@ -23,6 +23,10 @@ overrides:
   # below 8.1.0 (selector parsing advisories). Node 24 loads the ESM-only 8.x
   # through require. Remove once css-select ships with css-what 8.1.
   css-what: 8.1.0
+  # css-select 6, under Astro's svgo, pins a domutils below 4.1.0 (deeply
+  # nested document advisories). Node 24 loads the ESM-only 4.x through
+  # require. Remove once svgo ships with css-select 7.
+  domutils: 4.1.2
 
 auditConfig:
   ignoreGhsas:
