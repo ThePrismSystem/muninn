@@ -1,5 +1,10 @@
 package io.github.theprismsystem.muninn.session
 
+import io.github.theprismsystem.muninn.data.fixture
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -22,10 +27,19 @@ class DeviceModelTest {
     }
 
     @Test
-    fun makesDeviceTextPublishable() {
-        assertEquals("1.4.1", publishable(" 1.4.1\n"))
-        assertEquals(100, publishable("y".repeat(150)).length)
-        assertEquals("unknown", publishable("\u200B"))
+    fun makesDeviceTextPublishableAsTheLabelRuleCountsIt() {
+        // The shared fixture's sent values pass the API's label rule in shared's tests.
+        val cases =
+            Json
+                .parseToJsonElement(fixture("labels.json"))
+                .jsonObject
+                .getValue("cases")
+                .jsonArray
+        for (case in cases.map { it.jsonObject }) {
+            val read = case.getValue("read").jsonPrimitive.content
+            val sent = case.getValue("sent").jsonPrimitive.content
+            assertEquals(sent, publishable(read), case.getValue("why").jsonPrimitive.content)
+        }
     }
 
     @Test

@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "why": "plain text stays as it is",
+      "read": "Banana Native",
+      "sent": "Banana Native"
+    },
+    {
+      "why": "text outside the Basic Multilingual Plane stays",
+      "read": "\u30d4\u30fc\u30ca\u30c3\u30c4 \ud83d\ude00",
+      "sent": "\u30d4\u30fc\u30ca\u30c3\u30c4 \ud83d\ude00"
+    },
+    {
+      "why": "spaces and line ends at either end go",
+      "read": " 1.4.1\n",
+      "sent": "1.4.1"
+    },
+    {
+      "why": "a control character inside goes",
+      "read": "Vita\u0007 Next",
+      "sent": "Vita Next"
+    },
+    {
+      "why": "a bidi override goes",
+      "read": "\u202eevil",
+      "sent": "evil"
+    },
+    {
+      "why": "emoji tag characters go and their flag stays",
+      "read": "Flag \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
+      "sent": "Flag \ud83c\udff4"
+    },
+    {
+      "why": "an unpaired surrogate goes",
+      "read": "a\ud800b",
+      "sent": "ab"
+    },
+    {
+      "why": "text that's only invisible becomes unknown",
+      "read": "\u200b",
+      "sent": "unknown"
+    },
+    {
+      "why": "long text stops at 100 UTF-16 units",
+      "read": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "sent": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    },
+    {
+      "why": "the cut never splits a surrogate pair",
+      "read": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00",
+      "sent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}
