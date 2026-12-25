@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { API, newIp } from "../test/fixtures.js";
 
 import { createApp, createRouter, type Route } from "./app.js";
-import { json } from "./http.js";
 
 import worker from "./index.js";
 
@@ -13,7 +12,7 @@ const echo: Route = {
   method: "POST",
   path: /^\/v1\/things\/([a-z]+)$/,
   handler: (_request, _env, context, params) =>
-    Promise.resolve(json({ params, now: context.now().toISOString() })),
+    Promise.resolve(Response.json({ params, now: context.now().toISOString() })),
 };
 
 const NOW = new Date("2026-12-10T12:00:00Z");
@@ -48,7 +47,7 @@ describe("createRouter", () => {
 });
 
 const PER_MINUTE = 30;
-const ok = () => Promise.resolve(json({}));
+const ok = () => Promise.resolve(new Response("{}"));
 const limitedRouter = createRouter(
   [
     { method: "GET", path: /^\/v1\/limited$/, handler: ok, limited: true },

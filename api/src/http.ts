@@ -1,6 +1,6 @@
 import { sameToken } from "./crypto.js";
 
-import type { ApiErrorCode, Issue } from "@muninn/shared";
+import type { ApiAnswer, ApiErrorCode, Issue } from "@muninn/shared";
 import type { z } from "zod";
 
 export const STATUS = {
@@ -18,8 +18,9 @@ export const STATUS = {
   unavailable: 503,
 } as const;
 
+/** A JSON answer, in one of the shapes the shared schemas give. */
 export function json(
-  body: unknown,
+  body: ApiAnswer,
   status: number = STATUS.ok,
   headers: Readonly<Record<string, string>> = {},
 ): Response {
@@ -36,7 +37,7 @@ export function apiError(
   issues?: readonly Issue[],
 ): Response {
   return json(
-    issues === undefined ? { error: code, message } : { error: code, message, issues },
+    issues === undefined ? { error: code, message } : { error: code, message, issues: [...issues] },
     status,
   );
 }

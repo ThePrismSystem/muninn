@@ -33,9 +33,11 @@ export const registrationSchema = z.strictObject({
 export type Registration = z.infer<typeof registrationSchema>;
 
 export const registeredSchema = z.strictObject({ deviceKey });
+export type Registered = z.infer<typeof registeredSchema>;
 
 /** How a session upload, a retry or a reported result answers: the session's status. */
 export const receivedSchema = z.strictObject({ id: sessionId, status: z.enum(SESSION_STATUSES) });
+export type Received = z.infer<typeof receivedSchema>;
 
 export const API_ERROR_CODES = [
   "invalid_json",
@@ -64,6 +66,7 @@ export const apiErrorSchema = z.strictObject({
   message: text,
   issues: z.array(issueSchema).optional(),
 });
+export type ApiErrorAnswer = z.infer<typeof apiErrorSchema>;
 
 /** GET /v1/export/sessions: one page, and the id to ask for the next one after. */
 export const exportPageSchema = z.strictObject({
@@ -73,6 +76,14 @@ export const exportPageSchema = z.strictObject({
 export type ExportPage = z.infer<typeof exportPageSchema>;
 
 export const hiddenDevicesSchema = z.strictObject({ hiddenDevices: z.array(deviceKey) });
+export type HiddenDevices = z.infer<typeof hiddenDevicesSchema>;
+
+/** POST /v1/admin/devices/<pseudonym>/hide and /show: the device, and whether it's hidden. */
+export const deviceVisibilitySchema = z.strictObject({
+  device: devicePseudonym,
+  hidden: z.boolean(),
+});
+export type DeviceVisibility = z.infer<typeof deviceVisibilitySchema>;
 
 /** A driver pair's log ratio next to the median of other devices' medians, or null while
  *  too few devices have one. */
@@ -124,6 +135,7 @@ export const pendingPageSchema = z.strictObject({
   sessions: z.array(pendingSessionSchema),
   next: sessionId.nullable(),
 });
+export type PendingPage = z.infer<typeof pendingPageSchema>;
 
 /** GET /v1/sessions/<id>: a session's status, and why it was refused. */
 export const sessionStatusSchema = z.strictObject({
@@ -131,6 +143,7 @@ export const sessionStatusSchema = z.strictObject({
   status: z.enum(SESSION_STATUSES),
   issues: z.array(issueSchema).optional(),
 });
+export type SessionStatusAnswer = z.infer<typeof sessionStatusSchema>;
 
 /** What the Worker counts per UTC day: its own errors, and uploads refused for the R2 budget. */
 export const WORKER_FAILURE_KINDS = ["error", "upload_refused"] as const;
@@ -147,3 +160,15 @@ export const workerFailuresSchema = z.strictObject({
   ),
 });
 export type WorkerFailures = z.infer<typeof workerFailuresSchema>;
+
+/** Every JSON body the Worker answers with, so a handler can't answer in another shape. */
+export type ApiAnswer =
+  | Registered
+  | Received
+  | SessionStatusAnswer
+  | PendingPage
+  | readonly HeldSession[]
+  | HiddenDevices
+  | DeviceVisibility
+  | WorkerFailures
+  | ApiErrorAnswer;
