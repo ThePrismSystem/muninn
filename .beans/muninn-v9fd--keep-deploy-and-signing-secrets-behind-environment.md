@@ -13,4 +13,4 @@ CLOUDFLARE_API_TOKEN and the MUNINN_KEY* signing secrets are repository secrets,
 
 ## Summary of Changes
 
-release.yml's signing job runs in a release environment, so the MUNINN_KEY* secrets can move there behind a v* tag rule; every job that reads CLOUDFLARE_API_TOKEN already runs in staging or production. api/README, CLAUDE.md and the spec say where each secret belongs. Moving the values is the maintainer step in muninn-negf.
+release.yml's signing job runs in a release environment, so the `MUNINN_KEY*` secrets can move there behind a `v*` tag rule; every job that reads `CLOUDFLARE_API_TOKEN` already runs in staging or production. api/README, CLAUDE.md and the spec say where each secret belongs. Moving the values is the maintainer step in muninn-negf.
