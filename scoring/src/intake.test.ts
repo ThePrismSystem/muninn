@@ -79,6 +79,30 @@ describe("runIntake", () => {
     expect(api.reported.get(second.id)?.status).toBe("accepted");
   });
 
+  test("leaves a session pending when its file can't be read", async () => {
+    const sessions = [1, 2, 3].map((number) => sessionFrom(number));
+    const [broken = "", unreachable = "", fine = ""] = sessions.map((session) => session.id);
+    const api = fakeApi(sessions, {
+      rawStatus: { [broken]: 500 },
+      rawUnreachable: new Set([unreachable]),
+    });
+    const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
+    expect(summary.failed).toEqual([
+      { id: broken, reason: expect.stringMatching(/HTTP 500/) },
+      { id: unreachable, reason: expect.stringMatching(/fetch failed/) },
+    ]);
+    expect([...api.reported.keys()]).toEqual([fine]);
+  });
+
+  test("checks at most 1,000 sessions in one run", async () => {
+    const sessions = Array.from({ length: 1_001 }, (_, index) => sessionFrom(index + 1));
+    const api = fakeApi(sessions, { pageSize: 500 });
+    const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
+    expect(api.reported.size).toBe(1_000);
+    expect(api.reported.has(sessions[1_000]?.id ?? "")).toBe(false);
+    expect(summary.outOfBudget).toBe(false);
+  });
+
   test("stops reading files once the budget is used up", async () => {
     const sessions = [sessionFrom(1), sessionFrom(2), sessionFrom(3)];
     const api = fakeApi(sessions, { rawStatus: { [sessions[1]?.id ?? ""]: 503 } });

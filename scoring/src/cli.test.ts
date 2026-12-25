@@ -103,6 +103,8 @@ interface Call {
 function fakeApi(
   routes: Readonly<Record<string, unknown>>,
   env: Readonly<Record<string, string>>,
+  /** Routes that answer with an error status, keyed like routes. */
+  errors: Readonly<Record<string, number>> = {},
 ): CliDeps & { readonly out: string[]; readonly errors: string[]; readonly calls: Call[] } {
   const base = deps();
   const calls: Call[] = [];
@@ -115,6 +117,10 @@ function fakeApi(
       calls.push({ method, url, authorization: init.headers.Authorization });
       const { pathname, search } = new URL(url);
       const key = `${method} ${pathname}${search}`;
+      const status = errors[key];
+      if (status !== undefined) {
+        return respond({ error: "over_budget", message: "R2's share is used up." }, status);
+      }
       return key in routes ? respond(routes[key]) : respond({ error: "not_found" }, 404);
     },
   };
@@ -233,6 +239,22 @@ describe("main", () => {
     );
     expect(await main(intakeArgs(), api)).toBe(1);
     expect(api.out.some((line) => line.startsWith(`${id} failed:`))).toBe(true);
+  });
+
+  test("intake exits 1 when the R2 read budget stops it", async () => {
+    const id = "00000000-0000-4000-8000-000000000002";
+    const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
+    const api = fakeApi(
+      {
+        ...EMPTY_EXPORT,
+        ...NO_PENDING,
+        "GET /v1/intake/pending?after=": { sessions: [pending], next: null },
+      },
+      INTAKE_ENV,
+      { [`GET /v1/intake/sessions/${id}/raw`]: 503 },
+    );
+    expect(await main(intakeArgs(), api)).toBe(1);
+    expect(api.errors.join("\n")).toContain("the R2 read budget is used up");
   });
 
   test("build writes the dataset, sessions, runs and catalog", async () => {
