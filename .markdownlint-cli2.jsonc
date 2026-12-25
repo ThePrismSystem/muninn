@@ -14,11 +14,5 @@
   // section heading rather than a title.
   // DESIGN.md and .impeccable/ follow the impeccable skill's own format, which
   // repeats section headings by design.
-  // android/third_party holds other projects' code, as git submodules.
-  "ignores": [
-    ".github/pull_request_template.md",
-    "DESIGN.md",
-    ".impeccable/**",
-    "android/third_party/**",
-  ],
+  "ignores": [".github/pull_request_template.md", "DESIGN.md", ".impeccable/**"],
 }

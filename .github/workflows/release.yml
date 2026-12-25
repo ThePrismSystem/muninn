@@ -26,8 +26,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Muninn Bench builds libadrenotools from its submodule.
-          submodules: recursive
           # The next step looks for the tagged commit in main's history.
           fetch-depth: 0
       - name: Check the tagged commit is on main
