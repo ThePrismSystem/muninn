@@ -166,6 +166,18 @@ class LiveSourceTest {
         }
 
     @Test
+    fun keepsTheCachedPairWhenOnlyOneFileCanBeWritten() =
+        runTest {
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            val dataset = fixture("sample/dataset.json").replace("2026-12-11T03:00:00.000Z", "2026-12-12T03:00:00.000Z")
+            server.routes["/data/dataset.json"] = Served(TestServer.OK, dataset, "\"dataset-v2\"")
+            server.routes["/data/catalog.json"] = Served(TestServer.OK, fixture("sample/catalog.json"), "\"catalog-v2\"")
+            File(folder.root, "catalog.json.tmp").mkdir()
+            assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertEquals(cached, source().cached())
+        }
+
+    @Test
     fun keepsTheCacheWhenTheCatalogFails() =
         runTest {
             val cached = assertIs<RefreshResult.Updated>(source().refresh()).data

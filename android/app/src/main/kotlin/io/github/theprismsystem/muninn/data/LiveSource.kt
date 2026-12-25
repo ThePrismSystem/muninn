@@ -121,10 +121,7 @@ class LiveSource(
             }
         return data.fold(
             onSuccess = {
-                recordCheck {
-                    write(DATASET, dataset)
-                    write(CATALOG, catalog)
-                }
+                recordCheck { write(DATASET to dataset, CATALOG to catalog) }
                 latest.value = it
                 RefreshResult.Updated(it)
             },
@@ -136,13 +133,14 @@ class LiveSource(
         )
     }
 
-    private fun write(
-        name: String,
-        result: FetchResult,
-    ) {
-        if (result !is FetchResult.Fetched) return
-        files.replace(name, result.text)
-        if (result.etag == null) files.delete("$name.etag") else files.replace("$name.etag", result.etag)
+    /** Writes the files that came back, with their ETags, together or not at all. */
+    private fun write(vararg results: Pair<String, FetchResult>) {
+        val fetched = results.mapNotNull { (name, result) -> (result as? FetchResult.Fetched)?.let { name to it } }
+        files.replaceAll(
+            fetched.associate { (name, result) -> name to result.text } +
+                fetched.mapNotNull { (name, result) -> result.etag?.let { "$name.etag" to it } },
+        )
+        fetched.filter { (_, result) -> result.etag == null }.forEach { (name, _) -> files.delete("$name.etag") }
     }
 
     /**
