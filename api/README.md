@@ -163,6 +163,7 @@ Each deployed Worker holds the same five secrets as `.dev.vars`. Set them from `
 | `INTAKE_TOKEN`      | The bearer token for `/v1/intake/*`                      | `MUNINN_INTAKE_TOKEN` in the GitHub environment of the same name                                                         |
 | `ADMIN_TOKEN`       | The bearer token for `/v1/admin/*`                       | No GitHub secret. The maintainer passes it to the moderation commands as `MUNINN_ADMIN_TOKEN`                            |
 
-The `staging` and `production` GitHub environments also hold the variable `MUNINN_API_URL`.
-`CLOUDFLARE_API_TOKEN` (a secret) and `CLOUDFLARE_ACCOUNT_ID` (a variable) belong to the
-repository and serve both.
+The `staging` and `production` GitHub environments also hold the variable `MUNINN_API_URL`
+and the secret `CLOUDFLARE_API_TOKEN`, which only the jobs deploying to them can read.
+`CLOUDFLARE_ACCOUNT_ID` is a repository variable. Release signing reads the four
+`MUNINN_KEY*` secrets from a `release` environment that only `v*` tags can deploy to.

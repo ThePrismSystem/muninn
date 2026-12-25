@@ -41,7 +41,8 @@ Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 
 Gradle comes from the wrapper in `android/`. Muninn Bench's native code also needs NDK
 30.0.16248370 and CMake 3.31.6, which Gradle installs, and libadrenotools, a git submodule:
 run `git submodule update --init --recursive` after cloning. A new part adds its jobs to
-`.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
+`.github/repo-standards.json`, and a Codecov flag in `codecov.yml` whose two `after_n_builds`
+counts go up by one, since Codecov waits for every part's upload.
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
@@ -282,8 +283,8 @@ and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` i
 Pushing a tag such as `v0.1.0-alpha.1` on a commit that's on main builds a release.
 `release.yml` reads the version with `scripts/release-version.sh`, checks that
 `android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn, but not
-Muninn Bench, in a job that has no secrets. A second job signs the APK with the key from the
-repository secrets and never runs Gradle. It stops unless the APK's certificate matches that
+Muninn Bench, in a job that has no secrets. A second job, in the `release` environment that only `v*` tags
+can deploy to, signs the APK with the key from that environment's secrets and never runs Gradle. It stops unless the APK's certificate matches that
 file, then attaches the APK and its checksum to a GitHub Release, marked as a prerelease for
 alpha, beta and rc versions. The tag ruleset keeps a `v*` tag from being moved or deleted, so
 a release that needs a fix takes the next tag.
@@ -309,8 +310,8 @@ same commit as its work, and give each newly deferred finding its own bean in th
 - The repo follows `~/git/new-repo-templating` and its `docs/standards.md`: changes
   through pull requests only, signed commits, merge commits, required checks, actions
   pinned to SHAs, Renovate for every update, CodeQL and Scorecard.
-- Each part (`android`, `api`, `scoring`, `site`) has its own check script and CI job,
-  and each is a required check.
+- Each part (`android`, `api`, `scoring`, `shared`, `site`) has its own check script and CI
+  job, and each is a required check.
 - Coverage floor is 80% for each part, uploaded to Codecov under its own flag.
 - The template has no Android addon. Write the Android checks in the same style as the
   template's addons: one `scripts/check-android.sh` with a step per CI job.

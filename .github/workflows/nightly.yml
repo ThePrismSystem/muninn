@@ -21,6 +21,7 @@ jobs:
     name: publish
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read
@@ -87,7 +88,9 @@ jobs:
           pnpm --filter @muninn/scoring score requests \
             --export "$RUNNER_TEMP/export.json" --catalog "$GITHUB_WORKSPACE/catalog" \
             --releases "$RUNNER_TEMP/releases.json" --out "$RUNNER_TEMP/requests.json"
-          echo "requested=$(jq 'length > 0' "$RUNNER_TEMP/requests.json")" >> "$GITHUB_OUTPUT"
+          # Assigned first: a failing jq inside the echo wouldn't fail the step.
+          requested="$(jq 'length > 0' "$RUNNER_TEMP/requests.json")"
+          echo "requested=$requested" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.requests.outputs.requested == 'true'
         with:
@@ -102,6 +105,7 @@ jobs:
     needs: publish
     if: github.ref == 'refs/heads/main' && needs.publish.outputs.requested == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       # Creates the pull request's branch and commit.
       contents: write
@@ -133,6 +137,7 @@ jobs:
     needs: publish
     if: needs.publish.outputs.built == 'failure'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Fail for the runs the build left out

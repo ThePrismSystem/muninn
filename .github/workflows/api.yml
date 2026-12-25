@@ -17,6 +17,7 @@ jobs:
   api-lint:
     name: api-lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -34,6 +35,7 @@ jobs:
   api-typecheck:
     name: api-typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -51,6 +53,7 @@ jobs:
   api-test:
     name: api-test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -76,6 +79,7 @@ jobs:
   api-quality:
     name: api-quality
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:

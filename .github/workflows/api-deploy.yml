@@ -23,6 +23,7 @@ jobs:
     name: deploy-staging
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: staging
     permissions:
       contents: read
@@ -53,6 +54,7 @@ jobs:
     name: deploy-production
     needs: deploy-staging
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     permissions:
       contents: read
