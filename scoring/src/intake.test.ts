@@ -95,7 +95,12 @@ describe("runIntake", () => {
   });
 
   test("checks at most 1,000 sessions in one run", async () => {
-    const sessions = Array.from({ length: 1_001 }, (_, index) => sessionFrom(index + 1));
+    // Refused at the first rule: each accepted session would join the medians the next one
+    // is checked against, and 1,000 of those take seconds.
+    const sessions = Array.from({ length: 1_001 }, (_, index) => ({
+      ...sessionFrom(index + 1),
+      game: "not-in-the-catalog",
+    }));
     const api = fakeApi(sessions, { pageSize: 500 });
     const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
     expect(api.reported.size).toBe(1_000);
