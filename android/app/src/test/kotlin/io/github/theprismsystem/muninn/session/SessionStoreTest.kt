@@ -49,17 +49,24 @@ class SessionStoreTest {
     }
 
     @Test
-    fun dropsAFileItCantRead() {
+    fun setsAsideAFileItCantRead() {
         val store = SessionStore(folder.root)
         store.save(session)
-        val file =
-            folder.root
-                .listFiles()
-                .orEmpty()
-                .single()
-        file.writeText(file.readText().take(40))
-        assertNull(store.load())
-        assertFalse(file.exists())
+        val file = File(folder.root, "session.json")
+        val text = file.readText().take(40)
+        file.writeText(text)
+        assertEquals(SavedSession(null, setAside = true), store.read())
+        assertFalse(store.saved())
+        assertEquals(text, File(folder.root, "session-unreadable.json").readText())
+        assertEquals(SavedSession(null, setAside = false), store.read())
+    }
+
+    @Test
+    fun readsAFieldItDoesntKnow() {
+        SessionStore(folder.root).save(session)
+        val file = File(folder.root, "session.json")
+        file.writeText(file.readText().replaceFirst("{", """{"note":"from a later version","""))
+        assertEquals(session, SessionStore(folder.root).load())
     }
 
     @Test

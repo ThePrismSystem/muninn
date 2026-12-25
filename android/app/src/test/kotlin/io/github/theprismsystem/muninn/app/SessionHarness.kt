@@ -3,6 +3,7 @@ package io.github.theprismsystem.muninn.app
 import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
+import io.github.theprismsystem.muninn.data.FillableFiles
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.fixture
 import io.github.theprismsystem.muninn.device.ClusterTuneAccess
@@ -12,6 +13,7 @@ import io.github.theprismsystem.muninn.device.SettingsReader
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.DeviceSettings
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
+import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
@@ -94,7 +96,11 @@ internal abstract class SessionHarness {
 
     protected fun dir(name: String) = File(folder.root, name)
 
-    protected fun store() = SessionStore(dir("session"))
+    /** The disks the session in progress and the outbox write to; set [FillableFiles.full] to fill one. */
+    protected val sessionDisk by lazy { FillableFiles(dir("session")) }
+    protected val outboxDisk by lazy { FillableFiles(File(dir("submit"), "outbox")) }
+
+    protected fun store() = SessionStore(sessionDisk)
 
     protected fun live() = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
 
@@ -102,7 +108,7 @@ internal abstract class SessionHarness {
         live: LiveSource = live(),
         saved: SavedStateHandle = SavedStateHandle(),
     ): SessionViewModel {
-        val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
+        val outbox = Outbox(outboxDisk, api, signer, Identity(dir("submit")), facts::androidId, clock)
         val env =
             SessionEnv(
                 Random(1),
@@ -127,4 +133,13 @@ internal abstract class SessionHarness {
         }
 
     protected fun started() = model().run(SessionAction.Edit { ready }, SessionAction.Start)
+
+    /** A typed session with both runs saved, at Done. */
+    protected fun done() =
+        started().run(
+            SessionAction.SkipWait,
+            SessionAction.Save("27.8", "20.1", Glitches.NONE),
+            SessionAction.SkipWait,
+            SessionAction.Save("24.3", "", Glitches.MINOR),
+        )
 }

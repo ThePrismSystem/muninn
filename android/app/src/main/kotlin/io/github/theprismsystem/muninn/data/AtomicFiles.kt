@@ -28,6 +28,14 @@ internal open class AtomicFiles(
         file(name).delete()
     }
 
+    /** Renames [from] to [to], replacing whatever [to] held. */
+    fun move(
+        from: String,
+        to: String,
+    ) {
+        Files.move(file(from).toPath(), file(to).toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+
     fun replace(
         name: String,
         text: String,

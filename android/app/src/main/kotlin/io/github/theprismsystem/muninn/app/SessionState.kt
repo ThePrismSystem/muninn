@@ -62,6 +62,10 @@ data class SessionState(
     val sent: List<Sent> = emptyList(),
     /** The ids of outbox files this version can't read. */
     val unreadable: List<String> = emptyList(),
+    /** The phone's storage refused the last save, so the session lives only in memory for now. */
+    val notSaved: Boolean = false,
+    /** Muninn couldn't read the session in progress at launch and moved it aside. */
+    val sessionSetAside: Boolean = false,
     val sending: Boolean = false,
     /** Discard was pressed once on a session; the next press throws it away. */
     val confirmingDiscard: Boolean = false,

@@ -89,13 +89,16 @@ fun RecordScreen(
                 }
             }
         session != null && data != null && catalog != null ->
-            SessionScreen(
-                session,
-                state,
-                catalog,
-                data.dataset.config.runScoreWeights,
-                act,
-            )
+            Column {
+                if (state.notSaved) IssueLine(stringResource(R.string.not_saved))
+                SessionScreen(
+                    session,
+                    state,
+                    catalog,
+                    data.dataset.config.runScoreWeights,
+                    act,
+                )
+            }
         state.setupOpen && catalog != null -> SetupScreen(state, catalog, act)
         else -> RecordHome(state, act, zone, tools)
     }
@@ -190,6 +193,7 @@ private fun RecordHome(
                     Modifier.verticalScroll(rememberScrollState()).widthIn(max = Size.statusWidth),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
+                    if (state.sessionSetAside) IssueLine(stringResource(R.string.session_set_aside))
                     Readiness(state.readiness, act, tools, start)
                     Spacer(Modifier.padding(top = Space.md))
                     SentList(rows, canSendNow(state), act)

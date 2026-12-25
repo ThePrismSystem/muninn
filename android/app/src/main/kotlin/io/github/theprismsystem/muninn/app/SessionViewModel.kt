@@ -24,6 +24,7 @@ import io.github.theprismsystem.muninn.session.toSubmission
 import io.github.theprismsystem.muninn.session.withApp
 import io.github.theprismsystem.muninn.session.withStockVersion
 import io.github.theprismsystem.muninn.submit.Outbox
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.io.IOException
 
 /** The version of the setup's player on this Thor, or of its app when the catalog lacks it. */
 private fun DeviceFacts.installedFor(
@@ -47,6 +49,25 @@ private fun DeviceFacts.installedFor(
         ?.players
         ?.find { it.id == setup.player }
         ?.let { installedVersion(it.packages) }
+
+/**
+ * Runs a write to the phone's storage. When the storage refuses it, as a full disk does, the
+ * session goes on in memory and Record says it isn't saved, rather than Muninn closing.
+ */
+private suspend fun MutableStateFlow<SessionState>.written(
+    io: CoroutineDispatcher,
+    write: () -> Unit,
+): Boolean {
+    val ok =
+        try {
+            withContext(io) { write() }
+            true
+        } catch (_: IOException) {
+            false
+        }
+    update { it.copy(notSaved = !ok) }
+    return ok
+}
 
 private const val SETUP_KEY = "setup"
 
@@ -111,8 +132,8 @@ class SessionViewModel(
             }
         }
         launch {
-            val session = withContext(env.io) { store.load() }
-            mutable.update { it.copy(session = session) }
+            val saved = withContext(env.io) { store.read() }
+            mutable.update { it.copy(session = saved.session, sessionSetAside = saved.setAside) }
             loadCatalog()
         }
         act(SessionAction.ReadDevice)
@@ -124,7 +145,7 @@ class SessionViewModel(
                 if (phase is RunPhase.Finished) {
                     lock.withLock {
                         recorded.captured(state.value.session, phase.capture)?.let { next ->
-                            withContext(env.io) { store.save(next) }
+                            mutable.written(env.io) { store.save(next) }
                             mutable.update { it.copy(session = next) }
                         }
                     }
@@ -236,9 +257,11 @@ class SessionViewModel(
                 val drivers = withStockVersion(now.setup.drivers, stock)
                 startSession(env.newId(), info, drivers, env.random, facts.batteryTempC())
                     .copy(entry = now.setupEntry)
-                    .also(store::save)
             }
-        mutable.update { it.copy(session = session, setupOpen = false, numbersIssues = emptyList()) }
+        mutable.written(env.io) { store.save(session) }
+        mutable.update {
+            it.copy(session = session, setupOpen = false, numbersIssues = emptyList(), sessionSetAside = false)
+        }
     }
 
     private suspend fun flow(action: SessionAction) {
@@ -253,7 +276,7 @@ class SessionViewModel(
         val temp = withContext(env.io) { facts.batteryTempC() }
         val next = action.toFlow(temp)?.let(session::after) ?: session
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
-        if (next != session) withContext(env.io) { store.save(next) }
+        if (next != session) mutable.written(env.io) { store.save(next) }
         mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp, confirmingDiscard = false) }
         recorded.synced(session, next, action, state.value.catalog)
     }
@@ -263,10 +286,8 @@ class SessionViewModel(
         val session = state.value.session
         // A session that left Done (an answer being changed) isn't finished, so Submit keeps it.
         if (session == null || submit && session.step != Step.Done) return
-        withContext(env.io) {
-            if (submit) outbox.add(session.toSubmission())
-            store.clear()
-        }
+        if (submit && !mutable.written(env.io) { outbox.add(session.toSubmission()) }) return
+        withContext(env.io) { store.clear() }
         recorded.ended(session)
         mutable.update {
             it.copy(session = null, numbersIssues = emptyList(), confirmingDiscard = false, changes = emptyList())
