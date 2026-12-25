@@ -98,9 +98,12 @@ describe("export", () => {
       )
         .bind(id, device.deviceKey, now.toISOString(), stored)
         .run();
+      const previous = await env.DB.prepare("SELECT MAX(id) AS id FROM sessions WHERE id < ?")
+        .bind(id)
+        .first<{ id: string | null }>();
       try {
-        const response = await get("/v1/export/sessions?after=", env.EXPORT_TOKEN);
-        expect(response.status).toBe(500);
+        const page = `/v1/export/sessions?after=${previous?.id ?? ""}`;
+        expect((await get(page, env.EXPORT_TOKEN)).status).toBe(500);
       } finally {
         await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
       }
