@@ -7,10 +7,11 @@ import java.io.File
 private const val FILE = "session.json"
 
 /** The session in progress, on disk, so the owner can leave Muninn to play and come back. */
-class SessionStore(
-    dir: File,
+class SessionStore internal constructor(
+    private val files: AtomicFiles,
 ) {
-    private val files = AtomicFiles(dir)
+    constructor(dir: File) : this(AtomicFiles(dir))
+
     private val format = Json
 
     /** The saved session, or null; a file that can't be read (a SerializationException is an

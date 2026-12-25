@@ -27,15 +27,23 @@ private fun Sender.attempt(submission: Submission): SentState =
  * Finished sessions, one file each, kept until the API has them and has checked them. Sends
  * and status checks block, so callers run them off the main thread.
  */
-class Outbox(
-    dir: File,
+class Outbox internal constructor(
+    private val files: AtomicFiles,
     api: Api,
     signer: Signer,
     identity: Identity,
     androidId: () -> String,
     private val clock: Clock,
 ) {
-    private val files = AtomicFiles(File(dir, "outbox"))
+    constructor(
+        dir: File,
+        api: Api,
+        signer: Signer,
+        identity: Identity,
+        androidId: () -> String,
+        clock: Clock,
+    ) : this(AtomicFiles(File(dir, "outbox")), api, signer, identity, androidId, clock)
+
     private val sender = Sender(api, signer, identity, androidId, clock)
 
     private fun now() = clock.millis()

@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.submit
 
+import io.github.theprismsystem.muninn.data.FillableFiles
 import io.github.theprismsystem.muninn.session.Submission
 import io.github.theprismsystem.muninn.session.fixtureSubmission
 import io.github.theprismsystem.muninn.session.recordedFixtureSubmission
@@ -62,16 +63,12 @@ class OutboxTest {
     fun leavesASessionAsItWasWhenTheDiskRefusesTheWrite() {
         api.registrations += ApiResult.Ok(key)
         api.uploads += pending()
-        val outbox = outbox()
+        val disk = FillableFiles(File(folder.root, "outbox"))
+        val outbox = Outbox(disk, api, signer, Identity(folder.root), { androidId }, clock)
         outbox.add(draft)
-        val dir = File(folder.root, "outbox")
-        dir.setWritable(false)
-        try {
-            outbox.sendWaiting()
-            assertEquals(SentState.Waiting(), sentState(outbox))
-        } finally {
-            dir.setWritable(true)
-        }
+        disk.full = true
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(), sentState(outbox))
     }
 
     @Test
