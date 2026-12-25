@@ -17,7 +17,7 @@ import { deviceKeyFor, ipHash, pseudonymFor } from "./crypto.js";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 const app = createApp(() => NOW);
-const DAY_SECONDS = 86_400;
+const DAY_MS = 86_400_000;
 
 async function register(keys: TestKeyPair, androidId: string, ip = newIp(), signedAt = NOW) {
   const request = await signedPost(
@@ -139,7 +139,7 @@ describe("POST /v1/devices", () => {
     expect(await errorCode(response)).toBe("too_large");
   });
 
-  test("allows 3 new devices per IP address a day, while re-keys and other addresses go on", async () => {
+  test("allows 3 new devices per network a day, while re-keys and other networks go on", async () => {
     const ip = newIp();
     const androidIds = [newAndroidId(), newAndroidId(), newAndroidId()];
     for (const androidId of androidIds) {
@@ -150,6 +150,16 @@ describe("POST /v1/devices", () => {
     expect(await errorCode(fourth)).toBe("registration_limit");
     expect((await register(await newKeyPair(), androidIds[0] ?? "", ip)).status).toBe(200);
     expect((await register(await newKeyPair(), newAndroidId(), newIp())).status).toBe(201);
+  });
+
+  test("lets only 3 of many parallel registrations from one network through", async () => {
+    const ip = newIp();
+    const responses = await Promise.all(
+      Array.from({ length: 6 }, async () => register(await newKeyPair(), newAndroidId(), ip)),
+    );
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      201, 201, 201, 429, 429, 429,
+    ]);
   });
 
   test("counts IPv6 addresses by their /64", async () => {
@@ -167,17 +177,33 @@ describe("POST /v1/devices", () => {
     ).toBe(201);
   });
 
-  test("keeps each count under the keyed IP hash for 24 hours only", async () => {
+  test("keeps each count under the keyed network hash for a day only", async () => {
+    let clock = NOW;
+    const later = createApp(() => clock);
     const ip = newIp();
-    await register(await newKeyPair(), newAndroidId(), ip);
+    const registerAt = async () => {
+      const keys = await newKeyPair();
+      const body = registrationBody(keys, newAndroidId(), clock);
+      return later.fetch(
+        await signedPost("/v1/devices", body, keys, { "CF-Connecting-IP": ip }),
+        env,
+      );
+    };
+    for (let index = 0; index < 3; index += 1) {
+      expect((await registerAt()).status).toBe(201);
+    }
+    expect((await registerAt()).status).toBe(429);
     const hash = await ipHash(ip, env.IP_HASH_SECRET);
-    const { keys } = await env.REGISTRATIONS.list({ prefix: `${hash}:` });
-    expect(keys).toHaveLength(1);
-    const [entry] = keys;
-    expect(entry?.name).not.toContain(ip);
-    expect(entry?.expiration).toBeGreaterThan(Date.now() / 1000 + DAY_SECONDS - 60);
-    expect(entry?.expiration).toBeLessThanOrEqual(Date.now() / 1000 + DAY_SECONDS + 1);
-    expect(await env.REGISTRATIONS.get(entry?.name ?? "")).toBe("");
+    const counted = () =>
+      env.DB.prepare("SELECT network FROM registrations WHERE network = ?").bind(hash).all();
+    expect((await counted()).results).toHaveLength(3);
+    const { results } = await env.DB.prepare("SELECT network FROM registrations").all<{
+      network: string;
+    }>();
+    expect(results.some((row) => row.network.includes(ip))).toBe(false);
+    clock = new Date(NOW.getTime() + DAY_MS + 1000);
+    expect((await registerAt()).status).toBe(201);
+    expect((await counted()).results).toHaveLength(1);
   });
 
   test("answers 405 to other methods", async () => {

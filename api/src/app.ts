@@ -9,7 +9,6 @@ import { receiveSession, sessionStatus } from "./sessions.js";
 
 export interface Env {
   readonly DB: D1Database;
-  readonly REGISTRATIONS: KVNamespace;
   readonly SESSIONS: R2Bucket;
   /** Counts requests to the public routes per network. */
   readonly PUBLIC_LIMITER: RateLimit;
