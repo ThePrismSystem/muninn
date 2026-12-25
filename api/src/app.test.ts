@@ -1,4 +1,4 @@
-import { apiErrorSchema } from "@muninn/shared";
+import { apiErrorSchema, sessionId } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -136,6 +136,33 @@ describe("the rate limit", () => {
     for (let index = 0; index <= PER_MINUTE; index += 1) {
       expect((await from(app, ip, "/v1/intake/pending", env.INTAKE_TOKEN)).status).toBe(200);
     }
+  });
+});
+
+describe("the session routes", () => {
+  test("take only the session ids the shared schemas accept", async () => {
+    const app = createApp(() => NOW);
+    const put = (id: string) =>
+      app.fetch(
+        new Request(`${API}/v1/sessions/${id}`, {
+          method: "PUT",
+          headers: { "CF-Connecting-IP": newIp() },
+        }),
+        env,
+      );
+    const refused = [
+      "00000000-0000-0000-0000-000000000001",
+      "3f0c9a52-8d1e-0b7a-9c2f-6e5d4b3a2f10",
+      "3f0c9a52-8d1e-4b7a-7c2f-6e5d4b3a2f10",
+      "3F0C9A52-8D1E-4B7A-9C2F-6E5D4B3A2F10",
+    ];
+    for (const id of refused) {
+      expect(sessionId.safeParse(id).success).toBe(false);
+      expect((await errorOf(await put(id))).error).toBe("not_found");
+    }
+    const id = crypto.randomUUID();
+    expect(sessionId.safeParse(id).success).toBe(true);
+    expect((await errorOf(await put(id))).error).toBe("unknown_device");
   });
 });
 

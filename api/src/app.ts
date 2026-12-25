@@ -1,3 +1,5 @@
+import { SESSION_ID_PATTERN } from "@muninn/shared";
+
 import { approveSession, hideDevice, hideSession, listHeld, showDevice } from "./admin.js";
 import { networkHash, registerDevice } from "./devices.js";
 import { exportHiddenDevices, exportSessions } from "./export.js";
@@ -94,8 +96,8 @@ export function createRouter(routes: readonly Route[], context: Context): App {
   };
 }
 
-/** A lowercase UUID, as Android's UUID.toString() gives it. */
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** A session id, exactly as the shared schemas accept it. */
+const UUID = SESSION_ID_PATTERN;
 const SESSION_PATH = new RegExp(`^/v1/sessions/(${UUID})$`);
 
 const ROUTES: readonly Route[] = [

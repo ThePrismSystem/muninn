@@ -112,3 +112,4 @@ export type {
   Recommendation,
   TopRun,
 } from "./dataset/schema.js";
+export { SESSION_ID_PATTERN, sessionId } from "./fields.js";

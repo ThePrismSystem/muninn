@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { androidPackage, deviceKey, label, slug } from "../fields.js";
+import { androidPackage, deviceKey, label, sessionId, slug } from "../fields.js";
 
 /** The panel's top refresh rate. No target can be faster. */
 const MAX_TARGET_FPS = 120;
@@ -130,7 +130,7 @@ export type RequestedApp = z.infer<typeof requestedAppSchema>;
 /** The fields the app sends and signs. */
 const submissionFields = {
   /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
-  id: z.uuid().regex(/^[0-9a-f-]+$/, "must be lowercase"),
+  id: sessionId,
   deviceKey,
   signedAt: z.iso.datetime(),
   thorModel: slug,

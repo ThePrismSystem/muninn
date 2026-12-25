@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { deviceKey, devicePseudonym, slug, text } from "../fields.js";
+import { deviceKey, devicePseudonym, sessionId, slug, text } from "../fields.js";
 import {
   SESSION_STATUSES,
   requestedAppSchema,
@@ -32,7 +32,7 @@ export type Registration = z.infer<typeof registrationSchema>;
 export const registeredSchema = z.strictObject({ deviceKey });
 
 /** How a session upload, a retry or a reported result answers: the session's status. */
-export const receivedSchema = z.strictObject({ id: z.uuid(), status: z.enum(SESSION_STATUSES) });
+export const receivedSchema = z.strictObject({ id: sessionId, status: z.enum(SESSION_STATUSES) });
 
 export const API_ERROR_CODES = [
   "invalid_json",
@@ -64,7 +64,7 @@ export const apiErrorSchema = z.strictObject({
 /** GET /v1/export/sessions: one page, and the id to ask for the next one after. */
 export const exportPageSchema = z.strictObject({
   sessions: z.array(sessionSchema),
-  next: z.uuid().nullable(),
+  next: sessionId.nullable(),
 });
 export type ExportPage = z.infer<typeof exportPageSchema>;
 
@@ -82,7 +82,7 @@ export type HeldPair = z.infer<typeof heldPairSchema>;
 
 /** GET /v1/admin/held: a held session, with each pair next to the median that held it. */
 export const heldSessionSchema = z.strictObject({
-  id: z.uuid(),
+  id: sessionId,
   device: devicePseudonym,
   submittedAt: z.iso.datetime(),
   console: slug,
@@ -96,7 +96,7 @@ export type HeldSession = z.infer<typeof heldSessionSchema>;
 
 /** A session the Worker has stored but the hourly check hasn't reached. */
 export const pendingSessionSchema = z.strictObject({
-  id: z.uuid(),
+  id: sessionId,
   deviceKey,
   submittedAt: z.iso.datetime(),
 });
@@ -118,12 +118,12 @@ export type IntakeResult = z.infer<typeof intakeResultSchema>;
  *  to ask for the next page after. */
 export const pendingPageSchema = z.strictObject({
   sessions: z.array(pendingSessionSchema),
-  next: z.uuid().nullable(),
+  next: sessionId.nullable(),
 });
 
 /** GET /v1/sessions/<id>: a session's status, and why it was refused. */
 export const sessionStatusSchema = z.strictObject({
-  id: z.uuid(),
+  id: sessionId,
   status: z.enum(SESSION_STATUSES),
   issues: z.array(issueSchema).optional(),
 });
