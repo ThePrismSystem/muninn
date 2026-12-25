@@ -42,14 +42,21 @@ private const val CHECKED = "checked"
  * replaces the cache only when both files parse; anything less leaves it as it was. Every
  * screen shares one source, so [data] holds the newest results whoever read or fetched them.
  */
-class LiveSource(
+class LiveSource internal constructor(
     private val fetcher: Fetcher,
-    cacheDir: File,
+    private val files: AtomicFiles,
     private val baseUrl: String,
     private val clock: Clock,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val files = AtomicFiles(cacheDir)
+    constructor(
+        fetcher: Fetcher,
+        cacheDir: File,
+        baseUrl: String,
+        clock: Clock,
+        io: CoroutineDispatcher = Dispatchers.IO,
+    ) : this(fetcher, AtomicFiles(cacheDir), baseUrl, clock, io)
+
     private val refreshing = Mutex()
     private val reading = Mutex()
     private val latest = MutableStateFlow<ResultsData?>(null)

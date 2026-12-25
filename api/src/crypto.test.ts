@@ -1,6 +1,7 @@
 import { PSEUDONYM_VECTORS } from "@muninn/shared/testing";
 import { describe, expect, test } from "vitest";
 
+import jdk from "../../shared/fixtures/jdk-signatures.json";
 import { newKeyPair, rawToDer, signBody, toBase64 } from "../test/fixtures.js";
 
 import {
@@ -33,6 +34,23 @@ describe("hashes", () => {
       expect(await pseudonymFor(deviceKey)).toBe(pseudonym);
     },
   );
+});
+
+/** Signatures the JDK made, as Muninn signs on the phone, with r and s in each DER length. */
+describe("a signature the JDK made", () => {
+  const signed = new TextEncoder().encode(jdk.body);
+
+  test.each(jdk.signatures)("verifies with $shape integers", async ({ signature }) => {
+    expect(await verifySignature(jdk.publicKey, signature, signed.slice().buffer)).toBe(true);
+  });
+
+  test("fails on a body it didn't sign", async () => {
+    const changed = signed.slice();
+    changed[0] = (changed[0] ?? 0) ^ 1;
+    for (const { signature } of jdk.signatures) {
+      expect(await verifySignature(jdk.publicKey, signature, changed.buffer)).toBe(false);
+    }
+  });
 });
 
 describe("verifySignature", () => {

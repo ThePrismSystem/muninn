@@ -46,11 +46,11 @@ import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.Renderer
 import io.github.theprismsystem.muninn.session.Setup
-import io.github.theprismsystem.muninn.session.StockDriver
-import io.github.theprismsystem.muninn.session.UNREAD_STOCK
+import io.github.theprismsystem.muninn.session.StockPick
 import io.github.theprismsystem.muninn.session.driverId
 import io.github.theprismsystem.muninn.session.estimateMinutes
 import io.github.theprismsystem.muninn.session.parseFps
+import io.github.theprismsystem.muninn.session.pickId
 import io.github.theprismsystem.muninn.session.toggle
 import io.github.theprismsystem.muninn.ui.components.AddChip
 import io.github.theprismsystem.muninn.ui.components.DriverChip
@@ -335,9 +335,9 @@ private fun DriversLine(
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             DriverChip(
-                catalog.driverName(driverId(UNREAD_STOCK)).label,
-                chosen = setup.drivers.any { it is StockDriver },
-                onClick = { edit { it.toggle(UNREAD_STOCK) } },
+                catalog.driverName(pickId(StockPick)).label,
+                chosen = StockPick in setup.drivers,
+                onClick = { edit { it.toggle(StockPick) } },
             )
             setup.drivers.filterIsInstance<CustomDriver>().forEach { ref ->
                 DriverChip(catalog.driverName(driverId(ref)).label, chosen = true, onClick = {
@@ -402,7 +402,7 @@ private fun RunOrder(
                 modifier = Modifier.padding(top = Space.xs),
             )
             Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                drivers.forEach { Text(catalog.driverName(driverId(it)).label, style = MuninnType.body) }
+                drivers.forEach { Text(catalog.driverName(pickId(it)).label, style = MuninnType.body) }
             }
             if (drivers.isNotEmpty()) {
                 Text(

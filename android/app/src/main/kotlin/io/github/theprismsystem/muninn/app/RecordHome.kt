@@ -54,6 +54,7 @@ data class SentRow(
     val detail: String,
     val status: String,
     val canDiscard: Boolean,
+    val canResend: Boolean = false,
 )
 
 /** What a held session waits for: its app to join the catalog, or the maintainer. */
@@ -81,7 +82,20 @@ fun sentRows(
             game = game,
             detail = "$player · ${formatTime(Instant.ofEpochMilli(item.addedAt), zone)}",
             status = statusText(item.state, heldText(submission.app, catalog)),
-            canDiscard = item.state is SentState.Failed,
+            canDiscard = item.state is SentState.Failed || item.state == SentState.Lost,
+            canResend = item.state == SentState.Lost,
+        )
+    }
+
+/** A row for each outbox file Muninn can't read, which the owner can only discard. */
+fun unreadableRows(ids: List<String>): List<SentRow> =
+    ids.map { id ->
+        SentRow(
+            id = id,
+            game = "A session Muninn can't read",
+            detail = "Another version of Muninn saved it, or the file is damaged.",
+            status = "Update Muninn to send it, or discard it.",
+            canDiscard = true,
         )
     }
 

@@ -193,14 +193,6 @@ internal class SessionViewModelTest : SessionHarness() {
         assertEquals(model.state.value.session, store().load())
     }
 
-    private fun done() =
-        started().run(
-            SessionAction.SkipWait,
-            SessionAction.Save("27.8", "20.1", Glitches.NONE),
-            SessionAction.SkipWait,
-            SessionAction.Save("24.3", "", Glitches.MINOR),
-        )
-
     @Test
     fun submitsADraftAndSendsIt() {
         api.registrations += ApiResult.Ok("d".repeat(64))

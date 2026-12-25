@@ -62,7 +62,7 @@ class OtherAppTest {
     fun startsWithTheAppLikeAnyPlayer() {
         val setup =
             Setup(
-                drivers = listOf(UNREAD_STOCK, CustomDriver("k11mch1", "v26.1.0")),
+                drivers = listOf(StockPick, CustomDriver("k11mch1", "v26.1.0")),
                 game = "tears-of-the-kingdom",
                 console = "switch",
                 targetFps = 30.0,

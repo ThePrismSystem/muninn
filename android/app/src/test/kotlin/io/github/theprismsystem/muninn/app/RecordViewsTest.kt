@@ -170,8 +170,6 @@ class RecordViewsTest {
     private fun submission(game: String) =
         TypedSubmission(
             "s1",
-            "d".repeat(64),
-            "2026-12-11T20:15:30Z",
             "thor-pro",
             "Adreno 740",
             "b",
@@ -217,6 +215,23 @@ class RecordViewsTest {
         assertTrue(canSendNow(SessionState(sent = sent)))
         assertFalse(canSendNow(SessionState(sent = sent, sending = true)))
         assertFalse(canSendNow(SessionState(sent = sent.take(1))))
+    }
+
+    @Test
+    fun offersToSendALostSessionAgain() {
+        val sent = submission("tears-of-the-kingdom")
+        val row = sentRows(listOf(Sent(sent, SentState.Lost, 0, 0)), catalog, ZoneOffset.UTC).single()
+        assertTrue(row.canResend)
+        assertTrue(row.canDiscard)
+        val pending = sentRows(listOf(Sent(sent, SentState.Received("pending"), 0, 0)), catalog, ZoneOffset.UTC)
+        assertFalse(pending.single().canResend)
+    }
+
+    @Test
+    fun offersToDiscardAnOutboxFileMuninnCantRead() {
+        val row = unreadableRows(listOf("s9")).single()
+        assertEquals("s9", row.id)
+        assertTrue(row.canDiscard)
     }
 
     @Test

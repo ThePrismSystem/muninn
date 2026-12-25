@@ -12,9 +12,9 @@ fun Setup.withPlayer(choice: PlayerChoice): Setup =
     )
 
 /** Adds the driver, or takes it out when it's already in. */
-fun Setup.toggle(ref: DriverRef): Setup =
-    if (drivers.any { driverId(it) == driverId(ref) }) {
-        copy(drivers = drivers.filterNot { driverId(it) == driverId(ref) })
+fun Setup.toggle(ref: PickedDriver): Setup =
+    if (drivers.any { pickId(it) == pickId(ref) }) {
+        copy(drivers = drivers.filterNot { pickId(it) == pickId(ref) })
     } else {
         copy(drivers = drivers + ref)
     }

@@ -19,7 +19,7 @@ class SetupTest {
                 app = VITA_NEXT,
                 game = "witcher-3",
                 renderer = Renderer.OPENGL,
-                drivers = listOf(StockDriver("V@0762.10"), CustomDriver("k11mch1", "v26.0.0_R8")),
+                drivers = listOf(StockPick, CustomDriver("k11mch1", "v26.0.0_R8")),
                 targetFps = 45.0,
                 performanceMode = "Standard",
                 fanSetting = "Quiet",
@@ -41,7 +41,7 @@ class SetupTest {
             console = "switch",
             player = "eden-duo",
             game = "tears-of-the-kingdom",
-            drivers = listOf(StockDriver("V@0762.10"), k11),
+            drivers = listOf(StockPick, k11),
             targetFps = 30.0,
             performanceMode = PERFORMANCE_MODES.first(),
             fanSetting = FAN_SETTINGS.first(),
@@ -114,7 +114,7 @@ class SetupTest {
     @Test
     fun offersStockThenEachSourceBuiltForTheGroupNewestFirst() {
         val choices = driverChoices(catalog, GpuGroup.ADRENO_740)
-        assertEquals(StockDriver::class, choices.first().ref::class)
+        assertEquals(StockPick, choices.first().ref)
         assertEquals("Stock", choices.first().label)
         assertTrue(choices.none { (it.ref as? CustomDriver)?.source == "whitebelyash-turnip-ci" })
         val purple =
@@ -133,7 +133,7 @@ class SetupTest {
 
     @Test
     fun startsWithStockChosen() {
-        assertEquals(listOf<DriverRef>(UNREAD_STOCK), Setup().drivers)
+        assertEquals(listOf<PickedDriver>(StockPick), Setup().drivers)
     }
 
     @Test
@@ -211,8 +211,8 @@ class SetupTest {
     @Test
     fun togglesADriverInAndOut() {
         val added = complete.toggle(purple)
-        assertEquals(listOf(StockDriver("V@0762.10"), k11, purple), added.drivers)
-        assertEquals(listOf(StockDriver("V@0762.10"), purple), added.toggle(k11).drivers)
+        assertEquals(listOf(StockPick, k11, purple), added.drivers)
+        assertEquals(listOf(StockPick, purple), added.toggle(k11).drivers)
     }
 
     @Test

@@ -88,6 +88,9 @@ words:
   - luarocks
   # In the javascript addon's ESLint preset for JXA.
   - osascript
+ignoreRegExpList:
+  # A Unicode escape, as in a JSON fixture, isn't a word.
+  - "/\\\\u[0-9a-fA-F]{4}/g"
 ignorePaths:
   - node_modules
   - dist

@@ -38,6 +38,7 @@ import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.playerGone
 import io.github.theprismsystem.muninn.app.readinessCopy
 import io.github.theprismsystem.muninn.app.sentRows
+import io.github.theprismsystem.muninn.app.unreadableRows
 import io.github.theprismsystem.muninn.capture.complete
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.RunScoreWeights
@@ -88,13 +89,16 @@ fun RecordScreen(
                 }
             }
         session != null && data != null && catalog != null ->
-            SessionScreen(
-                session,
-                state,
-                catalog,
-                data.dataset.config.runScoreWeights,
-                act,
-            )
+            Column {
+                if (state.notSaved) IssueLine(stringResource(R.string.not_saved))
+                SessionScreen(
+                    session,
+                    state,
+                    catalog,
+                    data.dataset.config.runScoreWeights,
+                    act,
+                )
+            }
         state.setupOpen && catalog != null -> SetupScreen(state, catalog, act)
         else -> RecordHome(state, act, zone, tools)
     }
@@ -177,7 +181,10 @@ private fun RecordHome(
     val start = remember { FocusRequester() }
     val soft = LocalSplitsColors.current.textSoft
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val rows = remember(state.sent, state.data, zone) { sentRows(state.sent, state.data?.catalog, zone) }
+    val rows =
+        remember(state.sent, state.unreadable, state.data, zone) {
+            sentRows(state.sent, state.data?.catalog, zone) + unreadableRows(state.unreadable)
+        }
     Column {
         TitleRow(stringResource(R.string.record_title))
         RecordColumns(
@@ -186,6 +193,7 @@ private fun RecordHome(
                     Modifier.verticalScroll(rememberScrollState()).widthIn(max = Size.statusWidth),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
+                    if (state.sessionSetAside) IssueLine(stringResource(R.string.session_set_aside))
                     Readiness(state.readiness, act, tools, start)
                     Spacer(Modifier.padding(top = Space.md))
                     SentList(rows, canSendNow(state), act)
@@ -273,13 +281,20 @@ private fun SentList(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    rows.forEach { row -> SentLine(row, onDiscard = { act(SessionAction.DiscardSent(row.id)) }) }
+    rows.forEach { row ->
+        SentLine(
+            row,
+            onDiscard = { act(SessionAction.DiscardSent(row.id)) },
+            onResend = { act(SessionAction.ResendSent(row.id)) },
+        )
+    }
 }
 
 @Composable
 private fun SentLine(
     row: SentRow,
     onDiscard: () -> Unit,
+    onResend: () -> Unit,
 ) {
     val seam = MaterialTheme.colorScheme.outlineVariant
     Row(
@@ -294,6 +309,13 @@ private fun SentLine(
             Text(row.game, style = MuninnType.splitName)
             Text(row.detail, style = MuninnType.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(row.status, style = MuninnType.label, color = LocalSplitsColors.current.textSoft)
+        }
+        if (row.canResend) {
+            TonalButton(
+                stringResource(R.string.send_again),
+                onClick = onResend,
+                modifier = Modifier.padding(start = Space.md),
+            )
         }
         if (row.canDiscard) {
             TonalButton(

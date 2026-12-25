@@ -17,13 +17,21 @@ sealed interface SentState {
         val reason: WaitReason? = null,
     ) : SentState
 
-    /** The API has it, with its status there ("pending", "accepted", "held", "refused" or "hidden"). */
+    /** The API has it, with its status there as the API wrote it, so a later version that knows a
+     *  new status can still read it. */
     @Serializable
     @SerialName("received")
     data class Received(
         val status: String,
         val issues: List<Issue> = emptyList(),
-    ) : SentState
+    ) : SentState {
+        val known: SessionStatus get() = SessionStatus.of(status)
+    }
+
+    /** The server has no session with its id, or lost its file: only sending it again under a new id helps. */
+    @Serializable
+    @SerialName("lost")
+    data object Lost : SentState
 
     /** The API refused the request itself, so sending it again can't help. */
     @Serializable

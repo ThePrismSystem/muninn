@@ -11,6 +11,22 @@ import java.time.Clock
 
 private const val SUFFIX = ".json"
 
+/** Outbox files outlive the version that wrote them, so a field this version lacks is skipped. */
+private val LOCAL = Json { ignoreUnknownKeys = true }
+
+private fun AtomicFiles.sessionNames() = names().filter { it.endsWith(SUFFIX) }
+
+/** The session in [name], or null when the file can't be read or decoded. */
+private fun AtomicFiles.decodeSent(name: String): Sent? =
+    try {
+        read(name)?.let { LOCAL.decodeFromString(Sent.serializer(), it) }
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        // A SerializationException is an IllegalArgumentException.
+        null
+    }
+
 /** One send; a keystore or network failure leaves the session waiting rather than ending the sync. */
 private fun Sender.attempt(submission: Submission): SentState =
     try {
@@ -27,18 +43,24 @@ private fun Sender.attempt(submission: Submission): SentState =
  * Finished sessions, one file each, kept until the API has them and has checked them. Sends
  * and status checks block, so callers run them off the main thread.
  */
-class Outbox(
-    dir: File,
+class Outbox internal constructor(
+    private val files: AtomicFiles,
     api: Api,
     signer: Signer,
     identity: Identity,
     androidId: () -> String,
     private val clock: Clock,
 ) {
-    private val files = AtomicFiles(File(dir, "outbox"))
-    private val sender = Sender(api, signer, identity, androidId, clock)
+    constructor(
+        dir: File,
+        api: Api,
+        signer: Signer,
+        identity: Identity,
+        androidId: () -> String,
+        clock: Clock,
+    ) : this(AtomicFiles(File(dir, "outbox")), api, signer, identity, androidId, clock)
 
-    private fun now() = clock.millis()
+    private val sender = Sender(api, signer, identity, androidId, clock)
 
     private fun write(sent: Sent) =
         files.replace(sent.submission.id + SUFFIX, Json.encodeToString(Sent.serializer(), sent))
@@ -51,20 +73,21 @@ class Outbox(
         }
     }
 
-    private fun stored(): List<Sent> =
-        files
-            .names()
-            .filter { it.endsWith(SUFFIX) }
-            .mapNotNull { name ->
-                runCatching { files.read(name)?.let { Json.decodeFromString(Sent.serializer(), it) } }.getOrNull()
-            }
+    /** The ids of the files this version can't read, so the owner can discard them. */
+    fun unreadable(): List<String> =
+        files.sessionNames().filter { files.decodeSent(it) == null }.map { it.removeSuffix(SUFFIX) }
 
-    private fun oldestFirst() = stored().sortedWith(compareBy<Sent> { it.addedAt }.thenBy { it.submission.id })
+    private fun oldestFirst() =
+        files.sessionNames().mapNotNull(files::decodeSent).sortedWith(
+            compareBy<Sent> {
+                it.addedAt
+            }.thenBy { it.submission.id },
+        )
 
     /** Newest first, as the Record screen lists them. */
     fun all(): List<Sent> = oldestFirst().reversed()
 
-    fun add(submission: Submission) = now().let { write(Sent(submission, SentState.Waiting(), it, it)) }
+    fun add(submission: Submission) = clock.millis().let { write(Sent(submission, SentState.Waiting(), it, it)) }
 
     fun discard(id: String) = files.delete(id + SUFFIX)
 
@@ -72,7 +95,7 @@ class Outbox(
     fun sendWaiting(): List<Sent> {
         oldestFirst()
             .filter { it.state is SentState.Waiting }
-            .forEach { keep(it.copy(state = sender.attempt(it.submission), updatedAt = now())) }
+            .forEach { keep(it.copy(state = sender.attempt(it.submission), updatedAt = clock.millis())) }
         return all()
     }
 
@@ -82,15 +105,25 @@ class Outbox(
             .filter { it.state is SentState.Received && !isFinal(it.state) }
             .forEach { sent ->
                 val result = sender.status(sent.submission.id)
-                if (result is ApiResult.Ok) {
-                    keep(
-                        sent.copy(
-                            state = SentState.Received(result.value.status, result.value.issues),
-                            updatedAt = now(),
-                        ),
-                    )
-                }
+                val next =
+                    when {
+                        result is ApiResult.Ok -> receivedState(result.value)
+                        result is ApiResult.Refused && result.error == ErrorCode.NOT_FOUND -> SentState.Lost
+                        // Unreachable, or any other refusal: ask again at the next sync.
+                        else -> null
+                    }
+                next?.let { keep(sent.copy(state = it, updatedAt = clock.millis())) }
             }
         return all()
+    }
+
+    /** Puts a lost session back to wait under [newId], since the server may still hold its old one. */
+    fun resend(
+        id: String,
+        newId: String,
+    ) {
+        val sent = files.decodeSent(id + SUFFIX)?.takeIf { it.state == SentState.Lost } ?: return
+        write(Sent(sent.submission.withId(newId), SentState.Waiting(), sent.addedAt, clock.millis()))
+        if (newId != id) discard(id)
     }
 }

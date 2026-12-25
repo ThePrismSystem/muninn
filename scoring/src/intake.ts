@@ -1,3 +1,5 @@
+import { LOST_FILE_ISSUE_PATH } from "@muninn/shared";
+
 import {
   exportRuns,
   pendingSessions,
@@ -32,7 +34,12 @@ export interface IntakeSummary {
 
 const LOST: IntakeResult = {
   status: "refused",
-  issues: [{ path: "", message: "The session's file was lost; send it again under a new id." }],
+  issues: [
+    {
+      path: LOST_FILE_ISSUE_PATH,
+      message: "The session's file was lost; send it again under a new id.",
+    },
+  ],
 };
 
 function reasonOf(error: unknown): string {

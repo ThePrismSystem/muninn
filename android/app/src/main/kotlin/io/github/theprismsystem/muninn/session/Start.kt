@@ -5,8 +5,6 @@ import kotlin.random.Random
 private fun Session.typed(): TypedSubmission =
     TypedSubmission(
         id = id,
-        deviceKey = "",
-        signedAt = "",
         thorModel = info.thorModel,
         gpu = info.gpu,
         androidBuild = info.androidBuild,
@@ -23,7 +21,7 @@ private fun Session.typed(): TypedSubmission =
         app = info.app,
     )
 
-/** The session as the outbox stores it: a draft, stamped with the device key and time when sent. */
+/** The session as the outbox stores it: a draft, which [encodeSubmission] stamps when it's sent. */
 fun Session.toSubmission(): Submission =
     when (entry) {
         Entry.TYPED -> typed()
@@ -31,8 +29,6 @@ fun Session.toSubmission(): Submission =
             typed().let {
                 RecordedSubmission(
                     id = it.id,
-                    deviceKey = it.deviceKey,
-                    signedAt = it.signedAt,
                     thorModel = it.thorModel,
                     gpu = it.gpu,
                     androidBuild = it.androidBuild,
@@ -51,11 +47,17 @@ fun Session.toSubmission(): Submission =
             }
     }
 
-/** The chosen drivers with stock named by the version read at Start. */
+/** The chosen drivers with stock named by the version read at Start; [stockVersion] runs only when stock is picked. */
 fun withStockVersion(
-    drivers: List<DriverRef>,
-    stockVersion: String,
-): List<DriverRef> = drivers.map { if (it == UNREAD_STOCK) StockDriver(stockVersion) else it }
+    drivers: List<PickedDriver>,
+    stockVersion: () -> String,
+): List<DriverRef> =
+    drivers.map {
+        when (it) {
+            StockPick -> StockDriver(stockVersion())
+            is CustomDriver -> it
+        }
+    }
 
 /** A new session: the drivers in a shuffled order, the first one up. */
 fun startSession(
