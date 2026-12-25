@@ -15,10 +15,6 @@ import kotlin.random.Random
 const val MAX_TARGET_FPS = 120.0
 private const val MINUTES_PER_RUN = 3
 
-/** The Thor's performance modes and fan settings as its AYN menu names them. */
-val PERFORMANCE_MODES = listOf("Standard", "Performance", "High performance")
-val FAN_SETTINGS = listOf("Quiet", "Smart", "Sport", "Custom")
-
 enum class Renderer { VULKAN, OPENGL }
 
 /** What the owner has chosen so far on the setup screen. */

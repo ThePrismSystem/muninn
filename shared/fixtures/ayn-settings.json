@@ -1,0 +1,5 @@
+{
+  "performanceModes": { "0": "Standard", "1": "Performance", "2": "High performance" },
+  "fanSettings": { "1": "Quiet", "4": "Smart", "5": "Sport", "6": "Custom" },
+  "customFan": "Custom"
+}

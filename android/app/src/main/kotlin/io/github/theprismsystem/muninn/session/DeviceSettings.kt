@@ -4,13 +4,6 @@ import kotlinx.serialization.Serializable
 
 private const val MAX_FAN_PERCENT = 100
 
-/** AYN's `performance_mode` values, as its menu names them. */
-private val PERFORMANCE_VALUES = mapOf("0" to "Standard", "1" to "Performance", "2" to "High performance")
-
-/** AYN's `fan_mode` values. 2 and 3 belong to an older fan menu the Thor doesn't show. */
-private val FAN_VALUES = mapOf("1" to "Quiet", "4" to "Smart", "5" to "Sport", "6" to "Custom")
-private const val CUSTOM_FAN = "Custom"
-
 /** What Muninn read from the Thor; each is null when it couldn't be read. */
 @Serializable
 data class DeviceSettings(
@@ -68,9 +61,9 @@ fun thorSettings(
     fanMode: String?,
     fanSpeed: String?,
 ): DeviceSettings {
-    val fan = FAN_VALUES[fanMode?.trim()]
+    val fan = FAN_CODES[fanMode?.trim()]
     return DeviceSettings(
-        performanceMode = PERFORMANCE_VALUES[performanceMode?.trim()],
+        performanceMode = PERFORMANCE_CODES[performanceMode?.trim()],
         fanSetting = fan,
         fanSpeedPercent =
             fanSpeed
