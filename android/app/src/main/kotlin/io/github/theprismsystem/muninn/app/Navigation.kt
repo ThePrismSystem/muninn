@@ -44,7 +44,7 @@ internal fun AppState.showing(
             val kept = stack.takeLastWhile { !it.readsResults }
             next.copy(stack = CONSOLES + kept, picking = null, focusedDriver = null)
         }
-        focusedDriver == null -> next.focused(zone)
+        focusedDriver !in next.topDrivers(zone) -> next.focused(zone)
         else -> next
     }
 }

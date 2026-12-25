@@ -17,6 +17,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -233,6 +239,39 @@ class MuninnViewModelTest {
         val vm = model().acts(Action.Open(Screen.Player("3ds", "azahar")))
         assertEquals(K, vm.now.focusedDriver)
         assertEquals(P, vm.acts(Action.FocusDriver(P)).now.focusedDriver)
+    }
+
+    @Test
+    fun focusesAnotherDriverWhenARefreshDropsTheFocusedOne() {
+        val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.FocusDriver(P))
+        served["dataset.json"] = withoutDriver("eden-duo", P)
+        assertEquals(K, vm.acts(Action.Refresh).now.focusedDriver)
+    }
+
+    /** The sample dataset with [driver] gone from [player]'s results. */
+    private fun withoutDriver(
+        player: String,
+        driver: String,
+    ): String {
+        fun JsonArray.without() = JsonArray(filter { it.jsonObject["driver"]?.jsonPrimitive?.content != driver })
+        val root = Json.parseToJsonElement(fixture("sample/dataset.json")).jsonObject
+        val results =
+            root.getValue("results").jsonArray.map { element ->
+                val result = element.jsonObject
+                if (result["player"]?.jsonPrimitive?.content != player) {
+                    result
+                } else {
+                    val games =
+                        result.getValue("games").jsonArray.map {
+                            val game = it.jsonObject
+                            JsonObject(game + ("drivers" to game.getValue("drivers").jsonArray.without()))
+                        }
+                    JsonObject(
+                        result + mapOf("drivers" to result.getValue("drivers").jsonArray.without(), "games" to JsonArray(games)),
+                    )
+                }
+            }
+        return JsonObject(root + ("results" to JsonArray(results))).toString()
     }
 
     @Test
