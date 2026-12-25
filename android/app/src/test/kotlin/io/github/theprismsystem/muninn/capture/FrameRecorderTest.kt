@@ -18,6 +18,14 @@ class FrameRecorderTest {
     }
 
     @Test
+    fun keepsAPresentTimeRepeatedInOnePollOnce() {
+        val recorder = FrameRecorder(startNs = 1_000, durationNs = 1_000)
+        recorder.add(presents(1_100, 1_100, 1_200))
+        recorder.add(presents(1_200, 1_200, 1_300))
+        assertEquals(listOf(100L, 200L, 300L), recorder.frameTimesNs())
+    }
+
+    @Test
     fun keepsOnlyTheCapturesTime() {
         val recorder = FrameRecorder(startNs = 1_000, durationNs = 1_000)
         recorder.add(presents(1_000, 1_500, 2_000, 2_001))
