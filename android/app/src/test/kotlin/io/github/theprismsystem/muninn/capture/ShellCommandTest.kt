@@ -1,7 +1,6 @@
 package io.github.theprismsystem.muninn.capture
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -115,20 +114,12 @@ class ShellCommandTest {
     }
 
     @Test
-    fun allowsTheGpuClockTemperatureAndThermalLevel() {
-        assertEquals("/sys/class/kgsl/kgsl-3d0/gpuclk", GPU_CLOCK_FILE)
-        assertEquals("/sys/class/kgsl/kgsl-3d0/temp", GPU_TEMP_FILE)
-        assertEquals("/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel", GPU_THERMAL_FILE)
-        for (file in listOf(GPU_CLOCK_FILE, GPU_TEMP_FILE, GPU_THERMAL_FILE)) {
-            assertTrue(allowedCommand(readFileCommand(file)), "refused $file")
+    fun refusesKgslFilesOtherThanTheGpuCap() {
+        val kgsl = "/sys/class/kgsl/kgsl-3d0"
+        for (name in listOf("gpuclk", "temp", "thermal_pwrlevel", "devfreq/governor")) {
+            assertFalse(allowedCommand(readFileCommand("$kgsl/$name")), "allowed $name")
         }
-    }
-
-    @Test
-    fun refusesOtherKgslFiles() {
-        assertFalse(allowedCommand(listOf("cat", "/sys/class/kgsl/kgsl-3d0/devfreq/governor")))
-        assertFalse(allowedCommand(listOf("cat", "/sys/class/kgsl/kgsl-3d0/temp2")))
-        assertFalse(allowedCommand(listOf("ls", GPU_CLOCK_FILE)))
-        assertFalse(allowedCommand(listOf("cat", GPU_CLOCK_FILE, GPU_TEMP_FILE)))
+        assertFalse(allowedCommand(listOf("ls", GPU_MAX_FILE)))
+        assertFalse(allowedCommand(listOf("cat", GPU_MAX_FILE, GPU_FREQUENCIES_FILE)))
     }
 }

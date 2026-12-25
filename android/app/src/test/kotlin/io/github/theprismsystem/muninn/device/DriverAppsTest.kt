@@ -64,7 +64,6 @@ class DriverAppsTest {
                 InstalledApp("org.example.vita.fork", "vita next", apks),
                 InstalledApp("org.example.vita.next", "Vita Next", apks),
                 InstalledApp("org.example.notes", "Notes", listOf(apk())),
-                InstalledApp("io.github.theprismsystem.muninn.bench.debug", "Muninn Bench", apks),
             )
         val hook = listOf("libhook_impl.so")
         assertEquals(

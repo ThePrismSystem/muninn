@@ -7,11 +7,6 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-// Muninn Bench, the app that load-checks driver packages, and the permission that lets only
-// Muninn reach it.
-private val benchPackage = "io.github.theprismsystem.muninn.bench"
-private val benchPermission = "io.github.theprismsystem.muninn.permission.BENCH"
-
 android {
     namespace = "io.github.theprismsystem.muninn"
     compileSdk {
@@ -28,9 +23,6 @@ android {
         // The release workflow passes the version its tag names (scripts/release-version.sh).
         versionCode = providers.gradleProperty("muninn.versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("muninn.versionName").getOrElse("0.0.0")
-        buildConfigField("String", "BENCH_PACKAGE", "\"$benchPackage\"")
-        manifestPlaceholders["benchPackage"] = benchPackage
-        manifestPlaceholders["benchPermission"] = benchPermission
     }
 
     buildTypes {
@@ -38,10 +30,6 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "API_URL", "\"https://muninn-api-staging.theprismsystem965.workers.dev\"")
-            // Debug Muninn pairs with debug Muninn Bench (android/bench).
-            buildConfigField("String", "BENCH_PACKAGE", "\"$benchPackage.debug\"")
-            manifestPlaceholders["benchPackage"] = "$benchPackage.debug"
-            manifestPlaceholders["benchPermission"] = "$benchPermission.debug"
         }
         release {
             buildConfigField("String", "API_URL", "\"https://muninn-api.theprismsystem965.workers.dev\"")
@@ -88,11 +76,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
-    implementation(project(":bench-contract"))
-
-    // The contract's and Muninn Bench's coverage count in this report.
-    kover(project(":bench-contract"))
-    kover(project(":bench"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
@@ -110,7 +93,6 @@ kover {
             excludes {
                 annotatedBy(
                     "io.github.theprismsystem.muninn.DeviceOnly",
-                    "io.github.theprismsystem.muninn.bench.DeviceOnly",
                     "androidx.compose.runtime.Composable",
                 )
                 classes("*.BuildConfig", "*.R", "*.R\$*", "*.ComposableSingletons*", "*.IShellService*")

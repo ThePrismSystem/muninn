@@ -12,8 +12,6 @@ private val LOADERS = listOf("libhook_impl.so", "libmain_hook.so")
 /** Its other two hooks, which help the loaders and prove nothing alone. */
 private val HELPERS = listOf("libfile_redirect_hook.so", "libgsl_alloc_hook.so")
 
-private const val MUNINN = "io.github.theprismsystem.muninn"
-
 /** An app with a launcher icon, and the files of its base and split APKs. */
 data class InstalledApp(
     val packageName: String,
@@ -50,10 +48,9 @@ fun driverLibraries(apks: List<File>): List<String> {
 private fun safeName(app: InstalledApp): String =
     publishable(app.label).takeUnless { it == publishable("") } ?: app.packageName
 
-/** The apps in [installed] that can load a custom driver, by name then package, less Muninn's own. */
+/** The apps in [installed] that can load a custom driver, by name then package. */
 fun driverApps(installed: List<InstalledApp>): List<RequestedApp> =
     installed
-        .filterNot { it.packageName.startsWith(MUNINN) }
         .map { RequestedApp(it.packageName, safeName(it), driverLibraries(it.apks)) }
         .filter { it.libraries.isNotEmpty() }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, RequestedApp::name).thenBy { it.packageName })

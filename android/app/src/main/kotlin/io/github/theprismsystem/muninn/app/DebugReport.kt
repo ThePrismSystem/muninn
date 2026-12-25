@@ -1,6 +1,5 @@
 package io.github.theprismsystem.muninn.app
 
-import io.github.theprismsystem.muninn.benchmark.BenchStatus
 import io.github.theprismsystem.muninn.device.BuildReport
 import io.github.theprismsystem.muninn.device.DeviceReport
 import io.github.theprismsystem.muninn.session.CustomDriver
@@ -28,8 +27,7 @@ data class DebugSection(
  * What the app reads from the device and the catalog, for a maintainer working out why it
  * behaves as it does on someone's Thor. Detection leads, since it decides what Record offers.
  * The Players and Catalog sections use the live catalog the Record tab runs on. Frame capture
- * says whether Shizuku can read each installed player's frames. Driver packages, there when
- * Muninn Bench is wired up, lists the drivers it has load-checked.
+ * says whether Shizuku can read each installed player's frames.
  */
 fun debugSections(
     build: BuildReport,
@@ -55,33 +53,6 @@ fun debugSections(
 }
 
 private const val FRAME_CAPTURE = "Frame capture"
-private const val DRIVER_PACKAGES = "Driver packages"
-
-/** Adds Driver packages after Frame capture, when Muninn Bench is wired up. */
-fun withDriverPackages(
-    sections: List<DebugSection>,
-    bench: BenchStatus?,
-): List<DebugSection> =
-    sections.flatMap { section ->
-        if (bench != null && section.title == FRAME_CAPTURE) {
-            listOf(section, DebugSection(DRIVER_PACKAGES, benchLines(bench)))
-        } else {
-            listOf(section)
-        }
-    }
-
-/** Adds the Scene benchmark section after Driver packages, when there are [lines] for it. */
-fun withSceneBenchmark(
-    sections: List<DebugSection>,
-    lines: List<DebugLine>?,
-): List<DebugSection> =
-    sections.flatMap { section ->
-        if (lines != null && section.title == DRIVER_PACKAGES) {
-            listOf(section, DebugSection("Scene benchmark", lines))
-        } else {
-            listOf(section)
-        }
-    }
 
 /** The report as plain text, to paste into a message. */
 fun reportText(sections: List<DebugSection>): String =

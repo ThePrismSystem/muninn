@@ -11,13 +11,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Shows that a run is recording. Android asks the owner; recording works without it. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Lets Muninn ask Muninn Bench to check driver packages. Muninn Bench declares the same
-         permission, so whichever app installs first defines it, and only apps signed with the
-         same key get it. -->
-    <permission
-        android:name="${benchPermission}"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="${benchPermission}" />
     <!-- Sees which players are installed. The catalog adds players without an app update, so their
          packages can't be listed here; every player has a launcher entry. -->
     <queries>
@@ -29,8 +22,6 @@
         <package android:name="moe.shizuku.privileged.api" />
         <!-- ClusterTune, whose API gives the CPU and GPU clock caps. -->
         <package android:name="com.aure.clustertune" />
-        <!-- Muninn Bench, which load-checks driver packages. -->
-        <package android:name="${benchPackage}" />
     </queries>
 
     <application
@@ -56,14 +47,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Times the frames of a game the owner is benchmarking" />
-        </service>
-        <service
-            android:name=".recording.BenchmarkService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Times the frames of the scene benchmark" />
         </service>
         <!-- Receives Shizuku's binder when Shizuku is running. -->
         <provider
