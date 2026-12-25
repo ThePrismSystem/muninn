@@ -21,6 +21,7 @@ jobs:
     name: publish
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read
@@ -102,6 +103,7 @@ jobs:
     needs: publish
     if: github.ref == 'refs/heads/main' && needs.publish.outputs.requested == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       # Creates the pull request's branch and commit.
       contents: write
@@ -133,6 +135,7 @@ jobs:
     needs: publish
     if: needs.publish.outputs.built == 'failure'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Fail for the runs the build left out
