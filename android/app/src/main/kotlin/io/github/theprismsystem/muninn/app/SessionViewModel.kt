@@ -16,11 +16,13 @@ import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.after
 import io.github.theprismsystem.muninn.session.detectModel
 import io.github.theprismsystem.muninn.session.numbersIssues
+import io.github.theprismsystem.muninn.session.ready
 import io.github.theprismsystem.muninn.session.sessionInfo
 import io.github.theprismsystem.muninn.session.startSession
 import io.github.theprismsystem.muninn.session.stockDriverVersion
 import io.github.theprismsystem.muninn.session.toSubmission
 import io.github.theprismsystem.muninn.session.withApp
+import io.github.theprismsystem.muninn.session.withRead
 import io.github.theprismsystem.muninn.session.withStockVersion
 import io.github.theprismsystem.muninn.submit.Outbox
 import kotlinx.coroutines.CoroutineDispatcher
@@ -248,11 +250,16 @@ class SessionViewModel(
         mutable.update { it.copy(thor = reading).checked() }
         val now = state.value
         val model = now.model
-        if (now.session != null || now.issues.isNotEmpty() || model == null) return
+        val ready =
+            now.setup
+                .withRead(reading.settings)
+                .ready()
+                ?.takeIf { now.issues.isEmpty() }
+        if (now.session != null || model == null || ready == null) return
         val session =
             withContext(env.io) {
                 val build = facts.androidBuild()
-                val info = sessionInfo(now.setup, reading.settings, model, build, now.installedVersion.orEmpty())
+                val info = sessionInfo(ready, reading.settings, model, build, now.installedVersion.orEmpty())
                 val drivers = withStockVersion(now.setup.drivers) { stockDriverVersion(facts.glVersion()) }
                 startSession(env.newId(), info, drivers, env.random, facts.batteryTempC())
                     .copy(entry = now.setupEntry)
