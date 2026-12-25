@@ -11,16 +11,23 @@ interface Candidate {
   readonly glitches: TopRun["glitches"];
 }
 
-function candidates(session: Session): Candidate[] {
+function candidates(session: Session, drivers: ReadonlySet<string>): Candidate[] {
   return session.runs.flatMap((run) => {
     const { averageFps, glitches } = run;
-    if (glitches === "major" || glitches === "crashed" || averageFps === null || averageFps <= 0) {
+    const driver = driverId(run.driver);
+    if (
+      !drivers.has(driver) ||
+      glitches === "major" ||
+      glitches === "crashed" ||
+      averageFps === null ||
+      averageFps <= 0
+    ) {
       return [];
     }
     return [
       {
         session,
-        driver: driverId(run.driver),
+        driver,
         averageFps,
         onePercentLowFps: run.onePercentLowFps,
         stuttersPerMinute: run.stuttersPerMinute,
@@ -56,9 +63,12 @@ function tuningOf(clocks: PublicClocks | null): TopRun["tuning"] {
   };
 }
 
-/** The fastest run that finished without major glitches, with the settings its session used. */
-export function topRun(sessions: readonly Session[]): TopRun | null {
-  const best = sessions.flatMap((session) => candidates(session)).sort(better)[0];
+/**
+ * The fastest run of one of drivers that finished without major glitches, with the settings
+ * its session used. Pass only the drivers ranked for the game, so no lone device sets it.
+ */
+export function topRun(sessions: readonly Session[], drivers: ReadonlySet<string>): TopRun | null {
+  const best = sessions.flatMap((session) => candidates(session, drivers)).sort(better)[0];
   if (best === undefined) {
     return null;
   }

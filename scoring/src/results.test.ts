@@ -279,9 +279,9 @@ describe("buildResults", () => {
 
   test("publishes each player's top run for each game", () => {
     const sessions = [
-      ...fromDevices(2, tenPercent),
+      ...fromDevices(3, tenPercent),
       ...fromDevices(
-        1,
+        3,
         [
           { driver: "stock", fps: 50 },
           { driver: K11, fps: 52 },
@@ -302,12 +302,25 @@ describe("buildResults", () => {
       { driver: K11, fps: 119 },
     ];
     const sessions = [
-      ...fromDevices(1, tenPercent),
-      typedSession({ device: device(2), runs: wild, status: "held" }),
-      typedSession({ device: device(3), runs: wild }),
+      ...fromDevices(3, tenPercent),
+      typedSession({ device: device(4), runs: wild, status: "held" }),
+      typedSession({ device: device(5), runs: wild }),
     ];
-    const [result] = buildResults(runExport(sessions, [device(3)]), testCatalog(), testConfig);
+    const [result] = buildResults(runExport(sessions, [device(5)]), testCatalog(), testConfig);
     expect(result?.games[0]?.topRun).toMatchObject({ driver: PURPLE, averageFps: 44 });
+  });
+
+  test("takes the top run only from the drivers ranked for the game", () => {
+    const scripted = typedSession({
+      device: device(4),
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: K11, fps: 119 },
+      ],
+    });
+    const ranked = only([...fromDevices(3, tenPercent), scripted]);
+    expect(ranked.games[0]?.topRun).toMatchObject({ driver: PURPLE, averageFps: 44 });
+    expect(only(fromDevices(2, tenPercent)).games[0]?.topRun).toBeNull();
   });
 
   test("speed figures give each device one vote", () => {

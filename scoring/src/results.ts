@@ -276,11 +276,20 @@ export function buildResults(
       const scorer = new PlayerScorer(catalog, config, first.gpuGroup);
       const games = [...groupBy(sessions, (counted) => counted.session.game).entries()]
         .sort(([left], [right]) => left.localeCompare(right))
-        .map(([game, gameSessions]) => ({
-          game,
-          results: scorer.game(game, gameSessions),
-          topRun: topRun(gameSessions.map((counted) => counted.session)),
-        }));
+        .map(([game, gameSessions]) => {
+          const results = scorer.game(game, gameSessions);
+          const ranked = new Set(
+            results.filter((entry) => entry.result.ranked).map((entry) => entry.result.driver),
+          );
+          return {
+            game,
+            results,
+            topRun: topRun(
+              gameSessions.map((counted) => counted.session),
+              ranked,
+            ),
+          };
+        });
       const byDriver = groupBy(
         games.flatMap((entry) => entry.results),
         (result) => result.result.driver,
