@@ -106,6 +106,31 @@ describe("POST /v1/devices", () => {
     expect(error.issues?.map((issue) => issue.path)).toEqual(["androidId"]);
   });
 
+  test("refuses a signature from a clock 11 minutes ahead", async () => {
+    const elevenMinutes = 11 * 60 * 1000;
+    const response = await register(
+      await newKeyPair(),
+      newAndroidId(),
+      newIp(),
+      new Date(NOW.getTime() + elevenMinutes),
+    );
+    expect(response.status).toBe(401);
+    expect(await errorCode(response)).toBe("stale_signature");
+  });
+
+  test("refuses a body that isn't UTF-8 before reading it as JSON", async () => {
+    const response = await app.fetch(
+      new Request(`${API}/v1/devices`, {
+        method: "POST",
+        body: new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]),
+        headers: { "CF-Connecting-IP": newIp() },
+      }),
+      env,
+    );
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe("invalid_json");
+  });
+
   test("refuses a signature from a clock more than 10 minutes off, and says so", async () => {
     const elevenMinutes = 11 * 60 * 1000;
     const response = await register(

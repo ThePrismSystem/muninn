@@ -223,6 +223,35 @@ describe("intake endpoints", () => {
     expect(await storageUsed()).toBe(before - bytes.byteLength);
   });
 
+  test("answer 409 and keep the file when a hide lands between the read and the refusal", async () => {
+    const { id } = await uploaded();
+    const before = await storageUsed();
+    const prepare = env.DB.prepare.bind(env.DB);
+    vi.spyOn(env.DB, "prepare").mockImplementation((query) => {
+      const statement = prepare(query);
+      if (!query.startsWith("UPDATE sessions SET status = 'refused'")) {
+        return statement;
+      }
+      // The admin hides the session just before the refusal's update runs.
+      const bind = statement.bind.bind(statement);
+      vi.spyOn(statement, "bind").mockImplementation((...values) => {
+        const bound = bind(...values);
+        const run = bound.run.bind(bound);
+        vi.spyOn(bound, "run").mockImplementation(async () => {
+          await prepare("UPDATE sessions SET status = 'hidden' WHERE id = ?").bind(id).run();
+          return run();
+        });
+        return bound;
+      });
+      return statement;
+    });
+    const refused = await report(id, { status: "refused", issues: [{ path: "", message: "no" }] });
+    vi.restoreAllMocks();
+    expect(refused.status).toBe(409);
+    expect(await env.SESSIONS.get(rawKey(id))).not.toBeNull();
+    expect(await storageUsed()).toBe(before);
+  });
+
   test("refuse a record whose id or device doesn't match the session", async () => {
     const { id, record } = await uploaded();
     for (const wrong of [

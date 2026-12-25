@@ -12,6 +12,7 @@ import {
   gzip,
   newIp,
   newKeyPair,
+  signBody,
   storeSession,
   testClient,
   typedSubmission,
@@ -147,6 +148,50 @@ describe("PUT /v1/sessions/<id>", () => {
       expect(response.status).toBe(status);
       expect((await errorOf(response)).error).toBe(code);
     }
+  });
+
+  test("refuses an upload without its device or signature header", async () => {
+    const device = await newDevice();
+    const bytes = await gzip("{}");
+    const signature = await signBody(bytes, device.keys);
+    const cases: [Record<string, string>, string][] = [
+      [{ "Muninn-Signature": signature }, "unknown_device"],
+      [{ "Muninn-Device": device.deviceKey }, "bad_signature"],
+    ];
+    for (const [headers, code] of cases) {
+      const response = await app.fetch(
+        new Request(`${API}/v1/sessions/${crypto.randomUUID()}`, {
+          method: "PUT",
+          body: bytes,
+          headers: { ...headers, "CF-Connecting-IP": device.ip },
+        }),
+        env,
+      );
+      expect(response.status).toBe(401);
+      expect((await errorOf(response)).error).toBe(code);
+    }
+  });
+
+  test("refuses a Content-Length over the limit without reading the body", async () => {
+    let pulled = false;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulled = true;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const request = new Request(`${API}/v1/sessions/${crypto.randomUUID()}`, {
+      method: "PUT",
+      body,
+      headers: { "Content-Length": String(MAX_UPLOAD_BYTES + 1), "CF-Connecting-IP": newIp() },
+    });
+    const response = await app.fetch(request, env);
+    expect(response.status).toBe(413);
+    expect((await errorOf(response)).error).toBe("too_large");
+    expect(pulled).toBe(false);
   });
 
   test("answers 503 without writing to R2 when the upload budget is used up", async () => {

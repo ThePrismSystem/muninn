@@ -80,6 +80,10 @@ describe("derToRaw", () => {
     ["an integer over 33 bytes", der(new Uint8Array(34).fill(0x11), s33)],
     ["a 33-byte integer without a zero sign byte", der(new Uint8Array(33).fill(0x11), s33)],
     ["a missing s", new Uint8Array([0x30, 2 + r31.length, 0x02, r31.length, ...r31])],
+    [
+      "an s whose length runs past the end",
+      new Uint8Array([...der(r31, s33).slice(0, 4 + r31.length + 1), s33.length + 1, ...s33]),
+    ],
     ["nothing", new Uint8Array()],
   ])("refuses %s", (_name, bytes) => {
     expect(derToRaw(bytes)).toBeNull();
