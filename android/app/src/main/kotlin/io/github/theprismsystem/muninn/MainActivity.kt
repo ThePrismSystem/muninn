@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                     settings = SharedPrefsSettings(applicationContext),
                     detected = detectGroup(Build.SOC_MODEL),
                     zone = zone,
-                ).apply { if (sessionStore.load() != null) act(Action.ResumeSession) }
+                ).apply { if (sessionStore.saved()) act(Action.ResumeSession) }
             }
         }
     }
