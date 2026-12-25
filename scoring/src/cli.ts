@@ -104,8 +104,8 @@ function publishedReleases(file: string): Record<string, Release[]> {
   return publishedReleasesSchema.parse(readJson(file)).releases;
 }
 
-/** Cloudflare serves no static file over 25 MiB. */
-const PAGES_FILE_LIMIT = 26_214_400;
+/** Workers static assets serve no file over 25 MiB. */
+const ASSET_FILE_LIMIT = 26_214_400;
 
 /** Each file in dir over limit bytes, with its size. */
 export function filesOverLimit(dir: string, limit: number): string[] {
@@ -379,7 +379,7 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   writeJson(path.join(out, "catalog.json"), published, true);
   writeJson(path.join(out, "sessions.json"), publishedSessions(runExport), false);
   writeFileSync(path.join(out, "runs.csv"), runsCsv(runExport, catalog, config));
-  const oversized = filesOverLimit(out, PAGES_FILE_LIMIT);
+  const oversized = filesOverLimit(out, ASSET_FILE_LIMIT);
   if (oversized.length > 0) {
     throw new Error(
       `The site can't serve files over 25 MiB: ${oversized.join(", ")}. Split them before publishing.`,
