@@ -1,7 +1,8 @@
 import { PSEUDONYM_VECTORS } from "@muninn/shared/testing";
 import { describe, expect, test } from "vitest";
 
-import { buildDataset, devicePseudonym, publishedSessions, runsCsv } from "./publish.js";
+import { devicePseudonym } from "./public-session.js";
+import { buildDataset, csvCell, publishedSessions, runsCsv } from "./publish.js";
 import {
   device,
   EXPORTED_AT,
@@ -54,10 +55,7 @@ describe("publishedSessions", () => {
 
 describe("runsCsv", () => {
   test("writes one row per run, quoting where needed", () => {
-    const session = {
-      ...recordedSession({ device: device(1), runs }),
-      playerVersion: '1.4.1, "hotfix"',
-    };
+    const session = recordedSession({ device: device(1), runs });
     const lines = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
     expect(lines[0]).toBe(
       "session,device,submitted_at,entry,thor_model,gpu_group,console,player,player_version,game,driver,target_fps,performance_mode,fan_setting,underclocked,glitches,average_fps,one_percent_low_fps,stutters_per_minute,run_score",
@@ -67,19 +65,31 @@ describe("runsCsv", () => {
     const stock = lines[1] ?? "";
     expect(stock).toContain(`${session.id},${devicePseudonym(device(1))},`);
     expect(stock).toContain(
-      ',thor-pro,adreno-740,switch,eden-duo,"1.4.1, ""hotfix""",alpha-quest,stock,60,performance,auto,,none,',
+      ",thor-pro,adreno-740,switch,eden-duo,1.4.1,alpha-quest,stock,60,Performance,Smart,,none,",
     );
   });
 
-  test("keeps spreadsheets from reading text as a formula", () => {
-    const cells = ["=1+1", "+1", "-1", "@SUM(A1)"].map((version) => {
-      const session = { ...typedSession({ device: device(1), runs }), playerVersion: version };
-      return runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n")[1] ?? "";
-    });
-    expect(cells[0]).toContain(",'=1+1,");
-    expect(cells[1]).toContain(",'+1,");
-    expect(cells[2]).toContain(",'-1,");
-    expect(cells[3]).toContain(",'@SUM(A1),");
+  test("leaves out the phone text it doesn't recognize", () => {
+    const session = {
+      ...typedSession({ device: device(1), runs }),
+      playerVersion: '=HYPERLINK("example.com")',
+      performanceMode: "Turbo",
+      fanSetting: "Loud",
+    };
+    const [, row] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
+    expect(row).toContain(",eden-duo,,alpha-quest,stock,60,,,,none,");
+  });
+
+  test("quotes cells and keeps spreadsheets from reading text as a formula", () => {
+    expect(["=1+1", "+1", "-1", "@SUM(A1)"].map(csvCell)).toEqual([
+      "'=1+1",
+      "'+1",
+      "'-1",
+      "'@SUM(A1)",
+    ]);
+    expect(csvCell('1.4.1, "hotfix"')).toBe('"1.4.1, ""hotfix"""');
+    expect(csvCell(-1)).toBe("-1");
+    expect(csvCell(null)).toBe("");
   });
 
   test("leaves empty cells for missing numbers and unknown models", () => {
@@ -93,7 +103,7 @@ describe("runsCsv", () => {
     });
     const [, , crashed] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
     expect(crashed).toMatch(/,thor-unknown,,switch,/);
-    expect(crashed).toMatch(/,k11mch1@v2,60,performance,auto,,crashed,0,,,$/);
+    expect(crashed).toMatch(/,k11mch1@v2,60,Performance,Smart,,crashed,0,,,$/);
   });
 
   test("says whether a tuning app underclocked the session", () => {
@@ -104,7 +114,7 @@ describe("runsCsv", () => {
     };
     const session = { ...typedSession({ device: device(1), runs }), clocks };
     const [, row] = runsCsv(runExport([session]), testCatalog(), testConfig).split("\r\n");
-    expect(row).toContain(",60,performance,auto,true,");
+    expect(row).toContain(",60,Performance,Smart,true,");
   });
 });
 

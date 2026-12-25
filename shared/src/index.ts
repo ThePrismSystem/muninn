@@ -65,6 +65,9 @@ export {
   FAN_SETTINGS,
   PERFORMANCE_MODES,
   TUNER_PROFILES,
+  publishedBuild,
+  publishedGpu,
+  publishedStockVersion,
   publishedVersion,
 } from "./runs/settings.js";
 export {

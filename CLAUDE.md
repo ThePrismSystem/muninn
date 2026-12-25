@@ -76,8 +76,9 @@ or on a player's game. `site/src/lib/compare.ts` and the app's `results/CompareV
 same rules and wording, so change them together. Catalog validation refuses a player with the id
 `games`, since that address is taken. It also refuses the id `other`, which stands for an app
 the catalog lacks, and driver steps, or a version for them, that start with `TODO`. Each
-player's fastest run comes from `scoring/src/top-run.ts`, and `shared/src/runs/settings.ts`
-lists the setting names it may publish.
+player's fastest run comes from `scoring/src/top-run.ts`. Every published file shows a session
+through `scoring/src/public-session.ts`, which keeps only the phone text that
+`shared/src/runs/settings.ts` recognizes and publishes null for the rest.
 
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the

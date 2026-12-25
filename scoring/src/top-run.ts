@@ -1,13 +1,6 @@
-import {
-  CUSTOM_FAN,
-  FAN_SETTINGS,
-  PERFORMANCE_MODES,
-  TUNER_PROFILES,
-  driverId,
-  publishedVersion,
-  type Session,
-  type TopRun,
-} from "@muninn/shared";
+import { driverId, type Session, type TopRun } from "@muninn/shared";
+
+import { publicSession, type PublicClocks } from "./public-session.js";
 
 interface Candidate {
   readonly session: Session;
@@ -49,19 +42,13 @@ function better(left: Candidate, right: Candidate): number {
   );
 }
 
-/** The value when it's one of the known ones, else null. */
-function known<T extends string>(values: readonly T[], value: string): T | null {
-  return values.find((candidate) => candidate === value) ?? null;
-}
-
-function tuningOf(session: Session): TopRun["tuning"] {
-  const { clocks } = session;
+function tuningOf(clocks: PublicClocks | null): TopRun["tuning"] {
   // Without a tuning app the caps are Android's, which move with heat.
   if (!clocks?.tuner) {
     return null;
   }
   return {
-    profile: known(TUNER_PROFILES, clocks.tuner.profile),
+    profile: clocks.tuner.profile,
     cpuMaxKhz: [...clocks.cpu]
       .sort((left, right) => left.firstCore - right.firstCore)
       .map((cap) => cap.maxKhz),
@@ -76,18 +63,17 @@ export function topRun(sessions: readonly Session[]): TopRun | null {
     return null;
   }
   const { session, ...run } = best;
-  const version = publishedVersion.safeParse(session.playerVersion);
-  const fanSetting = known(FAN_SETTINGS, session.fanSetting);
+  const shown = publicSession(session);
   return {
     ...run,
-    entry: session.entry,
-    submittedAt: session.submittedAt,
-    thorModel: session.thorModel,
-    targetFps: session.targetFps,
-    playerVersion: version.success ? version.data : null,
-    performanceMode: known(PERFORMANCE_MODES, session.performanceMode),
-    fanSetting,
-    fanSpeedPercent: fanSetting === CUSTOM_FAN ? (session.fanSpeedPercent ?? null) : null,
-    tuning: tuningOf(session),
+    entry: shown.entry,
+    submittedAt: shown.submittedAt,
+    thorModel: shown.thorModel,
+    targetFps: shown.targetFps,
+    playerVersion: shown.playerVersion,
+    performanceMode: shown.performanceMode,
+    fanSetting: shown.fanSetting,
+    fanSpeedPercent: shown.fanSpeedPercent,
+    tuning: tuningOf(shown.clocks),
   };
 }

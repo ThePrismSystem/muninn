@@ -131,8 +131,8 @@ function sessionFields(spec: SessionSpec) {
     renderer: "vulkan",
     game: spec.game ?? "alpha-quest",
     targetFps: 60,
-    performanceMode: "performance",
-    fanSetting: "auto",
+    performanceMode: "Performance",
+    fanSetting: "Smart",
   } as const;
 }
 
