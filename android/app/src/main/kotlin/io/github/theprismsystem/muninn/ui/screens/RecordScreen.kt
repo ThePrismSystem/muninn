@@ -38,6 +38,7 @@ import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.playerGone
 import io.github.theprismsystem.muninn.app.readinessCopy
 import io.github.theprismsystem.muninn.app.sentRows
+import io.github.theprismsystem.muninn.app.unreadableRows
 import io.github.theprismsystem.muninn.capture.complete
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.RunScoreWeights
@@ -177,7 +178,10 @@ private fun RecordHome(
     val start = remember { FocusRequester() }
     val soft = LocalSplitsColors.current.textSoft
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val rows = remember(state.sent, state.data, zone) { sentRows(state.sent, state.data?.catalog, zone) }
+    val rows =
+        remember(state.sent, state.unreadable, state.data, zone) {
+            sentRows(state.sent, state.data?.catalog, zone) + unreadableRows(state.unreadable)
+        }
     Column {
         TitleRow(stringResource(R.string.record_title))
         RecordColumns(

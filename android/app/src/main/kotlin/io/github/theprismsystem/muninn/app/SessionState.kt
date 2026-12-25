@@ -60,6 +60,8 @@ data class SessionState(
     val tempC: Double? = null,
     val batteryPercent: Int? = null,
     val sent: List<Sent> = emptyList(),
+    /** The ids of outbox files this version can't read. */
+    val unreadable: List<String> = emptyList(),
     val sending: Boolean = false,
     /** Discard was pressed once on a session; the next press throws it away. */
     val confirmingDiscard: Boolean = false,

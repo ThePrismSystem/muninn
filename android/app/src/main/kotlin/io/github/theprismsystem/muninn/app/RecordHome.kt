@@ -85,5 +85,17 @@ fun sentRows(
         )
     }
 
+/** A row for each outbox file Muninn can't read, which the owner can only discard. */
+fun unreadableRows(ids: List<String>): List<SentRow> =
+    ids.map { id ->
+        SentRow(
+            id = id,
+            game = "A session Muninn can't read",
+            detail = "Another version of Muninn saved it, or the file is damaged.",
+            status = "Update Muninn to send it, or discard it.",
+            canDiscard = true,
+        )
+    }
+
 /** "Send now" shows while a session waits and nothing is being sent. */
 fun canSendNow(state: SessionState): Boolean = !state.sending && state.sent.any { it.state is SentState.Waiting }

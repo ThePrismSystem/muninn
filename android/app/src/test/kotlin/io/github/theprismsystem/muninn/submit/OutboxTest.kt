@@ -5,6 +5,8 @@ import io.github.theprismsystem.muninn.session.Submission
 import io.github.theprismsystem.muninn.session.fixtureSubmission
 import io.github.theprismsystem.muninn.session.recordedFixtureSubmission
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -46,17 +48,20 @@ class OutboxTest {
     }
 
     @Test
-    fun listsTheRestWhenAFileCantBeRead() {
+    fun readsAFieldItDoesntKnowAndListsAFileItCantRead() {
         val outbox = outbox()
+        val other = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
         outbox.add(draft)
-        outbox.add(draft.copy(id = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"))
-        val locked = File(folder.root, "outbox/${draft.id}.json")
-        locked.setReadable(false)
-        try {
-            assertEquals(listOf("6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"), outbox.all().map { it.submission.id })
-        } finally {
-            locked.setReadable(true)
-        }
+        outbox.add(draft.copy(id = other))
+        // Another version of Muninn wrote a field this one lacks, and a file was cut short.
+        val file = File(folder.root, "outbox/${draft.id}.json")
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject
+        file.writeText(JsonObject(saved + ("note" to JsonPrimitive("from a later version"))).toString())
+        File(folder.root, "outbox/$other.json").writeText("""{"submission":""")
+        assertEquals(listOf(draft.id), outbox.all().map { it.submission.id })
+        assertEquals(listOf(other), outbox.unreadable())
+        outbox.discard(other)
+        assertEquals(emptyList(), outbox.unreadable())
     }
 
     @Test

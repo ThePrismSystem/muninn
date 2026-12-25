@@ -156,8 +156,9 @@ class SessionViewModel(
             is SessionAction.Read -> read(action)
             is SessionAction.DiscardSent ->
                 launch(sendLock) {
-                    val sent = withContext(env.io) { outbox.discard(action.id).let { outbox.all() } }
-                    mutable.update { it.copy(sent = sent) }
+                    val (sent, unreadable) =
+                        withContext(env.io) { outbox.discard(action.id).let { outbox.all() to outbox.unreadable() } }
+                    mutable.update { it.copy(sent = sent, unreadable = unreadable) }
                 }
             else -> launch { flow(action) }
         }
@@ -276,11 +277,11 @@ class SessionViewModel(
     /** Sends what waits and checks what was sent. The outbox keeps every failure to itself. */
     private suspend fun sync() {
         mutable.update { it.copy(sending = true) }
-        val sent =
+        val (sent, unreadable) =
             withContext(env.net) {
                 outbox.sendWaiting()
-                outbox.refreshStatuses()
+                outbox.refreshStatuses() to outbox.unreadable()
             }
-        mutable.update { it.copy(sent = sent, sending = false) }
+        mutable.update { it.copy(sent = sent, unreadable = unreadable, sending = false) }
     }
 }

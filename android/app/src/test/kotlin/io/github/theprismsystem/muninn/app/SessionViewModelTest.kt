@@ -32,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Test
+import java.io.File
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -249,6 +250,17 @@ internal class SessionViewModelTest : SessionHarness() {
                 .single()
                 .state,
         )
+    }
+
+    @Test
+    fun listsAnOutboxFileItCantReadUntilTheOwnerDiscardsIt() {
+        val unreadable = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        dir("submit/outbox").mkdirs()
+        File(dir("submit/outbox"), "$unreadable.json").writeText("""{"submission":""")
+        val model = model()
+        assertEquals(listOf(unreadable), model.state.value.unreadable)
+        model.run(SessionAction.DiscardSent(unreadable))
+        assertEquals(emptyList(), model.state.value.unreadable)
     }
 
     @Test

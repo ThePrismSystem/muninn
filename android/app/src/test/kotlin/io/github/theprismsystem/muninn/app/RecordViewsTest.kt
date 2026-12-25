@@ -220,6 +220,13 @@ class RecordViewsTest {
     }
 
     @Test
+    fun offersToDiscardAnOutboxFileMuninnCantRead() {
+        val row = unreadableRows(listOf("s9")).single()
+        assertEquals("s9", row.id)
+        assertTrue(row.canDiscard)
+    }
+
+    @Test
     fun saysWhenTheCatalogIsLoadingOrFailed() {
         assertEquals(null, catalogStatus(SessionState(data = io.github.theprismsystem.muninn.results.sample)))
         assertEquals(

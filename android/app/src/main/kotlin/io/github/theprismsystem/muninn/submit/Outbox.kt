@@ -11,6 +11,9 @@ import java.time.Clock
 
 private const val SUFFIX = ".json"
 
+/** Outbox files outlive the version that wrote them, so a field this version lacks is skipped. */
+private val LOCAL = Json { ignoreUnknownKeys = true }
+
 /** One send; a keystore or network failure leaves the session waiting rather than ending the sync. */
 private fun Sender.attempt(submission: Submission): SentState =
     try {
@@ -59,13 +62,23 @@ class Outbox internal constructor(
         }
     }
 
-    private fun stored(): List<Sent> =
-        files
-            .names()
-            .filter { it.endsWith(SUFFIX) }
-            .mapNotNull { name ->
-                runCatching { files.read(name)?.let { Json.decodeFromString(Sent.serializer(), it) } }.getOrNull()
-            }
+    private fun names() = files.names().filter { it.endsWith(SUFFIX) }
+
+    /** The session in [name], or null when the file can't be read or decoded. */
+    private fun decode(name: String): Sent? =
+        try {
+            files.read(name)?.let { LOCAL.decodeFromString(Sent.serializer(), it) }
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            // A SerializationException is an IllegalArgumentException.
+            null
+        }
+
+    private fun stored(): List<Sent> = names().mapNotNull(::decode)
+
+    /** The ids of the files this version can't read, so the owner can discard them. */
+    fun unreadable(): List<String> = names().filter { decode(it) == null }.map { it.removeSuffix(SUFFIX) }
 
     private fun oldestFirst() = stored().sortedWith(compareBy<Sent> { it.addedAt }.thenBy { it.submission.id })
 
