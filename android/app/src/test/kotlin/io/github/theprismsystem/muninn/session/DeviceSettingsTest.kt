@@ -163,6 +163,15 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun keepsTheContractsCoresAndClusterCountFromTheFiles() {
+        val caps = assertNotNull(sysfsCaps(listOf("1" to "2", "1" to "2"), listOf(0, 16), null, null))
+        assertEquals(listOf(0), caps.cpu.map { it.firstCore })
+        val nine = assertNotNull(sysfsCaps(List(9) { "1" to "2" }, (0..8).toList(), null, null))
+        assertEquals((0..7).toList(), nine.cpu.map { it.firstCore })
+        assertNull(sysfsCaps(listOf("1" to "2"), listOf(16), null, null))
+    }
+
+    @Test
     fun treatsACapAboveStockAsUnread() {
         val caps = assertNotNull(sysfsCaps(listOf("3000000" to "2016000"), listOf(0), null, null))
         assertEquals(CpuCap(0, null, 2_016_000), caps.cpu.single())
