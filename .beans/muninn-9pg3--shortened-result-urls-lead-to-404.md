@@ -9,4 +9,4 @@ updated_at: 2026-12-25T19:39:25Z
 parent: muninn-eedx
 ---
 
-/adreno-740/ and /<group>/<console>/ have no page. Redirect them.
+`/adreno-740/` and `/<group>/<console>/` have no page. Redirect them.

@@ -9,4 +9,4 @@ updated_at: 2026-12-25T19:39:25Z
 parent: muninn-eedx
 ---
 
-"stock" or "<source>@<release>" is parsed with slice/indexOf or substringBefore in names.ts, compare.ts, results.ts, Names.kt, Ranking.kt and DriverPanel.kt. Parse it once per language.
+`stock` or `<source>@<release>` is parsed with slice/indexOf or substringBefore in names.ts, compare.ts, results.ts, Names.kt, Ranking.kt and DriverPanel.kt. Parse it once per language.
