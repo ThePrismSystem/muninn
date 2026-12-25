@@ -29,6 +29,22 @@ private val STACK_SERIALIZER = ListSerializer(Screen.serializer())
 /** How the view models keep their state in a SavedStateHandle; an app update may add fields. */
 internal val SAVED_JSON = Json { ignoreUnknownKeys = true }
 
+/** What the results view model runs on: the zone for its dates, its disk dispatcher, and what outlives the process. */
+class ResultsEnv(
+    val zone: ZoneId,
+    val io: CoroutineDispatcher = Dispatchers.IO,
+    val saved: SavedStateHandle,
+)
+
+private fun SavedStateHandle.savedStack(): List<Screen>? =
+    get<String>(STACK_KEY)?.let {
+        try {
+            SAVED_JSON.decodeFromString(STACK_SERIALIZER, it).takeIf { stack -> stack.isNotEmpty() }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
 /**
  * The app's state: the data on screen, where it came from, and the back stack. It opens on
  * the cache or the sample, then checks for new results in the background.
@@ -38,12 +54,15 @@ class MuninnViewModel(
     private val sample: SampleSource?,
     private val settings: Settings,
     detected: GpuGroup?,
-    private val zone: ZoneId,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val saved: SavedStateHandle = SavedStateHandle(),
+    env: ResultsEnv,
 ) : ViewModel() {
+    private val zone = env.zone
+    private val io = env.io
+    private val saved = env.saved
     private val mutableState =
-        MutableStateFlow(initialState(settings, detected, sample != null).let { it.copy(stack = savedStack() ?: it.stack) })
+        MutableStateFlow(
+            initialState(settings, detected, sample != null).let { it.copy(stack = saved.savedStack() ?: it.stack) },
+        )
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     /** The load or refresh running now; one at a time. */
@@ -58,15 +77,6 @@ class MuninnViewModel(
             }
         }
     }
-
-    private fun savedStack(): List<Screen>? =
-        saved.get<String>(STACK_KEY)?.let {
-            try {
-                SAVED_JSON.decodeFromString(STACK_SERIALIZER, it).takeIf { stack -> stack.isNotEmpty() }
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-        }
 
     fun act(action: Action) {
         when (action) {
@@ -134,8 +144,10 @@ class MuninnViewModel(
         live.current()?.let { showLive(it) }
     }
 
-    private suspend fun showLive(data: ResultsData) =
-        show(DataState.Ready(data, sample = false, lastChecked = withContext(io) { live.lastChecked() }, failure = null))
+    private suspend fun showLive(data: ResultsData) {
+        val checked = withContext(io) { live.lastChecked() }
+        show(DataState.Ready(data, sample = false, lastChecked = checked, failure = null))
+    }
 
     private suspend fun refresh() {
         if (state.value.useSample) return

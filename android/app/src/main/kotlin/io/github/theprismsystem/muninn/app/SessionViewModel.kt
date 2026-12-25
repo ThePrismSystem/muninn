@@ -7,7 +7,6 @@ import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
-import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.device.DeviceFacts
 import io.github.theprismsystem.muninn.device.driverApps
 import io.github.theprismsystem.muninn.session.Entry
@@ -59,6 +58,18 @@ private data class SavedSetup(
     val entry: Entry,
 )
 
+private fun SessionState.restoredFrom(saved: SavedStateHandle): SessionState {
+    val setup = saved.get<String>(SETUP_KEY)?.let(::savedSetup) ?: return this
+    return copy(setup = setup.setup, setupOpen = setup.open, setupEntry = setup.entry)
+}
+
+private fun savedSetup(text: String): SavedSetup? =
+    try {
+        SAVED_JSON.decodeFromString(SavedSetup.serializer(), text)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
 /**
  * Runs typed and recorded sessions and the outbox. It builds against the live catalog, never the sample,
  * since the API checks every id against the published one. Session actions run one at a time;
@@ -71,9 +82,8 @@ class SessionViewModel(
     private val outbox: Outbox,
     private val env: SessionEnv,
     runs: RunControl,
-    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
-    private val mutable = MutableStateFlow(SessionState(loading = true).restored())
+    private val mutable = MutableStateFlow(SessionState(loading = true).restoredFrom(env.saved))
     val state: StateFlow<SessionState> = mutable.asStateFlow()
     private val lock = Mutex()
     private val sendLock = Mutex()
@@ -82,11 +92,22 @@ class SessionViewModel(
     private val shelf = GameShelf(env.library, env.io, viewModelScope, mutable)
 
     init {
-        viewModelScope.launch { live.data.filterNotNull().collect { use(it) } }
+        // Record takes whatever catalog the shared source holds, whichever screen fetched it.
+        viewModelScope.launch {
+            live.data.filterNotNull().collect { data ->
+                val model =
+                    withContext(env.io) {
+                        detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
+                    }
+                mutable.update {
+                    it.copy(data = data, model = model ?: it.model, loading = false, catalogFailure = null).checked()
+                }
+            }
+        }
         // The setup in progress outlives the process, which Android may end while the owner checks the player.
         viewModelScope.launch {
             state.map { SavedSetup(it.setup, it.setupOpen, it.setupEntry) }.distinctUntilChanged().collect {
-                saved[SETUP_KEY] = SAVED_JSON.encodeToString(SavedSetup.serializer(), it)
+                env.saved[SETUP_KEY] = SAVED_JSON.encodeToString(SavedSetup.serializer(), it)
             }
         }
         launch {
@@ -157,28 +178,6 @@ class SessionViewModel(
         viewModelScope.launch {
             val readiness = recorded.readiness()
             mutable.update { it.copy(readiness = readiness).checked() }
-        }
-    }
-
-    private fun SessionState.restored(): SessionState {
-        val text = saved.get<String>(SETUP_KEY) ?: return this
-        val setup =
-            try {
-                SAVED_JSON.decodeFromString(SavedSetup.serializer(), text)
-            } catch (_: IllegalArgumentException) {
-                return this
-            }
-        return copy(setup = setup.setup, setupOpen = setup.open, setupEntry = setup.entry)
-    }
-
-    /** Record takes whatever catalog the shared source holds, whichever screen fetched it. */
-    private suspend fun use(data: ResultsData) {
-        val model =
-            withContext(env.io) {
-                detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
-            }
-        mutable.update {
-            it.copy(data = data, model = model ?: it.model, loading = false, catalogFailure = null).checked()
         }
     }
 

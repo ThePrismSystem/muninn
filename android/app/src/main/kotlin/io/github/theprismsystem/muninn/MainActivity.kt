@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.theprismsystem.muninn.app.Action
 import io.github.theprismsystem.muninn.app.KeyGate
 import io.github.theprismsystem.muninn.app.MuninnViewModel
+import io.github.theprismsystem.muninn.app.ResultsEnv
 import io.github.theprismsystem.muninn.app.SampleSources
 import io.github.theprismsystem.muninn.app.Screen
 import io.github.theprismsystem.muninn.app.SessionEnv
@@ -102,8 +103,7 @@ class MainActivity : ComponentActivity() {
                     sample = SampleSources.of(applicationContext),
                     settings = SharedPrefsSettings(applicationContext),
                     detected = detectGroup(Build.SOC_MODEL),
-                    zone = zone,
-                    saved = createSavedStateHandle(),
+                    env = ResultsEnv(zone, saved = createSavedStateHandle()),
                 ).apply { if (sessionStore.saved()) act(Action.ResumeSession) }
             }
         }
@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                                 ),
                             library = ShellGameLibrary(Recorders.get(applicationContext).shell, Dispatchers.IO),
                             installed = AndroidInstalledApps(applicationContext),
+                            saved = createSavedStateHandle(),
                         ),
                     // `adb shell setprop debug.muninn.player <package>` records any app in debug builds.
                     runs =
@@ -150,7 +151,6 @@ class MainActivity : ComponentActivity() {
                             applicationContext,
                             if (BuildConfig.DEBUG) DebugProperty.read("debug.muninn.player") else null,
                         ),
-                    saved = createSavedStateHandle(),
                 )
             }
         }

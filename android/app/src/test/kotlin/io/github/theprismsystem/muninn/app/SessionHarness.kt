@@ -50,6 +50,7 @@ internal abstract class SessionHarness {
     protected var publishedCatalog: (String) -> String = { it }
     protected var signer: Signer = SoftwareSigner()
     protected var net: CoroutineDispatcher = dispatcher
+
     /** Answers like the site: an ETag per file's text, and 304 when the app sends the current one. */
     protected val fetcher =
         Fetcher { url, etag ->
@@ -112,8 +113,9 @@ internal abstract class SessionHarness {
                 settings = reader,
                 library = { emptyList() },
                 installed = { installedApps },
+                saved = saved,
             )
-        return SessionViewModel(live, facts, store(), outbox, env, runs, saved).also { settle() }
+        return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
     }
 
     protected fun SessionViewModel.run(vararg actions: SessionAction) =

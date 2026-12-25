@@ -82,7 +82,9 @@ class MuninnViewModelTest {
         sampleSource: SampleSource? = null,
         detected: GpuGroup? = GpuGroup.ADRENO_740,
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = MuninnViewModel(live(), sampleSource, settings, detected, ZoneOffset.UTC, dispatcher, saved).also { settle() }
+    ) = MuninnViewModel(live(), sampleSource, settings, detected, ResultsEnv(ZoneOffset.UTC, dispatcher, saved)).also {
+        settle()
+    }
 
     /** Fills the cache the way an earlier launch would have. */
     private fun cacheTheSample() {
@@ -100,7 +102,14 @@ class MuninnViewModelTest {
 
     @Test
     fun loadsThenShowsLiveResults() {
-        val loading = MuninnViewModel(live(), null, InMemorySettings(), null, ZoneOffset.UTC, dispatcher)
+        val loading =
+            MuninnViewModel(
+                live(),
+                null,
+                InMemorySettings(),
+                null,
+                ResultsEnv(ZoneOffset.UTC, dispatcher, SavedStateHandle()),
+            )
         assertEquals(DataState.Loading, loading.now.data)
         settle()
         assertEquals(DataState.Ready(sample, sample = false, lastChecked = CHECKED, failure = null), loading.now.data)
@@ -276,7 +285,11 @@ class MuninnViewModelTest {
                             JsonObject(game + ("drivers" to game.getValue("drivers").jsonArray.without()))
                         }
                     JsonObject(
-                        result + mapOf("drivers" to result.getValue("drivers").jsonArray.without(), "games" to JsonArray(games)),
+                        result +
+                            mapOf(
+                                "drivers" to result.getValue("drivers").jsonArray.without(),
+                                "games" to JsonArray(games),
+                            ),
                     )
                 }
             }

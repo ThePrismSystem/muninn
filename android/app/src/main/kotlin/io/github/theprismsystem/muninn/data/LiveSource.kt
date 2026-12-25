@@ -57,12 +57,10 @@ class LiveSource(
     /** The newest results read from the cache or fetched; null until one of those succeeds. */
     val data: StateFlow<ResultsData?> = latest.asStateFlow()
 
-    private fun read(name: String): String? = files.read(name)
-
     /** The cached data, or null when there is none or it no longer parses. */
     fun cached(): ResultsData? {
-        val dataset = read(DATASET)
-        val catalog = read(CATALOG)
+        val dataset = files.read(DATASET)
+        val catalog = files.read(CATALOG)
         return if (dataset == null || catalog == null) null else parsed(dataset, catalog).getOrNull()
     }
 
@@ -73,7 +71,12 @@ class LiveSource(
         }
 
     /** When a refresh last reached the server and came back with usable data. */
-    fun lastChecked(): Instant? = read(CHECKED)?.trim()?.toLongOrNull()?.let(Instant::ofEpochMilli)
+    fun lastChecked(): Instant? =
+        files
+            .read(CHECKED)
+            ?.trim()
+            ?.toLongOrNull()
+            ?.let(Instant::ofEpochMilli)
 
     /** One at a time: a refresh started while another runs waits for it, so two never write the cache at once. */
     suspend fun refresh(): RefreshResult =
@@ -100,12 +103,12 @@ class LiveSource(
     private fun fetch(
         name: String,
         usable: Boolean,
-    ): FetchResult = fetcher.get(baseUrl + name, if (usable) read("$name.etag") else null)
+    ): FetchResult = fetcher.get(baseUrl + name, if (usable) files.read("$name.etag") else null)
 
     private fun textOf(
         name: String,
         result: FetchResult,
-    ): String? = if (result is FetchResult.Fetched) result.text else read(name)
+    ): String? = if (result is FetchResult.Fetched) result.text else files.read(name)
 
     private fun store(
         dataset: FetchResult,

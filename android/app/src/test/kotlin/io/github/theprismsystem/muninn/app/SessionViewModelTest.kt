@@ -66,7 +66,13 @@ internal class SessionViewModelTest : SessionHarness() {
         val record = model(live)
         assertNull(record.state.value.data)
         online = true
-        MuninnViewModel(live, null, InMemorySettings(), null, ZoneOffset.UTC, dispatcher)
+        MuninnViewModel(
+            live,
+            null,
+            InMemorySettings(),
+            null,
+            ResultsEnv(ZoneOffset.UTC, dispatcher, SavedStateHandle()),
+        )
         settle()
         assertNotNull(record.state.value.data)
         assertNull(record.state.value.catalogFailure)
