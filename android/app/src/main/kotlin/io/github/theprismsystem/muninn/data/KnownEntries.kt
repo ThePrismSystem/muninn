@@ -10,9 +10,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 
 /**
- * Reads a list one entry at a time and leaves out any entry this version can't read, such as a
- * result for a GPU group or a recommendation added after it, so the rest still show. New values
- * like these don't change the format version; a new shape does.
+ * Reads a list one entry at a time and leaves out any entry that carries a value added after this
+ * version, such as a result for a new GPU group or a new kind of recommendation, so the rest still
+ * show. New values like these don't change the format version; a new shape does, so an entry
+ * missing a field or holding the wrong type fails the whole file as bad data.
  */
 open class KnownEntries<T>(
     private val entry: KSerializer<T>,
@@ -32,13 +33,17 @@ open class KnownEntries<T>(
         return entries.mapNotNull {
             try {
                 input.json.decodeFromJsonElement(entry, it)
-            } catch (_: IllegalArgumentException) {
-                // SerializationException is one: the entry carries a value this version doesn't know.
-                null
+            } catch (error: SerializationException) {
+                if (error.isNewValue()) null else throw error
             }
         }
     }
 }
+
+/** kotlinx.serialization's words for an enum value or a subtype this version doesn't know. */
+private val NEW_VALUE_MESSAGES = listOf("does not contain element with name", "is not found in the polymorphic scope")
+
+private fun SerializationException.isNewValue() = NEW_VALUE_MESSAGES.any { it in message.orEmpty() }
 
 object KnownResults : KnownEntries<PlayerResult>(PlayerResult.serializer())
 
