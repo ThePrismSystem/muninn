@@ -9,25 +9,13 @@
     "id": "k11mch1",
     "name": "K11MCH1 AdrenoTools drivers",
     "repository": "K11MCH1/AdrenoToolsDrivers",
-    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-    "packageRules": [
-      {
-        "match": "^turnip_a8xx\\.zip$",
-        "gpuFamilies": ["adreno-8xx"]
-      }
-    ]
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
   },
   {
     "id": "whitebelyash-turnip-ci",
     "name": "whitebelyash Turnip CI",
     "repository": "whitebelyash/AdrenoToolsDrivers",
-    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-    "packageRules": [
-      {
-        "match": "^a8xx-",
-        "gpuFamilies": ["adreno-8xx"]
-      }
-    ]
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
   },
   {
     "id": "weab-chan-turnip-ci",
@@ -45,21 +33,7 @@
     "id": "stevenmxz-turnip",
     "name": "StevenMXZ Turnip",
     "repository": "StevenMXZ/Adreno-Tools-Drivers",
-    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-    "packageRules": [
-      {
-        "match": "^Turnip_Gen8_",
-        "gpuFamilies": ["adreno-8xx"]
-      },
-      {
-        "match": "_a8xx\\.zip$",
-        "gpuFamilies": ["adreno-8xx"]
-      },
-      {
-        "match": "_a6xx\\.zip$",
-        "gpuFamilies": ["adreno-6xx"]
-      }
-    ]
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
   },
   {
     "id": "balemuni-aurora",
@@ -77,13 +51,7 @@
     "id": "v3kt0r-turnip",
     "name": "v3kt0r Mesa Turnip",
     "repository": "v3kt0r-87/Mesa-Turnip-Builder",
-    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-    "packageRules": [
-      {
-        "match": "MAGISK",
-        "skip": true
-      }
-    ]
+    "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
   },
   {
     "id": "turnipz-sd865",

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { githubHeaders, nextPage } from "./github.js";
 
-import type { DriverPackage, DriverSource, Release } from "@muninn/shared";
+import type { DriverSource, Release } from "@muninn/shared";
 
 export interface HttpResponse {
   readonly ok: boolean;
@@ -20,14 +20,6 @@ export type Fetcher = (
   init: { method?: string; headers: Record<string, string>; body?: string },
 ) => Promise<HttpResponse>;
 
-const githubAssetSchema = z.object({
-  name: z.string().min(1),
-  size: z.int().nonnegative(),
-  browser_download_url: z.url(),
-  digest: z.string().nullable().optional(),
-});
-export type GithubAsset = z.infer<typeof githubAssetSchema>;
-
 /** The fields used from GitHub's list-releases response. */
 const githubReleasesSchema = z.array(
   z.object({
@@ -37,38 +29,8 @@ const githubReleasesSchema = z.array(
     draft: z.boolean(),
     prerelease: z.boolean(),
     html_url: z.url(),
-    assets: z.array(githubAssetSchema).default([]),
   }),
 );
-
-const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
-
-/**
- * A release's driver packages: its zip assets, less those a source's rule skips, each with
- * the GPU families the first matching rule gives it, or else the source's.
- */
-export function packagesOf(source: DriverSource, assets: readonly GithubAsset[]): DriverPackage[] {
-  return assets.flatMap((asset) => {
-    if (!asset.name.toLowerCase().endsWith(".zip")) {
-      return [];
-    }
-    const rule = source.packageRules.find((candidate) =>
-      new RegExp(candidate.match).test(asset.name),
-    );
-    if (rule !== undefined && "skip" in rule) {
-      return [];
-    }
-    return [
-      {
-        name: asset.name,
-        url: asset.browser_download_url,
-        sizeBytes: asset.size,
-        sha256: SHA256_DIGEST.exec(asset.digest ?? "")?.[1] ?? null,
-        gpuFamilies: rule?.gpuFamilies ?? source.gpuFamilies,
-      },
-    ];
-  });
-}
 
 async function listReleases(
   source: DriverSource,
@@ -114,7 +76,6 @@ async function listReleases(
               publishedAt: release.published_at,
               prerelease: release.prerelease,
               url: release.html_url,
-              packages: packagesOf(source, release.assets),
             },
           ],
     )

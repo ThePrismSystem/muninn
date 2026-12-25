@@ -218,8 +218,7 @@ describe("main", () => {
     expect(dataset.generatedAt).toBe("2026-12-10T04:00:00.000Z");
     expect(dataset.results[0]?.recommendation).toEqual({ kind: "driver", driver: PURPLE });
     const catalog = publishedCatalogSchema.parse(readJson(path.join(out, "catalog.json")));
-    // A releases file from before packages were listed reads as releases with none.
-    expect(catalog.releases).toEqual({ "purple-turnip": [{ ...V1_RELEASE, packages: [] }] });
+    expect(catalog.releases).toEqual({ "purple-turnip": [V1_RELEASE] });
     expect(readFileSync(path.join(out, "sessions.json"), "utf8")).not.toContain(device(1));
   });
 

@@ -81,10 +81,6 @@ function openGlOnlyWithCustomDrivers() {
   return { ...catalogFixture(), players: [{ ...edenDuo, renderers: ["opengl"] }] };
 }
 
-function withRules(packageRules: unknown[]) {
-  return { ...catalogFixture(), driverSources: [{ ...purpleTurnip, packageRules }] };
-}
-
 function issuesOf(raw: unknown): readonly CatalogIssue[] {
   try {
     validateCatalog(raw);
@@ -104,29 +100,7 @@ function expectIssues(raw: unknown, expected: CatalogIssue[]) {
 describe("validateCatalog", () => {
   test("accepts a valid catalog", () => {
     const fixture = catalogFixture();
-    expect(validateCatalog(fixture)).toEqual({
-      ...fixture,
-      driverSources: fixture.driverSources.map((source) => ({ ...source, packageRules: [] })),
-      games: [],
-    });
-  });
-
-  test("rejects a package rule whose pattern isn't a regular expression", () => {
-    expect(issuesOf(withRules([{ match: "(", skip: true }]))).toContainEqual({
-      path: "driverSources[0].packageRules[0].match",
-      message: "not a regular expression",
-    });
-  });
-
-  test("rejects a package rule with a family its source doesn't build for", () => {
-    expect(issuesOf(withRules([{ match: "a8xx", gpuFamilies: ["adreno-8xx"] }]))).toContainEqual({
-      path: "driverSources[0].packageRules[0].gpuFamilies",
-      message: "adreno-8xx isn't one of the source's GPU families",
-    });
-  });
-
-  test("gives a source without package rules none", () => {
-    expect(validateCatalog(catalogFixture()).driverSources[0]?.packageRules).toEqual([]);
+    expect(validateCatalog(fixture)).toEqual({ ...fixture, games: [] });
   });
 
   test("rejects a player whose console does not exist", () => {

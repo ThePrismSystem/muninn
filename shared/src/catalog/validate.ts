@@ -177,28 +177,6 @@ function gamesIssues(catalog: RawCatalog): CatalogIssue[] {
   });
 }
 
-function packageRuleIssues(catalog: RawCatalog): CatalogIssue[] {
-  return catalog.driverSources.flatMap((source, sourceIndex) =>
-    source.packageRules.flatMap((rule, ruleIndex): CatalogIssue[] => {
-      const path = `driverSources[${String(sourceIndex)}].packageRules[${String(ruleIndex)}]`;
-      try {
-        new RegExp(rule.match);
-      } catch {
-        return [{ path: `${path}.match`, message: "not a regular expression" }];
-      }
-      if (!("gpuFamilies" in rule)) {
-        return [];
-      }
-      return rule.gpuFamilies
-        .filter((family) => !source.gpuFamilies.includes(family))
-        .map((family) => ({
-          path: `${path}.gpuFamilies`,
-          message: `${family} isn't one of the source's GPU families`,
-        }));
-    }),
-  );
-}
-
 /** Each console's listed games, in catalog order. */
 function catalogGames(catalog: RawCatalog): CatalogGame[] {
   return catalog.consoles.flatMap((entry) =>
@@ -227,7 +205,6 @@ export function validateCatalog(raw: unknown): Catalog {
     ...unknownConsoles(catalog),
     ...customDriversWithoutVulkan(catalog),
     ...gamesIssues(catalog),
-    ...packageRuleIssues(catalog),
   ];
   if (issues.length > 0) {
     throw new CatalogError(issues);
