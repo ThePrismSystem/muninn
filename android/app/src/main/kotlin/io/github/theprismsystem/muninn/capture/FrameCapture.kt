@@ -46,8 +46,8 @@ class FrameCapture(
     suspend fun findLayer(packages: List<String>): String? {
         val candidates = candidateLayers(shell.run(LIST_LAYERS), packages)
         if (candidates.isEmpty()) return null
-        val latencies = candidates.associateWith { latency(it) }
-        return busiestLayer(latencies, nanoTime())
+        val polls = candidates.associateWith { layer -> latency(layer).let { LayerPoll(it, nanoTime()) } }
+        return busiestLayer(polls)
     }
 
     /**
