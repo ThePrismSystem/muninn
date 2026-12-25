@@ -42,6 +42,10 @@ sealed interface Screen {
     /** Typed sessions: starting one, running it, and the sessions sent. */
     data object Record : Screen
 
+    /** False for the screens that work whether or not the results have this screen's entry. */
+    val readsResults: Boolean
+        get() = this != Device && this != Data && this != Debug && this != Record
+
     /** The driver panel and its game list on the top screen, for a device with no second display. */
     data class Games(
         val console: String,

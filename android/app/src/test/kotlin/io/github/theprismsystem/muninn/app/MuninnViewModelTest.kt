@@ -210,6 +210,16 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun keepsRecordAndDebugInfoWhenARefreshDropsThePlayerUnderThem() {
+        val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
+        val record = model(settings).acts(Action.RailRecord)
+        val debug = model(settings).acts(Action.RailData, Action.Open(Screen.Debug))
+        served["dataset.json"] = fixture("empty/dataset.json")
+        assertEquals(listOf(Screen.Consoles(null), Screen.Record), record.acts(Action.Refresh).now.stack)
+        assertEquals(listOf(Screen.Consoles(null), Screen.Data, Screen.Debug), debug.acts(Action.Refresh).now.stack)
+    }
+
+    @Test
     fun savesAndFocusesThePlayerItOpens() {
         val settings = InMemorySettings()
         val vm = model(settings).acts(Action.SelectConsole("switch"), Action.Open(PEANUTS))
