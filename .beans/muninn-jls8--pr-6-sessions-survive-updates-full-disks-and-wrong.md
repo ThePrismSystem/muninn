@@ -1,11 +1,11 @@
 ---
 # muninn-jls8
 title: "PR 6: Sessions survive updates, full disks and wrong clocks"
-status: todo
+status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-25T19:39:21Z
-updated_at: 2026-12-25T19:39:21Z
+updated_at: 2026-12-25T21:58:21Z
 parent: muninn-jx99
 ---
 
