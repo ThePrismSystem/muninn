@@ -148,3 +148,21 @@ Every error is `{ error, message, issues? }`:
 `pnpm --filter @muninn/api dev` runs the Worker locally. It needs five secrets in
 `api/.dev.vars`: `DEVICE_KEY_SECRET`, `IP_HASH_SECRET`, `EXPORT_TOKEN`, `INTAKE_TOKEN`
 and `ADMIN_TOKEN`. `scripts/check-api.sh all` runs the checks.
+
+## Deployed secrets
+
+Each deployed Worker holds the same five secrets as `.dev.vars`. Set them from `api/` with
+`pnpm exec wrangler secret put <NAME> --env staging` for `muninn-api-staging`, or without
+`--env` for production's `muninn-api`. Staging and production should never share a value.
+
+| Secret              | What it does                                             | Must match                                                                                                               |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DEVICE_KEY_SECRET` | Keys the hash that turns an Android ID into a device key | Nothing. After a change, a device that registers again gets a new key, and its old and new sessions count as two devices |
+| `IP_HASH_SECRET`    | Keys the hash a network is counted under                 | Nothing. A change starts every network's registration count again                                                        |
+| `EXPORT_TOKEN`      | The bearer token for `/v1/export/*`                      | `MUNINN_EXPORT_TOKEN` in the GitHub environment of the same name                                                         |
+| `INTAKE_TOKEN`      | The bearer token for `/v1/intake/*`                      | `MUNINN_INTAKE_TOKEN` in the GitHub environment of the same name                                                         |
+| `ADMIN_TOKEN`       | The bearer token for `/v1/admin/*`                       | No GitHub secret. The maintainer passes it to the moderation commands as `MUNINN_ADMIN_TOKEN`                            |
+
+The `staging` and `production` GitHub environments also hold the variable `MUNINN_API_URL`.
+`CLOUDFLARE_API_TOKEN` (a secret) and `CLOUDFLARE_ACCOUNT_ID` (a variable) belong to the
+repository and serve both.
