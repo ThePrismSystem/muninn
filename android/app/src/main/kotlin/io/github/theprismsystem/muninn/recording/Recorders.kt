@@ -7,11 +7,15 @@ import io.github.theprismsystem.muninn.DeviceOnly
 import io.github.theprismsystem.muninn.MainActivity
 import io.github.theprismsystem.muninn.app.MuninnDisplay
 import io.github.theprismsystem.muninn.app.RunView
+import io.github.theprismsystem.muninn.app.SharedPrefsSettings
 import io.github.theprismsystem.muninn.capture.FrameCapture
 import io.github.theprismsystem.muninn.capture.RunRecorder
 import io.github.theprismsystem.muninn.capture.Shell
 import io.github.theprismsystem.muninn.capture.ShizukuShell
+import io.github.theprismsystem.muninn.device.AndroidClusterTune
 import io.github.theprismsystem.muninn.device.AndroidDeviceFacts
+import io.github.theprismsystem.muninn.device.AndroidSystemSettings
+import io.github.theprismsystem.muninn.device.DeviceSettingsReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,12 +54,21 @@ object Recorders {
         val shell = ShizukuShell(app)
         val capture = FrameCapture(shell, System::nanoTime)
         val facts = AndroidDeviceFacts(app, readDebugSoc = BuildConfig.DEBUG)
+        val thor =
+            DeviceSettingsReader(
+                facts,
+                AndroidSystemSettings(app),
+                shell,
+                AndroidClusterTune(app),
+                SharedPrefsSettings(app),
+            )
         val recorder =
             RunRecorder(
                 capture,
                 System::nanoTime,
                 { withContext(Dispatchers.IO) { facts.batteryTempC() } },
                 CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                { thor.read(askClusterTune = false).settings },
             ) {
                 // Back to Muninn for the answer. Drawing over other apps lets it start an
                 // activity from the background.

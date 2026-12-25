@@ -93,6 +93,13 @@ fun incompleteCopy(
                     "again. If the game closed or froze, say it crashed.",
                 recorded,
             )
+        capture.settingsMoved ->
+            IncompleteCopy(
+                "A setting changed during the run",
+                "The Thor's settings changed while $driver ran, so its numbers don't match the rest of the " +
+                    "session. Set them back, then record the run again.",
+                recorded,
+            )
         capture.gaps > 0 ->
             IncompleteCopy(
                 "Muninn missed some frames",

@@ -22,6 +22,8 @@ data class RunCapture(
     val gaps: Int,
     /** Shizuku stopped answering, so the capture has no frames. */
     val shizukuLost: Boolean = false,
+    /** A setting the session's Start read differed as the capture started or ended. */
+    val settingsMoved: Boolean = false,
 )
 
 /**
@@ -51,5 +53,8 @@ fun meetsCaptureRules(frameTimesNs: List<Long>): Boolean {
     return fps <= MAX_FPS * RECORDED_FPS_TOLERANCE
 }
 
-/** A capture Muninn can measure and send: Shizuku stayed, no poll fell behind, and scoring takes its frames. */
-fun RunCapture.complete(): Boolean = !shizukuLost && gaps == 0 && meetsCaptureRules(frameTimesNs)
+/**
+ * A capture Muninn can measure and send: Shizuku stayed, the settings held, no poll fell behind,
+ * and scoring takes its frames.
+ */
+fun RunCapture.complete(): Boolean = !shizukuLost && !settingsMoved && gaps == 0 && meetsCaptureRules(frameTimesNs)

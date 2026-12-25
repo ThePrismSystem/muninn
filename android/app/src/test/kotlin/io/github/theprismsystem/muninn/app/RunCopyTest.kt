@@ -91,6 +91,13 @@ class RunCopyTest {
             "Shizuku stopped during the run",
             incompleteCopy(short.copy(gaps = 1, shizukuLost = true), "Stock").title,
         )
+        val moved = incompleteCopy(complete.copy(settingsMoved = true), "Stock")
+        assertEquals("A setting changed during the run", moved.title)
+        assertEquals(
+            "The Thor's settings changed while Stock ran, so its numbers don't match the rest of the session. " +
+                "Set them back, then record the run again.",
+            moved.body,
+        )
     }
 
     @Test

@@ -1,5 +1,7 @@
 package io.github.theprismsystem.muninn.capture
 
+import io.github.theprismsystem.muninn.session.DeviceSettings
+import io.github.theprismsystem.muninn.session.settingChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,10 +16,14 @@ const val WARM_UP_SECONDS = 30
 private const val MS_PER_SECOND = 1_000L
 private const val NS_PER_SECOND = 1_000_000_000L
 
-/** What to record: the player's packages, and the frame rate its metrics are measured against. */
+/**
+ * What to record: the player's packages, the frame rate its metrics are measured against, and
+ * the Thor's settings as the session's Start read them.
+ */
 data class RunRequest(
     val packages: List<String>,
     val targetFps: Double,
+    val read: DeviceSettings,
 )
 
 /** Why a run can't start: no layer of the player is drawing, or Shizuku isn't answering. */
@@ -54,14 +60,16 @@ sealed interface RunPhase {
 
 /**
  * Records one run at a time: the search for the game's layer, the warm-up, the search again
- * and the minute's capture. [onFinished] runs once each time a capture ends, from here, so
- * whoever brings Muninn back doesn't have to see [RunPhase.Finished] before it's disarmed.
+ * and the minute's capture. [settings] reads the Thor's settings as the capture starts and ends,
+ * null when it can't. [onFinished] runs once each time a capture ends, from here, so whoever
+ * brings Muninn back doesn't have to see [RunPhase.Finished] before it's disarmed.
  */
 class RunRecorder(
     private val capture: FrameCapture,
     private val nanoTime: () -> Long,
     private val temperature: suspend () -> Double,
     private val scope: CoroutineScope,
+    private val settings: suspend () -> DeviceSettings? = { null },
     private val onFinished: () -> Unit = {},
 ) {
     /** One start of a run; a later start, arm or disarm makes it stale, and its updates are dropped. */
@@ -138,6 +146,7 @@ class RunRecorder(
         update(of, RunPhase.WarmingUp(nanoTime() + WARM_UP_SECONDS * NS_PER_SECOND))
         delay(WARM_UP_SECONDS * MS_PER_SECOND)
         val layer = find(of) ?: return
+        val atStart = settings()
         val startTempC = temperature()
         val startNs = nanoTime()
         update(of, RunPhase.Recording(startNs, null))
@@ -146,11 +155,16 @@ class RunRecorder(
                 update(of, RunPhase.Recording(startNs, recordedMetrics(frames, of.request.targetFps)?.averageFps))
             }
         val endTempC = temperature()
+        // A setting Muninn couldn't read here doesn't mark the run; the check before each run holds for those.
+        val moved =
+            listOfNotNull(atStart, settings()).any { now ->
+                settingChanges(of.request.read, now).any { it.now != null }
+            }
         val captured =
             when (result) {
                 is Capture.Frames -> RunCapture(startTempC, endTempC, result.frameTimesNs, result.gaps)
                 Capture.ShizukuLost -> RunCapture(startTempC, endTempC, emptyList(), gaps = 0, shizukuLost = true)
-            }
+            }.copy(settingsMoved = moved)
         if (update(of, RunPhase.Finished(captured))) onFinished()
     }
 

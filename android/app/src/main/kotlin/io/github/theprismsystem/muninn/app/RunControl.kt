@@ -49,7 +49,7 @@ fun runRequest(
 ): RunRequest? =
     catalog.players
         .find { it.id == session.info.player }
-        ?.let { RunRequest(it.packages, session.info.targetFps) }
+        ?.let { RunRequest(it.packages, session.info.targetFps, session.info.read) }
 
 /** A recorded session that still has to open its player, when that player has left the catalog. */
 fun Session.playerGone(catalog: Catalog): Boolean =
