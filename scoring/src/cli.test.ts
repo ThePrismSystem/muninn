@@ -298,7 +298,12 @@ describe("main", () => {
     const catalog = publishedCatalogSchema.parse(readJson(path.join(out, "catalog.json")));
     // A releases file from before packages were listed reads as releases with none.
     expect(catalog.releases).toEqual({ "purple-turnip": [{ ...V1_RELEASE, packages: [] }] });
-    expect(readFileSync(path.join(out, "sessions.json"), "utf8")).not.toContain(device(1));
+    for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
+      const text = readFileSync(path.join(out, file), "utf8");
+      for (const number of [1, 2, 3, 4]) {
+        expect(text, file).not.toContain(device(number));
+      }
+    }
   });
 
   test("build publishes, then fails, when a run names a release nobody published", async () => {
