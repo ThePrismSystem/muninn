@@ -1,7 +1,8 @@
 import { datasetSchema, type PlayerResult } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
-import { buildResults } from "./results.js";
+import { devicePseudonym } from "./public-session.js";
+import { buildResults, droppedModels } from "./results.js";
 import {
   device,
   EXPORTED_AT,
@@ -74,7 +75,7 @@ describe("buildResults", () => {
   test("ranks the maintainer's combinations right away", () => {
     const result = only(fromDevices(2, tenPercent), {
       ...testConfig,
-      maintainerDevices: [device(1)],
+      maintainerDevices: [devicePseudonym(device(1))],
     });
     expect(gameDriver(result, PURPLE)).toMatchObject({ ranked: true, maintainerTested: true });
     expect(result.recommendation).toEqual({ kind: "driver", driver: PURPLE });
@@ -144,7 +145,10 @@ describe("buildResults", () => {
       }),
       ...[2, 3].map((number) => typedSession({ device: device(number), runs: tenPercent })),
     ];
-    const fromMaintainer = only(sessions, { ...testConfig, maintainerDevices: [device(1)] });
+    const fromMaintainer = only(sessions, {
+      ...testConfig,
+      maintainerDevices: [devicePseudonym(device(1))],
+    });
     expect(gameDriver(fromMaintainer, PURPLE)?.flagged).toBe(true);
     expect(fromMaintainer.recommendation).toEqual({ kind: "stock" });
     const fromAnyone = only(sessions);
@@ -232,7 +236,10 @@ describe("buildResults", () => {
     const result = only(sessions);
     expect(gameDriver(result, PURPLE)).toMatchObject({ devices: 3, ranked: false });
     expect(result.recommendation).toEqual({ kind: "none" });
-    const fromMaintainer = only(sessions, { ...testConfig, maintainerDevices: [device(1)] });
+    const fromMaintainer = only(sessions, {
+      ...testConfig,
+      maintainerDevices: [devicePseudonym(device(1))],
+    });
     expect(gameDriver(fromMaintainer, PURPLE)?.ranked).toBe(true);
   });
 
@@ -272,9 +279,9 @@ describe("buildResults", () => {
 
   test("publishes each player's top run for each game", () => {
     const sessions = [
-      ...fromDevices(2, tenPercent),
+      ...fromDevices(3, tenPercent),
       ...fromDevices(
-        1,
+        3,
         [
           { driver: "stock", fps: 50 },
           { driver: K11, fps: 52 },
@@ -295,12 +302,25 @@ describe("buildResults", () => {
       { driver: K11, fps: 119 },
     ];
     const sessions = [
-      ...fromDevices(1, tenPercent),
-      typedSession({ device: device(2), runs: wild, status: "held" }),
-      typedSession({ device: device(3), runs: wild }),
+      ...fromDevices(3, tenPercent),
+      typedSession({ device: device(4), runs: wild, status: "held" }),
+      typedSession({ device: device(5), runs: wild }),
     ];
-    const [result] = buildResults(runExport(sessions, [device(3)]), testCatalog(), testConfig);
+    const [result] = buildResults(runExport(sessions, [device(5)]), testCatalog(), testConfig);
     expect(result?.games[0]?.topRun).toMatchObject({ driver: PURPLE, averageFps: 44 });
+  });
+
+  test("takes the top run only from the drivers ranked for the game", () => {
+    const scripted = typedSession({
+      device: device(4),
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: K11, fps: 119 },
+      ],
+    });
+    const ranked = only([...fromDevices(3, tenPercent), scripted]);
+    expect(ranked.games[0]?.topRun).toMatchObject({ driver: PURPLE, averageFps: 44 });
+    expect(only(fromDevices(2, tenPercent)).games[0]?.topRun).toBeNull();
   });
 
   test("speed figures give each device one vote", () => {
@@ -335,5 +355,29 @@ describe("buildResults", () => {
       results,
     };
     expect(datasetSchema.safeParse(dataset).success).toBe(true);
+  });
+});
+
+describe("droppedModels", () => {
+  test("counts the scored sessions on each Thor model the catalog doesn't list", () => {
+    const on = (number: number, thorModel: string, status?: "held") =>
+      typedSession({
+        device: device(number),
+        runs: tenPercent,
+        thorModel,
+        ...(status === undefined ? {} : { status }),
+      });
+    const sessions = [
+      on(1, "thor-pro"),
+      on(2, "thor-gone"),
+      on(3, "thor-gone"),
+      on(4, "thor-gone", "held"),
+      on(5, "thor-gone"),
+      on(6, "thor-older"),
+    ];
+    expect(droppedModels(runExport(sessions, [device(5)]), testCatalog())).toEqual([
+      { thorModel: "thor-gone", sessions: 2 },
+      { thorModel: "thor-older", sessions: 1 },
+    ]);
   });
 });

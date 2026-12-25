@@ -113,10 +113,11 @@ describe("the catalog", () => {
     expect(paths(noCustom)).toEqual(["runs.1.driver"]);
   });
 
-  test("accepts any release tag of a known source", () => {
-    const fresh = typedSubmission();
-    fresh.runs[1] = { ...typedRun(1, 30), driver: { ...PURPLE, release: "released-an-hour-ago" } };
-    expect(paths(fresh)).toEqual([]);
+  test("refuses a release its source hasn't published", () => {
+    const madeUp = typedSubmission();
+    madeUp.runs[1] = { ...typedRun(1, 30), driver: { ...PURPLE, release: "made-up" } };
+    expect(paths(madeUp)).toEqual(["runs.1.driver.release"]);
+    expect(paths(typedSubmission())).toEqual([]);
   });
 });
 
@@ -150,6 +151,12 @@ describe("typed runs", () => {
     const session = typedSubmission();
     session.runs[0] = typedRun(0, 30, 31);
     expect(paths(session)).toEqual(["runs.0.onePercentLowFps"]);
+  });
+
+  test("refuse an average under 1 FPS other than a crash's 0", () => {
+    expect(paths(typedSubmission({}, [30, 0.5]))).toEqual(["runs.1.averageFps"]);
+    expect(paths(typedSubmission({}, [30, 1e-310]))).toEqual(["runs.1.averageFps"]);
+    expect(paths(typedSubmission({}, [30, 1]))).toEqual([]);
   });
 
   test("refuse 0 FPS unless the run crashed", () => {

@@ -28,3 +28,17 @@ export const publishedVersion = z
   .regex(
     /^v?\d+(?:[.\-+_](?:\d+|[0-9a-f]{7,}|(?:alpha|beta|canary|dev|nightly|pre|preview|rc)\d*))*$/i,
   );
+
+const MAX_BUILD_LENGTH = 64;
+
+/** The GPU as Adreno's GL_RENDERER names it, such as "Adreno (TM) 740". */
+export const publishedGpu = z.string().regex(/^Adreno \(TM\) \d{3,4}$/);
+
+/** Android's build id as Build.DISPLAY gives one: letters, digits, dots, dashes and underscores. */
+export const publishedBuild = z
+  .string()
+  .max(MAX_BUILD_LENGTH)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+
+/** The stock driver's build from GL_VERSION, such as "V@0762.10". */
+export const publishedStockVersion = z.string().regex(/^(?:V@)?\d{1,5}(?:\.\d{1,5}){0,3}$/);

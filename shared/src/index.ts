@@ -65,6 +65,9 @@ export {
   FAN_SETTINGS,
   PERFORMANCE_MODES,
   TUNER_PROFILES,
+  publishedBuild,
+  publishedGpu,
+  publishedStockVersion,
   publishedVersion,
 } from "./runs/settings.js";
 export {
@@ -126,4 +129,4 @@ export type {
   Recommendation,
   TopRun,
 } from "./dataset/schema.js";
-export { SESSION_ID_PATTERN, sessionId } from "./fields.js";
+export { SESSION_ID_PATTERN, label, sessionId } from "./fields.js";

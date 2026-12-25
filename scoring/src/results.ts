@@ -2,6 +2,7 @@ import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
+import { devicePseudonym } from "./public-session.js";
 import { topRun } from "./top-run.js";
 
 import type {
@@ -111,6 +112,11 @@ class PlayerScorer {
     this.maintainers = new Set(config.maintainerDevices);
   }
 
+  /** The config names the maintainer's devices by pseudonym, since it's public. */
+  private isMaintainer(deviceKey: string): boolean {
+    return this.maintainers.has(devicePseudonym(deviceKey));
+  }
+
   forThisGpu(driver: string): boolean {
     if (driver === STOCK) {
       return true;
@@ -138,7 +144,7 @@ class PlayerScorer {
       medians.filter(
         (pair) =>
           pair.devices >= this.config.minDevices ||
-          pair.deviceKeys.some((key) => this.maintainers.has(key)),
+          pair.deviceKeys.some((key) => this.isMaintainer(key)),
       ),
     );
     const drivers = new Set(sessions.flatMap((counted) => counted.runs.map((run) => run.driver)));
@@ -175,7 +181,7 @@ class PlayerScorer {
           .map((counted) => counted.session.deviceKey),
       );
     const broken = reporting(["major", "crashed"]);
-    const maintainerTested = [...devices].some((key) => this.maintainers.has(key));
+    const maintainerTested = [...devices].some((key) => this.isMaintainer(key));
     const forThisGpu = this.forThisGpu(driver);
     const enoughData = devices.size >= this.config.minDevices || maintainerTested;
     const ranked = forThisGpu && enoughData && trustedLogScore !== null;
@@ -197,7 +203,7 @@ class PlayerScorer {
         unverified: withDriver.every((counted) => counted.session.entry === "typed"),
         flagged:
           broken.size >= this.config.glitchFlagDevices ||
-          [...broken].some((key) => this.maintainers.has(key)),
+          [...broken].some((key) => this.isMaintainer(key)),
         minorGlitchDevices: reporting(["minor"]).size,
         averageFps: deviceMedian(withDriver, driver, (run) => run.averageFps),
         onePercentLowFps: deviceMedian(withDriver, driver, (run) => run.onePercentLowFps),
@@ -270,11 +276,20 @@ export function buildResults(
       const scorer = new PlayerScorer(catalog, config, first.gpuGroup);
       const games = [...groupBy(sessions, (counted) => counted.session.game).entries()]
         .sort(([left], [right]) => left.localeCompare(right))
-        .map(([game, gameSessions]) => ({
-          game,
-          results: scorer.game(game, gameSessions),
-          topRun: topRun(gameSessions.map((counted) => counted.session)),
-        }));
+        .map(([game, gameSessions]) => {
+          const results = scorer.game(game, gameSessions);
+          const ranked = new Set(
+            results.filter((entry) => entry.result.ranked).map((entry) => entry.result.driver),
+          );
+          return {
+            game,
+            results,
+            topRun: topRun(
+              gameSessions.map((counted) => counted.session),
+              ranked,
+            ),
+          };
+        });
       const byDriver = groupBy(
         games.flatMap((entry) => entry.results),
         (result) => result.result.driver,
@@ -307,4 +322,30 @@ export function buildResults(
         .join("/")
         .localeCompare([right.gpuGroup, right.console, right.player].join("/")),
     );
+}
+
+/**
+ * The accepted, visible sessions on each Thor model the catalog doesn't list, which the
+ * scores leave out. The hourly check refuses an unknown model, so these are sessions on a
+ * model the catalog has since dropped.
+ */
+export function droppedModels(
+  runExport: RunExport,
+  catalog: Catalog,
+): { thorModel: string; sessions: number }[] {
+  const hidden = new Set(runExport.hiddenDevices);
+  const listed = new Set(catalog.thorModels.map((model) => model.id));
+  const counts = new Map<string, number>();
+  for (const session of runExport.sessions) {
+    if (
+      session.status === "accepted" &&
+      !hidden.has(session.deviceKey) &&
+      !listed.has(session.thorModel)
+    ) {
+      counts.set(session.thorModel, (counts.get(session.thorModel) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([thorModel, sessions]) => ({ thorModel, sessions }));
 }

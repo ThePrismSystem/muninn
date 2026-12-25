@@ -98,7 +98,10 @@ const ruleTestCatalog = validateCatalog({
   },
 });
 
-export const testRules = ruleCatalog(ruleTestCatalog, testConfig);
+export const testRules = ruleCatalog(ruleTestCatalog, testConfig, {
+  "purple-turnip": [{ tag: "v1" }, { tag: "v25.1.0" }],
+  k11mch1: [{ tag: "v26.1.0" }],
+});
 
 export type RecordedSubmission = Extract<Submission, { entry: "recorded" }>;
 export type TypedSubmission = Extract<Submission, { entry: "typed" }>;

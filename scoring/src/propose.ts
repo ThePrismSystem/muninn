@@ -185,6 +185,17 @@ async function commitDrafts(
   }
 }
 
+const openedSchema = z.object({ html_url: z.url() });
+
+/** The pull request GitHub opened on the job's branch, or null when it opened none. */
+async function pullOn(proposal: Proposal, branch: string): Promise<string | null> {
+  const owner = proposal.repository.slice(0, proposal.repository.indexOf("/"));
+  const head = encodeURIComponent(`${owner}:${branch}`);
+  const url = `${API}/repos/${proposal.repository}/pulls?head=${head}&state=all`;
+  const [found] = z.array(openedSchema).parse(await (await send(proposal, "GET", url)).json());
+  return found?.html_url ?? null;
+}
+
 /**
  * Opens one pull request with a draft catalog entry for each requested app that no earlier
  * pull request of its own named. Opens nothing while one is still open.
@@ -220,10 +231,19 @@ export async function proposePlayers(
       base: BASE_BRANCH,
       body: description(requests, proposal.catalog),
     });
-    return { opened: z.object({ html_url: z.url() }).parse(await response.json()).html_url };
+    return { opened: openedSchema.parse(await response.json()).html_url };
   } catch (error) {
-    // The first failure is the one to report, so a failed clean-up leaves it in place.
-    await send(proposal, "DELETE", `${repo}/git/refs/heads/${branch}`).catch(() => undefined);
+    // GitHub may have opened the pull request and lost only its answer. Deleting the branch
+    // would close it, and a closed one settles its apps before anyone reviews them, so the branch goes only
+    // once GitHub says it has no pull request.
+    const opened = await pullOn(proposal, branch).catch(() => undefined);
+    if (typeof opened === "string") {
+      return { opened };
+    }
+    if (opened === null) {
+      // The first failure is the one to report, so a failed clean-up leaves it in place.
+      await send(proposal, "DELETE", `${repo}/git/refs/heads/${branch}`).catch(() => undefined);
+    }
     throw error;
   }
 }

@@ -19,6 +19,8 @@ export default defineConfig({
         "**/*.integration.spec.ts",
         "**/__tests__/**",
         "**/*.d.ts",
+        // Fakes and fixtures for the tests, not code that ships.
+        "src/testing/**",
       ],
       reporter: ["text", "lcov", "html"],
       reportsDirectory: "./coverage",

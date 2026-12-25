@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
-
 import { datasetSchema, publishedCatalogSchema, scoreRuns, underclocked } from "@muninn/shared";
 
+import { publicSession, type PublicSession } from "./public-session.js";
 import { buildResults } from "./results.js";
 
 import type {
@@ -14,7 +13,6 @@ import type {
   Session,
 } from "@muninn/shared";
 
-const PSEUDONYM_LENGTH = 16;
 const CSV_COLUMNS = [
   "session",
   "device",
@@ -39,16 +37,6 @@ const CSV_COLUMNS = [
 ] as const;
 const CSV_LINE_END = "\r\n";
 
-/** The published name for a device: the start of the SHA-256 of its device key. */
-export function devicePseudonym(deviceKey: string): string {
-  return createHash("sha256").update(deviceKey).digest("hex").slice(0, PSEUDONYM_LENGTH);
-}
-
-type WithoutDeviceKey<T> = T extends unknown
-  ? Omit<T, "deviceKey"> & { readonly device: string }
-  : never;
-type PublishedSession = WithoutDeviceKey<Session>;
-
 function visible(runExport: RunExport): Session[] {
   const hidden = new Set(runExport.hiddenDevices);
   return runExport.sessions.filter(
@@ -56,18 +44,16 @@ function visible(runExport: RunExport): Session[] {
   );
 }
 
-/** Accepted sessions from visible devices, each device named by its pseudonym. */
-export function publishedSessions(runExport: RunExport): PublishedSession[] {
-  return visible(runExport).map((session): PublishedSession => {
-    const { deviceKey, ...rest } = session;
-    return { ...rest, device: devicePseudonym(deviceKey) };
-  });
+/** Accepted sessions from visible devices, as every published file shows them. */
+export function publishedSessions(runExport: RunExport): PublicSession[] {
+  return visible(runExport).map(publicSession);
 }
 
 /** Text a spreadsheet would run as a formula. */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-function csvCell(value: string | number | boolean | null): string {
+/** One CSV cell: quoted where needed, and never read by a spreadsheet as a formula. */
+export function csvCell(value: string | number | boolean | null): string {
   const raw = value === null ? "" : String(value);
   const text = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
@@ -76,30 +62,31 @@ function csvCell(value: string | number | boolean | null): string {
 /** One row per run of each published session, as RFC 4180 CSV with a header row. */
 export function runsCsv(runExport: RunExport, catalog: Catalog, config: ScoringConfig): string {
   const groupOf = new Map(catalog.thorModels.map((model) => [model.id, model.gpuGroup]));
-  const rows = visible(runExport).flatMap((session) =>
-    scoreRuns(session, config.runScoreWeights).map((run) => [
-      session.id,
-      devicePseudonym(session.deviceKey),
-      session.submittedAt,
-      session.entry,
-      session.thorModel,
-      groupOf.get(session.thorModel) ?? null,
-      session.console,
-      session.player,
-      session.playerVersion,
-      session.game,
+  const rows = visible(runExport).flatMap((session) => {
+    const shown = publicSession(session);
+    return scoreRuns(session, config.runScoreWeights).map((run) => [
+      shown.id,
+      shown.device,
+      shown.submittedAt,
+      shown.entry,
+      shown.thorModel,
+      groupOf.get(shown.thorModel) ?? null,
+      shown.console,
+      shown.player,
+      shown.playerVersion,
+      shown.game,
       run.driver,
-      session.targetFps,
-      session.performanceMode,
-      session.fanSetting,
+      shown.targetFps,
+      shown.performanceMode,
+      shown.fanSetting,
       underclocked(session.clocks),
       run.glitches,
       run.averageFps,
       run.onePercentLowFps,
       run.stuttersPerMinute,
       run.score,
-    ]),
-  );
+    ]);
+  });
   return [CSV_COLUMNS, ...rows].map((row) => row.map(csvCell).join(",") + CSV_LINE_END).join("");
 }
 
@@ -114,7 +101,7 @@ export function buildDataset(
     formatVersion: 1,
     generatedAt: generatedAt.toISOString(),
     license: "CC-BY-4.0",
-    config: { ...config, maintainerDevices: config.maintainerDevices.map(devicePseudonym) },
+    config,
     results: buildResults(runExport, catalog, config),
   });
 }
@@ -132,23 +119,35 @@ export function publishedCatalog(
   });
 }
 
+/** A run left out of the published files: its session, and the source it named. */
+export interface LeftOutRun {
+  readonly session: string;
+  readonly source: string;
+}
+
 /**
- * Leaves out sessions naming a custom release that its source never published. The app
- * only offers published releases, so these are made-up names, kept off the site.
+ * Leaves out each run naming a custom release its source never published, and a session
+ * with no run left. The hourly check refuses these and releases are kept once seen, so a
+ * left-out run means something upstream went wrong.
  */
 export function withKnownReleases(
   runExport: RunExport,
   releases: Readonly<Record<string, readonly Release[]>>,
-): { runExport: RunExport; leftOut: number } {
-  const known = (source: string, tag: string): boolean =>
-    (releases[source] ?? []).some((release) => release.tag === tag);
-  const sessions = runExport.sessions.filter((session) =>
-    session.runs.every(
-      (run) => run.driver.kind === "stock" || known(run.driver.source, run.driver.release),
-    ),
-  );
-  return {
-    runExport: { ...runExport, sessions },
-    leftOut: runExport.sessions.length - sessions.length,
-  };
+): { runExport: RunExport; leftOut: LeftOutRun[] } {
+  const leftOut: LeftOutRun[] = [];
+  const sessions = runExport.sessions.flatMap((session) => {
+    const runs = session.runs.filter((run) => {
+      const { driver } = run;
+      if (
+        driver.kind === "stock" ||
+        (releases[driver.source] ?? []).some((release) => release.tag === driver.release)
+      ) {
+        return true;
+      }
+      leftOut.push({ session: session.id, source: driver.source });
+      return false;
+    });
+    return runs.length === 0 ? [] : [{ ...session, runs }];
+  });
+  return { runExport: { ...runExport, sessions }, leftOut };
 }

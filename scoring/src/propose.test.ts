@@ -52,10 +52,16 @@ interface FakeGithub {
   /** Status codes to answer instead, by "METHOD url". */
   readonly fail?: Readonly<Record<string, number>>;
   readonly graphqlErrors?: readonly { readonly message: string }[];
+  /** POST /pulls opens the pull request, then its answer is lost. */
+  readonly answerLost?: boolean;
 }
+
+/** The query that finds the pull request on the job's branch. */
+const ON_BRANCH = `GET ${REPO_API}/pulls?head=${encodeURIComponent(`ThePrismSystem:${BRANCH}`)}&state=all`;
 
 function fakeGithub(options: FakeGithub = {}) {
   const calls: { call: string; body: unknown; authorization: string | undefined }[] = [];
+  const opened: { html_url: string }[] = [];
   const answer = (status: number, body: unknown, link: string | null = null): HttpResponse => ({
     ok: status < 400,
     status,
@@ -76,6 +82,15 @@ function fakeGithub(options: FakeGithub = {}) {
     const failed = options.fail?.[call];
     if (failed !== undefined) {
       return Promise.resolve(answer(failed, { message: "no" }));
+    }
+    if (call === ON_BRANCH) {
+      return Promise.resolve(answer(200, opened));
+    }
+    if (call === `POST ${REPO_API}/pulls`) {
+      opened.push({ html_url: PULL_URL });
+      if (options.answerLost === true) {
+        return Promise.reject(new TypeError("fetch failed"));
+      }
     }
     if (url.startsWith(`${REPO_API}/pulls?`)) {
       const page = Number(new URL(url).searchParams.get("page") ?? "1");
@@ -250,6 +265,19 @@ describe("proposePlayers", () => {
     expect(uncommitted.calls.at(-1)?.call).toBe(remove);
     const broken = fakeGithub({ fail: { [`POST ${REPO_API}/pulls`]: 500, [remove]: 500 } });
     await expect(broken.propose()).rejects.toThrow(/pulls failed: HTTP 500/);
+  });
+
+  test("keeps a pull request GitHub opened when the answer was lost", async () => {
+    const github = fakeGithub({ answerLost: true });
+    expect(await github.propose()).toEqual({ opened: PULL_URL });
+    expect(github.calls.at(-1)?.call).toBe(ON_BRANCH);
+    expect(github.writes().some(({ call }) => call.startsWith("DELETE "))).toBe(false);
+  });
+
+  test("keeps its branch when it can't tell whether a pull request was opened", async () => {
+    const github = fakeGithub({ fail: { [`POST ${REPO_API}/pulls`]: 502, [ON_BRANCH]: 502 } });
+    await expect(github.propose()).rejects.toThrow(/pulls failed: HTTP 502/);
+    expect(github.writes().some(({ call }) => call.startsWith("DELETE "))).toBe(false);
   });
 
   test("fails when the pull requests can't be listed", async () => {

@@ -24,6 +24,8 @@ class NumbersTest {
         assertEquals(listOf(NumbersIssue.AverageMissing), numbersIssues("", "", Glitches.NONE))
         assertEquals(listOf(NumbersIssue.AverageTooHigh), numbersIssues("121", "", Glitches.NONE))
         assertEquals(listOf(NumbersIssue.ZeroNotCrashed), numbersIssues("0", "", Glitches.MINOR))
+        assertEquals(listOf(NumbersIssue.AverageTooLow), numbersIssues("0.5", "", Glitches.CRASHED))
+        assertEquals(emptyList(), numbersIssues("1", "", Glitches.NONE))
         assertEquals(emptyList(), numbersIssues("0", "", Glitches.CRASHED))
         assertEquals(listOf(NumbersIssue.LowAboveAverage), numbersIssues("30", "31", Glitches.NONE))
         assertEquals(listOf(NumbersIssue.LowInvalid), numbersIssues("30", "x", Glitches.NONE))

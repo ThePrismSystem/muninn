@@ -1,13 +1,6 @@
-import {
-  CUSTOM_FAN,
-  FAN_SETTINGS,
-  PERFORMANCE_MODES,
-  TUNER_PROFILES,
-  driverId,
-  publishedVersion,
-  type Session,
-  type TopRun,
-} from "@muninn/shared";
+import { driverId, type Session, type TopRun } from "@muninn/shared";
+
+import { publicSession, type PublicClocks } from "./public-session.js";
 
 interface Candidate {
   readonly session: Session;
@@ -18,16 +11,23 @@ interface Candidate {
   readonly glitches: TopRun["glitches"];
 }
 
-function candidates(session: Session): Candidate[] {
+function candidates(session: Session, drivers: ReadonlySet<string>): Candidate[] {
   return session.runs.flatMap((run) => {
     const { averageFps, glitches } = run;
-    if (glitches === "major" || glitches === "crashed" || averageFps === null || averageFps <= 0) {
+    const driver = driverId(run.driver);
+    if (
+      !drivers.has(driver) ||
+      glitches === "major" ||
+      glitches === "crashed" ||
+      averageFps === null ||
+      averageFps <= 0
+    ) {
       return [];
     }
     return [
       {
         session,
-        driver: driverId(run.driver),
+        driver,
         averageFps,
         onePercentLowFps: run.onePercentLowFps,
         stuttersPerMinute: run.stuttersPerMinute,
@@ -49,19 +49,13 @@ function better(left: Candidate, right: Candidate): number {
   );
 }
 
-/** The value when it's one of the known ones, else null. */
-function known<T extends string>(values: readonly T[], value: string): T | null {
-  return values.find((candidate) => candidate === value) ?? null;
-}
-
-function tuningOf(session: Session): TopRun["tuning"] {
-  const { clocks } = session;
+function tuningOf(clocks: PublicClocks | null): TopRun["tuning"] {
   // Without a tuning app the caps are Android's, which move with heat.
   if (!clocks?.tuner) {
     return null;
   }
   return {
-    profile: known(TUNER_PROFILES, clocks.tuner.profile),
+    profile: clocks.tuner.profile,
     cpuMaxKhz: [...clocks.cpu]
       .sort((left, right) => left.firstCore - right.firstCore)
       .map((cap) => cap.maxKhz),
@@ -69,25 +63,27 @@ function tuningOf(session: Session): TopRun["tuning"] {
   };
 }
 
-/** The fastest run that finished without major glitches, with the settings its session used. */
-export function topRun(sessions: readonly Session[]): TopRun | null {
-  const best = sessions.flatMap((session) => candidates(session)).sort(better)[0];
+/**
+ * The fastest run of one of drivers that finished without major glitches, with the settings
+ * its session used. Pass only the drivers ranked for the game, so no lone device sets it.
+ */
+export function topRun(sessions: readonly Session[], drivers: ReadonlySet<string>): TopRun | null {
+  const best = sessions.flatMap((session) => candidates(session, drivers)).sort(better)[0];
   if (best === undefined) {
     return null;
   }
   const { session, ...run } = best;
-  const version = publishedVersion.safeParse(session.playerVersion);
-  const fanSetting = known(FAN_SETTINGS, session.fanSetting);
+  const shown = publicSession(session);
   return {
     ...run,
-    entry: session.entry,
-    submittedAt: session.submittedAt,
-    thorModel: session.thorModel,
-    targetFps: session.targetFps,
-    playerVersion: version.success ? version.data : null,
-    performanceMode: known(PERFORMANCE_MODES, session.performanceMode),
-    fanSetting,
-    fanSpeedPercent: fanSetting === CUSTOM_FAN ? (session.fanSpeedPercent ?? null) : null,
-    tuning: tuningOf(session),
+    entry: shown.entry,
+    submittedAt: shown.submittedAt,
+    thorModel: shown.thorModel,
+    targetFps: shown.targetFps,
+    playerVersion: shown.playerVersion,
+    performanceMode: shown.performanceMode,
+    fanSetting: shown.fanSetting,
+    fanSpeedPercent: shown.fanSpeedPercent,
+    tuning: tuningOf(shown.clocks),
   };
 }
