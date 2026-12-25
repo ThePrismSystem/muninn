@@ -30,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Test
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -45,6 +46,19 @@ internal class SessionViewModelTest : SessionHarness() {
         assertEquals("thor-pro", state.model?.id)
         assertNotNull(state.data)
         assertEquals(33.8, state.tempC)
+    }
+
+    @Test
+    fun takesTheCatalogTheResultsScreenFetchesLater() {
+        online = false
+        val live = live()
+        val record = model(live)
+        assertNull(record.state.value.data)
+        online = true
+        MuninnViewModel(live, null, InMemorySettings(), null, ZoneOffset.UTC, dispatcher)
+        settle()
+        assertNotNull(record.state.value.data)
+        assertNull(record.state.value.catalogFailure)
     }
 
     @Test

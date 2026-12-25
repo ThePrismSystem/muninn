@@ -59,6 +59,18 @@ class LiveSourceTest {
         }
 
     @Test
+    fun sharesWhatARefreshFetchedAndWhatTheCacheHeld() =
+        runTest {
+            val shared = source()
+            assertNull(shared.current())
+            val updated = assertIs<RefreshResult.Updated>(shared.refresh())
+            assertEquals(updated.data, shared.data.value)
+            val reopened = source(at = later)
+            assertEquals(updated.data, reopened.current())
+            assertEquals(updated.data, assertIs<RefreshResult.Unchanged>(reopened.refresh()).data)
+        }
+
+    @Test
     fun showsNewResultsWhenTheCacheCantBeWritten() =
         runTest {
             val locked = folder.newFolder("locked").apply { setWritable(false) }
@@ -74,7 +86,7 @@ class LiveSourceTest {
             source().refresh()
             folder.root.setWritable(false)
             try {
-                assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+                assertIs<RefreshResult.Unchanged>(source(at = later).refresh())
                 assertEquals(first, source().lastChecked())
                 assertEquals(
                     9,
@@ -135,7 +147,7 @@ class LiveSourceTest {
     fun reportsUnchangedOnNotModified() =
         runTest {
             source().refresh()
-            assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+            assertIs<RefreshResult.Unchanged>(source(at = later).refresh())
             assertEquals(later, source().lastChecked())
         }
 

@@ -26,6 +26,7 @@ import io.github.theprismsystem.muninn.submit.Outbox
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,6 +66,7 @@ class SessionViewModel(
     private val shelf = GameShelf(env.library, env.io, viewModelScope, mutable)
 
     init {
+        viewModelScope.launch { live.data.filterNotNull().collect { use(it) } }
         launch {
             val session = withContext(env.io) { store.load() }
             mutable.update { it.copy(session = session) }
@@ -136,28 +138,29 @@ class SessionViewModel(
         }
     }
 
+    /** Record takes whatever catalog the shared source holds, whichever screen fetched it. */
+    private suspend fun use(data: ResultsData) {
+        val model =
+            withContext(env.io) {
+                detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
+            }
+        mutable.update {
+            it.copy(data = data, model = model ?: it.model, loading = false, catalogFailure = null).checked()
+        }
+    }
+
     /**
-     * Shows the cached catalog at once, then always checks for a newer one: the results screens
-     * skip that check while they show the sample, and Record must not fall behind the published
-     * catalog. A failed check matters only when there is no catalog at all.
+     * Reads the cached catalog, then always checks for a newer one: the results screens skip
+     * that check while they show the sample, and Record must not fall behind the published
+     * catalog. What either brings arrives through [LiveSource.data]. A failed check matters only
+     * when there is no catalog at all.
      */
     private suspend fun loadCatalog() {
-        suspend fun use(data: ResultsData) {
-            val model =
-                withContext(env.io) {
-                    detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
-                }
-            mutable.update { it.copy(data = data, model = model ?: it.model, loading = false).checked() }
-        }
         mutable.update { it.copy(loading = true, catalogFailure = null) }
-        withContext(env.io) { live.cached() }?.let { use(it) }
-        when (val result = live.refresh()) {
-            is RefreshResult.Updated -> use(result.data)
-            RefreshResult.Unchanged -> mutable.update { it.copy(loading = false) }
-            is RefreshResult.Failed ->
-                mutable.update {
-                    it.copy(loading = false, catalogFailure = result.failure.takeIf { _ -> it.data == null }).checked()
-                }
+        live.current()
+        val failure = (live.refresh() as? RefreshResult.Failed)?.failure
+        mutable.update {
+            it.copy(loading = false, catalogFailure = failure.takeIf { live.data.value == null }).checked()
         }
     }
 

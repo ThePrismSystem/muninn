@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
+import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.data.SampleSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -102,23 +103,17 @@ class MuninnViewModel(
     }
 
     private suspend fun showCache() {
-        val (cached, checked) = withContext(io) { live.cached() to live.lastChecked() }
-        cached?.let { show(DataState.Ready(it, sample = false, lastChecked = checked, failure = null)) }
+        live.current()?.let { showLive(it) }
     }
+
+    private suspend fun showLive(data: ResultsData) =
+        show(DataState.Ready(data, sample = false, lastChecked = withContext(io) { live.lastChecked() }, failure = null))
 
     private suspend fun refresh() {
         if (state.value.useSample) return
         when (val result = live.refresh()) {
-            is RefreshResult.Updated ->
-                show(
-                    DataState.Ready(
-                        result.data,
-                        sample = false,
-                        lastChecked = withContext(io) { live.lastChecked() },
-                        failure = null,
-                    ),
-                )
-            RefreshResult.Unchanged -> showCache()
+            is RefreshResult.Updated -> showLive(result.data)
+            is RefreshResult.Unchanged -> showLive(result.data)
             is RefreshResult.Failed ->
                 mutableState.update {
                     it.copy(
