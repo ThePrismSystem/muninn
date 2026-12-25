@@ -396,7 +396,8 @@ shared/    Submission and dataset schemas used by api, scoring and site
   too late misses frames; the app counts that as a gap so the missing time isn't read as
   one slow frame. A run whose capture has a gap is recorded again instead of being sent.
 - **Releases:** tagged `v*` releases build a signed APK in CI and attach it to a GitHub
-  Release. The signing key lives in repository secrets.
+  Release. The signing key lives in the secrets of a `release` environment that only `v*`
+  tags can deploy to.
 
 ## Repository standards
 

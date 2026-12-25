@@ -74,6 +74,8 @@ jobs:
     name: release-sign
     needs: build
     runs-on: ubuntu-latest
+    # The signing secrets belong to this environment, which only v* tags can deploy to.
+    environment: release
     permissions:
       contents: write
     env:
@@ -97,7 +99,7 @@ jobs:
         run: |
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::The repository secret MUNINN_$name is missing."
+              echo "::error::The release environment has no MUNINN_$name secret."
               exit 1
             fi
           done
