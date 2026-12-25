@@ -2,7 +2,7 @@ import { datasetSchema, type PlayerResult } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
 import { devicePseudonym } from "./public-session.js";
-import { buildResults } from "./results.js";
+import { buildResults, droppedModels } from "./results.js";
 import {
   device,
   EXPORTED_AT,
@@ -355,5 +355,29 @@ describe("buildResults", () => {
       results,
     };
     expect(datasetSchema.safeParse(dataset).success).toBe(true);
+  });
+});
+
+describe("droppedModels", () => {
+  test("counts the scored sessions on each Thor model the catalog doesn't list", () => {
+    const on = (number: number, thorModel: string, status?: "held") =>
+      typedSession({
+        device: device(number),
+        runs: tenPercent,
+        thorModel,
+        ...(status === undefined ? {} : { status }),
+      });
+    const sessions = [
+      on(1, "thor-pro"),
+      on(2, "thor-gone"),
+      on(3, "thor-gone"),
+      on(4, "thor-gone", "held"),
+      on(5, "thor-gone"),
+      on(6, "thor-older"),
+    ];
+    expect(droppedModels(runExport(sessions, [device(5)]), testCatalog())).toEqual([
+      { thorModel: "thor-gone", sessions: 2 },
+      { thorModel: "thor-older", sessions: 1 },
+    ]);
   });
 });

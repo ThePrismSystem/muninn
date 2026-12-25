@@ -246,7 +246,15 @@ describe("main", () => {
         ],
       }),
     );
-    writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport(sessions)));
+    const dropped = typedSession({
+      device: device(4),
+      thorModel: "thor-gone",
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: PURPLE, fps: 44 },
+      ],
+    });
+    writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport([...sessions, dropped])));
     writeFileSync(
       path.join(dir, "releases.json"),
       JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
@@ -256,6 +264,9 @@ describe("main", () => {
     const code = await main(buildArgs(dir), io);
     expect(io.errors).toEqual([]);
     expect(code).toBe(0);
+    expect(io.out).toContain(
+      "Left 1 session on thor-gone out of the scores: the catalog has no such Thor model.",
+    );
     for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
       expect(existsSync(path.join(out, file))).toBe(true);
     }

@@ -30,6 +30,7 @@ import {
 } from "./publish.js";
 import { discoverReleases, keptReleases, type Fetcher } from "./releases.js";
 import { playerRequestSchema, playerRequests } from "./requests.js";
+import { droppedModels } from "./results.js";
 import { ruleCatalog } from "./rules.js";
 
 const USAGE = `Usage:
@@ -359,6 +360,11 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   const config = scoringConfigSchema.parse(readJson(required(options, "config")));
   const releases = releasesFileSchema.parse(readJson(required(options, "releases")));
   const { runExport, leftOut } = withKnownReleases(exported, releases);
+  for (const { thorModel, sessions } of droppedModels(runExport, catalog)) {
+    deps.stdout(
+      `Left ${String(sessions)} session${sessions === 1 ? "" : "s"} on ${thorModel} out of the scores: the catalog has no such Thor model.`,
+    );
+  }
   const generatedAt = deps.now();
   const dataset = buildDataset(runExport, catalog, config, generatedAt);
   const published = publishedCatalog(catalog, releases, generatedAt);

@@ -323,3 +323,29 @@ export function buildResults(
         .localeCompare([right.gpuGroup, right.console, right.player].join("/")),
     );
 }
+
+/**
+ * The accepted, visible sessions on each Thor model the catalog doesn't list, which the
+ * scores leave out. The hourly check refuses an unknown model, so these are sessions on a
+ * model the catalog has since dropped.
+ */
+export function droppedModels(
+  runExport: RunExport,
+  catalog: Catalog,
+): { thorModel: string; sessions: number }[] {
+  const hidden = new Set(runExport.hiddenDevices);
+  const listed = new Set(catalog.thorModels.map((model) => model.id));
+  const counts = new Map<string, number>();
+  for (const session of runExport.sessions) {
+    if (
+      session.status === "accepted" &&
+      !hidden.has(session.deviceKey) &&
+      !listed.has(session.thorModel)
+    ) {
+      counts.set(session.thorModel, (counts.get(session.thorModel) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([thorModel, sessions]) => ({ thorModel, sessions }));
+}
