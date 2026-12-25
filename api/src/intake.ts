@@ -1,11 +1,11 @@
 import { OTHER_PLAYER, intakeResultSchema } from "@muninn/shared";
 
-import { releaseBytes, reserveOperation } from "./budget.js";
+import { releaseSessionBytes, reserveOperation } from "./budget.js";
 import { recentFailures } from "./failures.js";
 import { apiError, json, parseBody, readBody, STATUS, unauthorized } from "./http.js";
 import { noPlayerYet, overBudget, rawKey } from "./sessions.js";
 
-import type { Handler } from "./app.js";
+import type { Env, Handler } from "./app.js";
 
 const PAGE_SIZE = 50;
 /** A session is listed only once its upload has long finished, so the hourly check never
@@ -22,9 +22,31 @@ function intakeOnly(handler: Handler): Handler {
   };
 }
 
-/** GET /v1/intake/pending?after=<id>: one page of settled pending sessions, by id. */
+/** Refused sessions whose file a failed delete left behind, freed at the start of a check. */
+const SWEEP_SIZE = 20;
+
+/** Deletes a refused session's file and gives its bytes back. Both are safe to repeat. */
+async function freeRefused(env: Env, id: string): Promise<void> {
+  await env.SESSIONS.delete(rawKey(id));
+  await releaseSessionBytes(env, id);
+}
+
+/**
+ * GET /v1/intake/pending?after=<id>: one page of settled pending sessions, by id. The first
+ * page of a check also frees the refused sessions whose file couldn't be deleted.
+ */
 export const listPending: Handler = intakeOnly(async (request, env, context) => {
   const after = new URL(request.url).searchParams.get("after") ?? "";
+  if (after === "") {
+    const { results: leftover } = await env.DB.prepare(
+      "SELECT id FROM sessions WHERE status = 'refused' AND raw_bytes > 0 LIMIT ?",
+    )
+      .bind(SWEEP_SIZE)
+      .all<{ id: string }>();
+    for (const { id } of leftover) {
+      await freeRefused(env, id);
+    }
+  }
   const settled = new Date(context.now().getTime() - SETTLE_MS).toISOString();
   const { results } = await env.DB.prepare(
     `SELECT id, device_key, submitted_at FROM sessions
@@ -81,13 +103,18 @@ export const reportResult: Handler = intakeOnly(async (request, env, _context, [
     return result;
   }
   const row = await env.DB.prepare(
-    `SELECT device_key, status, raw_bytes, json_extract(record, '$.player') AS player
+    `SELECT device_key, status, json_extract(record, '$.player') AS player
      FROM sessions WHERE id = ?`,
   )
     .bind(id)
-    .first<{ device_key: string; status: string; raw_bytes: number; player: string | null }>();
+    .first<{ device_key: string; status: string; player: string | null }>();
   if (row === null) {
     return apiError("not_found", "There's no session with that id.", STATUS.notFound);
+  }
+  if (row.status === "refused" && result.status === "refused") {
+    // A retry after the file's delete failed: finish what the first report started.
+    await freeRefused(env, id);
+    return json({ id, status: "refused" });
   }
   const waitsForPlayer = row.status === "held" && row.player === OTHER_PLAYER;
   if (row.status !== "pending" && !(waitsForPlayer && result.status !== "refused")) {
@@ -102,8 +129,7 @@ export const reportResult: Handler = intakeOnly(async (request, env, _context, [
     if (updated.meta.changes === 0) {
       return notPending();
     }
-    await env.SESSIONS.delete(rawKey(id));
-    await releaseBytes(env, row.raw_bytes);
+    await freeRefused(env, id);
     return json({ id, status: "refused" });
   }
   const { record } = result;

@@ -198,6 +198,31 @@ describe("intake endpoints", () => {
     expect(await exportedIds()).not.toContain(id);
   });
 
+  test("free a refused session's bytes once, even when deleting its file failed", async () => {
+    const { id, bytes } = await uploaded();
+    const before = await storageUsed();
+    const refusal = { status: "refused", issues: [{ path: "", message: "no" }] };
+    vi.spyOn(env.SESSIONS, "delete").mockRejectedValueOnce(new Error("R2 is down"));
+    expect((await report(id, refusal)).status).toBe(500);
+    expect(await storageUsed()).toBe(before);
+    const retried = await report(id, refusal);
+    expect(receivedSchema.parse(await retried.json())).toEqual({ id, status: "refused" });
+    expect(await env.SESSIONS.get(rawKey(id))).toBeNull();
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+    expect((await report(id, refusal)).status).toBe(200);
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+  });
+
+  test("the next check frees a refused session whose file delete failed", async () => {
+    const { id, bytes } = await uploaded();
+    const before = await storageUsed();
+    vi.spyOn(env.SESSIONS, "delete").mockRejectedValueOnce(new Error("R2 is down"));
+    await report(id, { status: "refused", issues: [{ path: "", message: "no" }] });
+    expect((await call("GET", "/v1/intake/pending?after=", env.INTAKE_TOKEN)).status).toBe(200);
+    expect(await env.SESSIONS.get(rawKey(id))).toBeNull();
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+  });
+
   test("refuse a record whose id or device doesn't match the session", async () => {
     const { id, record } = await uploaded();
     for (const wrong of [
