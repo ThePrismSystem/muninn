@@ -199,6 +199,17 @@ describe("toRecord", () => {
     });
   });
 
+  test("measures a crashed run as nulls, whatever frame times it carries", () => {
+    const crashed = recorded.runs.map((run) =>
+      run.glitches === "crashed" ? { ...run, frameTimesNs: [0, 1] } : run,
+    );
+    expect(toRecord({ ...recorded, runs: crashed }).runs[1]).toMatchObject({
+      averageFps: null,
+      onePercentLowFps: null,
+      stuttersPerMinute: null,
+    });
+  });
+
   test("copies a typed run's numbers, with no stutters", () => {
     const typed: Submission = {
       ...sessionBase,

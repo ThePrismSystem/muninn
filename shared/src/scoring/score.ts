@@ -67,13 +67,17 @@ function usableScore(glitches: GlitchAnswer, score: number): number | null {
   return glitches === "crashed" || score === 0 ? null : score;
 }
 
-/** Each run's metrics, from its frame times or as typed. Frame times aren't kept. */
+/**
+ * Each run's metrics, from its frame times or as typed. Frame times aren't kept. A crashed
+ * recorded run's frames stop early and pass no frame time rule, so it has none.
+ */
 export function measureRuns(submission: Submission): MeasuredRun[] {
   if (submission.entry === "typed") {
     return submission.runs.map((run) => ({ ...run, stuttersPerMinute: null }));
   }
   return submission.runs.map(({ frameTimesNs, ...run }) => {
-    const metrics = recordedMetrics(frameTimesNs, submission.targetFps);
+    const metrics =
+      run.glitches === "crashed" ? null : recordedMetrics(frameTimesNs, submission.targetFps);
     return metrics === null
       ? { ...run, averageFps: null, onePercentLowFps: null, stuttersPerMinute: null }
       : {
