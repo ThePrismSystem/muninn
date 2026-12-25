@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { runScore, scoreRuns, toRecord } from "./score.js";
+import { MIN_RUN_SCORE, runScore, scoreRuns, toRecord } from "./score.js";
 
 import type { Submission } from "../runs/schema.js";
 
@@ -18,6 +18,13 @@ describe("runScore", () => {
 
   test("uses the average alone without a 1% low", () => {
     expect(runScore(45, null, 60, HALF)).toBe(0.75);
+  });
+
+  test("never scores a running run below MIN_RUN_SCORE, so ratios stay finite", () => {
+    expect(runScore(1e-310, null, 60, HALF)).toBe(MIN_RUN_SCORE);
+    expect(runScore(1e-310, 1e-310, 60, HALF)).toBeCloseTo(MIN_RUN_SCORE, 12);
+    expect(runScore(60, 1e-310, 60, HALF)).toBeCloseTo(2 / 1001, 12);
+    expect(runScore(0.12, null, 60, HALF)).toBeCloseTo(0.002, 12);
   });
 
   test("is 0 when either part is 0", () => {

@@ -1,11 +1,11 @@
 ---
 # muninn-e65w
 title: "PR 4: Scoring keeps publishing and filters what it publishes"
-status: todo
+status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-25T19:39:21Z
-updated_at: 2026-12-25T19:39:21Z
+updated_at: 2026-12-25T21:13:37Z
 parent: muninn-jx99
 ---
 

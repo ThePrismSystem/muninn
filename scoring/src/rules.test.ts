@@ -152,6 +152,12 @@ describe("typed runs", () => {
     expect(paths(session)).toEqual(["runs.0.onePercentLowFps"]);
   });
 
+  test("refuse an average under 1 FPS other than a crash's 0", () => {
+    expect(paths(typedSubmission({}, [30, 0.5]))).toEqual(["runs.1.averageFps"]);
+    expect(paths(typedSubmission({}, [30, 1e-310]))).toEqual(["runs.1.averageFps"]);
+    expect(paths(typedSubmission({}, [30, 1]))).toEqual([]);
+  });
+
   test("refuse 0 FPS unless the run crashed", () => {
     const zero = typedSubmission({}, [30, 0]);
     expect(paths(zero)).toEqual(["runs.1.averageFps"]);

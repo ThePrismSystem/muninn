@@ -109,6 +109,27 @@ describe("runsCsv", () => {
 });
 
 describe("buildDataset", () => {
+  test("publishes when an accepted stock run typed a near-zero frame rate", () => {
+    const tiny = [
+      { driver: "stock", fps: 1e-310 },
+      { driver: "purple-turnip@v1", fps: 44 },
+    ];
+    const sessions = [1, 2, 3].map((number) =>
+      typedSession({ device: device(number), runs: tiny }),
+    );
+    const dataset = buildDataset(
+      runExport(sessions),
+      testCatalog(),
+      testConfig,
+      new Date(EXPORTED_AT),
+    );
+    const driver = dataset.results
+      .flatMap((result) => result.drivers)
+      .find((summary) => summary.driver === "purple-turnip@v1");
+    expect(Number.isFinite(driver?.percent)).toBe(true);
+    expect(driver?.percent).toBeGreaterThan(0);
+  });
+
   test("names maintainer devices by pseudonym, never by key", () => {
     const sessions = [1, 2, 3].map((number) => typedSession({ device: device(number), runs }));
     const config = { ...testConfig, maintainerDevices: [device(1)] };

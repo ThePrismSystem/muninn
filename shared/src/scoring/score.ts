@@ -16,9 +16,21 @@ export interface RunScoreWeights {
 }
 
 /**
+ * The lowest score a run that drew any frames keeps, 1 FPS against a 1,000 FPS target. It
+ * bounds every log ratio of scores, so one near-zero run can't push a percent to Infinity.
+ */
+export const MIN_RUN_SCORE = 0.001;
+
+/** A frame rate over the target, capped at 1 and, above 0, floored at MIN_RUN_SCORE. */
+function part(fps: number, targetFps: number): number {
+  return fps === 0 ? 0 : Math.min(Math.max(fps / targetFps, MIN_RUN_SCORE), 1);
+}
+
+/**
  * Divides the average and the 1% low by the target and caps each at 1, since running
  * faster than full speed doesn't help, then combines them with a weighted harmonic
- * mean so bad lows pull the score down. With no 1% low, the capped average alone.
+ * mean so bad lows pull the score down. With no 1% low, the capped average alone. Each
+ * part above 0 is at least MIN_RUN_SCORE, so the score is too.
  */
 export function runScore(
   averageFps: number,
@@ -26,11 +38,11 @@ export function runScore(
   targetFps: number,
   weights: RunScoreWeights,
 ): number {
-  const average = Math.min(averageFps / targetFps, 1);
+  const average = part(averageFps, targetFps);
   if (onePercentLowFps === null) {
     return average;
   }
-  const low = Math.min(onePercentLowFps / targetFps, 1);
+  const low = part(onePercentLowFps, targetFps);
   if (average === 0 || low === 0) {
     return 0;
   }

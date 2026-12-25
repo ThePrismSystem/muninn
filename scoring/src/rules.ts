@@ -67,6 +67,8 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
 
 /** The panel's top refresh rate. */
 const MAX_FPS = 120;
+/** The slowest typed average a running run may have; slower ones are crashes, typed as 0. */
+const MIN_TYPED_FPS = 1;
 /** Present times jitter around the refresh rate, so a recorded average may run this far over. */
 const RECORDED_FPS_TOLERANCE = 1.01;
 const NS_PER_SECOND = 1e9;
@@ -239,6 +241,11 @@ function speedIssues(submission: Submission): Issue[] {
       issues.push({
         path: `${path}.averageFps`,
         message: "is 0, so the run must be marked crashed",
+      });
+    } else if (run.averageFps > 0 && run.averageFps < MIN_TYPED_FPS) {
+      issues.push({
+        path: `${path}.averageFps`,
+        message: `is under ${String(MIN_TYPED_FPS)} FPS; mark a run that slow crashed, with 0`,
       });
     }
     if (run.onePercentLowFps !== null && run.onePercentLowFps > run.averageFps) {

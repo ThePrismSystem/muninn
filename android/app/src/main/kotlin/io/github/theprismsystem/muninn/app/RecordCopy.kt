@@ -37,6 +37,8 @@ fun numbersIssueText(issue: NumbersIssue): String =
         NumbersIssue.AverageMissing -> "Type the average FPS as a number, such as 27.8."
         NumbersIssue.AverageTooHigh -> "The average can't be above 120, the screen's top refresh rate."
         NumbersIssue.ZeroNotCrashed -> "An average of 0 means the game didn't run, so mark the run as crashed."
+        NumbersIssue.AverageTooLow ->
+            "An average under 1 FPS means the game didn't really run. Type 0 and mark the run as crashed."
         NumbersIssue.LowAboveAverage -> "The 1% low can't be above the average."
         NumbersIssue.LowInvalid -> "Type the 1% low as a number, or leave it empty."
         NumbersIssue.PickGlitches -> "Say how the run looked."
