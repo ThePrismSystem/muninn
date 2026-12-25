@@ -1,3 +1,4 @@
+import { PSEUDONYM_VECTORS } from "@muninn/shared/testing";
 import { describe, expect, test } from "vitest";
 
 import { newKeyPair, rawToDer, signBody, toBase64 } from "../test/fixtures.js";
@@ -26,10 +27,12 @@ describe("hashes", () => {
     expect(hash).not.toBe(await ipHash("203.0.113.7", "other-secret"));
   });
 
-  test("a pseudonym matches the one the dataset publishes", async () => {
-    // scoring's devicePseudonym gives the same value for this key.
-    expect(await pseudonymFor("a".repeat(64))).toBe("ffe054fe7ae0cb6d");
-  });
+  test.each(PSEUDONYM_VECTORS)(
+    "names $deviceKey as $pseudonym, as the dataset publishes it",
+    async ({ deviceKey, pseudonym }) => {
+      expect(await pseudonymFor(deviceKey)).toBe(pseudonym);
+    },
+  );
 });
 
 describe("verifySignature", () => {
