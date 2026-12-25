@@ -156,6 +156,9 @@ class RunCopyTest {
         assertEquals(RunOverlays(bar = true, panel = true), runOverlays(null))
         assertEquals(RunOverlays(bar = false, panel = false), runOverlays(0))
         assertEquals(RunOverlays(bar = true, panel = false), runOverlays(4))
+        // Without the overlay permission every add would throw, so neither is tried until it's back.
+        assertEquals(RunOverlays(bar = false, panel = false), runOverlays(null, overlaysAllowed = false))
+        assertEquals(RunOverlays(bar = false, panel = false), runOverlays(4, overlaysAllowed = false))
     }
 
     @Test

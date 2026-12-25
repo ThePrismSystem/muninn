@@ -140,9 +140,17 @@ data class RunOverlays(
 /**
  * [muninnDisplay] is where Muninn's activity is started, or null when it's stopped. On the top
  * screen it hides both; anywhere else its own screen or bottom panel is on the bottom screen.
+ * Without [overlaysAllowed] neither shows, so the service waits for the permission rather than
+ * building a window that Android refuses on every phase update.
  */
-fun runOverlays(muninnDisplay: Int?): RunOverlays =
-    RunOverlays(bar = muninnDisplay != Display.DEFAULT_DISPLAY, panel = muninnDisplay == null)
+fun runOverlays(
+    muninnDisplay: Int?,
+    overlaysAllowed: Boolean = true,
+): RunOverlays =
+    RunOverlays(
+        bar = overlaysAllowed && muninnDisplay != Display.DEFAULT_DISPLAY,
+        panel = overlaysAllowed && muninnDisplay == null,
+    )
 
 enum class BarButton { START, STOP, RETRY }
 

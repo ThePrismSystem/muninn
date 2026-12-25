@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.provider.Settings
 import android.view.Display
 import android.view.Gravity
 import android.view.View
@@ -99,7 +100,7 @@ class RunService :
                     if (phase == RunPhase.Idle || view == null) {
                         stopSelf()
                     } else {
-                        val overlays = runOverlays(muninn)
+                        val overlays = runOverlays(muninn, Settings.canDrawOverlays(this@RunService))
                         showBar(overlays.bar && barCopy(phase, view, 0) != null)
                         showPanel(overlays.panel && panelCopy(phase, view, 0) != null)
                     }
