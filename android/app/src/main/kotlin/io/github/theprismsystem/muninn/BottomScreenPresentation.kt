@@ -6,13 +6,17 @@ import android.view.Display
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.AndroidUriHandler
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
- * The bottom screen's window; the activity lends it its lifecycle and saved state. Android sends
+ * The bottom screen's window; the activity lends it its lifecycle, saved state and link opener.
+ * The window's own context isn't an activity, so links opened from it would crash. Android sends
  * the controller to the screen touched last, and there to its focused window. This window takes
  * that focus, so the app behind it never gets the keys, and hands every key to the top screen's
  * window, where Muninn handles the controller.
@@ -30,7 +34,9 @@ class BottomScreenPresentation(
                 setViewTreeLifecycleOwner(activity)
                 setViewTreeSavedStateRegistryOwner(activity)
                 setViewTreeViewModelStoreOwner(activity)
-                setContent(content)
+                setContent {
+                    CompositionLocalProvider(LocalUriHandler provides AndroidUriHandler(activity), content = content)
+                }
             },
         )
     }
