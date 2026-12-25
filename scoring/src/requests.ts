@@ -15,11 +15,26 @@ import { groupBy } from "./results.js";
 
 const MAX_VERSIONS = 5;
 const MAX_NAME = 50;
+/** The characters a requested app's name keeps: letters, digits and simple punctuation. */
+const NAME_CHARACTERS = String.raw`\p{L}\p{M}\p{N} .+_'()-`;
+const NOT_NAME_CHARACTER = new RegExp(`[^${NAME_CHARACTERS}]`, "gu");
 
-/** An app owners recorded that the catalog lacks, and how many asked. It names no device. */
+/** A name plainName gives: plain words up to MAX_NAME code points. */
+const plainNameSchema = z
+  .string()
+  .regex(new RegExp(`^[${NAME_CHARACTERS}]+$`, "u"))
+  .refine(
+    (name) => Array.from(name).length <= MAX_NAME,
+    `must be ${String(MAX_NAME)} characters at most`,
+  );
+
+/**
+ * An app owners recorded that the catalog lacks, and how many asked. It names no device.
+ * The propose job reads it from another job's artifact, so the name is checked again.
+ */
 export const playerRequestSchema = z.strictObject({
   package: requestedAppSchema.shape.package,
-  name: z.string().min(1),
+  name: z.union([plainNameSchema, requestedAppSchema.shape.package]),
   /** In catalog order. */
   consoles: z.array(z.string()).min(1),
   /** The versions recorded, newest session first. */
@@ -34,10 +49,7 @@ export type PlayerRequest = z.infer<typeof playerRequestSchema>;
  * text, and the name goes into a public pull request.
  */
 function plainName(app: RequestedApp): string {
-  const words = app.name
-    .replaceAll(/[^\p{L}\p{M}\p{N} .+_'()-]/gu, " ")
-    .replaceAll(/ +/g, " ")
-    .trim();
+  const words = app.name.replaceAll(NOT_NAME_CHARACTER, " ").replaceAll(/ +/g, " ").trim();
   // By code point, so the cut can't leave half a character.
   const plain = Array.from(words).slice(0, MAX_NAME).join("").trim();
   return plain === "" ? app.package : plain;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { playerRequests, withDrafts } from "./requests.js";
+import { playerRequestSchema, playerRequests, withDrafts } from "./requests.js";
 import { device, heldRequest, runExport, testCatalog } from "./testing/fixtures.js";
 
 import type { PlayerRequest } from "./requests.js";
@@ -100,6 +100,32 @@ describe("playerRequests", () => {
     ];
     const exported = { ...runExport(sessions), hiddenDevices: [device(2)] };
     expect(playerRequests(exported, catalog)).toEqual([]);
+  });
+});
+
+describe("playerRequestSchema", () => {
+  const request = {
+    package: VITA,
+    name: "Vita Next",
+    consoles: ["switch"],
+    versions: [],
+    devices: 1,
+    sessions: 1,
+  };
+
+  test("takes only a name plainName could have made", () => {
+    expect(playerRequestSchema.safeParse(request).success).toBe(true);
+    expect(playerRequestSchema.safeParse({ ...request, name: VITA }).success).toBe(true);
+    expect(playerRequestSchema.safeParse({ ...request, name: "ヴィータ 2+" }).success).toBe(true);
+    for (const name of [
+      "[Vita](https://b.example)",
+      "Vita @someone",
+      "Vita | Next",
+      "",
+      "V".repeat(51),
+    ]) {
+      expect(playerRequestSchema.safeParse({ ...request, name }).success, name).toBe(false);
+    }
   });
 });
 
