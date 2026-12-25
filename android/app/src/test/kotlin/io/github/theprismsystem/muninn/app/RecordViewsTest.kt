@@ -220,6 +220,16 @@ class RecordViewsTest {
     }
 
     @Test
+    fun offersToSendALostSessionAgain() {
+        val sent = submission("tears-of-the-kingdom")
+        val row = sentRows(listOf(Sent(sent, SentState.Lost, 0, 0)), catalog, ZoneOffset.UTC).single()
+        assertTrue(row.canResend)
+        assertTrue(row.canDiscard)
+        val pending = sentRows(listOf(Sent(sent, SentState.Received("pending"), 0, 0)), catalog, ZoneOffset.UTC)
+        assertFalse(pending.single().canResend)
+    }
+
+    @Test
     fun offersToDiscardAnOutboxFileMuninnCantRead() {
         val row = unreadableRows(listOf("s9")).single()
         assertEquals("s9", row.id)

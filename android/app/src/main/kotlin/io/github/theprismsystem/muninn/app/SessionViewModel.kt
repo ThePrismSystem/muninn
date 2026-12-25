@@ -172,7 +172,8 @@ class SessionViewModel(
             SessionAction.Submit -> launch { finish(submit = true) }
             SessionAction.AskDiscard -> mutable.update { it.copy(confirmingDiscard = it.session != null) }
             SessionAction.Discard -> launch { finish(submit = false) }
-            SessionAction.SendNow -> launch(sendLock) { sync() }
+            SessionAction.SendNow, is SessionAction.ResendSent ->
+                launch(sendLock) { sync(resend = (action as? SessionAction.ResendSent)?.id) }
             SessionAction.RetryCatalog -> launch { loadCatalog() }
             is SessionAction.Read -> read(action)
             is SessionAction.DiscardSent ->
@@ -295,11 +296,15 @@ class SessionViewModel(
         if (submit) launch(sendLock) { sync() }
     }
 
-    /** Sends what waits and checks what was sent. The outbox keeps every failure to itself. */
-    private suspend fun sync() {
+    /**
+     * Sends what waits and checks what was sent, after putting the lost session [resend] back to
+     * wait under a new id. The outbox keeps every failure to itself.
+     */
+    private suspend fun sync(resend: String? = null) {
         mutable.update { it.copy(sending = true) }
         val (sent, unreadable) =
             withContext(env.net) {
+                resend?.let { outbox.resend(it, env.newId()) }
                 outbox.sendWaiting()
                 outbox.refreshStatuses() to outbox.unreadable()
             }

@@ -44,7 +44,14 @@ class StatusTextTest {
             statusText(SentState.Received("held")),
         )
         assertEquals("Hidden by the maintainer.", statusText(SentState.Received("hidden")))
-        assertEquals("Sent", statusText(SentState.Received("a status from a newer API")))
+        assertEquals(
+            "Sent. Update Muninn to see where it stands.",
+            statusText(SentState.Received("a status from a newer API")),
+        )
+        assertEquals(
+            "The server lost it. Send it again, under a new id.",
+            statusText(SentState.Lost),
+        )
         val issues = listOf(Issue("runs.0.averageFps", "is above the panel's 120 Hz"), Issue("game", "isn't known"))
         assertEquals(
             "Refused: runs.0.averageFps is above the panel's 120 Hz; game isn't known",
@@ -57,6 +64,9 @@ class StatusTextTest {
     fun knowsWhichStatesAreFinal() {
         listOf("accepted", "refused", "hidden").forEach { assertTrue(isFinal(SentState.Received(it)), it) }
         listOf("pending", "held").forEach { assertFalse(isFinal(SentState.Received(it)), it) }
+        // A status from a newer API stops the checks; a later Muninn that knows it reads it again.
+        assertTrue(isFinal(SentState.Received("a status from a newer API")))
+        assertTrue(isFinal(SentState.Lost))
         assertTrue(isFinal(SentState.Failed("conflict")))
         assertFalse(isFinal(SentState.Waiting(WaitReason.BUSY)))
     }

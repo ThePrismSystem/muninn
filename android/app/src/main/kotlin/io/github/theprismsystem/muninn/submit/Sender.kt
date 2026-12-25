@@ -7,15 +7,15 @@ private const val TOO_MANY = 429
 private const val SERVER_ERRORS = 500
 
 /** Answers that mean the API doesn't know this key: register again, once. */
-private val KEY_REJECTED = setOf("unknown_device", "bad_signature")
+private val KEY_REJECTED = setOf(ErrorCode.UNKNOWN_DEVICE, ErrorCode.BAD_SIGNATURE)
 
 /** What an answer other than Ok leaves a session as: waiting for something that passes, or failed. */
 internal fun stateAfter(result: ApiResult<*>): SentState =
     when {
         result !is ApiResult.Refused -> SentState.Waiting(WaitReason.OFFLINE)
-        result.code == "daily_limit" -> SentState.Waiting(WaitReason.DAILY_LIMIT)
-        result.code == "registration_limit" -> SentState.Waiting(WaitReason.NEW_DEVICES)
-        result.code == "stale_signature" -> SentState.Waiting(WaitReason.CLOCK)
+        result.error == ErrorCode.DAILY_LIMIT -> SentState.Waiting(WaitReason.DAILY_LIMIT)
+        result.error == ErrorCode.REGISTRATION_LIMIT -> SentState.Waiting(WaitReason.NEW_DEVICES)
+        result.error == ErrorCode.STALE_SIGNATURE -> SentState.Waiting(WaitReason.CLOCK)
         result.status == TOO_MANY || result.status >= SERVER_ERRORS -> SentState.Waiting(WaitReason.BUSY)
         else -> SentState.Failed(result.code)
     }
@@ -46,8 +46,8 @@ internal class Sender(
     ): SentState {
         val result = api.upload(submission.id, key, signedUpload(submission, key, signer, clock.instant()))
         return when {
-            result is ApiResult.Ok -> SentState.Received(result.value.status, result.value.issues)
-            retry && result is ApiResult.Refused && result.code in KEY_REJECTED -> {
+            result is ApiResult.Ok -> receivedState(result.value)
+            retry && result is ApiResult.Refused && result.error in KEY_REJECTED -> {
                 identity.clear()
                 signer.reset()
                 withKey { upload(submission, it, retry = false) }

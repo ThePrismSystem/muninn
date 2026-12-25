@@ -221,6 +221,64 @@ class OutboxTest {
     }
 
     @Test
+    fun keepsTheStatusWhenItCantBeChecked() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        outbox.add(draft)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Unreachable("offline")
+        api.statuses += ApiResult.Refused(500, "internal", "Something went wrong.")
+        repeat(2) { outbox.refreshStatuses() }
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        assertEquals(2, api.asked.size)
+    }
+
+    @Test
+    fun marksASessionLostWhenTheServerHasNoneOrLostItsFile() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        val lostFile = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        outbox.add(draft)
+        outbox.add(draft.copy(id = lostFile))
+        repeat(2) { api.uploads += pending() }
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        api.statuses += ApiResult.Ok(Received("refused", listOf(Issue(LOST_FILE_ISSUE_PATH, "was lost"))))
+        outbox.refreshStatuses()
+        assertEquals(listOf(SentState.Lost, SentState.Lost), outbox.all().map { it.state })
+        outbox.refreshStatuses()
+        assertEquals(2, api.asked.size)
+    }
+
+    @Test
+    fun sendsALostSessionAgainUnderANewId() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        val again = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        outbox.add(draft)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        outbox.resend(draft.id, again)
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        outbox.refreshStatuses()
+        clock.now = clock.now.plusSeconds(60)
+        outbox.resend(draft.id, again)
+        val sent = outbox.all().single()
+        assertEquals(again, sent.submission.id)
+        assertEquals(SentState.Waiting(), sent.state)
+        assertEquals(clock.millis(), sent.updatedAt)
+        // A new id that happens to match the old keeps the session.
+        api.uploads += pending()
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        outbox.refreshStatuses()
+        outbox.resend(again, again)
+        assertEquals(SentState.Waiting(), sentState(outbox))
+    }
+
+    @Test
     fun listsNewestFirstAndDiscards() {
         val outbox = outbox()
         outbox.add(draft)

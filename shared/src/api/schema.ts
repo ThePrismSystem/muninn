@@ -59,6 +59,10 @@ export const API_ERROR_CODES = [
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export const issueSchema = z.strictObject({ path: z.string(), message: text });
+
+/** The path of the one issue on a session refused because its file was lost, which the app
+ *  offers to send again under a new id. The app's submit/Status.kt holds the same value. */
+export const LOST_FILE_ISSUE_PATH = "file";
 export type Issue = z.infer<typeof issueSchema>;
 
 export const apiErrorSchema = z.strictObject({

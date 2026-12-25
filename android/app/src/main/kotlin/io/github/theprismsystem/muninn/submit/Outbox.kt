@@ -62,8 +62,6 @@ class Outbox internal constructor(
 
     private val sender = Sender(api, signer, identity, androidId, clock)
 
-    private fun now() = clock.millis()
-
     private fun write(sent: Sent) =
         files.replace(sent.submission.id + SUFFIX, Json.encodeToString(Sent.serializer(), sent))
 
@@ -89,7 +87,7 @@ class Outbox internal constructor(
     /** Newest first, as the Record screen lists them. */
     fun all(): List<Sent> = oldestFirst().reversed()
 
-    fun add(submission: Submission) = now().let { write(Sent(submission, SentState.Waiting(), it, it)) }
+    fun add(submission: Submission) = clock.millis().let { write(Sent(submission, SentState.Waiting(), it, it)) }
 
     fun discard(id: String) = files.delete(id + SUFFIX)
 
@@ -97,7 +95,7 @@ class Outbox internal constructor(
     fun sendWaiting(): List<Sent> {
         oldestFirst()
             .filter { it.state is SentState.Waiting }
-            .forEach { keep(it.copy(state = sender.attempt(it.submission), updatedAt = now())) }
+            .forEach { keep(it.copy(state = sender.attempt(it.submission), updatedAt = clock.millis())) }
         return all()
     }
 
@@ -107,15 +105,25 @@ class Outbox internal constructor(
             .filter { it.state is SentState.Received && !isFinal(it.state) }
             .forEach { sent ->
                 val result = sender.status(sent.submission.id)
-                if (result is ApiResult.Ok) {
-                    keep(
-                        sent.copy(
-                            state = SentState.Received(result.value.status, result.value.issues),
-                            updatedAt = now(),
-                        ),
-                    )
-                }
+                val next =
+                    when {
+                        result is ApiResult.Ok -> receivedState(result.value)
+                        result is ApiResult.Refused && result.error == ErrorCode.NOT_FOUND -> SentState.Lost
+                        // Unreachable, or any other refusal: ask again at the next sync.
+                        else -> null
+                    }
+                next?.let { keep(sent.copy(state = it, updatedAt = clock.millis())) }
             }
         return all()
+    }
+
+    /** Puts a lost session back to wait under [newId], since the server may still hold its old one. */
+    fun resend(
+        id: String,
+        newId: String,
+    ) {
+        val sent = files.decodeSent(id + SUFFIX)?.takeIf { it.state == SentState.Lost } ?: return
+        write(Sent(sent.submission.withId(newId), SentState.Waiting(), sent.addedAt, clock.millis()))
+        if (newId != id) discard(id)
     }
 }

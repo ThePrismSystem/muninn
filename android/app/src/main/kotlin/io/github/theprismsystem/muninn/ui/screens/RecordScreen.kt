@@ -281,13 +281,20 @@ private fun SentList(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    rows.forEach { row -> SentLine(row, onDiscard = { act(SessionAction.DiscardSent(row.id)) }) }
+    rows.forEach { row ->
+        SentLine(
+            row,
+            onDiscard = { act(SessionAction.DiscardSent(row.id)) },
+            onResend = { act(SessionAction.ResendSent(row.id)) },
+        )
+    }
 }
 
 @Composable
 private fun SentLine(
     row: SentRow,
     onDiscard: () -> Unit,
+    onResend: () -> Unit,
 ) {
     val seam = MaterialTheme.colorScheme.outlineVariant
     Row(
@@ -302,6 +309,13 @@ private fun SentLine(
             Text(row.game, style = MuninnType.splitName)
             Text(row.detail, style = MuninnType.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(row.status, style = MuninnType.label, color = LocalSplitsColors.current.textSoft)
+        }
+        if (row.canResend) {
+            TonalButton(
+                stringResource(R.string.send_again),
+                onClick = onResend,
+                modifier = Modifier.padding(start = Space.md),
+            )
         }
         if (row.canDiscard) {
             TonalButton(

@@ -102,6 +102,9 @@ internal abstract class SessionHarness {
 
     protected fun store() = SessionStore(sessionDisk)
 
+    /** The id the next session, or the next one sent again, takes. */
+    protected var nextId = "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10"
+
     protected fun live() = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
 
     protected fun model(
@@ -112,7 +115,7 @@ internal abstract class SessionHarness {
         val env =
             SessionEnv(
                 Random(1),
-                { "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10" },
+                { nextId },
                 clock,
                 dispatcher,
                 net,

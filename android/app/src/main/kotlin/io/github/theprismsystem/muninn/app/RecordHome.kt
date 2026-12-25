@@ -54,6 +54,7 @@ data class SentRow(
     val detail: String,
     val status: String,
     val canDiscard: Boolean,
+    val canResend: Boolean = false,
 )
 
 /** What a held session waits for: its app to join the catalog, or the maintainer. */
@@ -81,7 +82,8 @@ fun sentRows(
             game = game,
             detail = "$player · ${formatTime(Instant.ofEpochMilli(item.addedAt), zone)}",
             status = statusText(item.state, heldText(submission.app, catalog)),
-            canDiscard = item.state is SentState.Failed,
+            canDiscard = item.state is SentState.Failed || item.state == SentState.Lost,
+            canResend = item.state == SentState.Lost,
         )
     }
 

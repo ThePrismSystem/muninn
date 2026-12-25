@@ -18,7 +18,9 @@ sealed interface ApiResult<out T> {
         val status: Int,
         val code: String,
         val message: String,
-    ) : ApiResult<Nothing>
+    ) : ApiResult<Nothing> {
+        val error: ErrorCode get() = ErrorCode.of(code)
+    }
 
     data class Unreachable(
         val reason: String,

@@ -91,6 +91,9 @@ sealed interface Submission {
         deviceKey: String,
         signedAt: String,
     ): Submission
+
+    /** The same session under another id, as when the server lost the first. */
+    fun withId(id: String): Submission
 }
 
 /** A typed session as the app signs and sends it. */
@@ -125,6 +128,8 @@ data class TypedSubmission(
         deviceKey: String,
         signedAt: String,
     ) = copy(deviceKey = deviceKey, signedAt = signedAt)
+
+    override fun withId(id: String) = copy(id = id)
 }
 
 @Serializable
@@ -169,6 +174,8 @@ data class RecordedSubmission(
         deviceKey: String,
         signedAt: String,
     ) = copy(deviceKey = deviceKey, signedAt = signedAt)
+
+    override fun withId(id: String) = copy(id = id)
 }
 
 private val format = Json { encodeDefaults = false }

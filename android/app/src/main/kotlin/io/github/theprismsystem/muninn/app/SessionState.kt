@@ -147,6 +147,11 @@ sealed interface SessionAction {
         val id: String,
     ) : SessionAction
 
+    /** Sends a lost session again, under a new id. */
+    data class ResendSent(
+        val id: String,
+    ) : SessionAction
+
     /** Opens the player again for the recorded run under way, arming it if it isn't. */
     data object OpenPlayer : SessionAction
 

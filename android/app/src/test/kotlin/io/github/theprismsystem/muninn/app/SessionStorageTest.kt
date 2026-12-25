@@ -2,6 +2,9 @@ package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.Step
+import io.github.theprismsystem.muninn.submit.ApiResult
+import io.github.theprismsystem.muninn.submit.Received
+import io.github.theprismsystem.muninn.submit.SentState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Test
 import java.io.File
@@ -10,9 +13,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Record when the phone's storage refuses a write or holds a file Muninn can't read. */
+/** Record when the outbox or the phone's storage can't go on as usual. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SessionStorageTest : SessionHarness() {
+    @Test
+    fun sendsALostSessionAgainUnderANewId() {
+        api.registrations += ApiResult.Ok("d".repeat(64))
+        api.uploads += ApiResult.Ok(Received("pending"))
+        val model = done().run(SessionAction.Submit)
+        val first =
+            model.state.value.sent
+                .single()
+                .submission.id
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        api.uploads += ApiResult.Ok(Received("pending"))
+        nextId = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        model.run(SessionAction.SendNow, SessionAction.ResendSent(first))
+        val sent =
+            model.state.value.sent
+                .single()
+        assertEquals(SentState.Received("pending"), sent.state)
+        assertEquals(listOf(first, nextId), api.uploaded.map { it.first })
+    }
+
     @Test
     fun keepsTheSessionAndSaysSoWhenTheDiskIsFull() {
         val model = done()

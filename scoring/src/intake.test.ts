@@ -1,11 +1,10 @@
+import { LOST_FILE_ISSUE_PATH, type Session, type Submission } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
 import { runIntake } from "./intake.js";
 import { ARRIVED, fakeApi } from "./testing/fake-api.js";
 import { device, heldRequest, typedSession } from "./testing/fixtures.js";
 import { testRules, typedSubmission } from "./testing/submissions.js";
-
-import type { Session, Submission } from "@muninn/shared";
 
 const NOW = new Date("2026-12-10T12:41:00.000Z");
 
@@ -67,7 +66,9 @@ describe("runIntake", () => {
     await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
     const result = api.reported.get(lost.id);
     expect(result?.status).toBe("refused");
-    expect(result?.status === "refused" && result.issues[0]?.message).toMatch(/lost/);
+    expect(result?.status === "refused" && result.issues).toEqual([
+      { path: LOST_FILE_ISSUE_PATH, message: expect.stringMatching(/lost/) as string },
+    ]);
   });
 
   test("keeps going after a report fails, and lists the failure", async () => {
