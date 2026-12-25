@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.session
 
+import io.github.theprismsystem.muninn.app.SAVED_JSON
 import io.github.theprismsystem.muninn.data.CustomDrivers
 import io.github.theprismsystem.muninn.data.GpuGroup
 import org.junit.Test
@@ -9,6 +10,28 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SetupTest {
+    @Test
+    fun savesEveryField() {
+        val setup =
+            Setup(
+                console = "switch",
+                player = "other",
+                app = VITA_NEXT,
+                game = "witcher-3",
+                renderer = Renderer.OPENGL,
+                drivers = listOf(StockDriver("V@0762.10"), CustomDriver("k11mch1", "v26.0.0_R8")),
+                targetFps = 45.0,
+                performanceMode = "Standard",
+                fanSetting = "Quiet",
+            )
+        for (saved in listOf(setup, Setup())) {
+            assertEquals(
+                saved,
+                SAVED_JSON.decodeFromString(Setup.serializer(), SAVED_JSON.encodeToString(Setup.serializer(), saved)),
+            )
+        }
+    }
+
     private val catalog = sampleCatalog()
     private val model = catalog.thorModels.first { it.id == "thor-pro" }
     private val k11 = CustomDriver("k11mch1", "v26.1.0")

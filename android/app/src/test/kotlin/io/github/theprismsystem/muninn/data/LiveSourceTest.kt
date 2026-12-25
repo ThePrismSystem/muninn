@@ -20,8 +20,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** How long the first fetch waits for a second refresh to show up beside it. */
 private const val OVERLAP_WINDOW_MS = 300L
@@ -137,6 +140,18 @@ class LiveSourceTest {
         }
 
     @Test
+    fun readsTheCacheOnceForEveryCaller() =
+        runTest {
+            source().refresh()
+            val reopened = source(at = later)
+            val (read, waited) = listOf(async { reopened.current() }, async { reopened.current() }).awaitAll()
+            assertNotNull(read)
+            assertEquals(read, waited)
+            folder.root.listFiles()?.forEach { it.delete() }
+            assertEquals(read, reopened.current())
+        }
+
+    @Test
     fun hasNoCacheBeforeTheFirstRefresh() =
         runTest {
             assertNull(source().cached())
@@ -163,6 +178,16 @@ class LiveSourceTest {
             val updated = assertIs<RefreshResult.Updated>(source(at = later).refresh())
             assertEquals("2026-12-12T03:00:00.000Z", updated.data.dataset.generatedAt)
             assertEquals(4, updated.data.catalog.consoles.size)
+        }
+
+    @Test
+    fun forgetsAnEtagTheServerStopsSending() =
+        runTest {
+            source().refresh()
+            server.routes["/data/catalog.json"] = Served(TestServer.OK, fixture("sample/catalog.json"), null)
+            assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertFalse(File(folder.root, "catalog.json.etag").exists())
+            assertTrue(File(folder.root, "dataset.json.etag").exists())
         }
 
     @Test
