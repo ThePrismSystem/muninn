@@ -13,7 +13,7 @@ import io.github.theprismsystem.muninn.results.playerView
 import io.github.theprismsystem.muninn.results.plural
 import java.time.ZoneId
 
-/** Where the method and the published data live on the website. */
+/** The website's method page. */
 const val METHOD_URL = "https://muninn-thor.theprismsystem965.workers.dev/method/"
 
 /** The method page's part on comparing players. */
