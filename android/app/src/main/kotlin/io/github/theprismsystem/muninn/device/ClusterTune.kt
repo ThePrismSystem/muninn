@@ -18,7 +18,9 @@ fun interface ClusterTuneApi {
 
 enum class ClusterTuneAccess { NOT_INSTALLED, NOT_ASKED, PENDING, DENIED, ALLOWED }
 
-/** Whether ClusterTune has let Muninn read it, kept between launches. */
+/** Which install of ClusterTune let Muninn read it, kept between launches. */
 interface ClusterTuneGrant {
-    var clusterTuneAllowed: Boolean
+    /** ClusterTune's first install time when it let Muninn in; null until it has. A reinstalled
+     *  copy asks again, so Muninn waits for the owner's press before calling it. */
+    var clusterTuneInstall: Long?
 }
