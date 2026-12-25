@@ -26,6 +26,8 @@ export interface RuleCatalog {
   /** Each console's game ids. */
   readonly games: Readonly<Record<string, readonly string[]>>;
   readonly driverSources: readonly string[];
+  /** Each driver source's published release tags. */
+  readonly releases: Readonly<Record<string, readonly string[]>>;
   readonly runScoreWeights: RunScoreWeights;
   readonly minDevices: number;
 }
@@ -38,7 +40,11 @@ export function lookup<T>(record: Readonly<Record<string, T>>, key: string): T |
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalog {
+export function ruleCatalog(
+  catalog: Catalog,
+  config: ScoringConfig,
+  releases: Readonly<Record<string, readonly { readonly tag: string }[]>>,
+): RuleCatalog {
   const games: Record<string, string[]> = {};
   for (const game of catalog.games) {
     (games[game.console] ??= []).push(game.id);
@@ -60,6 +66,12 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
     ),
     games,
     driverSources: catalog.driverSources.map((source) => source.id),
+    releases: Object.fromEntries(
+      Object.entries(releases).map(([source, list]) => [
+        source,
+        list.map((release) => release.tag),
+      ]),
+    ),
     runScoreWeights: config.runScoreWeights,
     minDevices: config.minDevices,
   };
@@ -177,9 +189,14 @@ function catalogIssues(submission: Submission, rules: RuleCatalog): Issue[] {
   if (games !== undefined && !games.includes(submission.game)) {
     issue("game", "isn't one of this console's games");
   }
-  submission.runs.forEach((run, index) => {
-    if (run.driver.kind === "custom" && !rules.driverSources.includes(run.driver.source)) {
+  submission.runs.forEach(({ driver }, index) => {
+    if (driver.kind === "stock") {
+      return;
+    }
+    if (!rules.driverSources.includes(driver.source)) {
       issue(`runs.${String(index)}.driver.source`, "isn't a driver source in the catalog");
+    } else if (!(lookup(rules.releases, driver.source) ?? []).includes(driver.release)) {
+      issue(`runs.${String(index)}.driver.release`, "isn't a release this source has published");
     }
   });
   return [...issues, ...playerIssues(submission, rules)];

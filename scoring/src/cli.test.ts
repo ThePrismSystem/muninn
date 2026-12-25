@@ -132,7 +132,29 @@ const NO_PENDING = {
   "GET /v1/intake/pending?after=": { sessions: [], next: null },
   "GET /v1/intake/failures": { days: [] },
 };
-const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
+/** The published catalog the checks read releases from: only its releases matter here. */
+function publishedCatalogFile(releases: Readonly<Record<string, readonly unknown[]>>): string {
+  const file = path.join(tempDir(), "catalog.json");
+  writeFileSync(file, JSON.stringify({ generatedAt: "2026-12-09T03:00:00.000Z", releases }));
+  return file;
+}
+
+function intakeArgs(): string[] {
+  const published = publishedCatalogFile({
+    "purple-turnip": [{ ...V1_RELEASE, tag: "v25.1.0" }],
+  });
+  return [
+    "intake",
+    "--api",
+    API,
+    "--catalog",
+    CATALOG,
+    "--config",
+    CONFIG,
+    "--published",
+    published,
+  ];
+}
 
 describe("filesOverLimit", () => {
   test("names each file in a folder over the size limit", () => {
@@ -147,13 +169,13 @@ describe("filesOverLimit", () => {
 describe("main", () => {
   test("intake needs the intake token", async () => {
     const api = fakeApi({}, EXPORT_ENV);
-    expect(await main(INTAKE_ARGS, api)).toBe(2);
+    expect(await main(intakeArgs(), api)).toBe(2);
     expect(api.errors.join("\n")).toContain("set MUNINN_INTAKE_TOKEN to call the API");
   });
 
   test("intake prints what it checked", async () => {
     const api = fakeApi({ ...EMPTY_EXPORT, ...NO_PENDING }, INTAKE_ENV);
-    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(await main(intakeArgs(), api)).toBe(0);
     expect(api.out).toEqual(["Checked 0 session(s): 0 accepted, 0 held, 0 refused."]);
     expect(api.calls.find((call) => call.url.includes("/intake/"))?.authorization).toBe(
       "Bearer intake-token",
@@ -172,7 +194,7 @@ describe("main", () => {
       },
       INTAKE_ENV,
     );
-    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(await main(intakeArgs(), api)).toBe(0);
     expect(api.out).toEqual([
       "Moved 1 request(s) to a catalog player.",
       `${waiting.id} still waits: player doesn't run this console`,
@@ -187,14 +209,14 @@ describe("main", () => {
       { day: "2026-12-08", kind: "upload_refused", count: 4 },
       { day: "2026-12-09", kind: "error", count: 2 },
     ]);
-    expect(await main(INTAKE_ARGS, older)).toBe(0);
+    expect(await main(intakeArgs(), older)).toBe(0);
     expect(older.out).toEqual([
       "Checked 0 session(s): 0 accepted, 0 held, 0 refused.",
       "Uploads refused for the R2 budget on 2026-12-08: 4.",
       "Worker errors on 2026-12-09: 2.",
     ]);
     const lately = failures([{ day: "2026-12-09", kind: "upload_refused", count: 1 }]);
-    expect(await main(INTAKE_ARGS, lately)).toBe(1);
+    expect(await main(intakeArgs(), lately)).toBe(1);
     expect(lately.errors.join("\n")).toContain("refused uploads for the R2 budget");
   });
 
@@ -209,7 +231,7 @@ describe("main", () => {
       },
       INTAKE_ENV,
     );
-    expect(await main(INTAKE_ARGS, api)).toBe(1);
+    expect(await main(intakeArgs(), api)).toBe(1);
     expect(api.out.some((line) => line.startsWith(`${id} failed:`))).toBe(true);
   });
 
@@ -246,7 +268,7 @@ describe("main", () => {
     expect(readFileSync(path.join(out, "sessions.json"), "utf8")).not.toContain(device(1));
   });
 
-  test("build leaves out sessions naming a release the driver source never published", async () => {
+  test("build publishes, then fails, when a run names a release nobody published", async () => {
     const dir = tempDir();
     const known = [1, 2, 3].map((number) =>
       typedSession({
@@ -270,15 +292,19 @@ describe("main", () => {
       JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
     );
     const io = deps();
-    expect(await main(buildArgs(dir), io)).toBe(0);
-    const published = readJson(path.join(dir, "out", "sessions.json")) as { id: string }[];
+    expect(await main(buildArgs(dir), io)).toBe(1);
+    const published = readJson(path.join(dir, "out", "sessions.json")) as {
+      id: string;
+      runs: unknown[];
+    }[];
     expect(published.map((session) => session.id).sort()).toEqual(
-      known.map((session) => session.id).sort(),
+      [...known, madeUp].map((session) => session.id).sort(),
     );
-    expect(readFileSync(path.join(dir, "out", "dataset.json"), "utf8")).not.toContain(
-      "totally-real",
-    );
-    expect(io.out.join("\n")).toContain("Left out 1 session");
+    expect(published.find((session) => session.id === madeUp.id)?.runs).toHaveLength(1);
+    for (const name of ["dataset.json", "sessions.json", "runs.csv"]) {
+      expect(readFileSync(path.join(dir, "out", name), "utf8")).not.toContain("totally-real");
+    }
+    expect(io.errors.join("\n")).toContain(`Left out 1 run: ${madeUp.id} (purple-turnip)`);
   });
 
   test("export pages through the API and writes a run export", async () => {
@@ -415,9 +441,14 @@ describe("main", () => {
     const file = (name: string) => path.join(dir, name);
     const known = heldRequest(1, "org.example.vita.next");
     const unknown = heldRequest(2, "org.example.vita.next", {
-      runs: known.runs.map((run) =>
-        run.driver.kind === "custom" ? { ...run, driver: { ...run.driver, release: "v0" } } : run,
-      ),
+      runs: known.runs.map((run, order) => ({
+        ...run,
+        driver: {
+          kind: "custom",
+          source: order === 0 ? "k11mch1" : "purple-turnip",
+          release: "v0",
+        },
+      })),
     });
     writeFileSync(file("export.json"), JSON.stringify(runExport([known, unknown])));
     writeFileSync(
@@ -465,6 +496,25 @@ describe("main", () => {
     expect(io.errors.join("\n")).toContain("MUNINN_ADMIN_TOKEN");
     expect(await main(["approve", "--session", "x"], { ...io, env: ADMIN_ENV })).toBe(2);
     expect(io.errors.join("\n")).toContain("--api is required");
+  });
+
+  test("releases keeps each release the published catalog lists that GitHub no longer does", async () => {
+    const dir = tempDir();
+    const out = path.join(dir, "releases.json");
+    const published = publishedCatalogFile({ "purple-turnip": [V1_RELEASE], gone: [V1_RELEASE] });
+    const args = ["releases", "--catalog", CATALOG, "--published", published, "--out", out];
+    expect(await main(args, deps())).toBe(0);
+    const releases = readJson(out) as Record<string, unknown[]>;
+    expect(releases["purple-turnip"]).toEqual([{ ...V1_RELEASE, packages: [] }]);
+    expect(Object.keys(releases)).not.toContain("gone");
+  });
+
+  test("intake needs the published catalog", async () => {
+    const io = deps();
+    expect(await main(["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG], io)).toBe(
+      2,
+    );
+    expect(io.errors.join("\n")).toContain("--published is required");
   });
 
   test("releases writes what discovery finds", async () => {

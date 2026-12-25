@@ -2,7 +2,7 @@ import { PSEUDONYM_VECTORS } from "@muninn/shared/testing";
 import { describe, expect, test } from "vitest";
 
 import { devicePseudonym } from "./public-session.js";
-import { buildDataset, csvCell, publishedSessions, runsCsv } from "./publish.js";
+import { buildDataset, csvCell, publishedSessions, runsCsv, withKnownReleases } from "./publish.js";
 import {
   device,
   EXPORTED_AT,
@@ -146,5 +146,44 @@ describe("buildDataset", () => {
     const dataset = buildDataset(runExport(sessions), testCatalog(), config, new Date(EXPORTED_AT));
     expect(dataset.config.maintainerDevices).toEqual([devicePseudonym(device(1))]);
     expect(JSON.stringify(dataset)).not.toContain(device(1));
+  });
+});
+
+describe("withKnownReleases", () => {
+  const v1 = {
+    tag: "v1",
+    name: "v1",
+    publishedAt: "2026-11-01T00:00:00Z",
+    prerelease: false,
+    url: "https://github.com/example/releases/tag/v1",
+    packages: [],
+  };
+
+  test("leaves out only the runs naming a release its source never published", () => {
+    const mixed = typedSession({
+      device: device(1),
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: "purple-turnip@v1", fps: 44 },
+        { driver: "k11mch1@made-up", fps: 90 },
+      ],
+    });
+    const allMadeUp = typedSession({
+      device: device(2),
+      runs: [
+        { driver: "purple-turnip@made-up", fps: 40 },
+        { driver: "k11mch1@made-up", fps: 44 },
+      ],
+    });
+    const { runExport: kept, leftOut } = withKnownReleases(runExport([mixed, allMadeUp]), {
+      "purple-turnip": [v1],
+    });
+    expect(kept.sessions.map((session) => session.id)).toEqual([mixed.id]);
+    expect(kept.sessions[0]?.runs.map((run) => run.order)).toEqual([0, 1]);
+    expect(leftOut).toEqual([
+      { session: mixed.id, source: "k11mch1" },
+      { session: allMadeUp.id, source: "purple-turnip" },
+      { session: allMadeUp.id, source: "k11mch1" },
+    ]);
   });
 });

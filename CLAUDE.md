@@ -45,8 +45,10 @@ run `git submodule update --init --recursive` after cloning. A new part adds its
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
-GitHub, each with the driver packages the catalog's package rules keep, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
-and `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
+GitHub, each with the driver packages the catalog's package rules keep, plus any release that
+`--published` (a catalog.json the site published) lists and GitHub no longer does. `build`
+writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`, leaving out any run
+whose release isn't in `--releases`, and then fails if it left one out. `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
 database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
 `IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
@@ -57,7 +59,8 @@ and `--catalog`, plus the variables GitHub Actions sets).
 
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
 rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
-`--catalog` and `--config`), then prints the Worker's errors and budget-refused uploads of
+`--catalog`, `--config` and `--published`, whose releases are the only ones a custom run may
+name), then prints the Worker's errors and budget-refused uploads of
 the last week, and fails when an upload was refused in the last day. `export` writes the run export the nightly job scores
 (`MUNINN_EXPORT_TOKEN`). The moderation commands take `MUNINN_ADMIN_TOKEN`: `held` lists
 held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
@@ -271,7 +274,9 @@ real game, and the real bottom screen, still need the maintainer's Thor.
 `main`. `intake.yml` runs `score intake` hourly against each environment, and
 `nightly.yml` exports and scores the sessions, builds the site from the new dataset and
 publishes both to the `muninn-thor` Worker, which serves `site/dist` as static files
-(`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and tokens,
+(`site/wrangler.jsonc`). Both read the site's live `catalog.json` first with
+`scripts/published-catalog.sh`. When the build leaves a run out, nightly still publishes and
+its `left-out` job fails. Each GitHub environment holds its `MUNINN_API_URL` and tokens,
 and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set.
 
 Pushing a tag such as `v0.1.0-alpha.1` on a commit that's on main builds a release.

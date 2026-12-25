@@ -137,3 +137,28 @@ export async function discoverReleases(
   }
   return releases;
 }
+
+/**
+ * Each source's releases from GitHub, with every release an earlier catalog published that
+ * GitHub no longer lists, newest first. A deleted release keeps the sessions that named it.
+ * Only the sources in current are kept.
+ */
+export function keptReleases(
+  current: Readonly<Record<string, readonly Release[]>>,
+  published: Readonly<Record<string, readonly Release[]>>,
+): Record<string, Release[]> {
+  return Object.fromEntries(
+    Object.entries(current).map(([source, releases]) => {
+      const tags = new Set(releases.map((release) => release.tag));
+      const gone = (Object.hasOwn(published, source) ? (published[source] ?? []) : []).filter(
+        (release) => !tags.has(release.tag),
+      );
+      return [
+        source,
+        [...releases, ...gone].sort((left, right) =>
+          right.publishedAt.localeCompare(left.publishedAt),
+        ),
+      ];
+    }),
+  );
+}

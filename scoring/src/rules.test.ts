@@ -113,10 +113,11 @@ describe("the catalog", () => {
     expect(paths(noCustom)).toEqual(["runs.1.driver"]);
   });
 
-  test("accepts any release tag of a known source", () => {
-    const fresh = typedSubmission();
-    fresh.runs[1] = { ...typedRun(1, 30), driver: { ...PURPLE, release: "released-an-hour-ago" } };
-    expect(paths(fresh)).toEqual([]);
+  test("refuses a release its source hasn't published", () => {
+    const madeUp = typedSubmission();
+    madeUp.runs[1] = { ...typedRun(1, 30), driver: { ...PURPLE, release: "made-up" } };
+    expect(paths(madeUp)).toEqual(["runs.1.driver.release"]);
+    expect(paths(typedSubmission())).toEqual([]);
   });
 });
 

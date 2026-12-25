@@ -26,6 +26,7 @@ jobs:
       contents: read
     outputs:
       requested: ${{ steps.requests.outputs.requested }}
+      built: ${{ steps.build.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,12 +37,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Read the published catalog
+        run: scripts/published-catalog.sh "$RUNNER_TEMP/published.json"
       - name: Find driver releases
+        # Keeps every release the site listed before, so a release deleted on GitHub keeps
+        # the sessions that named it.
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-
           pnpm --filter @muninn/scoring score releases
-          --catalog "$GITHUB_WORKSPACE/catalog" --out "$RUNNER_TEMP/releases.json"
+          --catalog "$GITHUB_WORKSPACE/catalog" --published "$RUNNER_TEMP/published.json"
+          --out "$RUNNER_TEMP/releases.json"
       - name: Export sessions
         env:
           MUNINN_API_URL: ${{ vars.MUNINN_API_URL }}
@@ -50,6 +56,11 @@ jobs:
           pnpm --filter @muninn/scoring score export
           --api "$MUNINN_API_URL" --out "$RUNNER_TEMP/export.json"
       - name: Score and build the dataset
+        id: build
+        # When it leaves a run out, it writes every file, then fails. The site still
+        # publishes, and the left-out job below fails the run so the maintainer hears.
+        # Any other failure leaves no dataset, so the site build stops the job.
+        continue-on-error: true
         run: >-
           pnpm --filter @muninn/scoring score build
           --export "$RUNNER_TEMP/export.json" --catalog "$GITHUB_WORKSPACE/catalog"
@@ -116,3 +127,15 @@ jobs:
         run: >-
           pnpm --filter @muninn/scoring score propose
           --requests "$RUNNER_TEMP/requests/requests.json" --catalog "$GITHUB_WORKSPACE/catalog"
+
+  left-out:
+    name: left-out runs
+    needs: publish
+    if: needs.publish.outputs.built == 'failure'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail for the runs the build left out
+        run: |
+          echo "::error::The build left runs out of the dataset. Its log in the publish job names them."
+          exit 1

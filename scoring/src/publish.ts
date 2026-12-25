@@ -119,23 +119,35 @@ export function publishedCatalog(
   });
 }
 
+/** A run left out of the published files: its session, and the source it named. */
+export interface LeftOutRun {
+  readonly session: string;
+  readonly source: string;
+}
+
 /**
- * Leaves out sessions naming a custom release that its source never published. The app
- * only offers published releases, so these are made-up names, kept off the site.
+ * Leaves out each run naming a custom release its source never published, and a session
+ * with no run left. The hourly check refuses these and releases are kept once seen, so a
+ * left-out run means something upstream went wrong.
  */
 export function withKnownReleases(
   runExport: RunExport,
   releases: Readonly<Record<string, readonly Release[]>>,
-): { runExport: RunExport; leftOut: number } {
-  const known = (source: string, tag: string): boolean =>
-    (releases[source] ?? []).some((release) => release.tag === tag);
-  const sessions = runExport.sessions.filter((session) =>
-    session.runs.every(
-      (run) => run.driver.kind === "stock" || known(run.driver.source, run.driver.release),
-    ),
-  );
-  return {
-    runExport: { ...runExport, sessions },
-    leftOut: runExport.sessions.length - sessions.length,
-  };
+): { runExport: RunExport; leftOut: LeftOutRun[] } {
+  const leftOut: LeftOutRun[] = [];
+  const sessions = runExport.sessions.flatMap((session) => {
+    const runs = session.runs.filter((run) => {
+      const { driver } = run;
+      if (
+        driver.kind === "stock" ||
+        (releases[driver.source] ?? []).some((release) => release.tag === driver.release)
+      ) {
+        return true;
+      }
+      leftOut.push({ session: session.id, source: driver.source });
+      return false;
+    });
+    return runs.length === 0 ? [] : [{ ...session, runs }];
+  });
+  return { runExport: { ...runExport, sessions }, leftOut };
 }
