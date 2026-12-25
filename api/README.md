@@ -53,6 +53,7 @@ The other endpoints take a bearer token and are called by the `score` CLI, not t
 | Endpoint                                  | Token          |
 | ----------------------------------------- | -------------- |
 | `GET /v1/intake/pending?after=<id>`       | `INTAKE_TOKEN` |
+| `GET /v1/intake/failures`                 | `INTAKE_TOKEN` |
 | `GET /v1/intake/sessions/<id>/raw`        | `INTAKE_TOKEN` |
 | `POST /v1/intake/sessions/<id>`           | `INTAKE_TOKEN` |
 | `GET /v1/export/sessions?after=<id>`      | `EXPORT_TOKEN` |
@@ -64,7 +65,9 @@ The other endpoints take a bearer token and are called by the `score` CLI, not t
 | `POST /v1/admin/devices/<pseudonym>/show` | `ADMIN_TOKEN`  |
 
 The intake list holds pending sessions at least 5 minutes old, 50 a page by id, with
-`next` as the cursor. The export holds checked sessions only (accepted, held and hidden),
+`next` as the cursor. The failures list counts, for each of the last 7 UTC days, the
+Worker's own errors and the uploads it refused for the R2 budget. D1 keeps only those
+counts, nothing about the requests. The export holds checked sessions only (accepted, held and hidden),
 200 a page, as per-run metrics without frame times. Approving a held session, or a hidden
 one that was checked, makes it accepted; one hidden before its check goes back to
 pending. A session in an app the catalog lacks can't be approved, and a hidden one goes
@@ -114,7 +117,9 @@ The Worker keeps R2 inside its free tier: 10 GB stored, 1 million uploads and 10
 reads a month. `R2_BUDGET_PERCENT` sets this environment's share (80 in production, 10 in
 staging). D1 counts each operation before it's made, over the last 31 days, and the bytes
 stored. When a call would go past the share, the Worker answers 503 `over_budget` and
-never calls R2. A refused session's file is deleted and its bytes freed.
+never calls R2. A refused session's file is deleted and its bytes freed. Accepted
+sessions keep their files, so the stored bytes only grow. Each upload refused for the
+budget is counted, and the hourly check fails once one has been refused in the last day.
 
 ## Errors
 
@@ -136,6 +141,7 @@ Every error is `{ error, message, issues? }`:
 | `unauthorized`       | 401    | A token endpoint without its token                      |
 | `not_found`          | 404    | No such path, session or device                         |
 | `method_not_allowed` | 405    | The path takes another method                           |
+| `internal`           | 500    | Something failed in the Worker; retry later             |
 
 ## Running it
 

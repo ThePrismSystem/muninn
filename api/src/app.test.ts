@@ -1,6 +1,6 @@
 import { apiErrorSchema, sessionId } from "@muninn/shared";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { API, newIp } from "../test/fixtures.js";
 
@@ -136,6 +136,43 @@ describe("the rate limit", () => {
     for (let index = 0; index <= PER_MINUTE; index += 1) {
       expect((await from(app, ip, "/v1/intake/pending", env.INTAKE_TOKEN)).status).toBe(200);
     }
+  });
+});
+
+describe("a handler that throws", () => {
+  const broken: Route = {
+    method: "GET",
+    path: /^\/v1\/broken$/,
+    handler: () => Promise.reject(new Error("D1 is down")),
+  };
+  const failing = (now: Date) => createRouter([broken], { now: () => now });
+
+  async function errorsOn(day: string): Promise<number> {
+    const row = await env.DB.prepare("SELECT count FROM failures WHERE kind = 'error' AND day = ?")
+      .bind(day)
+      .first<{ count: number }>();
+    return row?.count ?? 0;
+  }
+
+  test("answers JSON 500 and counts the error for its day", async () => {
+    const now = new Date("2031-03-04T05:06:07Z");
+    for (const expected of [1, 2]) {
+      const response = await failing(now).fetch(new Request(`${API}/v1/broken`), env);
+      expect(response.status).toBe(500);
+      expect((await errorOf(response)).error).toBe("internal");
+      expect(await errorsOn("2031-03-04")).toBe(expected);
+    }
+  });
+
+  test("still answers JSON 500 when the error can't be counted", async () => {
+    vi.spyOn(env.DB, "batch").mockRejectedValueOnce(new Error("D1 is down"));
+    const response = await failing(new Date("2031-03-05T00:00:00Z")).fetch(
+      new Request(`${API}/v1/broken`),
+      env,
+    );
+    expect(response.status).toBe(500);
+    expect((await errorOf(response)).error).toBe("internal");
+    expect(await errorsOn("2031-03-05")).toBe(0);
   });
 });
 

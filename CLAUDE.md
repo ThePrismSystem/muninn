@@ -57,7 +57,8 @@ and `--catalog`, plus the variables GitHub Actions sets).
 
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
 rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
-`--catalog` and `--config`). `export` writes the run export the nightly job scores
+`--catalog` and `--config`), then prints the Worker's errors and budget-refused uploads of
+the last week, and fails when an upload was refused in the last day. `export` writes the run export the nightly job scores
 (`MUNINN_EXPORT_TOKEN`). The moderation commands take `MUNINN_ADMIN_TOKEN`: `held` lists
 held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
 `show-device` take `--device <pseudonym>`. All of them take `--api <url>`.

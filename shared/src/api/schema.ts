@@ -49,6 +49,7 @@ export const API_ERROR_CODES = [
   "unauthorized",
   "not_found",
   "method_not_allowed",
+  "internal",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
@@ -127,3 +128,19 @@ export const sessionStatusSchema = z.strictObject({
   status: z.enum(SESSION_STATUSES),
   issues: z.array(issueSchema).optional(),
 });
+
+/** What the Worker counts per UTC day: its own errors, and uploads refused for the R2 budget. */
+export const WORKER_FAILURE_KINDS = ["error", "upload_refused"] as const;
+export type WorkerFailureKind = (typeof WORKER_FAILURE_KINDS)[number];
+
+/** GET /v1/intake/failures: the last week's counts, by day, with nothing about the requests. */
+export const workerFailuresSchema = z.strictObject({
+  days: z.array(
+    z.strictObject({
+      day: z.iso.date(),
+      kind: z.enum(WORKER_FAILURE_KINDS),
+      count: z.int().positive(),
+    }),
+  ),
+});
+export type WorkerFailures = z.infer<typeof workerFailuresSchema>;

@@ -34,7 +34,17 @@ const { newDevice, put, send } = testClient(app, () => now);
 afterEach(async () => {
   now = START;
   await env.DB.prepare("DELETE FROM r2_budget").run();
+  await env.DB.prepare("DELETE FROM failures").run();
 });
+
+async function refusedUploads(day: string): Promise<number> {
+  const row = await env.DB.prepare(
+    "SELECT count FROM failures WHERE kind = 'upload_refused' AND day = ?",
+  )
+    .bind(day)
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
 
 async function errorOf(response: Response) {
   return apiErrorSchema.parse(await response.json());
@@ -159,13 +169,16 @@ describe("PUT /v1/sessions/<id>", () => {
     expect(noSpace.response.status).toBe(503);
     expect(await stored(noSpace.id)).toBeNull();
     expect(await budgetUsed("class-a")).toBe(0);
+    expect(await refusedUploads("2026-12-10")).toBe(2);
   });
 
   test("removes the row and frees the bytes when R2 fails", async () => {
     const device = await newDevice();
     vi.spyOn(env.SESSIONS, "put").mockRejectedValueOnce(new Error("R2 is down"));
     const session = typedSubmission();
-    await expect(send(device, session)).rejects.toThrow("R2 is down");
+    const { response } = await send(device, session);
+    expect(response.status).toBe(500);
+    expect((await errorOf(response)).error).toBe("internal");
     expect((await getStatus(session.id)).status).toBe(404);
     expect(await budgetUsed("storage")).toBe(0);
   });
@@ -182,7 +195,7 @@ describe("PUT /v1/sessions/<id>", () => {
       return calls - 1 === failing ? Promise.reject(new Error("D1 is down")) : batch(statements);
     });
     const session = typedSubmission();
-    await expect(send(device, session)).rejects.toThrow("D1 is down");
+    expect((await send(device, session)).response.status).toBe(500);
     vi.restoreAllMocks();
     expect((await getStatus(session.id)).status).toBe(404);
     expect(await budgetUsed("storage")).toBe(0);

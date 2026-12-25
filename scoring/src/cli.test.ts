@@ -128,6 +128,10 @@ const EMPTY_EXPORT = {
   "GET /v1/export/sessions?after=": { sessions: [], next: null },
   "GET /v1/export/hidden-devices": { hiddenDevices: [] },
 };
+const NO_PENDING = {
+  "GET /v1/intake/pending?after=": { sessions: [], next: null },
+  "GET /v1/intake/failures": { days: [] },
+};
 const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
 
 describe("filesOverLimit", () => {
@@ -148,10 +152,7 @@ describe("main", () => {
   });
 
   test("intake prints what it checked", async () => {
-    const api = fakeApi(
-      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [], next: null } },
-      INTAKE_ENV,
-    );
+    const api = fakeApi({ ...EMPTY_EXPORT, ...NO_PENDING }, INTAKE_ENV);
     expect(await main(INTAKE_ARGS, api)).toBe(0);
     expect(api.out).toEqual(["Checked 0 session(s): 0 accepted, 0 held, 0 refused."]);
     expect(api.calls.find((call) => call.url.includes("/intake/"))?.authorization).toBe(
@@ -166,7 +167,7 @@ describe("main", () => {
       {
         ...EMPTY_EXPORT,
         "GET /v1/export/sessions?after=": { sessions: [moved, waiting], next: null },
-        "GET /v1/intake/pending?after=": { sessions: [], next: null },
+        ...NO_PENDING,
         [`POST /v1/intake/sessions/${moved.id}`]: { id: moved.id, status: "accepted" },
       },
       INTAKE_ENV,
@@ -179,11 +180,33 @@ describe("main", () => {
     ]);
   });
 
+  test("intake prints the Worker's failures and exits 1 when uploads were refused lately", async () => {
+    const failures = (days: unknown[]) =>
+      fakeApi({ ...EMPTY_EXPORT, ...NO_PENDING, "GET /v1/intake/failures": { days } }, INTAKE_ENV);
+    const older = failures([
+      { day: "2026-12-08", kind: "upload_refused", count: 4 },
+      { day: "2026-12-09", kind: "error", count: 2 },
+    ]);
+    expect(await main(INTAKE_ARGS, older)).toBe(0);
+    expect(older.out).toEqual([
+      "Checked 0 session(s): 0 accepted, 0 held, 0 refused.",
+      "Uploads refused for the R2 budget on 2026-12-08: 4.",
+      "Worker errors on 2026-12-09: 2.",
+    ]);
+    const lately = failures([{ day: "2026-12-09", kind: "upload_refused", count: 1 }]);
+    expect(await main(INTAKE_ARGS, lately)).toBe(1);
+    expect(lately.errors.join("\n")).toContain("refused uploads for the R2 budget");
+  });
+
   test("intake exits 1 when a session fails", async () => {
     const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
     const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
     const api = fakeApi(
-      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [pending], next: null } },
+      {
+        ...EMPTY_EXPORT,
+        ...NO_PENDING,
+        "GET /v1/intake/pending?after=": { sessions: [pending], next: null },
+      },
       INTAKE_ENV,
     );
     expect(await main(INTAKE_ARGS, api)).toBe(1);

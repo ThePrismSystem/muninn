@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { releaseBytes, reserveBytes, reserveOperation } from "./budget.js";
 import { verifySignature } from "./crypto.js";
+import { countFailure } from "./failures.js";
 import { apiError, json, readBytes, SIGNATURE_HEADER, STATUS } from "./http.js";
 
 import type { Env, Handler } from "./app.js";
@@ -118,6 +119,7 @@ export const receiveSession: Handler = async (request, env, context, [id = ""]) 
       if (reserved) {
         await releaseBytes(env, bytes.byteLength);
       }
+      await countFailure(env.DB, "upload_refused", now);
       return overBudget();
     }
     await env.SESSIONS.put(rawKey(id), bytes, {

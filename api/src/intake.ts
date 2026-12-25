@@ -1,6 +1,7 @@
 import { OTHER_PLAYER, intakeResultSchema } from "@muninn/shared";
 
 import { releaseBytes, reserveOperation } from "./budget.js";
+import { recentFailures } from "./failures.js";
 import { apiError, json, parseBody, readBody, STATUS, unauthorized } from "./http.js";
 import { noPlayerYet, overBudget, rawKey } from "./sessions.js";
 
@@ -42,6 +43,11 @@ export const listPending: Handler = intakeOnly(async (request, env, context) => 
     next: results.length > PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
   });
 });
+
+/** GET /v1/intake/failures: the Worker's errors and refused uploads on each recent day. */
+export const listFailures: Handler = intakeOnly(async (_request, env, context) =>
+  json(await recentFailures(env.DB, context.now())),
+);
 
 /** GET /v1/intake/sessions/<id>/raw: the stored gzip bytes, within the read budget. */
 export const rawSession: Handler = intakeOnly(async (_request, env, context, [id = ""]) => {

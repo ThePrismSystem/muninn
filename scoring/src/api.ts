@@ -5,11 +5,13 @@ import {
   pendingPageSchema,
   receivedSchema,
   runExportSchema,
+  workerFailuresSchema,
   type HeldSession,
   type IntakeResult,
   type PendingSession,
   type RunExport,
   type Session,
+  type WorkerFailures,
 } from "@muninn/shared";
 import { z } from "zod";
 
@@ -110,6 +112,11 @@ export async function pendingSessions(
 ): Promise<{ sessions: PendingSession[]; next: string | null }> {
   const query = `?after=${encodeURIComponent(after)}`;
   return pendingPageSchema.parse(await call(access, "GET", `/v1/intake/pending${query}`));
+}
+
+/** The Worker's errors and the uploads it refused for the R2 budget, on each recent day. */
+export async function workerFailures(access: ApiAccess): Promise<WorkerFailures> {
+  return workerFailuresSchema.parse(await call(access, "GET", "/v1/intake/failures"));
 }
 
 /** A pending session's stored gzip bytes. */

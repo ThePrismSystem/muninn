@@ -15,6 +15,7 @@ export const STATUS = {
   conflict: 409,
   tooLarge: 413,
   tooMany: 429,
+  internal: 500,
   unavailable: 503,
 } as const;
 

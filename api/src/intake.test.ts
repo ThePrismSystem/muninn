@@ -6,6 +6,7 @@ import {
   receivedSchema,
   sessionStatusSchema,
   toRecord,
+  workerFailuresSchema,
   type IntakeResult,
   type SessionRecord,
 } from "@muninn/shared";
@@ -286,5 +287,39 @@ describe("a held request for a player the catalog lacked", () => {
     expect(response.status).toBe(409);
     expect((await errorOf(response)).message).toBe("This session's app isn't in the catalog yet.");
     expect((await report(session.id, { status: "held", record, pairs: [] })).status).toBe(200);
+  });
+});
+
+describe("GET /v1/intake/failures", () => {
+  afterEach(async () => {
+    await env.DB.prepare("DELETE FROM failures").run();
+  });
+
+  test("needs the intake token", async () => {
+    const response = await call("GET", "/v1/intake/failures", env.EXPORT_TOKEN);
+    expect(response.status).toBe(401);
+  });
+
+  test("lists the last week's counts by day, with nothing about the requests", async () => {
+    const rows: [string, string, number][] = [
+      ["error", "2026-12-03", 9],
+      ["error", "2026-12-04", 2],
+      ["upload_refused", "2026-12-10", 1],
+      ["error", "2026-12-10", 3],
+    ];
+    for (const [kind, day, count] of rows) {
+      await env.DB.prepare("INSERT INTO failures (kind, day, count) VALUES (?, ?, ?)")
+        .bind(kind, day, count)
+        .run();
+    }
+    const response = await call("GET", "/v1/intake/failures", env.INTAKE_TOKEN);
+    expect(response.status).toBe(200);
+    expect(workerFailuresSchema.parse(await response.json())).toEqual({
+      days: [
+        { day: "2026-12-04", kind: "error", count: 2 },
+        { day: "2026-12-10", kind: "error", count: 3 },
+        { day: "2026-12-10", kind: "upload_refused", count: 1 },
+      ],
+    });
   });
 });

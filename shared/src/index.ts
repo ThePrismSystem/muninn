@@ -70,6 +70,7 @@ export {
 export {
   API_ERROR_CODES,
   MAX_BODY_BYTES,
+  WORKER_FAILURE_KINDS,
   MAX_UPLOAD_BYTES,
   apiErrorSchema,
   exportPageSchema,
@@ -84,6 +85,7 @@ export {
   sessionStatusSchema,
   registeredSchema,
   registrationSchema,
+  workerFailuresSchema,
 } from "./api/schema.js";
 export type {
   ApiErrorCode,
@@ -94,6 +96,8 @@ export type {
   Issue,
   PendingSession,
   Registration,
+  WorkerFailureKind,
+  WorkerFailures,
 } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
