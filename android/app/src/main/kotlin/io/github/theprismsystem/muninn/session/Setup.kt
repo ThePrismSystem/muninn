@@ -7,6 +7,7 @@ import io.github.theprismsystem.muninn.data.PlayerEntry
 import io.github.theprismsystem.muninn.data.ThorModel
 import io.github.theprismsystem.muninn.data.family
 import io.github.theprismsystem.muninn.results.driverName
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import kotlin.random.Random
 
@@ -24,6 +25,7 @@ val UNREAD_STOCK = StockDriver("")
 enum class Renderer { VULKAN, OPENGL }
 
 /** What the owner has chosen so far on the setup screen. */
+@Serializable
 data class Setup(
     val console: String? = null,
     val player: String? = null,

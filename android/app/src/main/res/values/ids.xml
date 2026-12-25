@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose keeps each window's saved state under its view's id; without one, the bottom
+         screen's state took the top screen's key and the top screen's was never saved. -->
+    <item name="bottom_screen" type="id" />
+</resources>

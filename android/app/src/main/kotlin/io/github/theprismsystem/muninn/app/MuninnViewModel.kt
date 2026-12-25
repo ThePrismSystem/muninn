@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.data.GpuGroup
@@ -13,10 +14,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import java.time.ZoneId
+
+private const val STACK_KEY = "stack"
+private val STACK_SERIALIZER = ListSerializer(Screen.serializer())
+
+/** How the view models keep their state in a SavedStateHandle; an app update may add fields. */
+internal val SAVED_JSON = Json { ignoreUnknownKeys = true }
 
 /**
  * The app's state: the data on screen, where it came from, and the back stack. It opens on
@@ -29,8 +40,10 @@ class MuninnViewModel(
     detected: GpuGroup?,
     private val zone: ZoneId,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(initialState(settings, detected, sample != null))
+    private val mutableState =
+        MutableStateFlow(initialState(settings, detected, sample != null).let { it.copy(stack = savedStack() ?: it.stack) })
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     /** The load or refresh running now; one at a time. */
@@ -38,7 +51,22 @@ class MuninnViewModel(
 
     init {
         load()
+        // Android can end the process while the owner plays; the screens come back as they were.
+        viewModelScope.launch {
+            state.map { it.stack }.distinctUntilChanged().collect {
+                saved[STACK_KEY] = SAVED_JSON.encodeToString(STACK_SERIALIZER, it)
+            }
+        }
     }
+
+    private fun savedStack(): List<Screen>? =
+        saved.get<String>(STACK_KEY)?.let {
+            try {
+                SAVED_JSON.decodeFromString(STACK_SERIALIZER, it).takeIf { stack -> stack.isNotEmpty() }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
 
     fun act(action: Action) {
         when (action) {

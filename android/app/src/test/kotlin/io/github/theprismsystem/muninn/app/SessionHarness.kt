@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
 import io.github.theprismsystem.muninn.data.LiveSource
@@ -96,7 +97,10 @@ internal abstract class SessionHarness {
 
     protected fun live() = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
 
-    protected fun model(live: LiveSource = live()): SessionViewModel {
+    protected fun model(
+        live: LiveSource = live(),
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): SessionViewModel {
         val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
         val env =
             SessionEnv(
@@ -109,7 +113,7 @@ internal abstract class SessionHarness {
                 library = { emptyList() },
                 installed = { installedApps },
             )
-        return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
+        return SessionViewModel(live, facts, store(), outbox, env, runs, saved).also { settle() }
     }
 
     protected fun SessionViewModel.run(vararg actions: SessionAction) =

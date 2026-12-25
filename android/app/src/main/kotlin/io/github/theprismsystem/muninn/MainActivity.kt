@@ -23,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
                     settings = SharedPrefsSettings(applicationContext),
                     detected = detectGroup(Build.SOC_MODEL),
                     zone = zone,
+                    saved = createSavedStateHandle(),
                 ).apply { if (sessionStore.saved()) act(Action.ResumeSession) }
             }
         }
@@ -148,6 +150,7 @@ class MainActivity : ComponentActivity() {
                             applicationContext,
                             if (BuildConfig.DEBUG) DebugProperty.read("debug.muninn.player") else null,
                         ),
+                    saved = createSavedStateHandle(),
                 )
             }
         }

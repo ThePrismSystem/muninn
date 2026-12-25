@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.capture.RunPhase
@@ -9,6 +10,7 @@ import io.github.theprismsystem.muninn.data.RefreshResult
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.device.DeviceFacts
 import io.github.theprismsystem.muninn.device.driverApps
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.Step
@@ -26,12 +28,15 @@ import io.github.theprismsystem.muninn.submit.Outbox
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 
 /** The version of the setup's player on this Thor, or of its app when the catalog lacks it. */
 private fun DeviceFacts.installedFor(
@@ -43,6 +48,16 @@ private fun DeviceFacts.installedFor(
         ?.players
         ?.find { it.id == setup.player }
         ?.let { installedVersion(it.packages) }
+
+private const val SETUP_KEY = "setup"
+
+/** The part of Record's state that survives the process: the setup screen and what it holds. */
+@Serializable
+private data class SavedSetup(
+    val setup: Setup,
+    val open: Boolean,
+    val entry: Entry,
+)
 
 /**
  * Runs typed and recorded sessions and the outbox. It builds against the live catalog, never the sample,
@@ -56,8 +71,9 @@ class SessionViewModel(
     private val outbox: Outbox,
     private val env: SessionEnv,
     runs: RunControl,
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
-    private val mutable = MutableStateFlow(SessionState(loading = true))
+    private val mutable = MutableStateFlow(SessionState(loading = true).restored())
     val state: StateFlow<SessionState> = mutable.asStateFlow()
     private val lock = Mutex()
     private val sendLock = Mutex()
@@ -67,6 +83,12 @@ class SessionViewModel(
 
     init {
         viewModelScope.launch { live.data.filterNotNull().collect { use(it) } }
+        // The setup in progress outlives the process, which Android may end while the owner checks the player.
+        viewModelScope.launch {
+            state.map { SavedSetup(it.setup, it.setupOpen, it.setupEntry) }.distinctUntilChanged().collect {
+                saved[SETUP_KEY] = SAVED_JSON.encodeToString(SavedSetup.serializer(), it)
+            }
+        }
         launch {
             val session = withContext(env.io) { store.load() }
             mutable.update { it.copy(session = session) }
@@ -136,6 +158,17 @@ class SessionViewModel(
             val readiness = recorded.readiness()
             mutable.update { it.copy(readiness = readiness).checked() }
         }
+    }
+
+    private fun SessionState.restored(): SessionState {
+        val text = saved.get<String>(SETUP_KEY) ?: return this
+        val setup =
+            try {
+                SAVED_JSON.decodeFromString(SavedSetup.serializer(), text)
+            } catch (_: IllegalArgumentException) {
+                return this
+            }
+        return copy(setup = setup.setup, setupOpen = setup.open, setupEntry = setup.entry)
     }
 
     /** Record takes whatever catalog the shared source holds, whichever screen fetched it. */

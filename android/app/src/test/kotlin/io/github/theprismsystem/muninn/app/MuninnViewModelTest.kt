@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
@@ -80,7 +81,8 @@ class MuninnViewModelTest {
         settings: Settings = InMemorySettings(),
         sampleSource: SampleSource? = null,
         detected: GpuGroup? = GpuGroup.ADRENO_740,
-    ) = MuninnViewModel(live(), sampleSource, settings, detected, ZoneOffset.UTC, dispatcher).also { settle() }
+        saved: SavedStateHandle = SavedStateHandle(),
+    ) = MuninnViewModel(live(), sampleSource, settings, detected, ZoneOffset.UTC, dispatcher, saved).also { settle() }
 
     /** Fills the cache the way an earlier launch would have. */
     private fun cacheTheSample() {
@@ -223,6 +225,13 @@ class MuninnViewModelTest {
         served["dataset.json"] = fixture("empty/dataset.json")
         assertEquals(listOf(Screen.Consoles(null), Screen.Record), record.acts(Action.Refresh).now.stack)
         assertEquals(listOf(Screen.Consoles(null), Screen.Data, Screen.Debug), debug.acts(Action.Refresh).now.stack)
+    }
+
+    @Test
+    fun opensTheSameScreensAfterTheProcessIsKilled() {
+        val saved = SavedStateHandle()
+        model(saved = saved).acts(Action.SelectConsole("switch"), Action.Open(PEANUTS), Action.RailRecord)
+        assertEquals(listOf(SWITCH, PEANUTS, Screen.Record), model(saved = saved).now.stack)
     }
 
     @Test

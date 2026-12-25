@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -101,6 +103,31 @@ internal sealed interface Picker {
     ) : Picker
 }
 
+/**
+ * What survives of the open picker when Android ends the process. A picker built from live
+ * data, an app's consoles or a source's releases, comes back as the list it was picked from.
+ */
+internal fun Picker.token(): String =
+    when (this) {
+        Picker.Player -> "player"
+        Picker.Apps, is Picker.AppConsole -> "apps"
+        Picker.Game -> "game"
+        Picker.Sources, is Picker.Releases -> "sources"
+    }
+
+internal fun pickerOf(token: String?): Picker? =
+    when (token) {
+        "player" -> Picker.Player
+        "apps" -> Picker.Apps
+        "game" -> Picker.Game
+        "sources" -> Picker.Sources
+        else -> null
+    }
+
+private val OpenPicker = Saver<Picker?, String>(save = { it?.token() }, restore = ::pickerOf)
+
+private val Opener = Saver<Picker, String>(save = { it.token() }, restore = { pickerOf(it) ?: Picker.Player })
+
 /** The rows that open a picker, so focus goes back to the one that opened it. */
 internal class SetupFocus {
     val player = FocusRequester()
@@ -122,8 +149,8 @@ fun SetupScreen(
     catalog: Catalog,
     act: (SessionAction) -> Unit,
 ) {
-    var picker by remember { mutableStateOf<Picker?>(null) }
-    var opener by remember { mutableStateOf<Picker>(Picker.Player) }
+    var picker by rememberSaveable(stateSaver = OpenPicker) { mutableStateOf(null) }
+    var opener by rememberSaveable(stateSaver = Opener) { mutableStateOf(Picker.Player) }
     val focus = remember { SetupFocus() }
     val edit: EditSetup = { change -> act(SessionAction.Edit(change)) }
     Column {

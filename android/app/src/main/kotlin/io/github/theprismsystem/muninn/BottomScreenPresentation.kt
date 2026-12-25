@@ -31,6 +31,8 @@ class BottomScreenPresentation(
         super.onCreate(savedInstanceState)
         setContentView(
             ComposeView(context).apply {
+                // Compose saves each view's state under its id; the top screen's view has none.
+                id = R.id.bottom_screen
                 setViewTreeLifecycleOwner(activity)
                 setViewTreeSavedStateRegistryOwner(activity)
                 setViewTreeViewModelStoreOwner(activity)

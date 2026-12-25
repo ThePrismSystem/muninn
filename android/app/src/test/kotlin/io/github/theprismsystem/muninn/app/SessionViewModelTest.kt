@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Failure
@@ -46,6 +47,16 @@ internal class SessionViewModelTest : SessionHarness() {
         assertEquals("thor-pro", state.model?.id)
         assertNotNull(state.data)
         assertEquals(33.8, state.tempC)
+    }
+
+    @Test
+    fun keepsTheSetupInProgressAfterTheProcessIsKilled() {
+        val saved = SavedStateHandle()
+        model(saved = saved).run(SessionAction.OpenSetup(Entry.RECORDED), SessionAction.Edit { ready })
+        val restored = model(saved = saved).state.value
+        assertEquals(ready, restored.setup)
+        assertTrue(restored.setupOpen)
+        assertEquals(Entry.RECORDED, restored.setupEntry)
     }
 
     @Test
