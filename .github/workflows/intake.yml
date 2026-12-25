@@ -15,6 +15,7 @@ jobs:
     name: intake (staging)
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: staging
     permissions:
       contents: read
@@ -48,6 +49,7 @@ jobs:
     name: intake (production)
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read

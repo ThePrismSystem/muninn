@@ -396,14 +396,16 @@ shared/    Submission and dataset schemas used by api, scoring and site
   too late misses frames; the app counts that as a gap so the missing time isn't read as
   one slow frame. A run whose capture has a gap is recorded again instead of being sent.
 - **Releases:** tagged `v*` releases build a signed APK in CI and attach it to a GitHub
-  Release. The signing key lives in repository secrets.
+  Release. The signing key lives in the secrets of a `release` environment that only `v*`
+  tags can deploy to.
 
 ## Repository standards
 
 - The base from `~/git/new-repo-templating`: `lint.yml` (gitleaks, zizmor, actionlint,
-  typos, markdownlint, link check), CodeQL for `java-kotlin`, `javascript-typescript` and
-  `actions`, Scorecard, Renovate, the `main` and `release tags` rulesets through
-  `apply-settings.sh`, and Codecov.
+  typos, markdownlint and the commit subject check), a link check in `links.yml` that runs
+  weekly and on Markdown changes but isn't required, since outside sites go down, CodeQL for
+  `java-kotlin`, `javascript-typescript` and `actions`, Scorecard, Renovate, the `main` and
+  `release tags` rulesets through `apply-settings.sh`, and Codecov.
 - The TypeScript parts use the template's TypeScript tooling: strict type-checked
   ESLint, Prettier, tsc, knip, cspell, and Vitest at 80% coverage. The Worker is tested
   with Cloudflare's Vitest pool.
