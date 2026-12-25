@@ -41,7 +41,8 @@ question on Reddit or Discord can be answered with a URL.
 
 ## Non-goals for v1
 
-- The built-in benchmark. It gets its own design after v1 ships (see the last section).
+- A built-in benchmark. One was designed and partly built, then dropped on 2026-12-25:
+  Muninn compares drivers only in the owner's own games.
 - Devices other than the Thor. The schema stores the device model and GPU, so the Odin 2,
   which has the same chip, can be added later.
 - Accounts or sign-in.
@@ -425,9 +426,3 @@ shared/    Submission and dataset schemas used by api, scoring and site
 - Endpoint shapes, the D1 schema and the dataset format.
 - The chart library.
 - How Kotlin code reads the shared schema.
-
-## Later: the built-in benchmark
-
-The benchmark has its own design in `2026-12-19-muninn-benchmark-design.md`: a game-like
-scene drawn on every driver package the owner ticks, the way each player draws it, in a
-second app so driver code never runs as Muninn.

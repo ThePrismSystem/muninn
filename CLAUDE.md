@@ -14,14 +14,14 @@ Scaffolded from `~/git/new-repo-templating`. The parts land plan by plan; the pl
 `docs/superpowers/plans/`. Update this file whenever a part of the layout or a check
 changes.
 
-| Path       | What                                                                                                                                    | Stack                                 |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `android/` | The app: recording, typed entry, browsing results. Muninn Bench, a second app, load-checks driver packages and runs the scene benchmark | Kotlin, Jetpack Compose, Shizuku, C++ |
-| `api/`     | Stores signed sessions, serves the hourly check and the export                                                                          | Cloudflare Worker, D1, R2             |
-| `scoring/` | Hourly session checks, nightly scoring and the published dataset                                                                        | TypeScript, GitHub Actions            |
-| `site/`    | Read-only results website                                                                                                               | Astro, Workers static assets          |
-| `shared/`  | Catalog and data schemas used by api, scoring and site                                                                                  | TypeScript, Zod                       |
-| `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files                                                                       | JSON                                  |
+| Path       | What                                                              | Stack                            |
+| ---------- | ----------------------------------------------------------------- | -------------------------------- |
+| `android/` | The app: recording, typed entry, browsing results                 | Kotlin, Jetpack Compose, Shizuku |
+| `api/`     | Stores signed sessions, serves the hourly check and the export    | Cloudflare Worker, D1, R2        |
+| `scoring/` | Hourly session checks, nightly scoring and the published dataset  | TypeScript, GitHub Actions       |
+| `site/`    | Read-only results website                                         | Astro, Workers static assets     |
+| `shared/`  | Catalog and data schemas used by api, scoring and site            | TypeScript, Zod                  |
+| `catalog/` | Emulators, drivers, games and Thor models, as reviewed data files | JSON                             |
 
 The root is a pnpm workspace that holds shared tooling only. Run `pnpm install` first.
 `scripts/check-base.sh all` runs the checks every part shares.
@@ -38,14 +38,12 @@ Each part has a check script with one step per CI job; `all` runs every step:
 
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` tests run in the
 Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
-Gradle comes from the wrapper in `android/`. Muninn Bench's native code also needs NDK
-30.0.16248370 and CMake 3.31.6, which Gradle installs, and libadrenotools, a git submodule:
-run `git submodule update --init --recursive` after cloning. A new part adds its jobs to
+Gradle comes from the wrapper in `android/`. A new part adds its jobs to
 `.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
-GitHub, each with the driver packages the catalog's package rules keep, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
+GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
 and `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
 database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
 `IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
@@ -92,74 +90,6 @@ Frame capture section says whether Shizuku is ready, and for each installed cata
 the layer it draws to and its frame rate over 2 seconds. In debug builds, `adb shell setprop
 debug.muninn.probe <package>` adds any app to the probe. Copy and Share give the whole
 report as plain text. Build it with `./gradlew assembleDebug` in `android/`.
-
-Muninn Bench (`android/bench`) is a second app that runs driver code, so a custom driver never
-loads into Muninn. Muninn binds its `BenchService`, which only an app holding the signature
-permission `io.github.theprismsystem.muninn.permission.BENCH` (`.debug` in debug builds) can
-reach. The two apps exchange JSON messages defined in the `:bench-contract` library. Asked for a
-check, Muninn Bench loads the phone's own driver first. Then for each package it downloads the
-zip into its `noBackupFilesDir/drivers`, checks GitHub's SHA-256, unpacks it and loads it through
-libadrenotools. Each load runs in a `:visit` process that ends after one check. In Debug info,
-the Driver packages section shows Muninn Bench's version and each driver's state, and Check
-drivers asks it to check the newest release's packages from each source for the Thor's GPU. On
-the emulator only the stock driver loads; every package fails with "custom drivers load only on
-an arm64 Adreno phone" and nothing downloads. Build it with `./gradlew :bench:assembleDebug` in
-`android/` and install it next to Muninn.
-
-For the scene benchmark, Muninn Bench downloads Sponza (27 files, about 22 MB, from a pinned
-commit of KhronosGroup/Vulkan-Samples-Assets) into `noBackupFilesDir/scene` and checks each
-file's size and SHA-256. Each visit runs one driver in a fresh `:visit` process. `VisitActivity`
-empties the driver's caches, loads the scene and draws it along a fixed camera path in two
-passes, each a 10-second warm-up followed by a 40-second measured window. The first pass builds
-each material pipeline the first time a draw needs it, and the steady pass flies the same path
-again. The C++ renderer in `android/bench/src/main/cpp` draws a shadow map, a G-buffer,
-lighting, particles, bloom, tone mapping and a HUD, sized by the work description Muninn sends
-with each visit. Muninn measures each pass from outside the visit: it records the visit's layer
-through Shizuku and samples the GPU's clock, temperature and thermal level. It reports the
-steady pass's average fps, 1% low and GPU time, the first pass's stutters a minute and
-pipelines built, and the clock range over both passes. `benchmark/SceneRun` measures one visit,
-and `recording/BenchmarkService` is the foreground service that runs them. In Debug info,
-Benchmark runs the phone's own driver, every package that loaded in the last check, then the
-phone's own driver again, and the Scene benchmark section follows each visit. Muninn needs
-Android's permission to draw over other apps to start each visit from the background.
-
-Player profiles are in `profile/`. A profile reads one player's source at one commit and
-describes how it draws as work descriptions, in Muninn's own words and with none of the player's
-code. Peanuts Native's is the first. `PeanutsDriver` reads each driver as Peanuts sees it, from
-what Check drivers learned, and `PeanutsProfile` turns that into the frame Peanuts draws: dynamic
-rendering in GENERAL layouts, translated shaders, pipelines linked from libraries and rebuilt on
-background threads, dynamic state, push descriptors or a set per draw, an update-after-bind
-texture set, occlusion queries, a timeline, a recording thread and a present copy.
-`PeanutsGames` holds Peanuts' per-game rows that change how it draws on the Thor, read from each
-game's `game.tsv`. A row that suggests Turnip becomes a note, since the owner picks the drivers.
-Benchmark draws the profile for the player and game picked in Record, and the plain frame when
-no player is picked or the picked one has no profile. The Scene benchmark section shows a
-Profile line (the player's release, the commit the profile was written from, and "not checked
-yet" until the maintainer has compared its results with recorded sessions), a Game line and any
-Note. In debug builds, `adb push` a `bench-work.json` holding a JSON object of work description
-fields into Muninn's `files` folder under `/sdcard/Android/data`. Every visit then takes those
-fields in place of the profile's, and the Work override line names the file.
-
-In the renderer, `pass_target.cpp` begins and ends each pass with a render pass or with dynamic
-rendering, `shader_shape.h` and `shaders.cpp` size and seed the translated shaders,
-`pipeline_bank.cpp` builds pipelines from libraries and on background threads,
-`draw_recorder.cpp` and `state_filter.h` set each draw's dynamic state, `geometry.cpp` records
-the G-buffer draws with their descriptors and queries, and `submission.cpp` submits on fences or
-a timeline, from a recording thread, and presents from a present thread.
-
-On the emulator, gfxstream decodes the scene's ASTC textures with SwiftShader, so loading takes
-over a minute. That's longer than the renderer's waits (`kWaitNs` in `renderer.cpp`) and
-`SceneRun`'s 90-second wait for each signal, so raise both locally to try a visit there, and
-expect about 1 fps. gfxstream reports Vulkan 1.3 but offers no dynamic rendering,
-synchronization2, push descriptors, dynamic vertex input or pipeline libraries. Its dynamic state
-draws nothing, its timeline waits can return before the value is reached, and a texture set at
-its own limit takes 1.2 GB on the host. The last two crash the emulator. So the Peanuts profile
-runs there only with an override such as
-`{"renderApi":"RENDER_PASS","generalLayouts":false,"postPasses":0,"barriersPerFrame":0,"bindlessTextureSlots":4096,"sync":"FENCE","dynamicState":false,"resetDepthStencilPerPass":false,"presentCopy":false,"width":640,"height":360,"pipelines":8,"basePipelines":4,"shaderKilobytesMax":20,"geometryPasses":2}`,
-and the parts it turns off are checked on the Thor. `scripts/validation-layer.sh` copies Khronos's Vulkan validation layer into Muninn
-Bench's debug build; the layer stays out of git. With `adb shell setprop
-debug.muninn.validation 1`, visits on the phone's own driver run with it and log its messages
-under the `MuninnBench` tag.
 
 A session in an app the catalog lacks has the player `other` and an `app` with the package, the
 name and the driver libraries. The hourly check holds it. When a catalog player has the package,
@@ -209,8 +139,7 @@ cluster's cap.
 
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
 `dumpsys SurfaceFlinger --list`, `dumpsys SurfaceFlinger --latency <layer>`, `settings get
-system` for AYN's three settings, `cat` of the CPU and GPU clock cap files, `cat` of the GPU's
-clock, temperature and thermal level (kgsl's `gpuclk`, `temp` and `thermal_pwrlevel`), and, for
+system` for AYN's three settings, `cat` of the CPU and GPU clock cap files, and, for
 the four players with game lists, `ls -t` of their files folder under `/storage/self/primary/Android/data`
 and `cat` of a readiness report or Cemu's `title_list_cache.xml`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
@@ -274,8 +203,8 @@ and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` i
 
 Pushing a tag such as `v0.1.0-alpha.1` on a commit that's on main builds a release.
 `release.yml` reads the version with `scripts/release-version.sh`, checks that
-`android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn, but not
-Muninn Bench, in a job that has no secrets. A second job signs the APK with the key from the
+`android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn in a job that
+has no secrets. A second job signs the APK with the key from the
 repository secrets and never runs Gradle. It stops unless the APK's certificate matches that
 file, then attaches the APK and its checksum to a GitHub Release, marked as a prerelease for
 alpha, beta and rc versions. The tag ruleset keeps a `v*` tag from being moved or deleted, so
