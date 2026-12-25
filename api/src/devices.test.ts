@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import {
   API,
   newAndroidId,
+  newBlock,
   newIp,
   newKeyPair,
   registrationBody,
@@ -13,7 +14,8 @@ import {
 } from "../test/fixtures.js";
 
 import { createApp } from "./app.js";
-import { deviceKeyFor, ipHash, pseudonymFor } from "./crypto.js";
+import { deviceKeyFor, pseudonymFor } from "./crypto.js";
+import { networkHash } from "./devices.js";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 const app = createApp(() => NOW);
@@ -163,7 +165,7 @@ describe("POST /v1/devices", () => {
   });
 
   test("counts IPv6 addresses by their /64", async () => {
-    const prefix = `2001:db8:${newAndroidId().slice(0, 4)}:7`;
+    const prefix = newBlock();
     for (const host of ["::1", "::2", ":ab::3"]) {
       expect((await register(await newKeyPair(), newAndroidId(), `${prefix}${host}`)).status).toBe(
         201,
@@ -172,9 +174,18 @@ describe("POST /v1/devices", () => {
     expect(
       (await register(await newKeyPair(), newAndroidId(), `${prefix}:ffff:0:0:9`)).status,
     ).toBe(429);
-    expect(
-      (await register(await newKeyPair(), newAndroidId(), `${prefix.slice(0, -1)}8::1`)).status,
-    ).toBe(201);
+    expect((await register(await newKeyPair(), newAndroidId(), `${newBlock()}::1`)).status).toBe(
+      201,
+    );
+  });
+
+  test("counts an IPv4 address mapped into IPv6 as the IPv4 address", async () => {
+    const [a = 0, b = 0] = crypto.getRandomValues(new Uint8Array(2));
+    const ip = `198.18.${String(a)}.${String(b)}`;
+    for (let index = 0; index < 3; index += 1) {
+      expect((await register(await newKeyPair(), newAndroidId(), ip)).status).toBe(201);
+    }
+    expect((await register(await newKeyPair(), newAndroidId(), `::ffff:${ip}`)).status).toBe(429);
   });
 
   test("keeps each count under the keyed network hash for a day only", async () => {
@@ -193,7 +204,10 @@ describe("POST /v1/devices", () => {
       expect((await registerAt()).status).toBe(201);
     }
     expect((await registerAt()).status).toBe(429);
-    const hash = await ipHash(ip, env.IP_HASH_SECRET);
+    const hash = await networkHash(
+      new Request(API, { headers: { "CF-Connecting-IP": ip } }),
+      env.IP_HASH_SECRET,
+    );
     const counted = () =>
       env.DB.prepare("SELECT network FROM registrations WHERE network = ?").bind(hash).all();
     expect((await counted()).results).toHaveLength(3);

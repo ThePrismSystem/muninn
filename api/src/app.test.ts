@@ -1,8 +1,8 @@
 import { apiErrorSchema, sessionId } from "@muninn/shared";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
-import { API, newIp } from "../test/fixtures.js";
+import { API, newBlock, newIp } from "../test/fixtures.js";
 
 import { createApp, createRouter, type Route } from "./app.js";
 
@@ -56,84 +56,70 @@ const limitedRouter = createRouter(
   { now: () => NOW },
 );
 
-function from(app: { fetch: typeof router.fetch }, ip: string, path: string, token?: string) {
-  const headers: Record<string, string> = { "CF-Connecting-IP": ip };
-  if (token !== undefined) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return app.fetch(new Request(`${API}${path}`, { headers }), env);
+/** Counts each key like the binding, 30 to a period, with no period ever ending. */
+function fakeLimiter(): RateLimit {
+  const counts = new Map<string, number>();
+  return {
+    limit: ({ key }) => {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return Promise.resolve({ success: count <= PER_MINUTE });
+    },
+  };
 }
 
-/** The local limiter counts in windows aligned to the wall clock, like LIMIT_PERIOD_SECONDS. */
-const WINDOW_MS = 60_000;
-/** Far longer than a burst of 31 requests takes, even on a slow runner. */
-const BURST_MARGIN_MS = 3_000;
-
-/** How long to wait so a burst starting at now ends in the window it started in. */
-function waitBeforeBurst(now: number): number {
-  const left = WINDOW_MS - (now % WINDOW_MS);
-  return left < BURST_MARGIN_MS ? left : 0;
+function limitedClient(app: { fetch: typeof router.fetch }) {
+  const limited = { ...env, PUBLIC_LIMITER: fakeLimiter() };
+  return (ip: string, path: string, token?: string) => {
+    const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+    if (token !== undefined) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return app.fetch(new Request(`${API}${path}`, { headers }), limited);
+  };
 }
-
-/** A random /64, as a prefix to append an interface id to. */
-function newBlock(): string {
-  const groups = Array.from(crypto.getRandomValues(new Uint16Array(3)), (group) =>
-    group.toString(16),
-  );
-  return `2001:db8:${groups.join(":")}`;
-}
-
-describe("a burst of limited requests", () => {
-  test("waits for a fresh window when the current one is about to end", () => {
-    expect(waitBeforeBurst(0)).toBe(0);
-    expect(waitBeforeBurst(57_000)).toBe(0);
-    expect(waitBeforeBurst(59_000)).toBe(1_000);
-    expect(waitBeforeBurst(3 * 60_000 + 59_950)).toBe(50);
-  });
-});
 
 describe("the rate limit", () => {
-  beforeEach(async () => {
-    await new Promise((resolve) => setTimeout(resolve, waitBeforeBurst(Date.now())));
-  });
-
   test("answers 429 once a network passes 30 requests a minute on a limited route", async () => {
+    const from = limitedClient(limitedRouter);
     const ip = newIp();
     for (let index = 0; index < PER_MINUTE; index += 1) {
-      expect((await from(limitedRouter, ip, "/v1/limited")).status).toBe(200);
+      expect((await from(ip, "/v1/limited")).status).toBe(200);
     }
-    const over = await from(limitedRouter, ip, "/v1/limited");
+    const over = await from(ip, "/v1/limited");
     expect(over.status).toBe(429);
     expect((await errorOf(over)).error).toBe("rate_limited");
     expect(over.headers.get("Retry-After")).toBe("60");
-    expect((await from(limitedRouter, newIp(), "/v1/limited")).status).toBe(200);
+    expect((await from(newIp(), "/v1/limited")).status).toBe(200);
   });
 
   test("counts every address in an IPv6 /64 as one network", async () => {
+    const from = limitedClient(limitedRouter);
     const block = newBlock();
     for (let index = 0; index < PER_MINUTE; index += 1) {
-      expect((await from(limitedRouter, `${block}::1`, "/v1/limited")).status).toBe(200);
+      expect((await from(`${block}::1`, "/v1/limited")).status).toBe(200);
     }
-    expect((await from(limitedRouter, `${block}::2`, "/v1/limited")).status).toBe(429);
+    expect((await from(`${block}::2`, "/v1/limited")).status).toBe(429);
   });
 
   test("never counts a route without a limit", async () => {
+    const from = limitedClient(limitedRouter);
     const ip = newIp();
     for (let index = 0; index <= PER_MINUTE; index += 1) {
-      expect((await from(limitedRouter, ip, "/v1/open")).status).toBe(200);
+      expect((await from(ip, "/v1/open")).status).toBe(200);
     }
   });
 
   test("limits the public routes and leaves the token routes alone", async () => {
-    const app = createApp(() => NOW);
+    const from = limitedClient(createApp(() => NOW));
     const ip = newIp();
     const status = `/v1/sessions/${crypto.randomUUID()}`;
     for (let index = 0; index < PER_MINUTE; index += 1) {
-      expect((await from(app, ip, status)).status).toBe(404);
+      expect((await from(ip, status)).status).toBe(404);
     }
-    expect((await from(app, ip, status)).status).toBe(429);
+    expect((await from(ip, status)).status).toBe(429);
     for (let index = 0; index <= PER_MINUTE; index += 1) {
-      expect((await from(app, ip, "/v1/intake/pending", env.INTAKE_TOKEN)).status).toBe(200);
+      expect((await from(ip, "/v1/intake/pending", env.INTAKE_TOKEN)).status).toBe(200);
     }
   });
 });
