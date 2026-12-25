@@ -119,6 +119,20 @@ describe("export", () => {
 });
 
 describe("moderation", () => {
+  test("refuses to act on a session row whose columns don't fit its status", async () => {
+    const device = await newDevice();
+    const broken = [
+      { device, status: "held", submittedAt: now, record: null },
+      { device, status: "pending", submittedAt: now, issues: [{ path: "", message: "no" }] },
+    ] as const;
+    for (const stored of broken) {
+      const { id } = await storeSession(stored);
+      const response = await post(`/v1/admin/sessions/${id}/approve`, env.ADMIN_TOKEN);
+      expect(response.status).toBe(500);
+      expect(await statusOf(id)).toBe(stored.status);
+    }
+  });
+
   test("lists held sessions with each pair next to its median", async () => {
     const device = await newDevice();
     const pairs = [
@@ -184,6 +198,7 @@ describe("moderation", () => {
         status,
         submittedAt: now,
         ...(status === "accepted" ? {} : { record: null, id: crypto.randomUUID() }),
+        ...(status === "refused" ? { issues: [{ path: "game", message: "isn't there" }] } : {}),
       });
       const response = await post(`/v1/admin/sessions/${record.id}/approve`, env.ADMIN_TOKEN);
       expect(response.status).toBe(409);

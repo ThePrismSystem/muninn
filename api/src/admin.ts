@@ -7,18 +7,10 @@ import {
 import { z } from "zod";
 
 import { apiError, json, STATUS, unauthorized } from "./http.js";
+import { storedSession, type StoredSession } from "./rows.js";
 import { noPlayerYet } from "./sessions.js";
 
 import type { Handler } from "./app.js";
-
-interface SessionRow {
-  readonly id: string;
-  readonly status: SessionStatus;
-  readonly record: string | null;
-  readonly issues: string | null;
-  /** The player its record names. */
-  readonly player: string | null;
-}
 
 function notFound(what: string): Response {
   return apiError("not_found", `There's no ${what} with that id.`, STATUS.notFound);
@@ -66,19 +58,9 @@ export const listHeld: Handler = adminOnly(async (_request, env) => {
   );
 });
 
-async function sessionRow(db: D1Database, id: string): Promise<SessionRow | null> {
-  return db
-    .prepare(
-      `SELECT id, status, record, issues, json_extract(record, '$.player') AS player
-       FROM sessions WHERE id = ?`,
-    )
-    .bind(id)
-    .first<SessionRow>();
-}
-
 /** What approving a session makes of it, or null when it can't be approved. */
-function approvedStatus(row: SessionRow): SessionStatus | null {
-  if (row.record !== null && (row.status === "held" || row.status === "hidden")) {
+function approvedStatus(row: StoredSession): SessionStatus | null {
+  if (row.status === "held" || (row.status === "hidden" && row.record !== null)) {
     return row.player === OTHER_PLAYER ? "held" : "accepted";
   }
   return row.status === "hidden" && row.issues === null ? "pending" : null;
@@ -91,7 +73,7 @@ function approvedStatus(row: SessionRow): SessionStatus | null {
  * gone. A session in an app the catalog lacks goes no further than held.
  */
 export const approveSession: Handler = adminOnly(async (_request, env, _context, [id = ""]) => {
-  const row = await sessionRow(env.DB, id);
+  const row = await storedSession(env.DB, id);
   if (row === null) {
     return notFound("session");
   }
@@ -108,7 +90,7 @@ export const approveSession: Handler = adminOnly(async (_request, env, _context,
 
 /** POST /v1/admin/sessions/<id>/hide: leaves a session out of scoring and the dataset. */
 export const hideSession: Handler = adminOnly(async (_request, env, _context, [id = ""]) => {
-  if ((await sessionRow(env.DB, id)) === null) {
+  if ((await storedSession(env.DB, id)) === null) {
     return notFound("session");
   }
   await env.DB.prepare("UPDATE sessions SET status = 'hidden' WHERE id = ?").bind(id).run();

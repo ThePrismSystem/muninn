@@ -3,6 +3,7 @@ import { OTHER_PLAYER, intakeResultSchema } from "@muninn/shared";
 import { releaseSessionBytes, reserveOperation } from "./budget.js";
 import { recentFailures } from "./failures.js";
 import { apiError, json, parseBody, readBody, STATUS, unauthorized } from "./http.js";
+import { storedSession } from "./rows.js";
 import { noPlayerYet, overBudget, rawKey } from "./sessions.js";
 
 import type { Env, Handler } from "./app.js";
@@ -102,12 +103,7 @@ export const reportResult: Handler = intakeOnly(async (request, env, _context, [
   if (result instanceof Response) {
     return result;
   }
-  const row = await env.DB.prepare(
-    `SELECT device_key, status, json_extract(record, '$.player') AS player
-     FROM sessions WHERE id = ?`,
-  )
-    .bind(id)
-    .first<{ device_key: string; status: string; player: string | null }>();
+  const row = await storedSession(env.DB, id);
   if (row === null) {
     return apiError("not_found", "There's no session with that id.", STATUS.notFound);
   }
