@@ -202,6 +202,21 @@ describe("PUT /v1/sessions/<id>", () => {
     expect(await stored(session.id)).toBeNull();
   });
 
+  test("stores the file again when a retry finds its pending row without one", async () => {
+    const device = await newDevice();
+    const session = typedSubmission();
+    const first = await send(device, session);
+    expect(first.response.status).toBe(202);
+    await env.SESSIONS.delete(rawKey(session.id));
+    const retry = await send(device, session);
+    expect(retry.response.status).toBe(202);
+    expect(receivedSchema.parse(await retry.response.json())).toEqual({
+      id: session.id,
+      status: "pending",
+    });
+    expect(await stored(session.id)).toEqual(new Uint8Array(retry.bytes));
+  });
+
   test("takes two copies sent at once as an upload and a retry", async () => {
     const device = await newDevice();
     const session = typedSubmission({ deviceKey: device.deviceKey, signedAt: START.toISOString() });
