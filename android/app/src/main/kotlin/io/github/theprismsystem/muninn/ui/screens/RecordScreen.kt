@@ -25,12 +25,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.theprismsystem.muninn.R
+import io.github.theprismsystem.muninn.app.RELEASES_URL
 import io.github.theprismsystem.muninn.app.ReadinessAction
 import io.github.theprismsystem.muninn.app.RecordReadiness
 import io.github.theprismsystem.muninn.app.SHIZUKU_URL
 import io.github.theprismsystem.muninn.app.SentRow
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.StatusAction
 import io.github.theprismsystem.muninn.app.canSendNow
 import io.github.theprismsystem.muninn.app.catalogStatus
 import io.github.theprismsystem.muninn.app.playerGone
@@ -68,6 +70,7 @@ fun RecordScreen(
     val data = state.data
     val catalog = state.catalog
     val status = catalogStatus(state)
+    val openLink = rememberOpenLink()
     // The temperature, battery and installed player can change while Muninn is away, as when
     // the owner installs the player or plays a run, so Record reads them again on every return.
     LifecycleResumeEffect(Unit) {
@@ -78,7 +81,11 @@ fun RecordScreen(
         (session != null || state.setupOpen) && (status != null || data == null) ->
             Column {
                 TitleRow(stringResource(R.string.record_title))
-                status?.let { StatusScreen(it, onAction = { act(SessionAction.RetryCatalog) }) }
+                status?.let {
+                    StatusScreen(it, onAction = { action ->
+                        if (action == StatusAction.RETRY) act(SessionAction.RetryCatalog) else openLink(RELEASES_URL)
+                    })
+                }
             }
         session != null && data != null && catalog != null ->
             SessionScreen(

@@ -50,7 +50,10 @@ fun PlayerScreen(
     act: (Action) -> Unit,
     releaseUrl: (String) -> String?,
     openLink: (String) -> Unit,
-    /** Set when cached results are older than this app can read: "Get the update". */
+    /**
+     * Set when the published data is newer than this app can read, so the cached results are
+     * out of date: "Get the update".
+     */
     onUpdate: (() -> Unit)? = null,
 ) {
     Column {

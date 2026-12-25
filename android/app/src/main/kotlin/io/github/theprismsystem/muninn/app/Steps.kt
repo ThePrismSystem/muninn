@@ -9,27 +9,26 @@ import io.github.theprismsystem.muninn.results.titleOrder
 import java.time.ZoneId
 
 /** Focuses the top screen's first driver: a player's or game's first row, or the panel's driver. */
-internal fun AppState.focused(zone: ZoneId): AppState {
+internal fun AppState.focused(zone: ZoneId): AppState = copy(focusedDriver = topDrivers(zone).firstOrNull())
+
+/** The drivers the top screen lists, in order. */
+internal fun AppState.topDrivers(zone: ZoneId): List<String> {
     val data = results
     val result = topResult
     val screen = top
-    val driver =
-        when {
-            screen is Screen.Games -> screen.driver
-            data == null || result == null -> null
-            screen is Screen.Player ->
-                playerView(data, result, zone).let {
-                    it.splits.firstOrNull()?.driver
-                        ?: it.unranked.firstOrNull()?.driver
-                }
-            screen is Screen.Game ->
-                gameView(data, result, screen.game, zone).let {
-                    it.rows.firstOrNull()?.driver
-                        ?: it.unranked.firstOrNull()?.driver
-                }
-            else -> null
-        }
-    return copy(focusedDriver = driver)
+    return when {
+        screen is Screen.Games -> listOf(screen.driver)
+        data == null || result == null -> emptyList()
+        screen is Screen.Player ->
+            playerView(data, result, zone).let { view ->
+                view.splits.map { it.driver } + view.unranked.map { it.driver }
+            }
+        screen is Screen.Game ->
+            gameView(data, result, screen.game, zone).let { view ->
+                view.rows.map { it.driver } + view.unranked.map { it.driver }
+            }
+        else -> emptyList()
+    }
 }
 
 internal fun AppState.open(

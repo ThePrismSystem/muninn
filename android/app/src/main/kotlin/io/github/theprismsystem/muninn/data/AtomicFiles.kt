@@ -29,19 +29,27 @@ internal class AtomicFiles(
     fun replace(
         name: String,
         text: String,
-    ) {
+    ) = replaceAll(mapOf(name to text))
+
+    /**
+     * Writes every file beside its place before any replaces the old one, so a write that fails
+     * leaves all of them as they were. Only a rename failing midway could split the set.
+     */
+    fun replaceAll(texts: Map<String, String>) {
         dir.mkdirs()
-        val temporary = file("$name.tmp")
+        val temporaries = texts.keys.associateWith { file("$it.tmp") }
         try {
-            temporary.writeText(text)
-            Files.move(
-                temporary.toPath(),
-                file(name).toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
+            texts.forEach { (name, text) -> temporaries.getValue(name).writeText(text) }
+            temporaries.forEach { (name, temporary) ->
+                Files.move(
+                    temporary.toPath(),
+                    file(name).toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            }
         } catch (error: IOException) {
-            temporary.delete()
+            temporaries.values.forEach { if (it.isFile) it.delete() }
             throw error
         }
     }

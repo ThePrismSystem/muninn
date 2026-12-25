@@ -25,6 +25,9 @@ class SessionStore(
         }
     }
 
+    /** Whether a session is saved, without decoding it: cheap enough for the main thread at launch. */
+    fun saved(): Boolean = FILE in files.names()
+
     fun save(session: Session) = files.replace(FILE, format.encodeToString(Session.serializer(), session))
 
     fun clear() = files.delete(FILE)

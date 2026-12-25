@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -28,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.theprismsystem.muninn.R
 import io.github.theprismsystem.muninn.app.CapsCopy
-import io.github.theprismsystem.muninn.app.DriverGroup
 import io.github.theprismsystem.muninn.app.READ_NOTE
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
@@ -45,7 +45,6 @@ import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.Renderer
-import io.github.theprismsystem.muninn.session.RequestedApp
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.UNREAD_STOCK
@@ -72,35 +71,6 @@ import kotlinx.coroutines.flow.drop
 private val RENDERERS = listOf("Vulkan", "OpenGL")
 private val PRESET_TARGETS = listOf(30.0, 60.0)
 
-/** What the setup's left column shows in place of the form. Back steps out of each one. */
-internal sealed interface Picker {
-    /** Where Back goes: the picker that opened this one, or null for the form. */
-    fun back(): Picker? =
-        when (this) {
-            is Releases -> Sources
-            is AppConsole -> Apps
-            Apps -> Player
-            Player, Game, Sources -> null
-        }
-
-    data object Player : Picker
-
-    /** The installed apps the catalog lacks. */
-    data object Apps : Picker
-
-    data class AppConsole(
-        val app: RequestedApp,
-    ) : Picker
-
-    data object Game : Picker
-
-    data object Sources : Picker
-
-    data class Releases(
-        val group: DriverGroup,
-    ) : Picker
-}
-
 /** The rows that open a picker, so focus goes back to the one that opened it. */
 internal class SetupFocus {
     val player = FocusRequester()
@@ -122,8 +92,8 @@ fun SetupScreen(
     catalog: Catalog,
     act: (SessionAction) -> Unit,
 ) {
-    var picker by remember { mutableStateOf<Picker?>(null) }
-    var opener by remember { mutableStateOf<Picker>(Picker.Player) }
+    var picker by rememberSaveable(stateSaver = OpenPicker) { mutableStateOf(null) }
+    var opener by rememberSaveable(stateSaver = Opener) { mutableStateOf(Picker.Player) }
     val focus = remember { SetupFocus() }
     val edit: EditSetup = { change -> act(SessionAction.Edit(change)) }
     Column {

@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.data.FetchResult
 import io.github.theprismsystem.muninn.data.Fetcher
 import io.github.theprismsystem.muninn.data.LiveSource
@@ -49,11 +50,18 @@ internal abstract class SessionHarness {
     protected var publishedCatalog: (String) -> String = { it }
     protected var signer: Signer = SoftwareSigner()
     protected var net: CoroutineDispatcher = dispatcher
+
+    /** Answers like the site: an ETag per file's text, and 304 when the app sends the current one. */
     protected val fetcher =
-        Fetcher { url, _ ->
+        Fetcher { url, etag ->
             val name = url.substringAfterLast('/')
             val text = fixture("sample/$name").let { if (name == "catalog.json") publishedCatalog(it) else it }
-            if (online) FetchResult.Fetched(text, null) else FetchResult.Failed("offline")
+            val current = "\"${text.hashCode()}\""
+            when {
+                !online -> FetchResult.Failed("offline")
+                etag == current -> FetchResult.NotModified
+                else -> FetchResult.Fetched(text, current)
+            }
         }
     protected val runs = FakeRunControl()
     protected var thor = DeviceSettings()
@@ -88,8 +96,12 @@ internal abstract class SessionHarness {
 
     protected fun store() = SessionStore(dir("session"))
 
-    protected fun model(): SessionViewModel {
-        val live = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
+    protected fun live() = LiveSource(fetcher, dir("results"), "https://data.test/data/", clock, dispatcher)
+
+    protected fun model(
+        live: LiveSource = live(),
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): SessionViewModel {
         val outbox = Outbox(dir("submit"), api, signer, Identity(dir("submit")), facts::androidId, clock)
         val env =
             SessionEnv(
@@ -101,6 +113,7 @@ internal abstract class SessionHarness {
                 settings = reader,
                 library = { emptyList() },
                 installed = { installedApps },
+                saved = saved,
             )
         return SessionViewModel(live, facts, store(), outbox, env, runs).also { settle() }
     }

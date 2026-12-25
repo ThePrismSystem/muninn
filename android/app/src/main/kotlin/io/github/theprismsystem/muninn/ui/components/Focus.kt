@@ -44,10 +44,15 @@ class Focusable(
     val press = ConfirmPress()
 }
 
+/**
+ * One control's focus and press state, kept across recompositions. Each control recomposes on
+ * every frame of its focus fade, so a fresh press here would forget an A that went down during it.
+ */
 @Composable
 fun rememberFocusable(): Focusable {
     val interaction = remember { MutableInteractionSource() }
-    return Focusable(interaction, interaction.collectIsFocusedAsState())
+    val focused = interaction.collectIsFocusedAsState()
+    return remember(interaction, focused) { Focusable(interaction, focused) }
 }
 
 /** The keys that press a focused control: A, the D-pad center and Enter. */

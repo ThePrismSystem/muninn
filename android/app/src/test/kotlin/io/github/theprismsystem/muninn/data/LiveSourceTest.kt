@@ -20,8 +20,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** How long the first fetch waits for a second refresh to show up beside it. */
 private const val OVERLAP_WINDOW_MS = 300L
@@ -59,6 +62,18 @@ class LiveSourceTest {
         }
 
     @Test
+    fun sharesWhatARefreshFetchedAndWhatTheCacheHeld() =
+        runTest {
+            val shared = source()
+            assertNull(shared.current())
+            val updated = assertIs<RefreshResult.Updated>(shared.refresh())
+            assertEquals(updated.data, shared.data.value)
+            val reopened = source(at = later)
+            assertEquals(updated.data, reopened.current())
+            assertEquals(updated.data, assertIs<RefreshResult.Unchanged>(reopened.refresh()).data)
+        }
+
+    @Test
     fun showsNewResultsWhenTheCacheCantBeWritten() =
         runTest {
             val locked = folder.newFolder("locked").apply { setWritable(false) }
@@ -74,7 +89,7 @@ class LiveSourceTest {
             source().refresh()
             folder.root.setWritable(false)
             try {
-                assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+                assertIs<RefreshResult.Unchanged>(source(at = later).refresh())
                 assertEquals(first, source().lastChecked())
                 assertEquals(
                     9,
@@ -125,6 +140,18 @@ class LiveSourceTest {
         }
 
     @Test
+    fun readsTheCacheOnceForEveryCaller() =
+        runTest {
+            source().refresh()
+            val reopened = source(at = later)
+            val (read, waited) = listOf(async { reopened.current() }, async { reopened.current() }).awaitAll()
+            assertNotNull(read)
+            assertEquals(read, waited)
+            folder.root.listFiles()?.forEach { it.delete() }
+            assertEquals(read, reopened.current())
+        }
+
+    @Test
     fun hasNoCacheBeforeTheFirstRefresh() =
         runTest {
             assertNull(source().cached())
@@ -135,7 +162,7 @@ class LiveSourceTest {
     fun reportsUnchangedOnNotModified() =
         runTest {
             source().refresh()
-            assertEquals(RefreshResult.Unchanged, source(at = later).refresh())
+            assertIs<RefreshResult.Unchanged>(source(at = later).refresh())
             assertEquals(later, source().lastChecked())
         }
 
@@ -151,6 +178,29 @@ class LiveSourceTest {
             val updated = assertIs<RefreshResult.Updated>(source(at = later).refresh())
             assertEquals("2026-12-12T03:00:00.000Z", updated.data.dataset.generatedAt)
             assertEquals(4, updated.data.catalog.consoles.size)
+        }
+
+    @Test
+    fun forgetsAnEtagTheServerStopsSending() =
+        runTest {
+            source().refresh()
+            server.routes["/data/catalog.json"] = Served(TestServer.OK, fixture("sample/catalog.json"), null)
+            assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertFalse(File(folder.root, "catalog.json.etag").exists())
+            assertTrue(File(folder.root, "dataset.json.etag").exists())
+        }
+
+    @Test
+    fun keepsTheCachedPairWhenOnlyOneFileCanBeWritten() =
+        runTest {
+            val cached = assertIs<RefreshResult.Updated>(source().refresh()).data
+            val dataset = fixture("sample/dataset.json").replace("2026-12-11T03:00:00.000Z", "2026-12-12T03:00:00.000Z")
+            server.routes["/data/dataset.json"] = Served(TestServer.OK, dataset, "\"dataset-v2\"")
+            server.routes["/data/catalog.json"] =
+                Served(TestServer.OK, fixture("sample/catalog.json"), "\"catalog-v2\"")
+            File(folder.root, "catalog.json.tmp").mkdir()
+            assertIs<RefreshResult.Updated>(source(at = later).refresh())
+            assertEquals(cached, source().cached())
         }
 
     @Test

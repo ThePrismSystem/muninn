@@ -1,14 +1,15 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.LiveSource
 import io.github.theprismsystem.muninn.data.RefreshResult
-import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.device.DeviceFacts
 import io.github.theprismsystem.muninn.device.driverApps
+import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.Step
@@ -26,11 +27,15 @@ import io.github.theprismsystem.muninn.submit.Outbox
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 
 /** The version of the setup's player on this Thor, or of its app when the catalog lacks it. */
 private fun DeviceFacts.installedFor(
@@ -42,6 +47,28 @@ private fun DeviceFacts.installedFor(
         ?.players
         ?.find { it.id == setup.player }
         ?.let { installedVersion(it.packages) }
+
+private const val SETUP_KEY = "setup"
+
+/** The part of Record's state that survives the process: the setup screen and what it holds. */
+@Serializable
+private data class SavedSetup(
+    val setup: Setup,
+    val open: Boolean,
+    val entry: Entry,
+)
+
+private fun SessionState.restoredFrom(saved: SavedStateHandle): SessionState {
+    val setup = saved.get<String>(SETUP_KEY)?.let(::savedSetup) ?: return this
+    return copy(setup = setup.setup, setupOpen = setup.open, setupEntry = setup.entry)
+}
+
+private fun savedSetup(text: String): SavedSetup? =
+    try {
+        SAVED_JSON.decodeFromString(SavedSetup.serializer(), text)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 
 /**
  * Runs typed and recorded sessions and the outbox. It builds against the live catalog, never the sample,
@@ -56,7 +83,7 @@ class SessionViewModel(
     private val env: SessionEnv,
     runs: RunControl,
 ) : ViewModel() {
-    private val mutable = MutableStateFlow(SessionState(loading = true))
+    private val mutable = MutableStateFlow(SessionState(loading = true).restoredFrom(env.saved))
     val state: StateFlow<SessionState> = mutable.asStateFlow()
     private val lock = Mutex()
     private val sendLock = Mutex()
@@ -65,6 +92,24 @@ class SessionViewModel(
     private val shelf = GameShelf(env.library, env.io, viewModelScope, mutable)
 
     init {
+        // Record takes whatever catalog the shared source holds, whichever screen fetched it.
+        viewModelScope.launch {
+            live.data.filterNotNull().collect { data ->
+                val model =
+                    withContext(env.io) {
+                        detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
+                    }
+                mutable.update {
+                    it.copy(data = data, model = model ?: it.model, loading = false, catalogFailure = null).checked()
+                }
+            }
+        }
+        // The setup in progress outlives the process, which Android may end while the owner checks the player.
+        viewModelScope.launch {
+            state.map { SavedSetup(it.setup, it.setupOpen, it.setupEntry) }.distinctUntilChanged().collect {
+                env.saved[SETUP_KEY] = SAVED_JSON.encodeToString(SavedSetup.serializer(), it)
+            }
+        }
         launch {
             val session = withContext(env.io) { store.load() }
             mutable.update { it.copy(session = session) }
@@ -137,27 +182,17 @@ class SessionViewModel(
     }
 
     /**
-     * Shows the cached catalog at once, then always checks for a newer one: the results screens
-     * skip that check while they show the sample, and Record must not fall behind the published
-     * catalog. A failed check matters only when there is no catalog at all.
+     * Reads the cached catalog, then always checks for a newer one: the results screens skip
+     * that check while they show the sample, and Record must not fall behind the published
+     * catalog. What either brings arrives through [LiveSource.data]. A failed check matters only
+     * when there is no catalog at all.
      */
     private suspend fun loadCatalog() {
-        suspend fun use(data: ResultsData) {
-            val model =
-                withContext(env.io) {
-                    detectModel(facts.socModel(), facts.totalMemBytes(), data.catalog.thorModels)
-                }
-            mutable.update { it.copy(data = data, model = model ?: it.model, loading = false).checked() }
-        }
         mutable.update { it.copy(loading = true, catalogFailure = null) }
-        withContext(env.io) { live.cached() }?.let { use(it) }
-        when (val result = live.refresh()) {
-            is RefreshResult.Updated -> use(result.data)
-            RefreshResult.Unchanged -> mutable.update { it.copy(loading = false) }
-            is RefreshResult.Failed ->
-                mutable.update {
-                    it.copy(loading = false, catalogFailure = result.failure.takeIf { _ -> it.data == null }).checked()
-                }
+        live.current()
+        val failure = (live.refresh() as? RefreshResult.Failed)?.failure
+        mutable.update {
+            it.copy(loading = false, catalogFailure = failure.takeIf { live.data.value == null }).checked()
         }
     }
 

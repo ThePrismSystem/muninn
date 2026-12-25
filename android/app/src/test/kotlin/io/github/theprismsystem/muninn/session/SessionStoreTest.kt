@@ -7,6 +7,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SessionStoreTest {
     @get:Rule
@@ -90,6 +91,16 @@ class SessionStoreTest {
         val recorded = session.copy(runs = listOf(run), entry = Entry.RECORDED, incompleteRuns = setOf(0))
         SessionStore(folder.root).save(recorded)
         assertEquals(recorded, SessionStore(folder.root).load())
+    }
+
+    @Test
+    fun saysWhetherASessionIsSavedWithoutReadingIt() {
+        val store = SessionStore(folder.root)
+        assertFalse(store.saved())
+        store.save(session)
+        assertTrue(store.saved())
+        store.clear()
+        assertFalse(store.saved())
     }
 
     @Test

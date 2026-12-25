@@ -169,6 +169,15 @@ class DataFormatTest {
     }
 
     @Test
+    fun refusesAResultWithAFieldMissingOrOfTheWrongType() {
+        val sample = fixture("sample/dataset.json")
+        val missing = sample.replaceFirst("\"recommendation\":", "\"renamedRecommendation\":")
+        assertFailsWith<BadDataException> { DataFormat.parseDataset(missing) }
+        val wrongType = sample.replaceFirst("\"drivers\": [", "\"drivers\": \"none\", \"oldDrivers\": [")
+        assertFailsWith<BadDataException> { DataFormat.parseDataset(wrongType) }
+    }
+
+    @Test
     fun readsAPlayerOfANewKindWithoutItsKind() {
         val catalog = fixture("sample/catalog.json").replaceFirst("\"kind\": \"native-port\"", "\"kind\": \"recomp\"")
         val players = DataFormat.parseCatalog(catalog).players

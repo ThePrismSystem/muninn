@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.app
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.Failure
@@ -40,6 +41,8 @@ data class SessionEnv(
     val library: GameLibrary,
     /** Lists the installed apps, for one the catalog lacks. */
     val installed: InstalledApps,
+    /** What Record keeps if Android ends the process. */
+    val saved: SavedStateHandle,
 )
 
 /** The Record screens' state: the live catalog, the Thor, the setup, the session and the outbox. */

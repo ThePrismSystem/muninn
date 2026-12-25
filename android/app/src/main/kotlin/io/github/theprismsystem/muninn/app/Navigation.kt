@@ -39,12 +39,12 @@ internal fun AppState.showing(
                 ?: stillCompares(screen, ready.data)
         }
     return when {
-        // The data or device screen on top stays where it is.
+        // The screens on top that don't read results stay where they are.
         !resolves -> {
-            val settings = listOfNotNull(top.takeIf { it == Screen.Data || it == Screen.Device })
-            next.copy(stack = CONSOLES + settings, picking = null, focusedDriver = null)
+            val kept = stack.takeLastWhile { !it.readsResults }
+            next.copy(stack = CONSOLES + kept, picking = null, focusedDriver = null)
         }
-        focusedDriver == null -> next.focused(zone)
+        focusedDriver !in next.topDrivers(zone) -> next.focused(zone)
         else -> next
     }
 }
