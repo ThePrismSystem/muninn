@@ -66,7 +66,7 @@
     <string name="start_typed">Start a typed session</string>
     <string name="your_sessions">Your sessions</string>
     <string name="no_sessions">Sessions you send show up here with their status.</string>
-    <string name="not_saved">The Thor\'s storage is full, so Muninn can\'t save this session. Free some space before you leave Muninn. It saves again at your next step.</string>
+    <string name="not_saved">The Thor\'s storage is full, so Muninn can\'t save this session. Free some space before you leave Muninn. It tries again at your next step.</string>
     <string name="session_set_aside">Muninn couldn\'t read the session you had in progress, so it set it aside. Start a new one when you\'re ready.</string>
     <string name="send_now">Send now</string>
     <string name="send_again">Send again</string>

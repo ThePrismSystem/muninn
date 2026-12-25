@@ -45,11 +45,11 @@ class StatusTextTest {
         )
         assertEquals("Hidden by the maintainer.", statusText(SentState.Received("hidden")))
         assertEquals(
-            "Sent. Update Muninn to see where it stands.",
+            "Sent. Update Muninn to see its status.",
             statusText(SentState.Received("a status from a newer API")),
         )
         assertEquals(
-            "The server lost it. Send it again, under a new id.",
+            "The server lost it. Sending it again gives it a new id.",
             statusText(SentState.Lost),
         )
         val issues = listOf(Issue("runs.0.averageFps", "is above the panel's 120 Hz"), Issue("game", "isn't known"))

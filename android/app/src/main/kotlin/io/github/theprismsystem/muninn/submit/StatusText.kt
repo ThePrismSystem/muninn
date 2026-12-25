@@ -27,7 +27,7 @@ private fun receivedText(
         SessionStatus.HELD -> held
         SessionStatus.HIDDEN -> "Hidden by the maintainer."
         SessionStatus.REFUSED -> "Refused: " + state.issues.joinToString("; ") { "${it.path} ${it.message}" }
-        SessionStatus.UNKNOWN -> "Sent. Update Muninn to see where it stands."
+        SessionStatus.UNKNOWN -> "Sent. Update Muninn to see its status."
     }
 
 /** A sentence for where a session stands, as the Record screen lists it; [held] is the one for a held session. */
@@ -39,7 +39,7 @@ fun statusText(
         is SentState.Waiting -> waitingText(state.reason)
         is SentState.Received -> receivedText(state, held)
         is SentState.Failed -> "Couldn't be sent (${state.code})."
-        SentState.Lost -> "The server lost it. Send it again, under a new id."
+        SentState.Lost -> "The server lost it. Sending it again gives it a new id."
     }
 
 /** Whether a session's status can still change. */
