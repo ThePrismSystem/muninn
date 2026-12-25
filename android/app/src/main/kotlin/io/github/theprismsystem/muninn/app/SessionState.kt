@@ -66,6 +66,8 @@ data class SessionState(
     val notSaved: Boolean = false,
     /** Muninn couldn't read the session in progress at launch and moved it aside. */
     val sessionSetAside: Boolean = false,
+    /** The owner chose to run with settings Muninn can't read now; it lasts until this run is saved. */
+    val unreadAllowed: Boolean = false,
     val sending: Boolean = false,
     /** Discard was pressed once on a session; the next press throws it away. */
     val confirmingDiscard: Boolean = false,
@@ -151,6 +153,9 @@ sealed interface SessionAction {
     data class ResendSent(
         val id: String,
     ) : SessionAction
+
+    /** Lets the run under way start though a setting read at Start can't be read now. */
+    data object RunAnyway : SessionAction
 
     /** Opens the player again for the recorded run under way, arming it if it isn't. */
     data object OpenPlayer : SessionAction

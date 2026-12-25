@@ -70,9 +70,28 @@ fun capsCopy(reading: Reading?): CapsCopy {
     return CapsCopy(value, listOfNotNull(about, clusterTuneNote(access, caps)), ask, unread = caps == null)
 }
 
+/** A setting Muninn read at Start and can't read now, against what the session runs with. */
+private fun unreadText(change: SettingChange): String {
+    val was = change.was
+    return when (change.setting) {
+        Setting.PERFORMANCE -> "Muninn can't read the performance mode now. This session runs in $was."
+        Setting.FAN -> "Muninn can't read the fan setting now. This session runs with $was."
+        Setting.FAN_SPEED -> "Muninn can't read the fan speed now. This session runs at$NBSP$was%."
+        Setting.CPU ->
+            if (was.toLongOrNull() == null && was.isNotEmpty()) {
+                "Muninn can't read ClusterTune's caps now. This session runs with $was."
+            } else {
+                "Muninn can't read ClusterTune's caps now."
+            }
+        Setting.GPU ->
+            "Muninn can't read ClusterTune's GPU cap now. This session runs at$NBSP${megahertz(was.toLongOrNull())}."
+    }
+}
+
 /** One setting that moved since Start, said as it is now against what the session runs with. */
 fun changeText(change: SettingChange): String {
-    val (was, now) = change.was to change.now
+    val was = change.was
+    val now = change.now ?: return unreadText(change)
     return when (change.setting) {
         Setting.PERFORMANCE -> "Performance mode is $now now. This session runs in $was."
         Setting.FAN -> "The fan is on $now now. This session runs with $was."

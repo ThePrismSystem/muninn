@@ -55,10 +55,11 @@ data class GpuCap(
 
 enum class Setting { PERFORMANCE, FAN, FAN_SPEED, CPU, GPU }
 
+/** A setting that moved since Start; [now] is null when Muninn can't read it any more. */
 data class SettingChange(
     val setting: Setting,
     val was: String,
-    val now: String,
+    val now: String?,
 )
 
 /** The Thor's settings from the raw values `settings get system` prints. */
@@ -88,11 +89,18 @@ fun ClockCaps.underclocked(): Boolean? {
     return if (known.isEmpty()) null else known.any { (max, stock) -> max < stock }
 }
 
+/** A change for a setting read at Start that differs now or can't be read now. */
 private fun <T> change(
     setting: Setting,
     was: T?,
     now: T?,
-): SettingChange? = if (was != null && now != null && was != now) SettingChange(setting, "$was", "$now") else null
+): SettingChange? =
+    when {
+        was == null -> null
+        now == null -> SettingChange(setting, "$was", null)
+        was != now -> SettingChange(setting, "$was", "$now")
+        else -> null
+    }
 
 /** One change at most for the CPU: the tuning profile, else the first cluster whose cap moved. */
 private fun cpuChange(
@@ -105,8 +113,9 @@ private fun cpuChange(
         }
 
 /**
- * What differs between two readings, comparing only what both read. Caps count only when a
- * tuning app gave both, since Android's files move with heat.
+ * What differs from [was], the reading at Start: each setting it read that moved or can't be
+ * read now. Caps count only when a tuning app gave them at Start, since Android's files move
+ * with heat, and caps no tuning app gives now can't be read.
  */
 fun settingChanges(
     was: DeviceSettings,
@@ -115,14 +124,20 @@ fun settingChanges(
     val wasCaps = was.clocks?.takeIf { it.tuner != null }
     val nowCaps = now.clocks?.takeIf { it.tuner != null }
     val caps =
-        if (wasCaps != null && nowCaps != null) {
-            listOf(cpuChange(wasCaps, nowCaps), change(Setting.GPU, wasCaps.gpu?.maxHz, nowCaps.gpu?.maxHz))
-        } else {
-            emptyList()
+        when {
+            wasCaps == null -> emptyList()
+            nowCaps == null -> listOf(SettingChange(Setting.CPU, wasCaps.tuner?.profile.orEmpty(), null))
+            else -> listOf(cpuChange(wasCaps, nowCaps), change(Setting.GPU, wasCaps.gpu?.maxHz, nowCaps.gpu?.maxHz))
+        }
+    // A fan that moved off the setting read at Start has no speed to compare; its own change says so.
+    val speed =
+        change(Setting.FAN_SPEED, was.fanSpeedPercent, now.fanSpeedPercent).takeIf {
+            was.fanSetting ==
+                now.fanSetting
         }
     return listOfNotNull(
         change(Setting.PERFORMANCE, was.performanceMode, now.performanceMode),
         change(Setting.FAN, was.fanSetting, now.fanSetting),
-        change(Setting.FAN_SPEED, was.fanSpeedPercent, now.fanSpeedPercent),
+        speed,
     ) + caps.filterNotNull()
 }

@@ -237,7 +237,7 @@ class SessionViewModel(
                     batteryPercent = battery,
                     installedVersion = installed,
                     thor = reading,
-                    changes = thor.changes(it.session, reading),
+                    changes = thor.changes(it.session, reading, it.unreadAllowed),
                 ).checked()
         }
     }
@@ -265,18 +265,31 @@ class SessionViewModel(
 
     private suspend fun flow(action: SessionAction) {
         val session = state.value.session ?: return
-        // Each run starts only with the Thor set as it was at Start.
-        if (action in RUN_STARTS) {
+        // Each run starts only with the Thor set as it was at Start. Run anyway reads it again,
+        // letting settings Muninn can't read now pass until this run is saved.
+        val runAnyway = action == SessionAction.RunAnyway
+        if (action in RUN_STARTS || runAnyway) {
+            val allowUnread = state.value.unreadAllowed || runAnyway
             val reading = thor.read()
-            val changes = thor.changes(session, reading)
-            mutable.update { it.copy(thor = reading, changes = changes) }
-            if (changes.isNotEmpty()) return
+            val changes = thor.changes(session, reading, allowUnread)
+            mutable.update { it.copy(thor = reading, changes = changes, unreadAllowed = allowUnread) }
+            if (changes.isNotEmpty() || runAnyway) return
         }
         val temp = withContext(env.io) { facts.batteryTempC() }
         val next = action.toFlow(temp)?.let(session::after) ?: session
         val issues = (action as? SessionAction.Save)?.let { numbersIssues(it.average, it.low, it.glitches) }.orEmpty()
         if (next != session) mutable.written(env.io) { store.save(next) }
-        mutable.update { it.copy(session = next, numbersIssues = issues, tempC = temp, confirmingDiscard = false) }
+        // Run anyway lasts until the run under way is saved; the next run checks again.
+        val saved = next.runs.size != session.runs.size
+        mutable.update {
+            it.copy(
+                session = next,
+                numbersIssues = issues,
+                tempC = temp,
+                confirmingDiscard = false,
+                unreadAllowed = it.unreadAllowed && !saved,
+            )
+        }
         recorded.synced(session, next, action, state.value.catalog)
     }
 

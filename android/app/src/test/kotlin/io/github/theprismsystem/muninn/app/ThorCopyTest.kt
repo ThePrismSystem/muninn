@@ -159,6 +159,34 @@ class ThorCopyTest {
     }
 
     @Test
+    fun saysWhichSettingItCantReadNow() {
+        assertEquals(
+            "Muninn can't read the performance mode now. This session runs in High performance.",
+            changeText(SettingChange(Setting.PERFORMANCE, "High performance", null)),
+        )
+        assertEquals(
+            "Muninn can't read the fan setting now. This session runs with Smart.",
+            changeText(SettingChange(Setting.FAN, "Smart", null)),
+        )
+        assertEquals(
+            "Muninn can't read the fan speed now. This session runs at\u00A055%.",
+            changeText(SettingChange(Setting.FAN_SPEED, "55", null)),
+        )
+        assertEquals(
+            "Muninn can't read ClusterTune's caps now. This session runs with Medium Underclock.",
+            changeText(SettingChange(Setting.CPU, "Medium Underclock", null)),
+        )
+        assertEquals(
+            "Muninn can't read ClusterTune's caps now.",
+            changeText(SettingChange(Setting.CPU, "2592000", null)),
+        )
+        assertEquals(
+            "Muninn can't read ClusterTune's GPU cap now. This session runs at\u00A0680\u00A0MHz.",
+            changeText(SettingChange(Setting.GPU, "680000000", null)),
+        )
+    }
+
+    @Test
     fun listsWhatWasReadForDebugInfo() {
         val raw =
             listOf(

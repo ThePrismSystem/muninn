@@ -92,13 +92,16 @@ class DeviceSettingsReader(
         raw += RawValue(TUNING, tuning?.code, Source.CLUSTERTUNE)
         val access =
             when {
-                tuning == null -> ClusterTuneAccess.NOT_INSTALLED
+                // No answer: a ClusterTune without the API, or a call that failed this once.
+                tuning == null ->
+                    if (grant.clusterTuneAllowed) ClusterTuneAccess.ALLOWED else ClusterTuneAccess.NOT_INSTALLED
                 tuning.code == ACCESS_PENDING -> ClusterTuneAccess.PENDING
                 tuning.code == ACCESS_DENIED -> ClusterTuneAccess.DENIED
                 // ClusterTune answered; another error only means it couldn't read its tuning.
                 else -> ClusterTuneAccess.ALLOWED
             }
-        grant.clusterTuneAllowed = access == ClusterTuneAccess.ALLOWED
+        // Only ClusterTune's own answer changes the grant.
+        if (tuning != null) grant.clusterTuneAllowed = access == ClusterTuneAccess.ALLOWED
         // Muninn asks for device.get only after tuning.get answered ok.
         val caps = if (device?.ok == true) clusterTuneCaps(tuning?.data.orEmpty(), device.data.orEmpty()) else null
         return access to caps

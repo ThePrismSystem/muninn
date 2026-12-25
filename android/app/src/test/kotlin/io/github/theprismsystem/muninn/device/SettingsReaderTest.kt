@@ -201,9 +201,24 @@ class SettingsReaderTest {
             val reader =
                 DeviceSettingsReader(facts, { system[it] }, shell, ThrowingClusterTune(), grant, Dispatchers.Unconfined)
             val reading = reader.read(askClusterTune = false)
-            assertEquals(ClusterTuneAccess.NOT_INSTALLED, reading.clusterTune)
+            // A call that fails isn't ClusterTune's answer, so the grant stands.
+            assertEquals(ClusterTuneAccess.ALLOWED, reading.clusterTune)
+            assertTrue(grant.clusterTuneAllowed)
             assertNull(reading.settings.clocks?.tuner)
             assertNotNull(reading.settings.clocks)
+        }
+
+    @Test
+    fun takesBackTheGrantOnlyWhenClusterTuneSaysSo() =
+        runTest {
+            withClusterTune()
+            grant.clusterTuneAllowed = true
+            clusterTune.replies = emptyMap()
+            assertEquals(ClusterTuneAccess.ALLOWED, reader().read(askClusterTune = false).clusterTune)
+            assertTrue(grant.clusterTuneAllowed)
+            clusterTune.replies = refused("access_pending")
+            assertEquals(ClusterTuneAccess.PENDING, reader().read(askClusterTune = false).clusterTune)
+            assertFalse(grant.clusterTuneAllowed)
         }
 
     @Test
