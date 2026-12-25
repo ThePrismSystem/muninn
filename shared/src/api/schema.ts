@@ -14,6 +14,9 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** A P-256 public key in SubjectPublicKeyInfo form is 124 base64 characters. */
 const PUBLIC_KEY_MAX = 200;
 
+/** The largest registration body the Worker reads: its three fields at their longest, with
+ *  room to spare, are about 300 bytes. */
+export const MAX_REGISTRATION_BYTES = 1_024;
 /** The most a session may unpack to, and the largest JSON body the Worker reads. Twelve
  *  runs at 120 FPS are about 1 MB. */
 export const MAX_BODY_BYTES = 1_500_000;

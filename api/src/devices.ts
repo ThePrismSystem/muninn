@@ -1,4 +1,4 @@
-import { registrationSchema } from "@muninn/shared";
+import { MAX_REGISTRATION_BYTES, registrationSchema } from "@muninn/shared";
 
 import { deviceKeyFor, ipHash, pseudonymFor, verifySignature } from "./crypto.js";
 import {
@@ -70,7 +70,7 @@ async function countRegistration(request: Request, env: Env, now: Date): Promise
 
 /** POST /v1/devices: registers a device, or takes a new key for a known one. */
 export const registerDevice: Handler = async (request, env, context) => {
-  const body = await readBody(request);
+  const body = await readBody(request, MAX_REGISTRATION_BYTES);
   if (body instanceof Response) {
     return body;
   }

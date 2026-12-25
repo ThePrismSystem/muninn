@@ -1,4 +1,4 @@
-import { MAX_BODY_BYTES, apiErrorSchema, registeredSchema } from "@muninn/shared";
+import { MAX_REGISTRATION_BYTES, apiErrorSchema, registeredSchema } from "@muninn/shared";
 import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 
@@ -132,7 +132,7 @@ describe("POST /v1/devices", () => {
   test("refuses a body over the size limit", async () => {
     const keys = await newKeyPair();
     const response = await app.fetch(
-      await signedPost("/v1/devices", "x".repeat(MAX_BODY_BYTES + 1), keys),
+      await signedPost("/v1/devices", "x".repeat(MAX_REGISTRATION_BYTES + 1), keys),
       env,
     );
     expect(response.status).toBe(413);

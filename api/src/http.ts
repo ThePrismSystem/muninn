@@ -1,7 +1,6 @@
-import { MAX_BODY_BYTES, type ApiErrorCode, type Issue } from "@muninn/shared";
-
 import { sameToken } from "./crypto.js";
 
+import type { ApiErrorCode, Issue } from "@muninn/shared";
 import type { z } from "zod";
 
 export const STATUS = {
@@ -92,10 +91,7 @@ export async function readBytes(request: Request, limit: number): Promise<ArrayB
 }
 
 /** The raw body as UTF-8 text, or a 413 when it's over limit. */
-export async function readBody(
-  request: Request,
-  limit: number = MAX_BODY_BYTES,
-): Promise<Body | Response> {
+export async function readBody(request: Request, limit: number): Promise<Body | Response> {
   const bytes = await readBytes(request, limit);
   if (bytes instanceof Response) {
     return bytes;
