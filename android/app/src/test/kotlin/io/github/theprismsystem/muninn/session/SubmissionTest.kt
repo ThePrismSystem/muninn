@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The device key and signing time the shared fixtures are stamped with. */
 internal const val FIXTURE_KEY = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
@@ -157,8 +158,20 @@ class SubmissionTest {
     }
 
     @Test
+    fun keepsEveryFieldOfATypedSessionInARecordedOne() {
+        val base = sessionOf(fixtureSubmission(), emptyList(), Entry.TYPED)
+        val caps = ClockCaps(tuner = null, cpu = listOf(CpuCap(0, null, 2_016_000)), gpu = null)
+        val read = DeviceSettings("High performance", "Custom", 55, caps)
+        val info = base.info.copy(player = OTHER_PLAYER, app = VITA_NEXT, fanSetting = "Custom", read = read)
+        val typed = stampedLikeTheFixtures(base.copy(info = info).toSubmission()).jsonObject
+        val recorded = stampedLikeTheFixtures(base.copy(info = info, entry = Entry.RECORDED).toSubmission()).jsonObject
+        assertTrue(listOf("fanSpeedPercent", "clocks", "app").all { it in recorded })
+        assertEquals(typed - "entry", recorded - "entry")
+    }
+
+    @Test
     fun leavesThemOutWhenUnread() {
-        val sent = recordedFixtureSubmission()
+        val sent = fixtureSubmission()
         val encoded = stampedLikeTheFixtures(sessionOf(sent, sent.runs, Entry.TYPED).toSubmission())
         assertFalse("fanSpeedPercent" in encoded.jsonObject)
         assertFalse("clocks" in encoded.jsonObject)

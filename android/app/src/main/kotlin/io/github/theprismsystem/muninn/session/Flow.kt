@@ -99,7 +99,14 @@ data class Session(
      * only have crashed, so their answer can't change; a whole capture saved as crashed can.
      */
     val incompleteRuns: Set<Int> = emptySet(),
-)
+) {
+    init {
+        // A run of the other kind would be dropped from the submission, so none can be added.
+        require(runs.all { if (entry == Entry.TYPED) it is TypedRun else it is RecordedRun }) {
+            "A ${entry.name.lowercase()} session holds only ${entry.name.lowercase()} runs"
+        }
+    }
+}
 
 sealed interface FlowAction {
     /** "Ready when it's cool": starts the run once the device is cool enough. */
