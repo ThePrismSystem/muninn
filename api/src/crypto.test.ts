@@ -38,7 +38,7 @@ describe("hashes", () => {
 
 /** Signatures the JDK made, as Muninn signs on the phone, with r and s in each DER length. */
 describe("a signature the JDK made", () => {
-  const signed = Uint8Array.from(atob(jdk.body), (char) => char.charCodeAt(0));
+  const signed = new TextEncoder().encode(jdk.body);
 
   test.each(jdk.signatures)("verifies with $shape integers", async ({ signature }) => {
     expect(await verifySignature(jdk.publicKey, signature, signed.slice().buffer)).toBe(true);

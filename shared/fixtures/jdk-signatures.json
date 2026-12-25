@@ -1,6 +1,6 @@
 {
   "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtzbjz0W25j59SC6XjvgJhRLCOnFmmQe8d5hmHzTFYFuHsT3fpU3h9iAjynEP3drn7MvB0ZwOYUQe1qS0Moxd4Q==",
-  "body": "eyJhbmRyb2lkSWQiOiIzYTVmMDBjMmIxZTRkNjk3Iiwic2lnbmVkQXQiOiIyMDI2LTEyLTExVDIwOjE1OjMwWiJ9",
+  "body": "{\"androidId\":\"3a5f00c2b1e4d697\",\"signedAt\":\"2026-12-11T20:15:30Z\"}",
   "signatures": [
     {
       "shape": "32-32",

@@ -25,7 +25,11 @@ class JdkSignaturesTest {
     @Test
     fun verifiesAsTheAppSigns() {
         val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(field("publicKey")))
-        val body = field("body")
+        val body =
+            vectors
+                .getValue("body")
+                .jsonPrimitive.content
+                .toByteArray()
         val signatures = vectors.getValue("signatures").jsonArray.map { it.jsonObject }
         assertEquals(listOf("32-32", "33-33", "33-32", "32-33", "short"), signatures.map { it.string("shape") })
         signatures.forEach { case ->
