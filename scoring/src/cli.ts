@@ -10,11 +10,12 @@ import {
   runExportSchema,
   scoringConfigSchema,
   type HeldSession,
+  type WorkerFailures,
 } from "@muninn/shared";
 import { loadCatalog } from "@muninn/shared/node";
 import { z } from "zod";
 
-import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
+import { exportRuns, heldSessions, moderate, workerFailures, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
 import { igdbTitles, type IgdbCredentials } from "./igdb.js";
 import { runIntake } from "./intake.js";
@@ -203,6 +204,19 @@ function ratio(logRatio: number | null): string {
   return logRatio === null ? "none yet" : `x${Math.exp(logRatio).toFixed(2)}`;
 }
 
+const DAY_MS = 86_400_000;
+
+function failureLine({ day, kind, count }: WorkerFailures["days"][number]): string {
+  const what = kind === "error" ? "Worker errors" : "Uploads refused for the R2 budget";
+  return `${what} on ${day}: ${String(count)}.`;
+}
+
+/** Whether the Worker turned uploads away for the budget today or yesterday (UTC). */
+function refusedUploadsLately(failures: WorkerFailures, now: Date): boolean {
+  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, "YYYY-MM-DD".length);
+  return failures.days.some((entry) => entry.kind === "upload_refused" && entry.day >= yesterday);
+}
+
 function heldLine(session: HeldSession): string {
   const pairs = session.pairs
     .map(
@@ -281,11 +295,20 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     for (const failure of summary.failed) {
       deps.stdout(`${failure.id} failed: ${failure.reason}`);
     }
+    const failures = await workerFailures(intakeAccess);
+    for (const entry of failures.days) {
+      deps.stdout(failureLine(entry));
+    }
     if (summary.outOfBudget) {
       throw new Error("Stopped: the R2 read budget is used up.");
     }
     if (summary.failed.length > 0) {
       throw new Error(`${String(summary.failed.length)} session(s) failed; they stay pending.`);
+    }
+    if (refusedUploadsLately(failures, deps.now())) {
+      throw new Error(
+        "The Worker refused uploads for the R2 budget in the last day. Free space or raise R2_BUDGET_PERCENT.",
+      );
     }
     return;
   }

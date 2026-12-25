@@ -16,7 +16,8 @@ CREATE TABLE sessions (
   device_key TEXT NOT NULL REFERENCES devices (device_key),
   submitted_at TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'held', 'refused', 'hidden')),
-  -- The size of the gzip file in R2, released from the budget when the file is deleted.
+  -- The size of the gzip file in R2, released from the budget when the file is deleted;
+  -- 0 once released, so it's never released twice.
   raw_bytes INTEGER NOT NULL,
   -- JSON, set by the hourly check: the record once checked, the issues when refused, and
   -- each driver pair next to its median when held.

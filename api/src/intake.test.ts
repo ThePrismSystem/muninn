@@ -6,6 +6,7 @@ import {
   receivedSchema,
   sessionStatusSchema,
   toRecord,
+  workerFailuresSchema,
   type IntakeResult,
   type SessionRecord,
 } from "@muninn/shared";
@@ -197,6 +198,60 @@ describe("intake endpoints", () => {
     expect(await exportedIds()).not.toContain(id);
   });
 
+  test("free a refused session's bytes once, even when deleting its file failed", async () => {
+    const { id, bytes } = await uploaded();
+    const before = await storageUsed();
+    const refusal = { status: "refused", issues: [{ path: "", message: "no" }] };
+    vi.spyOn(env.SESSIONS, "delete").mockRejectedValueOnce(new Error("R2 is down"));
+    expect((await report(id, refusal)).status).toBe(500);
+    expect(await storageUsed()).toBe(before);
+    const retried = await report(id, refusal);
+    expect(receivedSchema.parse(await retried.json())).toEqual({ id, status: "refused" });
+    expect(await env.SESSIONS.get(rawKey(id))).toBeNull();
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+    expect((await report(id, refusal)).status).toBe(200);
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+  });
+
+  test("the next check frees a refused session whose file delete failed", async () => {
+    const { id, bytes } = await uploaded();
+    const before = await storageUsed();
+    vi.spyOn(env.SESSIONS, "delete").mockRejectedValueOnce(new Error("R2 is down"));
+    await report(id, { status: "refused", issues: [{ path: "", message: "no" }] });
+    expect((await call("GET", "/v1/intake/pending?after=", env.INTAKE_TOKEN)).status).toBe(200);
+    expect(await env.SESSIONS.get(rawKey(id))).toBeNull();
+    expect(await storageUsed()).toBe(before - bytes.byteLength);
+  });
+
+  test("answer 409 and keep the file when a hide lands between the read and the refusal", async () => {
+    const { id } = await uploaded();
+    const before = await storageUsed();
+    const prepare = env.DB.prepare.bind(env.DB);
+    vi.spyOn(env.DB, "prepare").mockImplementation((query) => {
+      const statement = prepare(query);
+      if (!query.startsWith("UPDATE sessions SET status = 'refused'")) {
+        return statement;
+      }
+      // The admin hides the session just before the refusal's update runs.
+      const bind = statement.bind.bind(statement);
+      vi.spyOn(statement, "bind").mockImplementation((...values) => {
+        const bound = bind(...values);
+        const run = bound.run.bind(bound);
+        vi.spyOn(bound, "run").mockImplementation(async () => {
+          await prepare("UPDATE sessions SET status = 'hidden' WHERE id = ?").bind(id).run();
+          return run();
+        });
+        return bound;
+      });
+      return statement;
+    });
+    const refused = await report(id, { status: "refused", issues: [{ path: "", message: "no" }] });
+    vi.restoreAllMocks();
+    expect(refused.status).toBe(409);
+    expect(await env.SESSIONS.get(rawKey(id))).not.toBeNull();
+    expect(await storageUsed()).toBe(before);
+  });
+
   test("refuse a record whose id or device doesn't match the session", async () => {
     const { id, record } = await uploaded();
     for (const wrong of [
@@ -286,5 +341,39 @@ describe("a held request for a player the catalog lacked", () => {
     expect(response.status).toBe(409);
     expect((await errorOf(response)).message).toBe("This session's app isn't in the catalog yet.");
     expect((await report(session.id, { status: "held", record, pairs: [] })).status).toBe(200);
+  });
+});
+
+describe("GET /v1/intake/failures", () => {
+  afterEach(async () => {
+    await env.DB.prepare("DELETE FROM failures").run();
+  });
+
+  test("needs the intake token", async () => {
+    const response = await call("GET", "/v1/intake/failures", env.EXPORT_TOKEN);
+    expect(response.status).toBe(401);
+  });
+
+  test("lists the last week's counts by day, with nothing about the requests", async () => {
+    const rows: [string, string, number][] = [
+      ["error", "2026-12-03", 9],
+      ["error", "2026-12-04", 2],
+      ["upload_refused", "2026-12-10", 1],
+      ["error", "2026-12-10", 3],
+    ];
+    for (const [kind, day, count] of rows) {
+      await env.DB.prepare("INSERT INTO failures (kind, day, count) VALUES (?, ?, ?)")
+        .bind(kind, day, count)
+        .run();
+    }
+    const response = await call("GET", "/v1/intake/failures", env.INTAKE_TOKEN);
+    expect(response.status).toBe(200);
+    expect(workerFailuresSchema.parse(await response.json())).toEqual({
+      days: [
+        { day: "2026-12-04", kind: "error", count: 2 },
+        { day: "2026-12-10", kind: "error", count: 3 },
+        { day: "2026-12-10", kind: "upload_refused", count: 1 },
+      ],
+    });
   });
 });

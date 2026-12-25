@@ -79,3 +79,17 @@ export async function releaseBytes(env: BudgetEnv, bytes: number): Promise<void>
     .bind(bytes, STORAGE)
     .run();
 }
+
+/**
+ * Gives back a stored session's bytes once: the same batch sets its row's raw_bytes to 0,
+ * so a retry, or the sweep after a failed delete, frees nothing twice.
+ */
+export async function releaseSessionBytes(env: BudgetEnv, id: string): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE r2_budget SET used = MAX(used - (SELECT raw_bytes FROM sessions WHERE id = ?2), 0)
+       WHERE kind = ?1 AND day = ''`,
+    ).bind(STORAGE, id),
+    env.DB.prepare("UPDATE sessions SET raw_bytes = 0 WHERE id = ?").bind(id),
+  ]);
+}

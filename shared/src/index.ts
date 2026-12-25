@@ -70,8 +70,11 @@ export {
 export {
   API_ERROR_CODES,
   MAX_BODY_BYTES,
+  MAX_REGISTRATION_BYTES,
+  WORKER_FAILURE_KINDS,
   MAX_UPLOAD_BYTES,
   apiErrorSchema,
+  deviceVisibilitySchema,
   exportPageSchema,
   heldPairSchema,
   heldSessionSchema,
@@ -84,16 +87,27 @@ export {
   sessionStatusSchema,
   registeredSchema,
   registrationSchema,
+  workerFailuresSchema,
 } from "./api/schema.js";
 export type {
+  ApiAnswer,
+  ApiErrorAnswer,
   ApiErrorCode,
+  DeviceVisibility,
   ExportPage,
   HeldPair,
   HeldSession,
   IntakeResult,
+  HiddenDevices,
   Issue,
+  PendingPage,
   PendingSession,
+  Received,
+  Registered,
   Registration,
+  SessionStatusAnswer,
+  WorkerFailureKind,
+  WorkerFailures,
 } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
@@ -112,3 +126,4 @@ export type {
   Recommendation,
   TopRun,
 } from "./dataset/schema.js";
+export { SESSION_ID_PATTERN, sessionId } from "./fields.js";

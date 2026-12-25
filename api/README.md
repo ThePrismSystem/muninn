@@ -5,7 +5,7 @@ them, and serves the hourly check and the nightly export. The schemas are in
 `shared/src/api/schema.ts` and `shared/src/runs/schema.ts`.
 
 Production runs at the `muninn-api` Worker and debug builds use `muninn-api-staging`.
-Each has its own D1 database, KV namespace and R2 bucket (`muninn-sessions` and
+Each has its own D1 database and R2 bucket (`muninn-sessions` and
 `muninn-sessions-staging`).
 
 ## Signing
@@ -53,6 +53,7 @@ The other endpoints take a bearer token and are called by the `score` CLI, not t
 | Endpoint                                  | Token          |
 | ----------------------------------------- | -------------- |
 | `GET /v1/intake/pending?after=<id>`       | `INTAKE_TOKEN` |
+| `GET /v1/intake/failures`                 | `INTAKE_TOKEN` |
 | `GET /v1/intake/sessions/<id>/raw`        | `INTAKE_TOKEN` |
 | `POST /v1/intake/sessions/<id>`           | `INTAKE_TOKEN` |
 | `GET /v1/export/sessions?after=<id>`      | `EXPORT_TOKEN` |
@@ -64,7 +65,9 @@ The other endpoints take a bearer token and are called by the `score` CLI, not t
 | `POST /v1/admin/devices/<pseudonym>/show` | `ADMIN_TOKEN`  |
 
 The intake list holds pending sessions at least 5 minutes old, 50 a page by id, with
-`next` as the cursor. The export holds checked sessions only (accepted, held and hidden),
+`next` as the cursor. The failures list counts, for each of the last 7 UTC days, the
+Worker's own errors and the uploads it refused for the R2 budget. D1 keeps only those
+counts, nothing about the requests. The export holds checked sessions only (accepted, held and hidden),
 200 a page, as per-run metrics without frame times. Approving a held session, or a hidden
 one that was checked, makes it accepted; one hidden before its check goes back to
 pending. A session in an app the catalog lacks can't be approved, and a hidden one goes
@@ -92,8 +95,8 @@ The hourly check refuses a session, with a list of issues, when:
   first frame after 1 second, a last frame outside 59 to 61 seconds, or an average over
   121.2 FPS (120 plus 1% for timestamp jitter)
 
-A device may send 20 sessions in 24 hours, refused ones included, and one IP address (an
-IPv6 /64) may register 3 new devices in 24 hours. Each network may also make 30 requests a
+A device may send 20 sessions in 24 hours, refused ones included, and one network (an IPv4
+address, or an IPv6 /64) may register 3 new devices in 24 hours. Each network may also make 30 requests a
 minute to the endpoints that take no token (registration, upload and status); past that
 the Worker answers 429 `rate_limited` with `Retry-After: 60`. An upload is capped at 1,000,000 bytes
 gzipped and 1,500,000 unpacked, and a session at 12 runs.
@@ -114,7 +117,9 @@ The Worker keeps R2 inside its free tier: 10 GB stored, 1 million uploads and 10
 reads a month. `R2_BUDGET_PERCENT` sets this environment's share (80 in production, 10 in
 staging). D1 counts each operation before it's made, over the last 31 days, and the bytes
 stored. When a call would go past the share, the Worker answers 503 `over_budget` and
-never calls R2. A refused session's file is deleted and its bytes freed.
+never calls R2. A refused session's file is deleted and its bytes freed. Accepted
+sessions keep their files, so the stored bytes only grow. Each upload refused for the
+budget is counted, and the hourly check fails once one has been refused in the last day.
 
 ## Errors
 
@@ -136,9 +141,28 @@ Every error is `{ error, message, issues? }`:
 | `unauthorized`       | 401    | A token endpoint without its token                      |
 | `not_found`          | 404    | No such path, session or device                         |
 | `method_not_allowed` | 405    | The path takes another method                           |
+| `internal`           | 500    | Something failed in the Worker; retry later             |
 
 ## Running it
 
 `pnpm --filter @muninn/api dev` runs the Worker locally. It needs five secrets in
 `api/.dev.vars`: `DEVICE_KEY_SECRET`, `IP_HASH_SECRET`, `EXPORT_TOKEN`, `INTAKE_TOKEN`
 and `ADMIN_TOKEN`. `scripts/check-api.sh all` runs the checks.
+
+## Deployed secrets
+
+Each deployed Worker holds the same five secrets as `.dev.vars`. Set them from `api/` with
+`pnpm exec wrangler secret put <NAME> --env staging` for `muninn-api-staging`, or without
+`--env` for production's `muninn-api`. Staging and production should never share a value.
+
+| Secret              | What it does                                             | Must match                                                                                                               |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DEVICE_KEY_SECRET` | Keys the hash that turns an Android ID into a device key | Nothing. After a change, a device that registers again gets a new key, and its old and new sessions count as two devices |
+| `IP_HASH_SECRET`    | Keys the hash a network is counted under                 | Nothing. A change starts every network's registration count again                                                        |
+| `EXPORT_TOKEN`      | The bearer token for `/v1/export/*`                      | `MUNINN_EXPORT_TOKEN` in the GitHub environment of the same name                                                         |
+| `INTAKE_TOKEN`      | The bearer token for `/v1/intake/*`                      | `MUNINN_INTAKE_TOKEN` in the GitHub environment of the same name                                                         |
+| `ADMIN_TOKEN`       | The bearer token for `/v1/admin/*`                       | No GitHub secret. The maintainer passes it to the moderation commands as `MUNINN_ADMIN_TOKEN`                            |
+
+The `staging` and `production` GitHub environments also hold the variable `MUNINN_API_URL`.
+`CLOUDFLARE_API_TOKEN` (a secret) and `CLOUDFLARE_ACCOUNT_ID` (a variable) belong to the
+repository and serve both.

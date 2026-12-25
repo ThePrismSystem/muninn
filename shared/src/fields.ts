@@ -34,3 +34,15 @@ export const deviceKey = z.string().regex(/^[0-9a-f]{64}$/, "must be 64 lowercas
 export const devicePseudonym = z
   .string()
   .regex(/^[0-9a-f]{16}$/, "must be 16 lowercase hex characters");
+
+/**
+ * A session id: a lowercase RFC 9562 UUID with its version and variant digits set, as
+ * Android's UUID.randomUUID().toString() gives it. The API's routes match this pattern, so
+ * every id they take is one every schema accepts.
+ */
+export const SESSION_ID_PATTERN =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+
+export const sessionId = z
+  .string()
+  .regex(new RegExp(`^${SESSION_ID_PATTERN}$`), "must be a lowercase UUID");

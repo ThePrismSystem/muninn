@@ -1,7 +1,6 @@
-import { MAX_BODY_BYTES, type ApiErrorCode, type Issue } from "@muninn/shared";
-
 import { sameToken } from "./crypto.js";
 
+import type { ApiAnswer, ApiErrorCode, Issue } from "@muninn/shared";
 import type { z } from "zod";
 
 export const STATUS = {
@@ -15,11 +14,13 @@ export const STATUS = {
   conflict: 409,
   tooLarge: 413,
   tooMany: 429,
+  internal: 500,
   unavailable: 503,
 } as const;
 
+/** A JSON answer, in one of the shapes the shared schemas give. */
 export function json(
-  body: unknown,
+  body: ApiAnswer,
   status: number = STATUS.ok,
   headers: Readonly<Record<string, string>> = {},
 ): Response {
@@ -36,7 +37,7 @@ export function apiError(
   issues?: readonly Issue[],
 ): Response {
   return json(
-    issues === undefined ? { error: code, message } : { error: code, message, issues },
+    issues === undefined ? { error: code, message } : { error: code, message, issues: [...issues] },
     status,
   );
 }
@@ -91,10 +92,7 @@ export async function readBytes(request: Request, limit: number): Promise<ArrayB
 }
 
 /** The raw body as UTF-8 text, or a 413 when it's over limit. */
-export async function readBody(
-  request: Request,
-  limit: number = MAX_BODY_BYTES,
-): Promise<Body | Response> {
+export async function readBody(request: Request, limit: number): Promise<Body | Response> {
   const bytes = await readBytes(request, limit);
   if (bytes instanceof Response) {
     return bytes;

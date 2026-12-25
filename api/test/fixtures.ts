@@ -142,13 +142,17 @@ export function newAndroidId(): string {
   ).join("");
 }
 
-const OCTET = 256;
-const OCTETS = 4;
+/** A fresh /64 in IPv6's documentation range, as the prefix of an address. */
+export function newBlock(): string {
+  const groups = Array.from(crypto.getRandomValues(new Uint16Array(2)), (group) =>
+    group.toString(HEX),
+  );
+  return `2001:db8:${groups.join(":")}`;
+}
 
-/** A fresh documentation-range IPv4 address. */
+/** A fresh address, alone in its /64. */
 export function newIp(): string {
-  const [a = 0, b = 0] = crypto.getRandomValues(new Uint8Array(2));
-  return ["198", "18", String(a % OCTET), String(b % OCTET)].slice(0, OCTETS).join(".");
+  return `${newBlock()}::1`;
 }
 
 export const API = "https://api.test";

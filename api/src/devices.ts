@@ -1,4 +1,4 @@
-import { registrationSchema } from "@muninn/shared";
+import { MAX_REGISTRATION_BYTES, registrationSchema } from "@muninn/shared";
 
 import { deviceKeyFor, ipHash, pseudonymFor, verifySignature } from "./crypto.js";
 import {
@@ -13,9 +13,9 @@ import {
 
 import type { Env, Handler } from "./app.js";
 
-/** New devices one IP address may register in a day. */
-const DEVICES_PER_IP = 3;
-const DAY_SECONDS = 86_400;
+/** New devices one network may register in a day. */
+const DEVICES_PER_NETWORK = 3;
+const DAY_MS = 86_400_000;
 const IPV6_GROUPS = 8;
 /** One host usually gets a whole /64, so IPv6 addresses count by their first 4 groups. */
 const IPV6_PREFIX_GROUPS = 4;
@@ -24,6 +24,7 @@ const HEX = 16;
 /** The address, or its /64 for IPv6, that registrations are counted under. */
 function addressBlock(ip: string): string {
   if (ip.includes(".")) {
+    // An IPv4 address, or one mapped into IPv6 (::ffff:198.18.0.1), counts as the IPv4 address.
     return ip.slice(ip.lastIndexOf(":") + 1);
   }
   if (!ip.includes(":")) {
@@ -49,20 +50,27 @@ export function networkHash(request: Request, secret: string): Promise<string> {
   return ipHash(addressBlock(request.headers.get("CF-Connecting-IP") ?? "unknown"), secret);
 }
 
-/** Counts a new device against its address; false when the address is at its limit. */
-async function countRegistration(request: Request, env: Env): Promise<boolean> {
-  const hash = await networkHash(request, env.IP_HASH_SECRET);
-  const { keys } = await env.REGISTRATIONS.list({ prefix: `${hash}:` });
-  if (keys.length >= DEVICES_PER_IP) {
-    return false;
-  }
-  await env.REGISTRATIONS.put(`${hash}:${crypto.randomUUID()}`, "", { expirationTtl: DAY_SECONDS });
-  return true;
+/**
+ * Counts a new device against its network; false when the network has registered its limit
+ * in the last day. One conditional insert, so parallel registrations can't pass it together.
+ */
+async function countRegistration(request: Request, env: Env, now: Date): Promise<boolean> {
+  const network = await networkHash(request, env.IP_HASH_SECRET);
+  const since = new Date(now.getTime() - DAY_MS).toISOString();
+  const [, counted] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM registrations WHERE registered_at <= ?").bind(since),
+    env.DB.prepare(
+      `INSERT INTO registrations (network, registered_at)
+       SELECT ?1, ?2
+       WHERE (SELECT COUNT(*) FROM registrations WHERE network = ?1 AND registered_at > ?3) < ?4`,
+    ).bind(network, now.toISOString(), since, DEVICES_PER_NETWORK),
+  ]);
+  return (counted?.meta.changes ?? 0) > 0;
 }
 
 /** POST /v1/devices: registers a device, or takes a new key for a known one. */
 export const registerDevice: Handler = async (request, env, context) => {
-  const body = await readBody(request);
+  const body = await readBody(request, MAX_REGISTRATION_BYTES);
   if (body instanceof Response) {
     return body;
   }
@@ -94,10 +102,10 @@ export const registerDevice: Handler = async (request, env, context) => {
       .run();
     return json({ deviceKey });
   }
-  if (!(await countRegistration(request, env))) {
+  if (!(await countRegistration(request, env, now))) {
     return apiError(
       "registration_limit",
-      `This network has registered ${String(DEVICES_PER_IP)} new devices today.`,
+      `This network has registered ${String(DEVICES_PER_NETWORK)} new devices today.`,
       STATUS.tooMany,
     );
   }
