@@ -157,8 +157,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Merge commits take the PR title and keep the branch's commits, so both
-      # have to follow the format for main's history to.
+      # A merge commit takes the PR title and keeps the branch's commits, so both
+      # land in main's history and have to follow the format.
       - name: Check the PR title and commit subjects
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
