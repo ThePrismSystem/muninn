@@ -87,6 +87,26 @@ describe("export", () => {
     expect(exported).toEqual({ ...record, submittedAt: now.toISOString(), status: "held" });
   });
 
+  test.each(["{}", "[]", " "])(
+    "answers 500 rather than splicing a stored record of %j",
+    async (stored) => {
+      const device = await newDevice();
+      const id = crypto.randomUUID();
+      await env.DB.prepare(
+        `INSERT INTO sessions (id, device_key, submitted_at, status, raw_bytes, record)
+         VALUES (?, ?, ?, 'accepted', 1, ?)`,
+      )
+        .bind(id, device.deviceKey, now.toISOString(), stored)
+        .run();
+      try {
+        const response = await get("/v1/export/sessions?after=", env.EXPORT_TOKEN);
+        expect(response.status).toBe(500);
+      } finally {
+        await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+      }
+    },
+  );
+
   test("leaves out pending, refused and hidden sessions without a record", async () => {
     const device = await newDevice();
     const left = [
