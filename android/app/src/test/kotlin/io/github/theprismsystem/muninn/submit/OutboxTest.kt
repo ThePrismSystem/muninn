@@ -29,7 +29,7 @@ class OutboxTest {
     private val clock = MovableClock()
     private val androidId = "3a5f00c2b1e4d697"
     private val key = "d".repeat(64)
-    private val draft = fixtureSubmission().copy(deviceKey = "", signedAt = "")
+    private val draft = fixtureSubmission()
 
     private fun outbox() = Outbox(folder.root, api, signer, Identity(folder.root), { androidId }, clock)
 
@@ -46,6 +46,19 @@ class OutboxTest {
         outbox.add(draft)
         outbox.sendWaiting()
         assertEquals(SentState.Waiting(WaitReason.SIGNING), sentState(outbox))
+    }
+
+    @Test
+    fun readsADraftAnEarlierVersionStampedEmpty() {
+        val outbox = outbox()
+        outbox.add(draft)
+        val file = File(folder.root, "outbox/${draft.id}.json")
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject
+        val old =
+            saved.getValue("submission").jsonObject +
+                mapOf("deviceKey" to JsonPrimitive(""), "signedAt" to JsonPrimitive(""))
+        file.writeText(JsonObject(saved + ("submission" to JsonObject(old))).toString())
+        assertEquals(draft, outbox.all().single().submission)
     }
 
     @Test
@@ -364,7 +377,7 @@ class OutboxTest {
         api.registrations += ApiResult.Ok(key)
         api.uploads += pending()
         val outbox = outbox()
-        val recorded = recordedFixtureSubmission().stamped("", "")
+        val recorded = recordedFixtureSubmission()
         outbox.add(recorded)
         outbox.sendWaiting()
         val body =

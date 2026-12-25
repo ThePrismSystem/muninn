@@ -13,7 +13,6 @@ import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.Step
-import io.github.theprismsystem.muninn.session.UNREAD_STOCK
 import io.github.theprismsystem.muninn.session.after
 import io.github.theprismsystem.muninn.session.detectModel
 import io.github.theprismsystem.muninn.session.numbersIssues
@@ -252,10 +251,9 @@ class SessionViewModel(
         if (now.session != null || now.issues.isNotEmpty() || model == null) return
         val session =
             withContext(env.io) {
-                val stock = if (UNREAD_STOCK in now.setup.drivers) stockDriverVersion(facts.glVersion()) else ""
                 val build = facts.androidBuild()
                 val info = sessionInfo(now.setup, reading.settings, model, build, now.installedVersion.orEmpty())
-                val drivers = withStockVersion(now.setup.drivers, stock)
+                val drivers = withStockVersion(now.setup.drivers) { stockDriverVersion(facts.glVersion()) }
                 startSession(env.newId(), info, drivers, env.random, facts.batteryTempC())
                     .copy(entry = now.setupEntry)
             }

@@ -170,8 +170,6 @@ class RecordViewsTest {
     private fun submission(game: String) =
         TypedSubmission(
             "s1",
-            "d".repeat(64),
-            "2026-12-11T20:15:30Z",
             "thor-pro",
             "Adreno 740",
             "b",

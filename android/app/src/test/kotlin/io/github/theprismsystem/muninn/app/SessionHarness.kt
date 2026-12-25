@@ -17,7 +17,7 @@ import io.github.theprismsystem.muninn.session.Glitches
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.session.Setup
-import io.github.theprismsystem.muninn.session.UNREAD_STOCK
+import io.github.theprismsystem.muninn.session.StockPick
 import io.github.theprismsystem.muninn.session.player
 import io.github.theprismsystem.muninn.submit.FakeApi
 import io.github.theprismsystem.muninn.submit.Identity
@@ -80,7 +80,7 @@ internal abstract class SessionHarness {
             console = "switch",
             player = "eden-duo",
             game = "tears-of-the-kingdom",
-            drivers = listOf(UNREAD_STOCK, k11),
+            drivers = listOf(StockPick, k11),
             targetFps = 30.0,
             performanceMode = PERFORMANCE_MODES.last(),
             fanSetting = FAN_SETTINGS.first(),

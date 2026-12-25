@@ -8,6 +8,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 // Mirrors submissionSchema in shared/src/runs/schema.ts; the submission files in shared/fixtures
 // pin the two together.
@@ -20,6 +23,16 @@ const val MAX_RUNS = 12
 @JsonClassDiscriminator("kind")
 sealed interface DriverRef
 
+/** A driver the setup can hold: [StockPick], whose version Start reads, or a custom release. */
+@Serializable
+@JsonClassDiscriminator("kind")
+sealed interface PickedDriver
+
+/** The phone's own driver, picked before Start reads its version. */
+@Serializable
+@SerialName("stock")
+data object StockPick : PickedDriver
+
 @Serializable
 @SerialName("stock")
 data class StockDriver(
@@ -31,13 +44,21 @@ data class StockDriver(
 data class CustomDriver(
     val source: String,
     val release: String,
-) : DriverRef
+) : DriverRef,
+    PickedDriver
 
 /** "stock", or "<source>@<release>" for a custom driver, as the dataset names drivers. */
 fun driverId(ref: DriverRef): String =
     when (ref) {
         is StockDriver -> "stock"
         is CustomDriver -> "${ref.source}@${ref.release}"
+    }
+
+/** The dataset's name for a picked driver, as [driverId] gives it. */
+fun pickId(pick: PickedDriver): String =
+    when (pick) {
+        StockPick -> "stock"
+        is CustomDriver -> driverId(pick)
     }
 
 /** The one question asked after each run. */
@@ -77,7 +98,8 @@ data class TypedRun(
     val onePercentLowFps: Double?,
 ) : Run
 
-/** A finished session as the outbox keeps it, stamped with the device key and time when sent. */
+/** A finished session as the outbox keeps it: a draft, which [encodeSubmission] stamps with the
+ *  device key and the time each time it's sent. */
 @Serializable(with = SubmissionSerializer::class)
 sealed interface Submission {
     val id: String
@@ -87,21 +109,14 @@ sealed interface Submission {
     /** Set only when [player] is "other". */
     val app: RequestedApp?
 
-    fun stamped(
-        deviceKey: String,
-        signedAt: String,
-    ): Submission
-
     /** The same session under another id, as when the server lost the first. */
     fun withId(id: String): Submission
 }
 
-/** A typed session as the app signs and sends it. */
+/** A typed session as the outbox keeps it. */
 @Serializable
 data class TypedSubmission(
     override val id: String,
-    val deviceKey: String,
-    val signedAt: String,
     val thorModel: String,
     val gpu: String,
     val androidBuild: String,
@@ -124,11 +139,6 @@ data class TypedSubmission(
     @EncodeDefault
     val entry: String = "typed"
 
-    override fun stamped(
-        deviceKey: String,
-        signedAt: String,
-    ) = copy(deviceKey = deviceKey, signedAt = signedAt)
-
     override fun withId(id: String) = copy(id = id)
 }
 
@@ -143,12 +153,10 @@ data class RecordedRun(
     val frameTimesNs: List<Long>,
 ) : Run
 
-/** A recorded session as the app signs and sends it. */
+/** A recorded session as the outbox keeps it. */
 @Serializable
 data class RecordedSubmission(
     override val id: String,
-    val deviceKey: String,
-    val signedAt: String,
     val thorModel: String,
     val gpu: String,
     val androidBuild: String,
@@ -170,18 +178,23 @@ data class RecordedSubmission(
     @EncodeDefault
     val entry: String = "recorded"
 
-    override fun stamped(
-        deviceKey: String,
-        signedAt: String,
-    ) = copy(deviceKey = deviceKey, signedAt = signedAt)
-
     override fun withId(id: String) = copy(id = id)
 }
 
 private val format = Json { encodeDefaults = false }
 
-fun encodeSubmission(submission: Submission): String =
-    when (submission) {
-        is TypedSubmission -> format.encodeToString(TypedSubmission.serializer(), submission)
-        is RecordedSubmission -> format.encodeToString(RecordedSubmission.serializer(), submission)
-    }
+/** [draft] as the API takes it, stamped with the device key and the time it's signed at. */
+fun encodeSubmission(
+    draft: Submission,
+    deviceKey: String,
+    signedAt: String,
+): String {
+    val fields =
+        when (draft) {
+            is TypedSubmission -> format.encodeToJsonElement(TypedSubmission.serializer(), draft)
+            is RecordedSubmission -> format.encodeToJsonElement(RecordedSubmission.serializer(), draft)
+        }.jsonObject
+    val stamp = mapOf("deviceKey" to JsonPrimitive(deviceKey), "signedAt" to JsonPrimitive(signedAt))
+    // The id stays first, then the stamp, as the API's examples list them.
+    return JsonObject(mapOf("id" to fields.getValue("id")) + stamp + fields).toString()
+}

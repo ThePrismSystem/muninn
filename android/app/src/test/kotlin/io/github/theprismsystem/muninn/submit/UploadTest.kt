@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class UploadTest {
     private val signer = SoftwareSigner()
     private val now = Instant.parse("2026-12-11T20:15:30.123456Z")
-    private val draft = fixtureSubmission().copy(deviceKey = "", signedAt = "")
+    private val draft = fixtureSubmission()
 
     private fun verifies(body: SignedBody): Boolean =
         Signature.getInstance("SHA256withECDSA").run {

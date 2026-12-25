@@ -14,12 +14,18 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
+/** The device key and signing time the shared fixtures are stamped with. */
+internal const val FIXTURE_KEY = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+internal const val FIXTURE_SIGNED_AT = "2026-12-11T20:15:30Z"
+
+/** [draft] stamped as the shared fixtures are. */
+internal fun stampedLikeTheFixtures(draft: Submission): JsonElement =
+    Json.parseToJsonElement(encodeSubmission(draft, FIXTURE_KEY, FIXTURE_SIGNED_AT))
+
 /** The fixture's session, built the way the app builds one. */
 internal fun fixtureSubmission(): TypedSubmission =
     TypedSubmission(
         id = "3f0c9a52-8d1e-4b7a-9c2f-6e5d4b3a2f10",
-        deviceKey = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-        signedAt = "2026-12-11T20:15:30Z",
         thorModel = "thor-pro",
         gpu = "Adreno 740",
         androidBuild = "AYN-Thor-13-20240101",
@@ -61,8 +67,6 @@ internal fun recordedFixtureSubmission(): RecordedSubmission {
     val frames = (0L..120L).map { it * 500_000_000L }
     return RecordedSubmission(
         id = "7b2e4d10-5c3a-4f8e-9a61-2d0c8b7e5f43",
-        deviceKey = typed.deviceKey,
-        signedAt = typed.signedAt,
         thorModel = typed.thorModel,
         gpu = typed.gpu,
         androidBuild = typed.androidBuild,
@@ -86,7 +90,7 @@ private fun sessionOf(
     runs: List<Run>,
     entry: Entry,
 ): Session {
-    val fields = Json.parseToJsonElement(encodeSubmission(submission)).jsonObject
+    val fields = stampedLikeTheFixtures(submission).jsonObject
 
     fun text(name: String) = fields.getValue(name).jsonPrimitive.content
     val info =
@@ -118,14 +122,14 @@ class SubmissionTest {
     @Test
     fun encodesTheSharedFixture() {
         val expected = Json.parseToJsonElement(fixture("submission-typed.json"))
-        val encoded = Json.parseToJsonElement(encodeSubmission(fixtureSubmission()))
+        val encoded = stampedLikeTheFixtures(fixtureSubmission())
         assertEquals(normalized(expected), normalized(encoded))
     }
 
     @Test
     fun encodesTheRecordedFixture() {
         val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
-        val encoded = Json.parseToJsonElement(encodeSubmission(recordedFixtureSubmission()))
+        val encoded = stampedLikeTheFixtures(recordedFixtureSubmission())
         assertEquals(normalized(expected), normalized(encoded))
     }
 
@@ -148,14 +152,14 @@ class SubmissionTest {
         val session = base.copy(info = base.info.copy(fanSetting = "Custom", read = read))
         val expected = Json.parseToJsonElement(fixture("submission-read-settings.json"))
         val encoded =
-            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
+            stampedLikeTheFixtures(session.toSubmission())
         assertEquals(normalized(expected), normalized(encoded))
     }
 
     @Test
     fun leavesThemOutWhenUnread() {
         val sent = recordedFixtureSubmission()
-        val encoded = Json.parseToJsonElement(encodeSubmission(sessionOf(sent, sent.runs, Entry.TYPED).toSubmission()))
+        val encoded = stampedLikeTheFixtures(sessionOf(sent, sent.runs, Entry.TYPED).toSubmission())
         assertFalse("fanSpeedPercent" in encoded.jsonObject)
         assertFalse("clocks" in encoded.jsonObject)
     }
@@ -166,7 +170,7 @@ class SubmissionTest {
         val session = sessionOf(sent, sent.runs, Entry.RECORDED)
         val expected = Json.parseToJsonElement(fixture("submission-recorded.json"))
         val encoded =
-            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
+            stampedLikeTheFixtures(session.toSubmission())
         assertEquals(normalized(expected), normalized(encoded))
     }
 
@@ -176,7 +180,7 @@ class SubmissionTest {
         val session = sessionOf(sent, sent.runs, Entry.TYPED)
         val expected = Json.parseToJsonElement(fixture("submission-typed.json"))
         val encoded =
-            Json.parseToJsonElement(encodeSubmission(session.toSubmission().stamped(sent.deviceKey, sent.signedAt)))
+            stampedLikeTheFixtures(session.toSubmission())
         assertEquals(normalized(expected), normalized(encoded))
     }
 
@@ -187,7 +191,7 @@ class SubmissionTest {
         val base = sessionOf(sent, sent.runs, Entry.TYPED).copy(id = "5b8d2c14-7a3e-4f60-8b19-2c4d6e8f0a12")
         val info = base.info.copy(player = OTHER_PLAYER, app = VITA_NEXT, playerVersion = "0.9.2")
         val submission = base.copy(info = info).toSubmission()
-        val encoded = Json.parseToJsonElement(encodeSubmission(submission.stamped(sent.deviceKey, sent.signedAt)))
+        val encoded = stampedLikeTheFixtures(submission)
         assertEquals(normalized(expected), normalized(encoded))
         val recorded = recordedFixtureSubmission()
         val session = sessionOf(recorded, recorded.runs, Entry.RECORDED)

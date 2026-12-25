@@ -134,12 +134,12 @@ class FlowTest {
                 .play("24.3", "", Glitches.MINOR, 34.6, 36.9)
         val draft = done.toSubmission()
         assertEquals(fixtureRuns(), assertIs<TypedSubmission>(draft).runs)
-        assertEquals(fixtureSubmission().copy(deviceKey = "", signedAt = ""), draft)
+        assertEquals(fixtureSubmission(), draft)
     }
 
     @Test
     fun startsWithTheStockVersionReadAtStart() {
-        val drivers = withStockVersion(listOf(UNREAD_STOCK, k11), "V@0762.10")
+        val drivers = withStockVersion(listOf(StockPick, k11)) { "V@0762.10" }
         assertEquals(listOf(StockDriver("V@0762.10"), k11), drivers)
         val started = startSession("id", info, drivers, Random(1), 33.8)
         assertEquals(setOf(StockDriver("V@0762.10"), k11), started.order.toSet())
