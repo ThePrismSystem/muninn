@@ -16,6 +16,7 @@ import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.RecordedSubmission
 import io.github.theprismsystem.muninn.session.Setting
 import io.github.theprismsystem.muninn.session.SettingChange
+import io.github.theprismsystem.muninn.session.Setup
 import io.github.theprismsystem.muninn.session.SetupIssue
 import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
@@ -57,6 +58,15 @@ internal class SessionViewModelTest : SessionHarness() {
         assertEquals(ready, restored.setup)
         assertTrue(restored.setupOpen)
         assertEquals(Entry.RECORDED, restored.setupEntry)
+    }
+
+    @Test
+    fun startsAFreshSetupWhenTheSavedOneNoLongerReads() {
+        for (stored in listOf("not json", """{"setup":{}}""")) {
+            val restored = model(saved = SavedStateHandle(mapOf("setup" to stored))).state.value
+            assertEquals(Setup(), restored.setup, stored)
+            assertFalse(restored.setupOpen, stored)
+        }
     }
 
     @Test

@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -34,6 +35,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private val CHECKED: Instant = Instant.parse("2026-12-11T09:00:00Z")
@@ -59,11 +62,17 @@ class MuninnViewModelTest {
             "catalog.json" to fixture("sample/catalog.json"),
         )
     private val fetched = mutableListOf<String>()
+
+    /** Answers every request that sends an ETag with Not Modified. */
+    private var unchanged = false
     private val fetcher =
-        Fetcher { url, _ ->
+        Fetcher { url, etag ->
             val name = url.substringAfterLast('/')
             fetched += name
-            served[name]?.let { FetchResult.Fetched(it, null) } ?: FetchResult.Failed("offline")
+            when {
+                unchanged && etag != null -> FetchResult.NotModified
+                else -> served[name]?.let { FetchResult.Fetched(it, "\"$name\"") } ?: FetchResult.Failed("offline")
+            }
         }
 
     @Before
@@ -151,6 +160,15 @@ class MuninnViewModelTest {
     }
 
     @Test
+    fun showsTheCacheWhenTheServerHasNothingNewer() {
+        cacheTheSample()
+        unchanged = true
+        val vm = model()
+        assertEquals(listOf("dataset.json", "catalog.json"), fetched)
+        assertEquals(DataState.Ready(sample, sample = false, lastChecked = CHECKED, failure = null), vm.now.data)
+    }
+
+    @Test
     fun saysWhenTheDataNeedsANewerApp() {
         served["dataset.json"] = """{"formatVersion": 2}"""
         assertEquals(DataState.Failed(Failure.NEWER_FORMAT), model().now.data)
@@ -231,8 +249,10 @@ class MuninnViewModelTest {
         val settings = InMemorySettings(lastViewed = "switch" to "eden-duo")
         val record = model(settings).acts(Action.RailRecord)
         val debug = model(settings).acts(Action.RailData, Action.Open(Screen.Debug))
+        val device = model(settings).acts(Action.Open(Screen.Device))
         served["dataset.json"] = fixture("empty/dataset.json")
         assertEquals(listOf(Screen.Consoles(null), Screen.Record), record.acts(Action.Refresh).now.stack)
+        assertEquals(listOf(Screen.Consoles(null), Screen.Device), device.acts(Action.Refresh).now.stack)
         assertEquals(listOf(Screen.Consoles(null), Screen.Data, Screen.Debug), debug.acts(Action.Refresh).now.stack)
     }
 
@@ -241,6 +261,37 @@ class MuninnViewModelTest {
         val saved = SavedStateHandle()
         model(saved = saved).acts(Action.SelectConsole("switch"), Action.Open(PEANUTS), Action.RailRecord)
         assertEquals(listOf(SWITCH, PEANUTS, Screen.Record), model(saved = saved).now.stack)
+    }
+
+    @Test
+    fun opensTheConsolesWhenTheSavedScreensNoLongerRead() {
+        val missingAField =
+            listOf("Consoles", "Player", "Game", "ConsoleGames", "Compare", "Games").map {
+                """[{"type":"io.github.theprismsystem.muninn.app.Screen.$it"}]"""
+            }
+        for (stored in listOf("[]", "not json") + missingAField) {
+            val saved = SavedStateHandle(mapOf("stack" to stored))
+            assertEquals(listOf(Screen.Consoles(null)), model(saved = saved).now.stack, stored)
+        }
+    }
+
+    @Test
+    fun savesEveryKindOfScreen() {
+        val stack =
+            listOf(
+                SWITCH,
+                EDEN,
+                Screen.Games("switch", "eden-duo", P),
+                XENOBLADE,
+                Screen.ConsoleGames("switch", null),
+                Screen.Compare("switch", "witcher-3", null),
+                Screen.Device,
+                Screen.Data,
+                Screen.Debug,
+                Screen.Record,
+            )
+        val serializer = ListSerializer(Screen.serializer())
+        assertEquals(stack, SAVED_JSON.decodeFromString(serializer, SAVED_JSON.encodeToString(serializer, stack)))
     }
 
     @Test
@@ -264,6 +315,32 @@ class MuninnViewModelTest {
         val vm = model(InMemorySettings(lastViewed = "switch" to "eden-duo")).acts(Action.FocusDriver(P))
         served["dataset.json"] = withoutDriver("eden-duo", P)
         assertEquals(K, vm.acts(Action.Refresh).now.focusedDriver)
+    }
+
+    @Test
+    fun focusesAnotherOfTheGamesDriversWhenARefreshDropsTheFocusedOne() {
+        val vm =
+            model(InMemorySettings(lastViewed = "switch" to "eden-duo"))
+                .acts(Action.PickGame("xenoblade-chronicles-3"), Action.FocusDriver(P))
+        served["dataset.json"] = withoutDriver("eden-duo", P)
+        val focused = vm.acts(Action.Refresh).now.focusedDriver
+        assertEquals(listOf(SWITCH, EDEN, XENOBLADE), vm.now.stack)
+        assertNotNull(focused)
+        assertNotEquals(P, focused)
+    }
+
+    @Test
+    fun focusesNoDriverOnTheConsolesThroughARefresh() {
+        assertNull(model().acts(Action.Refresh).now.focusedDriver)
+    }
+
+    @Test
+    fun keepsTheGameListsDriverFocusedThroughARefresh() {
+        val vm =
+            model(InMemorySettings(lastViewed = "switch" to "eden-duo"))
+                .acts(Action.FocusDriver(P), Action.StartPicking, Action.Refresh)
+        assertEquals(Screen.Games("switch", "eden-duo", P), vm.now.stack.last())
+        assertEquals(P, vm.now.focusedDriver)
     }
 
     /** The sample dataset with [driver] gone from [player]'s results. */
