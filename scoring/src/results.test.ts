@@ -1,6 +1,7 @@
 import { datasetSchema, type PlayerResult } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
+import { devicePseudonym } from "./public-session.js";
 import { buildResults } from "./results.js";
 import {
   device,
@@ -74,7 +75,7 @@ describe("buildResults", () => {
   test("ranks the maintainer's combinations right away", () => {
     const result = only(fromDevices(2, tenPercent), {
       ...testConfig,
-      maintainerDevices: [device(1)],
+      maintainerDevices: [devicePseudonym(device(1))],
     });
     expect(gameDriver(result, PURPLE)).toMatchObject({ ranked: true, maintainerTested: true });
     expect(result.recommendation).toEqual({ kind: "driver", driver: PURPLE });
@@ -144,7 +145,10 @@ describe("buildResults", () => {
       }),
       ...[2, 3].map((number) => typedSession({ device: device(number), runs: tenPercent })),
     ];
-    const fromMaintainer = only(sessions, { ...testConfig, maintainerDevices: [device(1)] });
+    const fromMaintainer = only(sessions, {
+      ...testConfig,
+      maintainerDevices: [devicePseudonym(device(1))],
+    });
     expect(gameDriver(fromMaintainer, PURPLE)?.flagged).toBe(true);
     expect(fromMaintainer.recommendation).toEqual({ kind: "stock" });
     const fromAnyone = only(sessions);
@@ -232,7 +236,10 @@ describe("buildResults", () => {
     const result = only(sessions);
     expect(gameDriver(result, PURPLE)).toMatchObject({ devices: 3, ranked: false });
     expect(result.recommendation).toEqual({ kind: "none" });
-    const fromMaintainer = only(sessions, { ...testConfig, maintainerDevices: [device(1)] });
+    const fromMaintainer = only(sessions, {
+      ...testConfig,
+      maintainerDevices: [devicePseudonym(device(1))],
+    });
     expect(gameDriver(fromMaintainer, PURPLE)?.ranked).toBe(true);
   });
 

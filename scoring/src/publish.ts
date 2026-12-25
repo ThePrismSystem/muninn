@@ -1,6 +1,6 @@
 import { datasetSchema, publishedCatalogSchema, scoreRuns, underclocked } from "@muninn/shared";
 
-import { devicePseudonym, publicSession, type PublicSession } from "./public-session.js";
+import { publicSession, type PublicSession } from "./public-session.js";
 import { buildResults } from "./results.js";
 
 import type {
@@ -101,7 +101,7 @@ export function buildDataset(
     formatVersion: 1,
     generatedAt: generatedAt.toISOString(),
     license: "CC-BY-4.0",
-    config: { ...config, maintainerDevices: config.maintainerDevices.map(devicePseudonym) },
+    config,
     results: buildResults(runExport, catalog, config),
   });
 }

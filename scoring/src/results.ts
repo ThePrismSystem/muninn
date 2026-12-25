@@ -2,6 +2,7 @@ import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
+import { devicePseudonym } from "./public-session.js";
 import { topRun } from "./top-run.js";
 
 import type {
@@ -111,6 +112,11 @@ class PlayerScorer {
     this.maintainers = new Set(config.maintainerDevices);
   }
 
+  /** The config names the maintainer's devices by pseudonym, since it's public. */
+  private isMaintainer(deviceKey: string): boolean {
+    return this.maintainers.has(devicePseudonym(deviceKey));
+  }
+
   forThisGpu(driver: string): boolean {
     if (driver === STOCK) {
       return true;
@@ -138,7 +144,7 @@ class PlayerScorer {
       medians.filter(
         (pair) =>
           pair.devices >= this.config.minDevices ||
-          pair.deviceKeys.some((key) => this.maintainers.has(key)),
+          pair.deviceKeys.some((key) => this.isMaintainer(key)),
       ),
     );
     const drivers = new Set(sessions.flatMap((counted) => counted.runs.map((run) => run.driver)));
@@ -175,7 +181,7 @@ class PlayerScorer {
           .map((counted) => counted.session.deviceKey),
       );
     const broken = reporting(["major", "crashed"]);
-    const maintainerTested = [...devices].some((key) => this.maintainers.has(key));
+    const maintainerTested = [...devices].some((key) => this.isMaintainer(key));
     const forThisGpu = this.forThisGpu(driver);
     const enoughData = devices.size >= this.config.minDevices || maintainerTested;
     const ranked = forThisGpu && enoughData && trustedLogScore !== null;
@@ -197,7 +203,7 @@ class PlayerScorer {
         unverified: withDriver.every((counted) => counted.session.entry === "typed"),
         flagged:
           broken.size >= this.config.glitchFlagDevices ||
-          [...broken].some((key) => this.maintainers.has(key)),
+          [...broken].some((key) => this.isMaintainer(key)),
         minorGlitchDevices: reporting(["minor"]).size,
         averageFps: deviceMedian(withDriver, driver, (run) => run.averageFps),
         onePercentLowFps: deviceMedian(withDriver, driver, (run) => run.onePercentLowFps),

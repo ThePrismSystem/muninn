@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { GPU_GROUPS } from "../catalog/schema.js";
-import { devicePseudonym, slug, text } from "../fields.js";
+import { slug, text } from "../fields.js";
 import {
   FAN_SETTINGS,
   PERFORMANCE_MODES,
@@ -106,7 +106,7 @@ export const datasetSchema = z.strictObject({
   generatedAt: z.iso.datetime(),
   license: z.literal("CC-BY-4.0"),
   /** The settings used, with maintainer devices named by their pseudonyms. */
-  config: scoringConfigSchema.extend({ maintainerDevices: z.array(devicePseudonym) }),
+  config: scoringConfigSchema,
   results: z.array(playerResultSchema),
 });
 export type Dataset = z.infer<typeof datasetSchema>;

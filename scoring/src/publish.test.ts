@@ -142,7 +142,7 @@ describe("buildDataset", () => {
 
   test("names maintainer devices by pseudonym, never by key", () => {
     const sessions = [1, 2, 3].map((number) => typedSession({ device: device(number), runs }));
-    const config = { ...testConfig, maintainerDevices: [device(1)] };
+    const config = { ...testConfig, maintainerDevices: [devicePseudonym(device(1))] };
     const dataset = buildDataset(runExport(sessions), testCatalog(), config, new Date(EXPORTED_AT));
     expect(dataset.config.maintainerDevices).toEqual([devicePseudonym(device(1))]);
     expect(JSON.stringify(dataset)).not.toContain(device(1));
