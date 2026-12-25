@@ -235,5 +235,21 @@ class RecordViewsTest {
             ),
             catalogStatus(SessionState(catalogFailure = io.github.theprismsystem.muninn.data.Failure.UNREACHABLE)),
         )
+        assertEquals(
+            StatusMessage(
+                "The driver catalog didn't finish downloading",
+                "It came through damaged or cut off. Trying again usually fixes it.",
+                StatusAction.RETRY,
+            ),
+            catalogStatus(SessionState(catalogFailure = io.github.theprismsystem.muninn.data.Failure.BAD_DATA)),
+        )
+        assertEquals(
+            StatusMessage(
+                "The driver catalog needs a newer version of Muninn",
+                "Update the app to set up a session.",
+                StatusAction.UPDATE,
+            ),
+            catalogStatus(SessionState(catalogFailure = io.github.theprismsystem.muninn.data.Failure.NEWER_FORMAT)),
+        )
     }
 }

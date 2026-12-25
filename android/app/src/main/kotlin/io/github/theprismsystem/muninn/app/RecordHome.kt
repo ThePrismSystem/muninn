@@ -1,6 +1,7 @@
 package io.github.theprismsystem.muninn.app
 
 import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.data.Failure
 import io.github.theprismsystem.muninn.results.formatTime
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.RequestedApp
@@ -14,20 +15,37 @@ import java.time.ZoneId
 
 private val CATALOG_LOADING = StatusMessage("Loading the driver catalog", "The first time takes a few seconds.", null)
 
-private val CATALOG_FAILED =
-    StatusMessage(
-        "Couldn't load the driver catalog",
-        "Muninn needs it to set up a session. Check the connection, then try again.",
-        StatusAction.RETRY,
-    )
+private fun catalogFailed(failure: Failure): StatusMessage =
+    when (failure) {
+        Failure.UNREACHABLE ->
+            StatusMessage(
+                "Couldn't load the driver catalog",
+                "Muninn needs it to set up a session. Check the connection, then try again.",
+                StatusAction.RETRY,
+            )
+        Failure.BAD_DATA ->
+            StatusMessage(
+                "The driver catalog didn't finish downloading",
+                "It came through damaged or cut off. Trying again usually fixes it.",
+                StatusAction.RETRY,
+            )
+        Failure.NEWER_FORMAT ->
+            StatusMessage(
+                "The driver catalog needs a newer version of Muninn",
+                "Update the app to set up a session.",
+                StatusAction.UPDATE,
+            )
+    }
 
 /** What Record says in place of a session while the catalog loads or after it failed. */
-fun catalogStatus(state: SessionState): StatusMessage? =
-    when {
+fun catalogStatus(state: SessionState): StatusMessage? {
+    val failure = state.catalogFailure
+    return when {
         state.data != null -> null
-        state.catalogFailure != null && !state.loading -> CATALOG_FAILED
+        failure != null && !state.loading -> catalogFailed(failure)
         else -> CATALOG_LOADING
     }
+}
 
 /** A session in the outbox, as the Record screen lists it. */
 data class SentRow(
