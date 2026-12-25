@@ -542,6 +542,26 @@ describe("main", () => {
     expect(Object.keys(releases)).not.toContain("gone");
   });
 
+  test("releases names each release it skipped for its tag", async () => {
+    const out = path.join(tempDir(), "releases.json");
+    const bad = {
+      tag_name: "v2\u0007",
+      name: null,
+      published_at: "2026-11-01T00:00:00Z",
+      draft: false,
+      prerelease: false,
+      html_url: "https://github.com/MrPurple666/purple-turnip/releases/tag/v2",
+    };
+    const io = {
+      ...deps(),
+      fetcher: (url: string) => respond(url.includes("/MrPurple666/purple-turnip/") ? [bad] : []),
+    };
+    expect(await main(["releases", "--catalog", CATALOG, "--out", out], io)).toBe(0);
+    expect(io.errors).toEqual([
+      'Skipped purple-turnip\'s release "v2\\u0007": a tag must be 1 to 100 characters with no control or invisible ones.',
+    ]);
+  });
+
   test("intake needs the published catalog", async () => {
     const io = deps();
     expect(await main(["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG], io)).toBe(

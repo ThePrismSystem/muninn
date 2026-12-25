@@ -259,6 +259,11 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
       catalog.driverSources,
       deps.fetcher,
       deps.env.GITHUB_TOKEN,
+      (source, tag) => {
+        deps.stderr(
+          `Skipped ${source}'s release ${JSON.stringify(tag)}: a tag must be 1 to 100 characters with no control or invisible ones.`,
+        );
+      },
     );
     const releases =
       options.published === undefined

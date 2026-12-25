@@ -1,3 +1,4 @@
+import { label } from "@muninn/shared";
 import { z } from "zod";
 
 import { githubHeaders, nextPage } from "./github.js";
@@ -70,10 +71,14 @@ export function packagesOf(source: DriverSource, assets: readonly GithubAsset[])
   });
 }
 
+/** Told each release skipped because its tag isn't a label, which no session could name. */
+export type SkippedRelease = (source: string, tag: string) => void;
+
 async function listReleases(
   source: DriverSource,
   fetcher: Fetcher,
-  token?: string,
+  token: string | undefined,
+  skipped: SkippedRelease,
 ): Promise<Release[]> {
   const headers = githubHeaders(token);
   const failure = (reason: unknown): Error =>
@@ -104,20 +109,25 @@ async function listReleases(
     url = nextPage(response.headers.get("Link"));
   }
   return found
-    .flatMap((release) =>
-      release.draft || release.published_at === null
-        ? []
-        : [
-            {
-              tag: release.tag_name,
-              name: release.name ?? release.tag_name,
-              publishedAt: release.published_at,
-              prerelease: release.prerelease,
-              url: release.html_url,
-              packages: packagesOf(source, release.assets),
-            },
-          ],
-    )
+    .flatMap((release) => {
+      if (release.draft || release.published_at === null) {
+        return [];
+      }
+      if (!label.safeParse(release.tag_name).success) {
+        skipped(source.id, release.tag_name);
+        return [];
+      }
+      return [
+        {
+          tag: release.tag_name,
+          name: release.name ?? release.tag_name,
+          publishedAt: release.published_at,
+          prerelease: release.prerelease,
+          url: release.html_url,
+          packages: packagesOf(source, release.assets),
+        },
+      ];
+    })
     .sort((left, right) => right.publishedAt.localeCompare(left.publishedAt));
 }
 
@@ -130,10 +140,11 @@ export async function discoverReleases(
   sources: readonly DriverSource[],
   fetcher: Fetcher,
   token?: string,
+  skipped: SkippedRelease = () => undefined,
 ): Promise<Record<string, Release[]>> {
   const releases: Record<string, Release[]> = {};
   for (const source of sources) {
-    releases[source.id] = await listReleases(source, fetcher, token);
+    releases[source.id] = await listReleases(source, fetcher, token, skipped);
   }
   return releases;
 }

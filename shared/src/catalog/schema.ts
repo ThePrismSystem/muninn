@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { androidPackage, slug, text } from "../fields.js";
+import { androidPackage, label, slug, text } from "../fields.js";
 
 /** The Thor GPU groups results are pooled by. */
 export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
@@ -86,7 +86,8 @@ export const thorModelSchema = z.strictObject({
 
 /** A driver release found on GitHub. */
 export const releaseSchema = z.strictObject({
-  tag: text,
+  /** A label, as a session's release must be, so every release listed can be named. */
+  tag: label,
   name: text,
   publishedAt: z.iso.datetime(),
   prerelease: z.boolean(),

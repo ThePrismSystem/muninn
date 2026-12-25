@@ -176,6 +176,22 @@ describe("discoverReleases", () => {
     expect(calls[0]?.headers.Authorization).toBeUndefined();
   });
 
+  test("skips a release whose tag no session could name, and says which", async () => {
+    const { fetcher } = fakeFetcher({
+      "MrPurple666/purple-turnip": respond(200, [
+        release("v1", "2026-10-01T00:00:00Z"),
+        release("v2\u0007", "2026-11-01T00:00:00Z"),
+        release("v".repeat(101), "2026-11-02T00:00:00Z"),
+      ]),
+    });
+    const skipped: string[] = [];
+    const releases = await discoverReleases([purple], fetcher, undefined, (source, tag) =>
+      skipped.push(`${source} ${tag}`),
+    );
+    expect(releases["purple-turnip"]?.map((found) => found.tag)).toEqual(["v1"]);
+    expect(skipped).toEqual(["purple-turnip v2\u0007", `purple-turnip ${"v".repeat(101)}`]);
+  });
+
   test("sends the token when given", async () => {
     const { fetcher, calls } = fakeFetcher({ "MrPurple666/purple-turnip": respond(200, []) });
     await discoverReleases([purple], fetcher, "secret-token");
