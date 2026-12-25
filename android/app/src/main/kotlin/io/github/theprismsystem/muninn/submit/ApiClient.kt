@@ -6,6 +6,9 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 
 /** What the API answered. Any answer that isn't the API's own JSON counts as unreachable. */
 sealed interface ApiResult<out T> {
@@ -62,6 +65,9 @@ interface Api {
     ): ApiResult<Received>
 
     fun status(id: String): ApiResult<Received>
+
+    /** How far the server's clock was ahead of this phone's at its last answer; null before any. */
+    fun clockOffset(): Duration?
 }
 
 private const val CONNECT_TIMEOUT_MS = 10_000
@@ -71,8 +77,14 @@ private val SUCCESS = 200..299
 /** The Muninn API over HttpURLConnection. It never logs a body or a header. */
 class ApiClient(
     private val baseUrl: String,
+    private val clock: Clock = Clock.systemUTC(),
 ) : Api {
     private val format = Json { ignoreUnknownKeys = true }
+
+    @Volatile
+    private var offset: Duration? = null
+
+    override fun clockOffset(): Duration? = offset
 
     override fun register(body: SignedBody): ApiResult<String> =
         when (val result = call("POST", "/v1/devices", body, "application/json", null, Registered.serializer())) {
@@ -126,6 +138,10 @@ class ApiClient(
         answer: KSerializer<T>,
     ): ApiResult<T> {
         val status = connection.responseCode
+        // Every answer carries the server's time, in whole seconds.
+        connection.getHeaderFieldDate("Date", 0L).takeIf { it > 0L }?.let {
+            offset = Duration.between(clock.instant(), Instant.ofEpochMilli(it))
+        }
         val stream = if (status in SUCCESS) connection.inputStream else connection.errorStream
         val text = stream?.use { it.readBytes().decodeToString() }.orEmpty()
         return try {

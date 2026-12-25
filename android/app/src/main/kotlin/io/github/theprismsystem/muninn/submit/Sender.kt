@@ -2,9 +2,13 @@ package io.github.theprismsystem.muninn.submit
 
 import io.github.theprismsystem.muninn.session.Submission
 import java.time.Clock
+import java.time.Duration
 
 private const val TOO_MANY = 429
 private const val SERVER_ERRORS = 500
+
+/** The API takes a signature 10 minutes either side of its clock; a minute is left for the request. */
+private val MAX_CLOCK_OFFSET = Duration.ofMinutes(9)
 
 /** Answers that mean the API doesn't know this key: register again, once. */
 private val KEY_REJECTED = setOf(ErrorCode.UNKNOWN_DEVICE, ErrorCode.BAD_SIGNATURE)
@@ -56,7 +60,27 @@ internal class Sender(
         }
     }
 
-    fun send(submission: Submission): SentState = withKey { upload(submission, it, retry = true) }
+    /**
+     * Whether this phone's clock is too far from the server's for a signature to pass. Before the
+     * server has answered anything, asking about the session tells its time. Offline, nothing is
+     * known and the upload finds that out.
+     */
+    private fun clockTooFar(id: String): Boolean {
+        val offset =
+            api.clockOffset() ?: run {
+                api.status(id)
+                api.clockOffset()
+            } ?: return false
+        return offset.abs() > MAX_CLOCK_OFFSET
+    }
+
+    /** Signs and uploads [submission], unless the hourly check would refuse it for a wrong clock. */
+    fun send(submission: Submission): SentState =
+        if (clockTooFar(submission.id)) {
+            SentState.Waiting(WaitReason.CLOCK)
+        } else {
+            withKey { upload(submission, it, retry = true) }
+        }
 
     fun status(id: String): ApiResult<Received> = api.status(id)
 }

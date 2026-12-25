@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.Duration
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -218,6 +219,40 @@ class OutboxTest {
         val states = outbox.all().associate { it.submission.id to it.state }
         assertEquals(SentState.Received("refused", listOf(issue)), states[ids[0]])
         assertEquals(SentState.Received("accepted"), states[ids[2]])
+    }
+
+    @Test
+    fun waitsWithoutSigningWhenThePhonesClockIsFarFromTheServers() {
+        api.serverOffset = Duration.ofMinutes(20)
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.CLOCK), sentState(outbox))
+        assertTrue(api.registered.isEmpty() && api.uploaded.isEmpty())
+    }
+
+    @Test
+    fun asksTheServersTimeBeforeItsFirstSend() {
+        Identity(folder.root).save(key)
+        api.serverOffset = null
+        api.offsetOnStatus = Duration.ofMinutes(-15)
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.CLOCK), sentState(outbox))
+        assertEquals(listOf(draft.id), api.asked)
+        // Within the window, it sends; offline, the upload says so.
+        api.serverOffset = null
+        api.offsetOnStatus = Duration.ofMinutes(8)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        val offline = Outbox(File(folder.root, "other"), api, signer, Identity(folder.root), { androidId }, clock)
+        api.serverOffset = null
+        api.offsetOnStatus = null
+        offline.add(draft)
+        offline.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.OFFLINE), sentState(offline))
     }
 
     @Test
