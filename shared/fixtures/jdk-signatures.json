@@ -1,0 +1,26 @@
+{
+  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtzbjz0W25j59SC6XjvgJhRLCOnFmmQe8d5hmHzTFYFuHsT3fpU3h9iAjynEP3drn7MvB0ZwOYUQe1qS0Moxd4Q==",
+  "body": "eyJhbmRyb2lkSWQiOiIzYTVmMDBjMmIxZTRkNjk3Iiwic2lnbmVkQXQiOiIyMDI2LTEyLTExVDIwOjE1OjMwWiJ9",
+  "signatures": [
+    {
+      "shape": "32-32",
+      "signature": "MEQCIFjaninQXh2ofA65Yoyjsvsyz8P8fq+sP4xCuscb5vxJAiAV0JPmskUFFd9tB6YUHe92C7ntYt1hTIGT7ALLY5JFng=="
+    },
+    {
+      "shape": "33-33",
+      "signature": "MEYCIQCXMXkhUb0pWnRwq28aTF4t/fGUuFMs6Q9GIiWs7wC5RQIhAKhGJVyatfbyqCBlYLuFbrPlQS+xq52gEvpcejIw/3be"
+    },
+    {
+      "shape": "33-32",
+      "signature": "MEUCIQDcwnemOkfZzX4k+46+hsWWT3e+YLrCgChfmtCyzkOxtAIgdpa/r9BGwL/irOIEF+o1ISKTDqO42Nr9LWRo5qSx464="
+    },
+    {
+      "shape": "32-33",
+      "signature": "MEUCIFCRg4yZ2TzYtIctb8wyfqO1zze+tXeor64ThAO4wiyNAiEA33tOoBktGIyC5EszGMSbi+SB2rk/sksHI/N8g/jnMbU="
+    },
+    {
+      "shape": "short",
+      "signature": "MEMCH3S0/bzX6RQG1JxGy747b65V9rwsZsJiOI/FTMykE8ICIEwZDKtEmz/w3QtxRaV9e729hYUKZ2rijRtc2jhM4RHK"
+    }
+  ]
+}
