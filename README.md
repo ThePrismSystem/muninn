@@ -57,6 +57,10 @@ apps that carry the library for loading custom drivers. Choose yours and the con
 then record as usual. Muninn holds the session until the player is in its catalog, and counts it
 from then on.
 
+<!-- The app links to this heading (PRIVACY_URL in
+android/app/src/main/kotlin/io/github/theprismsystem/muninn/app/StatusMessage.kt), so renaming
+it breaks that link. -->
+
 ## What Muninn sends
 
 Muninn registers your Thor with its Android ID, and the server keeps only a keyed hash of that
