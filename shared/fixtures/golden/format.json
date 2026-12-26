@@ -1,0 +1,346 @@
+{
+  "deltas": [
+    {
+      "percent": 0,
+      "digits": 0,
+      "delta": {
+        "text": "0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": 0,
+      "digits": 1,
+      "delta": {
+        "text": "0.0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": 0.142,
+      "digits": 0,
+      "delta": {
+        "text": "+14%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.142,
+      "digits": 1,
+      "delta": {
+        "text": "+14.2%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": -0.018,
+      "digits": 0,
+      "delta": {
+        "text": "−2%",
+        "trend": "behind"
+      }
+    },
+    {
+      "percent": -0.018,
+      "digits": 1,
+      "delta": {
+        "text": "−1.8%",
+        "trend": "behind"
+      }
+    },
+    {
+      "percent": 0.0004,
+      "digits": 0,
+      "delta": {
+        "text": "0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": 0.0004,
+      "digits": 1,
+      "delta": {
+        "text": "0.0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": -0.0004,
+      "digits": 0,
+      "delta": {
+        "text": "0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": -0.0004,
+      "digits": 1,
+      "delta": {
+        "text": "0.0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": 0.00049,
+      "digits": 0,
+      "delta": {
+        "text": "0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": 0.00049,
+      "digits": 1,
+      "delta": {
+        "text": "0.0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": -0.00051,
+      "digits": 0,
+      "delta": {
+        "text": "0%",
+        "trend": "even"
+      }
+    },
+    {
+      "percent": -0.00051,
+      "digits": 1,
+      "delta": {
+        "text": "−0.1%",
+        "trend": "behind"
+      }
+    },
+    {
+      "percent": 0.005,
+      "digits": 0,
+      "delta": {
+        "text": "+1%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.005,
+      "digits": 1,
+      "delta": {
+        "text": "+0.5%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.0149,
+      "digits": 0,
+      "delta": {
+        "text": "+1%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.0149,
+      "digits": 1,
+      "delta": {
+        "text": "+1.5%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.145,
+      "digits": 0,
+      "delta": {
+        "text": "+14%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 0.145,
+      "digits": 1,
+      "delta": {
+        "text": "+14.5%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 1.2345,
+      "digits": 0,
+      "delta": {
+        "text": "+123%",
+        "trend": "ahead"
+      }
+    },
+    {
+      "percent": 1.2345,
+      "digits": 1,
+      "delta": {
+        "text": "+123.4%",
+        "trend": "ahead"
+      }
+    }
+  ],
+  "numbers": [
+    {
+      "value": null,
+      "digits": 0,
+      "text": "n/a"
+    },
+    {
+      "value": null,
+      "digits": 1,
+      "text": "n/a"
+    },
+    {
+      "value": 0,
+      "digits": 0,
+      "text": "0"
+    },
+    {
+      "value": 0,
+      "digits": 1,
+      "text": "0.0"
+    },
+    {
+      "value": 0.05,
+      "digits": 0,
+      "text": "0"
+    },
+    {
+      "value": 0.05,
+      "digits": 1,
+      "text": "0.1"
+    },
+    {
+      "value": 1.25,
+      "digits": 0,
+      "text": "1"
+    },
+    {
+      "value": 1.25,
+      "digits": 1,
+      "text": "1.3"
+    },
+    {
+      "value": 1.35,
+      "digits": 0,
+      "text": "1"
+    },
+    {
+      "value": 1.35,
+      "digits": 1,
+      "text": "1.4"
+    },
+    {
+      "value": 2.5,
+      "digits": 0,
+      "text": "3"
+    },
+    {
+      "value": 2.5,
+      "digits": 1,
+      "text": "2.5"
+    },
+    {
+      "value": 34.45,
+      "digits": 0,
+      "text": "34"
+    },
+    {
+      "value": 34.45,
+      "digits": 1,
+      "text": "34.5"
+    },
+    {
+      "value": 34.55,
+      "digits": 0,
+      "text": "35"
+    },
+    {
+      "value": 34.55,
+      "digits": 1,
+      "text": "34.5"
+    },
+    {
+      "value": 1234.5678,
+      "digits": 0,
+      "text": "1235"
+    },
+    {
+      "value": 1234.5678,
+      "digits": 1,
+      "text": "1234.6"
+    }
+  ],
+  "plurals": [
+    {
+      "count": 0,
+      "word": "device",
+      "text": "0 devices"
+    },
+    {
+      "count": 1,
+      "word": "device",
+      "text": "1 device"
+    },
+    {
+      "count": 2,
+      "word": "device",
+      "text": "2 devices"
+    },
+    {
+      "count": 1,
+      "word": "more device",
+      "text": "1 more device"
+    },
+    {
+      "count": 3,
+      "word": "more device",
+      "text": "3 more devices"
+    },
+    {
+      "count": 2,
+      "word": "game",
+      "text": "2 games"
+    }
+  ],
+  "percents": [
+    {
+      "fraction": 0,
+      "text": "0%"
+    },
+    {
+      "fraction": 0.03,
+      "text": "3%"
+    },
+    {
+      "fraction": 0.125,
+      "text": "13%"
+    },
+    {
+      "fraction": 0.155,
+      "text": "16%"
+    },
+    {
+      "fraction": 0.5,
+      "text": "50%"
+    },
+    {
+      "fraction": 1,
+      "text": "100%"
+    }
+  ],
+  "titles": {
+    "titles": [
+      "Zelda",
+      "Café Rush",
+      "Metroid Prime: Remastered",
+      "cafe rush",
+      "Animal Crossing"
+    ],
+    "sorted": [
+      "Animal Crossing",
+      "Café Rush",
+      "cafe rush",
+      "Metroid Prime: Remastered",
+      "Zelda"
+    ]
+  }
+}

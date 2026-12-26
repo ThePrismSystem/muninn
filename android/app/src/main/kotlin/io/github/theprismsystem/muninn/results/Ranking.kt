@@ -14,7 +14,8 @@ internal const val CELL_DIGITS = 0
 /** Custom drivers only apply to Vulkan, so every result is a Vulkan result. */
 internal const val RENDERER = "Vulkan"
 
-/** The lead over stock of a ranked driver, or null. Scoring ranks a driver only once it has one. */
+/** The lead over stock of a ranked driver, or null. The dataset's schema gives every ranked driver one; the
+ *  app reads the file without that schema, so this is where its ranked drivers get their lead. */
 internal val DriverStanding.rankedLead: Double?
     get() = percent?.takeIf { ranked }
 
@@ -63,7 +64,7 @@ internal fun gameDevices(
 
 internal fun customDevices(result: PlayerResult): Int =
     result.drivers
-        .filter { !it.isStock }
+        .filter { !it.isStock && it.forThisGpu }
         .maxOfOrNull { gameDevices(result, it.driver) } ?: 0
 
 /** Where a listed driver stands when it isn't ranked: the families it is built for, the
@@ -76,7 +77,7 @@ internal fun unrankedCaption(
     val minDevices = data.dataset.config.minDevices
     val families =
         data.catalog.driverSources
-            .find { it.id == driver.driver.substringBefore('@') }
+            .find { it.id == driverIdParts(driver.driver)?.source }
             ?.gpuFamilies
             ?.joinToString(" and ") { familyName(it) }
     return when {
@@ -99,6 +100,7 @@ internal fun unrankedRows(
                 label = data.catalog.driverName(entry.driver).label,
                 caption = unrankedCaption(data, entry, devicesOf(entry)),
                 delta = entry.percent?.let { formatDelta(it, ROW_DIGITS) },
+                flag = glitchFlag(entry),
             )
         }
 
@@ -136,3 +138,16 @@ internal fun notRankedReadout(data: ResultsData): Readout =
 
 internal fun sourceOf(name: DriverName): Source? =
     if (name.repository != null && name.releaseUrl != null) Source(name.repository, name.releaseUrl) else null
+
+/** A driver's glitch flag: the games it breaks across a player's games, or this game. glitchFlag in view.ts. */
+internal fun glitchFlag(driver: DriverStanding): String? =
+    when (driver) {
+        is GameDriverResult -> "Crashes or breaks this game".takeIf { driver.flagged }
+        is DriverSummary ->
+            driver.flaggedGames.size.takeIf { it > 0 }?.let {
+                "Crashes or breaks ${plural(
+                    it,
+                    "game",
+                )}"
+            }
+    }

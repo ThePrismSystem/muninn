@@ -18,9 +18,6 @@ const MAX_PERCENT = 100;
 const sharedDriverFields = {
   /** "stock" or "<source>@<release>". */
   driver: text,
-  /** Against stock: 0.12 means 12% faster. Null when not linked to stock. */
-  percent: z.number().nullable(),
-  ranked: z.boolean(),
   forThisGpu: z.boolean(),
   devices: count,
   models: z.array(slug),
@@ -28,14 +25,22 @@ const sharedDriverFields = {
   unverified: z.boolean(),
 };
 
-const gameDriverResultSchema = z.strictObject({
-  ...sharedDriverFields,
+/** Against stock: 0.12 means 12% faster. A ranked driver always has it; another has it only
+ *  when it's linked to stock. */
+const ranked = { ranked: z.literal(true), percent: z.number() };
+const unranked = { ranked: z.literal(false), percent: z.number().nullable() };
+
+const gameFields = {
   flagged: z.boolean(),
   minorGlitchDevices: count,
   averageFps: fps,
   onePercentLowFps: fps,
   stuttersPerMinute: fps,
-});
+};
+const gameDriverResultSchema = z.discriminatedUnion("ranked", [
+  z.strictObject({ ...sharedDriverFields, ...ranked, ...gameFields }),
+  z.strictObject({ ...sharedDriverFields, ...unranked, ...gameFields }),
+]);
 export type GameDriverResult = z.infer<typeof gameDriverResultSchema>;
 
 /**
@@ -69,12 +74,15 @@ const topRunSchema = z.strictObject({
 });
 export type TopRun = z.infer<typeof topRunSchema>;
 
-const driverSummarySchema = z.strictObject({
-  ...sharedDriverFields,
+const summaryFields = {
   /** The games where this driver is ranked; its percent is their geometric mean. */
   games: count,
   flaggedGames: z.array(slug),
-});
+};
+const driverSummarySchema = z.discriminatedUnion("ranked", [
+  z.strictObject({ ...sharedDriverFields, ...ranked, ...summaryFields }),
+  z.strictObject({ ...sharedDriverFields, ...unranked, ...summaryFields }),
+]);
 export type DriverSummary = z.infer<typeof driverSummarySchema>;
 
 const recommendationSchema = z.discriminatedUnion("kind", [
@@ -110,3 +118,16 @@ export const datasetSchema = z.strictObject({
   results: z.array(playerResultSchema),
 });
 export type Dataset = z.infer<typeof datasetSchema>;
+
+/** A driver's rank and lead together, so a ranked one always carries its lead. */
+export type Standing =
+  | { readonly ranked: true; readonly percent: number }
+  | {
+      readonly ranked: false;
+      readonly percent: number | null;
+    };
+
+/** Ranks a driver only when it has a lead over stock to rank it by. */
+export function standing(ranked: boolean, percent: number | null): Standing {
+  return ranked && percent !== null ? { ranked: true, percent } : { ranked: false, percent };
+}

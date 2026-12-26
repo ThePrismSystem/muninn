@@ -1,4 +1,11 @@
-import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
+import {
+  GPU_GROUP_FAMILY,
+  driverIdParts,
+  scoreRuns,
+  sessionPairs,
+  standing,
+  type Standing,
+} from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
@@ -89,14 +96,12 @@ function deviceMedian(
   );
 }
 
-function sortDrivers<T extends { driver: string; ranked: boolean; percent: number | null }>(
-  drivers: readonly T[],
-): T[] {
+function sortDrivers<T extends Standing & { readonly driver: string }>(drivers: readonly T[]): T[] {
   return [...drivers].sort((left, right) => {
     if (left.ranked !== right.ranked) {
       return left.ranked ? -1 : 1;
     }
-    const byPercent = left.ranked ? (right.percent ?? 0) - (left.percent ?? 0) : 0;
+    const byPercent = left.ranked && right.ranked ? right.percent - left.percent : 0;
     return byPercent === 0 ? left.driver.localeCompare(right.driver) : byPercent;
   });
 }
@@ -118,11 +123,11 @@ class PlayerScorer {
   }
 
   forThisGpu(driver: string): boolean {
-    if (driver === STOCK) {
+    const parts = driverIdParts(driver);
+    if (parts === null) {
       return true;
     }
-    const source = driver.slice(0, driver.indexOf("@"));
-    const entry = this.catalog.driverSources.find((candidate) => candidate.id === source);
+    const entry = this.catalog.driverSources.find((candidate) => candidate.id === parts.source);
     return entry?.gpuFamilies.includes(GPU_GROUP_FAMILY[this.gpuGroup]) ?? false;
   }
 
@@ -194,8 +199,7 @@ class PlayerScorer {
       models,
       result: {
         driver,
-        percent,
-        ranked,
+        ...standing(ranked, percent),
         forThisGpu,
         devices: devices.size,
         models: [...models].sort(),
@@ -221,8 +225,7 @@ class PlayerScorer {
     const forThisGpu = this.forThisGpu(driver);
     return {
       driver,
-      percent: meanLog === null ? null : Math.exp(meanLog) - 1,
-      ranked: forThisGpu && ranked.length > 0,
+      ...standing(forThisGpu && ranked.length > 0, meanLog === null ? null : Math.exp(meanLog) - 1),
       forThisGpu,
       devices: new Set(games.flatMap((game) => [...game.devices])).size,
       models: [...new Set(games.flatMap((game) => [...game.models]))].sort(),
@@ -243,7 +246,7 @@ class PlayerScorer {
           summary.ranked &&
           summary.driver !== STOCK &&
           summary.flaggedGames.length === 0 &&
-          (summary.percent ?? 0) >= this.config.recommendMargin,
+          summary.percent >= this.config.recommendMargin,
       ),
     )[0];
     if (best !== undefined) {

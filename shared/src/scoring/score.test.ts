@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, test } from "vitest";
 
 import { MIN_RUN_SCORE, runScore, scoreRuns, toRecord } from "./score.js";
@@ -8,6 +10,25 @@ const HALF = { average: 0.5, onePercentLow: 0.5 };
 const FRAME_NS = 16_666_667;
 
 describe("runScore", () => {
+  test("gives the scores the app's port in SessionSummary.kt reads from the golden file", async () => {
+    const weights = [HALF, { average: 0.7, onePercentLow: 0.3 }];
+    const cases = [60, 45, 30, 27.8, 120, 0.12, 0, 1e-310].flatMap((averageFps) =>
+      [null, 65, 30, 20.1, 0, 1e-310].flatMap((onePercentLowFps) =>
+        [60, 30].flatMap((targetFps) =>
+          weights.map((weight) => ({
+            averageFps,
+            onePercentLowFps,
+            targetFps,
+            weights: weight,
+            score: runScore(averageFps, onePercentLowFps, targetFps, weight),
+          })),
+        ),
+      ),
+    );
+    const file = fileURLToPath(new URL("../../fixtures/golden/run-score.json", import.meta.url));
+    await expect(`${JSON.stringify(cases, null, 2)}\n`).toMatchFileSnapshot(file);
+  });
+
   test("combines the two parts with a weighted harmonic mean", () => {
     expect(runScore(60, 30, 60, HALF)).toBeCloseTo(2 / 3, 4);
   });

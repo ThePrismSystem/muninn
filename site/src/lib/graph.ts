@@ -30,7 +30,7 @@ const STEPS: readonly number[] = Object.values(STEP);
 const MAX_INTERVALS = 5;
 const PERCENT = 100;
 /** Room for the axis labels around the plot. */
-const PAD = { top: 10, right: 12, bottom: 26, left: 52 } as const;
+export const PAD = { top: 10, right: 12, bottom: 26, left: 52 } as const;
 /** Coordinates are rounded to tenths of a pixel to keep the markup short. */
 const PRECISION = 10;
 const EPSILON = 1e-9;

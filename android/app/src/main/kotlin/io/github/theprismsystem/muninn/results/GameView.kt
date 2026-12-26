@@ -83,14 +83,14 @@ fun gameView(
     val catalog = data.catalog
     return GameView(
         game = game,
-        title = catalog.gameTitle(game),
+        title = catalog.gameTitle(result.console, game),
         breadcrumb =
             listOf(
                 catalog.consoleName(result.console),
                 catalog.playerOf(result.player).name,
                 catalog.gpuName(result.gpuGroup),
             ).joinToString(" · "),
-        meta = "$RENDERER · ${plural(drivers.maxOfOrNull { it.devices } ?: 0, "device")}",
+        meta = "Splits against stock in this game · $RENDERER · ${formatUpdated(data.dataset.generatedAt, zone)}",
         rows = rows,
         unranked = unrankedRows(data, drivers),
         readout = gameReadout(data, rows, best),

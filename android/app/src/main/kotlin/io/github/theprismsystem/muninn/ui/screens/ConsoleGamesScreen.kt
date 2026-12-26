@@ -35,6 +35,8 @@ private const val ROWS_ABOVE = 2
 @Composable
 fun ConsoleGamesScreen(
     breadcrumb: String,
+    /** What the numbers are and when they were built, as on the site. */
+    meta: String,
     choices: GameChoices,
     /** The game just compared, which takes focus again; null for the first. */
     from: String?,
@@ -53,7 +55,13 @@ fun ConsoleGamesScreen(
         Text(
             stringResource(R.string.compare_by_game),
             style = MuninnType.headline,
-            modifier = Modifier.padding(top = Space.titleGap, bottom = Space.md).semantics { heading() },
+            modifier = Modifier.padding(top = Space.titleGap).semantics { heading() },
+        )
+        Text(
+            meta,
+            style = MuninnType.label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Space.titleGap, bottom = Space.md),
         )
         LazyColumn(state = list) {
             items(choices.shared, key = { it.game }) { choice ->

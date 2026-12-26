@@ -102,8 +102,8 @@ class DataFormatTest {
                 averageFps = 37.2,
                 onePercentLowFps = 30.4,
                 stuttersPerMinute = 0.0,
-                glitches = "none",
-                entry = "recorded",
+                glitches = TopRunGlitches.NONE,
+                entry = RunEntry.RECORDED,
                 submittedAt = "2026-12-10T21:15:00.000Z",
                 thorModel = "thor-max",
                 targetFps = 60.0,
@@ -131,6 +131,18 @@ class DataFormatTest {
     fun keepsAPlayerWhoseTopRunHasAFanSettingAddedLater() {
         val newer = fixture("sample/dataset.json").replace("\"fanSetting\": \"Sport\"", "\"fanSetting\": \"Turbo\"")
         assertEquals("Turbo", topRun(newer, "eden-duo", "tears-of-the-kingdom")?.fanSetting)
+    }
+
+    @Test
+    fun leavesOutATopRunWhoseGlitchesOrEntryWereAddedLater() {
+        val sample = fixture("sample/dataset.json")
+        val tears = Regex(""""game": "tears-of-the-kingdom"""")
+        for ((field, value) in listOf("glitches" to "flicker", "entry" to "imported")) {
+            val newer = sample.replace(Regex(""""$field": "(none|minor|recorded|typed)""""), "\"$field\": \"$value\"")
+            assertTrue(tears.containsMatchIn(newer))
+            assertNull(topRun(newer, "asterwake", "tears-of-the-kingdom"), field)
+            assertEquals(9, DataFormat.parseDataset(newer).results.size)
+        }
     }
 
     @Test

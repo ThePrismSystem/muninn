@@ -40,7 +40,7 @@ describe("homeView", () => {
         name: "Eden Duo",
         kind: "emulator",
         href: "/adreno-740/switch/eden-duo/",
-        line: "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6 devices",
+        line: "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6\u00A0devices",
         delta: { text: "+14.2%", trend: "ahead" },
         best: true,
       },
@@ -48,7 +48,7 @@ describe("homeView", () => {
         name: "Peanuts Native",
         kind: "native-port",
         href: "/adreno-740/switch/peanuts-native/",
-        line: "Stock is fine here · 4 devices",
+        line: "Stock is fine here · 4\u00A0devices",
         delta: { text: "0.0%", trend: "even" },
         best: false,
       },
@@ -56,7 +56,7 @@ describe("homeView", () => {
         name: "Asterwake",
         kind: "native-port",
         href: "/adreno-740/switch/asterwake/",
-        line: "Use Mr. Purple Turnip T22 · 4 devices",
+        line: "Use Mr. Purple Turnip T22 · 4\u00A0devices",
         delta: { text: "+16.0%", trend: "ahead" },
         best: true,
       },
@@ -64,7 +64,7 @@ describe("homeView", () => {
         name: "Cherry Native",
         kind: "native-port",
         href: "/adreno-740/switch/cherry-native/",
-        line: "Needs 3 devices · 1 so far",
+        line: "Needs 3\u00A0devices · 1 so far",
         delta: null,
         best: false,
       },
@@ -74,7 +74,7 @@ describe("homeView", () => {
   test("says how many devices a player still needs, counting custom drivers", () => {
     const row = homeView(data, "adreno-740").find((section) => section.console === "3ds")
       ?.players[0];
-    expect(row?.line).toBe("Needs 3 devices · 2 so far");
+    expect(row?.line).toBe("Needs 3\u00A0devices · 2 so far");
     expect(row?.delta).toBeNull();
     expect(row?.best).toBe(false);
   });
@@ -93,7 +93,7 @@ describe("homeView", () => {
       },
     };
     expect(homeView(tested, "adreno-740")[0]?.players[0]?.line).toBe(
-      "Use Mr. Purple Turnip T22 · 3 devices · maintainer-tested",
+      "Use Mr. Purple Turnip T22 · 3\u00A0devices · maintainer-tested",
     );
   });
 
@@ -159,7 +159,7 @@ describe("playerView", () => {
       title: "Use K11MCH1 AdrenoTools drivers v26.1.0",
       delta: { text: "+14.2%", trend: "ahead" },
       best: true,
-      sentence: "Faster than stock in all 30 games, backed by 6 devices.",
+      sentence: "Faster than stock in all 30\u00A0games, backed by 6\u00A0devices.",
       source: {
         repository: "K11MCH1/AdrenoToolsDrivers",
         url: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
@@ -167,7 +167,7 @@ describe("playerView", () => {
       runnerUp: {
         label: "Mr. Purple Turnip T22",
         delta: { text: "+15.2%", trend: "ahead" },
-        flag: "Crashes or breaks 1 game",
+        flag: "Crashes or breaks 1\u00A0game",
       },
     });
   });
@@ -176,7 +176,7 @@ describe("playerView", () => {
     expect(view.splits.map((row) => row.driver)).toEqual([K, P, "stock", W]);
     expect(view.splits.map((row) => row.best)).toEqual([true, false, false, false]);
     const [, purple, stock, weab] = view.splits;
-    expect(purple?.flag).toBe("Crashes or breaks 1 game");
+    expect(purple?.flag).toBe("Crashes or breaks 1\u00A0game");
     expect(purple?.maintainerTested).toBe(true);
     expect(stock).toMatchObject({ stock: true, delta: { text: "0.0%", trend: "even" } });
     expect(weab).toMatchObject({
@@ -188,9 +188,34 @@ describe("playerView", () => {
 
   test("lists drivers that aren't ranked, with the reason", () => {
     expect(view.unranked).toEqual([
-      { label: "whitebelyash Turnip CI v1", reason: "is built for a different GPU" },
-      { label: "Mr. Purple Turnip T21", reason: "needs 1 more device" },
+      {
+        label: "whitebelyash Turnip CI v1",
+        caption: "built for Adreno 8xx, not ranked here",
+        flag: null,
+      },
+      { label: "Mr. Purple Turnip T21", caption: "needs 1\u00A0more device", flag: null },
     ]);
+  });
+
+  test("keeps the flag of a driver that isn't ranked but breaks games", () => {
+    const T21 = "purple-turnip@T21";
+    const flagged: PlayerResult = {
+      ...eden,
+      drivers: eden.drivers.map((entry) =>
+        entry.driver === T21 ? { ...entry, flaggedGames: ["hades"] } : entry,
+      ),
+      games: eden.games.map((game) => ({
+        ...game,
+        drivers: game.drivers.map((entry) =>
+          entry.driver === T21 && game.game === "hades" ? { ...entry, flagged: true } : entry,
+        ),
+      })),
+    };
+    const only: SiteData = { ...data, dataset: { ...data.dataset, results: [flagged] } };
+    const note = (notes: readonly { label: string; flag: string | null }[]) =>
+      notes.find((entry) => entry.label === "Mr. Purple Turnip T21")?.flag;
+    expect(note(playerView(only, flagged).unranked)).toBe("Crashes or breaks 1\u00A0game");
+    expect(note(gameView(only, flagged, "hades").unranked)).toBe("Crashes or breaks this game");
   });
 
   test("numbers games by title and marks each game's best driver", () => {
@@ -234,7 +259,7 @@ describe("playerView", () => {
     expect(view.updated).toBe("updated 11 Dec 2026, 03:00 UTC");
     expect(view.preview).toEqual({
       title: "Eden Duo (Switch) on Adreno 740: use K11MCH1 AdrenoTools drivers v26.1.0 (+14.2%)",
-      description: "Faster than stock in all 30 games, backed by 6 devices.",
+      description: "Faster than stock in all 30\u00A0games, backed by 6\u00A0devices.",
     });
     expect(view.consoleHref).toBe("/#switch");
   });
@@ -263,7 +288,7 @@ describe("playerView", () => {
       title: "Not ranked yet",
       delta: null,
       best: false,
-      sentence: "Each driver needs 3 devices before it's ranked.",
+      sentence: "Each driver needs 3\u00A0devices before it's ranked.",
       source: null,
       runnerUp: null,
     });
@@ -272,8 +297,28 @@ describe("playerView", () => {
     expect(none.selected).toBeNull();
     expect(none.games[0]?.best).toBe("Not ranked yet");
     expect(none.unranked).toEqual([
-      { label: "K11MCH1 AdrenoTools drivers v26.1.0", reason: "needs 1 more device" },
+      {
+        label: "K11MCH1 AdrenoTools drivers v26.1.0",
+        caption: "needs 1\u00A0more device",
+        flag: null,
+      },
     ]);
+  });
+
+  test("counts only drivers built for this GPU, and says not ranked yet once enough devices are in", () => {
+    const line = (patch: { readonly forThisGpu?: boolean; readonly devices?: number }) => {
+      const custom = <T extends { readonly driver: string }>(entry: T): T =>
+        entry.driver === "stock" ? entry : { ...entry, ...patch };
+      const changed: PlayerResult = {
+        ...azahar,
+        drivers: azahar.drivers.map(custom),
+        games: azahar.games.map((game) => ({ ...game, drivers: game.drivers.map(custom) })),
+      };
+      const only: SiteData = { ...data, dataset: { ...data.dataset, results: [changed] } };
+      return homeView(only, "adreno-740")[0]?.players[0]?.line;
+    };
+    expect(line({ forThisGpu: false })).toBe("Needs 3\u00A0devices · 0 so far");
+    expect(line({ devices: 3 })).toBe("Not ranked yet · 3\u00A0devices");
   });
 
   test("counts devices within one game, since a driver is ranked game by game", () => {
@@ -287,9 +332,15 @@ describe("playerView", () => {
       games: [game, { ...game, game: "pokemon-y" }],
     };
     const only: SiteData = { ...data, dataset: { ...data.dataset, results: [sparse] } };
-    expect(homeView(only, "adreno-740")[0]?.players[0]?.line).toBe("Needs 3 devices · 2 so far");
+    expect(homeView(only, "adreno-740")[0]?.players[0]?.line).toBe(
+      "Needs 3\u00A0devices · 2 so far",
+    );
     expect(playerView(only, sparse).unranked).toEqual([
-      { label: "K11MCH1 AdrenoTools drivers v26.1.0", reason: "needs 1 more device" },
+      {
+        label: "K11MCH1 AdrenoTools drivers v26.1.0",
+        caption: "needs 1\u00A0more device",
+        flag: null,
+      },
     ]);
   });
 
@@ -311,7 +362,7 @@ describe("playerView", () => {
       ],
     };
     expect(playerView(data, lost).readout.sentence).toBe(
-      "Faster than stock in 29 of 30 games, backed by 6 devices.",
+      "Faster than stock in 29 of 30\u00A0games, backed by 6\u00A0devices.",
     );
   });
 
@@ -324,27 +375,12 @@ describe("playerView", () => {
     });
   });
 
-  test("treats a ranked driver with no lead over stock as not ranked", () => {
-    const unlinked: PlayerResult = {
-      ...eden,
-      drivers: eden.drivers.map((driver) =>
-        driver.driver === W ? { ...driver, percent: null } : driver,
-      ),
-    };
-    const view = playerView(data, unlinked);
-    expect(view.splits.map((row) => row.driver)).not.toContain(W);
-    expect(view.unranked).toContainEqual({
-      label: "Weab-chan Turnip CI r5",
-      reason: "isn't ranked yet",
-    });
-  });
-
   test("names a game's best driver even when it isn't one of the player's columns", () => {
     const unlinked: PlayerResult = {
       ...eden,
       recommendation: { kind: "stock" },
       drivers: eden.drivers.map((driver) =>
-        driver.driver === K ? { ...driver, percent: null } : driver,
+        driver.driver === K ? { ...driver, ranked: false, percent: null } : driver,
       ),
     };
     const view = playerView(data, unlinked);
@@ -374,7 +410,7 @@ describe("playerView", () => {
   test("says its one game when a driver has only one", () => {
     const dolphin = playerView(data, result("adreno-740", "wii", "dolphin"));
     expect(dolphin.readout.sentence).toBe(
-      "Faster than stock in its one game, backed by 3 devices.",
+      "Faster than stock in its one game, backed by 3\u00A0devices.",
     );
   });
 
@@ -434,7 +470,7 @@ describe("gameView", () => {
     const view = gameView(data, eden, "super-mario-odyssey");
     expect(view.rows.find((row) => row.driver === P)).toMatchObject({
       flagged: false,
-      minorGlitches: "minor glitches on 1 device",
+      minorGlitches: "minor glitches on 1\u00A0device",
     });
   });
 

@@ -9,6 +9,7 @@ import Readout from "../../../../components/Readout.astro";
 import SampleTag from "../../../../components/SampleTag.astro";
 import SplitRow from "../../../../components/SplitRow.astro";
 import TypeTag from "../../../../components/TypeTag.astro";
+import UnrankedNote from "../../../../components/UnrankedNote.astro";
 import Base from "../../../../layouts/Base.astro";
 import { loadSiteData } from "../../../../lib/data.js";
 import { plural } from "../../../../lib/format.js";
@@ -87,14 +88,11 @@ function details(row: (typeof view.splits)[number]): string[] {
           </ul>
         )}
         {view.unranked.length > 0 && (
-          <p class="unranked-note">
-            {view.splits.length > 0 ? "Not ranked yet: " : ""}
-            {view.unranked.map((note) => `${note.label} ${note.reason}.`).join(" ")}
-          </p>
+          <UnrankedNote notes={view.unranked} lead={view.splits.length > 0} />
         )}
       </section>
     </div>
-    {view.columns.length > 0 && <GameTable view={view} />}
+    {view.games.length > 0 && <GameTable view={view} />}
     {view.graphs.length > 0 && view.games.length > 1 && (
       <DeltaGraph graphs={view.graphs} selected={view.selected} />
     )}

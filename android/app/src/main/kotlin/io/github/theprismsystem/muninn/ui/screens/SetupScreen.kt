@@ -39,6 +39,7 @@ import io.github.theprismsystem.muninn.app.setupIssueText
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.results.driverName
+import io.github.theprismsystem.muninn.results.gameTitle
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.Entry
@@ -156,7 +157,7 @@ private fun SetupForm(
         )
         FormRow(
             stringResource(R.string.game),
-            catalog.games.find { it.id == setup.game }?.title,
+            setup.console?.let { console -> setup.game?.let { catalog.gameTitle(console, it) } },
             { onPick(if (setup.player == null) Picker.Player else Picker.Game) },
             Modifier.focusRequester(focus.game),
         )

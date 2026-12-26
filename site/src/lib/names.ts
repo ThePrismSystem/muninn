@@ -1,4 +1,4 @@
-import type { GpuGroupId, PublishedCatalog } from "@muninn/shared";
+import { driverIdParts, type GpuGroupId, type PublishedCatalog } from "@muninn/shared";
 
 export interface DriverName {
   readonly label: string;
@@ -25,9 +25,7 @@ export function driverName(driver: string, catalog: PublishedCatalog): DriverNam
   if (driver === "stock") {
     return { label: "Stock", short: "Stock", releaseUrl: null, repository: null };
   }
-  const at = driver.indexOf("@");
-  const sourceId = at === -1 ? driver : driver.slice(0, at);
-  const release = at === -1 ? "" : driver.slice(at + 1);
+  const { source: sourceId, release } = driverIdParts(driver) ?? { source: driver, release: "" };
   const source = catalog.driverSources.find((entry) => entry.id === sourceId);
   if (source === undefined) {
     return { label: driver, short: sourceId, releaseUrl: null, repository: null };
@@ -58,13 +56,34 @@ export function playerOf(
   return player === undefined ? { name: id, kind: null } : { name: player.name, kind: player.kind };
 }
 
-export function gameTitle(id: string, catalog: PublishedCatalog): string {
+/** A game id is unique only within its console, so the title is looked up by both. */
+export function gameTitle(consoleId: string, id: string, catalog: PublishedCatalog): string {
   let titles = gameTitles.get(catalog);
   if (titles === undefined) {
-    titles = new Map(catalog.games.map((game) => [game.id, game.title]));
+    titles = new Map(catalog.games.map((game) => [gameKey(game.console, game.id), game.title]));
     gameTitles.set(catalog, titles);
   }
-  return titles.get(id) ?? id;
+  return titles.get(gameKey(consoleId, id)) ?? id;
+}
+
+/** A title's letters, without accents or case: "Café" reads as "cafe". */
+function titleKey(title: string): string {
+  return title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** Game titles by their letters, ignoring accents and case, then as written. The app's
+ *  TITLE_ORDER in Names.kt sorts the same way, so both list games in one order. */
+export function compareTitles(a: string, b: string): number {
+  const [keyA, keyB] = [titleKey(a), titleKey(b)];
+  if (keyA !== keyB) {
+    return keyA < keyB ? -1 : 1;
+  }
+  return a === b ? 0 : a < b ? -1 : 1;
+}
+
+/** Ids are slugs, so a slash can't occur in either part. */
+function gameKey(consoleId: string, id: string): string {
+  return `${consoleId}/${id}`;
 }
 
 /** The group's Thor models, such as "Thor Base, Pro, Max". */

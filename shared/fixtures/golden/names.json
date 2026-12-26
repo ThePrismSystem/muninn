@@ -1,0 +1,348 @@
+{
+  "drivers": [
+    {
+      "id": "stock",
+      "name": {
+        "label": "Stock",
+        "short": "Stock",
+        "releaseUrl": null,
+        "repository": null
+      }
+    },
+    {
+      "id": "k11mch1",
+      "name": {
+        "label": "K11MCH1 AdrenoTools drivers",
+        "short": "K11MCH1 AdrenoTools drivers",
+        "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
+        "repository": "K11MCH1/AdrenoToolsDrivers"
+      }
+    },
+    {
+      "id": "ghost@1",
+      "name": {
+        "label": "ghost@1",
+        "short": "ghost",
+        "releaseUrl": null,
+        "repository": null
+      }
+    },
+    {
+      "id": "weab-chan-turnip-ci@r5",
+      "name": {
+        "label": "Weab-chan Turnip CI r5",
+        "short": "Weab-chan Turnip CI",
+        "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases",
+        "repository": "Weab-chan/freedreno_turnip-CI"
+      }
+    },
+    {
+      "id": "k11mch1@v26.1.0",
+      "name": {
+        "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+        "short": "K11MCH1 AdrenoTools drivers",
+        "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
+        "repository": "K11MCH1/AdrenoToolsDrivers"
+      }
+    },
+    {
+      "id": "purple-turnip@T22",
+      "name": {
+        "label": "Mr. Purple Turnip T22",
+        "short": "Mr. Purple Turnip",
+        "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases",
+        "repository": "MrPurple666/purple-turnip"
+      }
+    },
+    {
+      "id": "whitebelyash-turnip-ci@v1",
+      "name": {
+        "label": "whitebelyash Turnip CI v1",
+        "short": "whitebelyash Turnip CI",
+        "releaseUrl": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases",
+        "repository": "whitebelyash/AdrenoToolsDrivers"
+      }
+    },
+    {
+      "id": "purple-turnip@T21",
+      "name": {
+        "label": "Mr. Purple Turnip T21",
+        "short": "Mr. Purple Turnip",
+        "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases",
+        "repository": "MrPurple666/purple-turnip"
+      }
+    }
+  ],
+  "consoles": [
+    {
+      "id": "switch",
+      "name": "Switch"
+    },
+    {
+      "id": "3ds",
+      "name": "3DS"
+    },
+    {
+      "id": "gamecube",
+      "name": "GameCube"
+    },
+    {
+      "id": "wii",
+      "name": "Wii"
+    },
+    {
+      "id": "n64",
+      "name": "n64"
+    }
+  ],
+  "players": [
+    {
+      "id": "eden-duo",
+      "name": {
+        "name": "Eden Duo",
+        "kind": "emulator"
+      }
+    },
+    {
+      "id": "peanuts-native",
+      "name": {
+        "name": "Peanuts Native",
+        "kind": "native-port"
+      }
+    },
+    {
+      "id": "asterwake",
+      "name": {
+        "name": "Asterwake",
+        "kind": "native-port"
+      }
+    },
+    {
+      "id": "cherry-native",
+      "name": {
+        "name": "Cherry Native",
+        "kind": "native-port"
+      }
+    },
+    {
+      "id": "azahar",
+      "name": {
+        "name": "Azahar",
+        "kind": "emulator"
+      }
+    },
+    {
+      "id": "dolphin",
+      "name": {
+        "name": "Dolphin",
+        "kind": "emulator"
+      }
+    },
+    {
+      "id": "mupen",
+      "name": {
+        "name": "mupen",
+        "kind": null
+      }
+    }
+  ],
+  "games": [
+    {
+      "console": "switch",
+      "id": "tears-of-the-kingdom",
+      "title": "Tears of the Kingdom"
+    },
+    {
+      "console": "switch",
+      "id": "super-mario-odyssey",
+      "title": "Super Mario Odyssey"
+    },
+    {
+      "console": "switch",
+      "id": "xenoblade-chronicles-3",
+      "title": "Xenoblade Chronicles 3"
+    },
+    {
+      "console": "switch",
+      "id": "mario-kart-8-deluxe",
+      "title": "Mario Kart 8 Deluxe"
+    },
+    {
+      "console": "switch",
+      "id": "metroid-prime-remastered",
+      "title": "Metroid Prime Remastered"
+    },
+    {
+      "console": "switch",
+      "id": "pokemon-scarlet",
+      "title": "Pokemon Scarlet"
+    },
+    {
+      "console": "switch",
+      "id": "splatoon-3",
+      "title": "Splatoon 3"
+    },
+    {
+      "console": "switch",
+      "id": "fire-emblem-engage",
+      "title": "Fire Emblem Engage"
+    },
+    {
+      "console": "switch",
+      "id": "kirby-and-the-forgotten-land",
+      "title": "Kirby and the Forgotten Land"
+    },
+    {
+      "console": "switch",
+      "id": "bayonetta-3",
+      "title": "Bayonetta 3"
+    },
+    {
+      "console": "switch",
+      "id": "luigi-s-mansion-3",
+      "title": "Luigi's Mansion 3"
+    },
+    {
+      "console": "switch",
+      "id": "astral-chain",
+      "title": "Astral Chain"
+    },
+    {
+      "console": "switch",
+      "id": "animal-crossing-new-horizons",
+      "title": "Animal Crossing New Horizons"
+    },
+    {
+      "console": "switch",
+      "id": "smash-bros-ultimate",
+      "title": "Smash Bros Ultimate"
+    },
+    {
+      "console": "switch",
+      "id": "pikmin-4",
+      "title": "Pikmin 4"
+    },
+    {
+      "console": "switch",
+      "id": "octopath-traveler-ii",
+      "title": "Octopath Traveler II"
+    },
+    {
+      "console": "switch",
+      "id": "hades",
+      "title": "Hades"
+    },
+    {
+      "console": "switch",
+      "id": "hollow-knight",
+      "title": "Hollow Knight"
+    },
+    {
+      "console": "switch",
+      "id": "celeste",
+      "title": "Celeste"
+    },
+    {
+      "console": "switch",
+      "id": "dead-cells",
+      "title": "Dead Cells"
+    },
+    {
+      "console": "switch",
+      "id": "monster-hunter-rise",
+      "title": "Monster Hunter Rise"
+    },
+    {
+      "console": "switch",
+      "id": "triangle-strategy",
+      "title": "Triangle Strategy"
+    },
+    {
+      "console": "switch",
+      "id": "mario-wonder",
+      "title": "Mario Wonder"
+    },
+    {
+      "console": "switch",
+      "id": "link-s-awakening",
+      "title": "Link's Awakening"
+    },
+    {
+      "console": "switch",
+      "id": "paper-mario",
+      "title": "Paper Mario"
+    },
+    {
+      "console": "switch",
+      "id": "donkey-kong-returns",
+      "title": "Donkey Kong Returns"
+    },
+    {
+      "console": "switch",
+      "id": "sonic-frontiers",
+      "title": "Sonic Frontiers"
+    },
+    {
+      "console": "switch",
+      "id": "witcher-3",
+      "title": "Witcher 3"
+    },
+    {
+      "console": "switch",
+      "id": "doom-eternal",
+      "title": "Doom Eternal"
+    },
+    {
+      "console": "switch",
+      "id": "persona-5-royal",
+      "title": "Persona 5 Royal"
+    },
+    {
+      "console": "3ds",
+      "id": "pokemon-x",
+      "title": "Pokemon X"
+    },
+    {
+      "console": "3ds",
+      "id": "zelda-a-link-between-worlds",
+      "title": "Zelda A Link Between Worlds"
+    },
+    {
+      "console": "gamecube",
+      "id": "wind-waker",
+      "title": "Wind Waker"
+    },
+    {
+      "console": "gamecube",
+      "id": "metroid-prime",
+      "title": "Metroid Prime"
+    },
+    {
+      "console": "wii",
+      "id": "mario-galaxy",
+      "title": "Mario Galaxy"
+    },
+    {
+      "console": "wii",
+      "id": "xenoblade",
+      "title": "Xenoblade"
+    },
+    {
+      "console": "wii",
+      "id": "mystery",
+      "title": "mystery"
+    }
+  ],
+  "groups": [
+    {
+      "group": "adreno-740",
+      "label": "Thor Base, Pro, Max",
+      "gpu": "Adreno 740"
+    },
+    {
+      "group": "adreno-650",
+      "label": "Thor Lite",
+      "gpu": "Adreno 650"
+    }
+  ]
+}

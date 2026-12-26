@@ -72,7 +72,9 @@ held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-dev
 `MUNINN_DATA_DIR` (an absolute path), or from `site/fixtures/sample` when that isn't set,
 and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `pnpm
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
-the sample and from the empty dataset in `site/fixtures/empty`.
+the sample and from the empty dataset in `site/fixtures/empty`. `site/public/_headers` gives every page a
+Content-Security-Policy that allows no script, and the build writes `_redirects`, which sends
+`/adreno-740/` to `/` and each console's address to its games.
 
 `/<group>/<console>/games/` lists a console's games, and each game under it has a page that
 compares the players that have it. The app shows the same comparison: X on the consoles screen
@@ -83,6 +85,14 @@ the catalog lacks, and driver steps, or a version for them, that start with `TOD
 player's fastest run comes from `scoring/src/top-run.ts`, among the drivers ranked for the game. Every published file shows a session
 through `scoring/src/public-session.ts`, which keeps only the phone text that
 `shared/src/runs/settings.ts` recognizes and publishes null for the rest.
+
+The site's tests write what its format, names, compare, view and graph modules make of the
+sample to `shared/fixtures/golden`, and shared's score tests write `run-score.json` there. The
+app's `GoldenTest` and `SessionSummaryTest` read them and fail when a port gives anything else.
+After changing one of those modules on purpose, run
+`pnpm --filter @muninn/site exec vitest run -u` (or the same in `shared`) to write the files
+again, then change the app to match. Prettier skips the folder, since the tests compare the
+files byte for byte.
 
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the

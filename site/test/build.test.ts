@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import config from "../astro.config.js";
 import { SAMPLE_DATA_DIR, loadSiteData } from "../src/lib/data.js";
-import { percentText } from "../src/lib/format.js";
+import { percentText, plural } from "../src/lib/format.js";
 import { driverName, paths, playerOf } from "../src/lib/names.js";
 
 const BUILD_TIMEOUT = 180_000;
@@ -86,6 +86,22 @@ describe("the site built from the sample", () => {
         expect(methodLinks("header nav"), file).toBe(1);
         expect(methodLinks(".readout"), file).toBe(0);
         expect(methodLinks(".note"), file).toBe(1);
+      }
+    }
+  });
+
+  test("lists a player's games even when no custom driver is ranked", () => {
+    const unranked = data.dataset.results.filter(
+      (result) => !result.drivers.some((entry) => entry.driver !== "stock" && entry.ranked),
+    );
+    expect(unranked.length).toBeGreaterThan(0);
+    for (const result of unranked) {
+      const player = paths.player(result.gpuGroup, result.console, result.player);
+      const table = page(outDir, `${player.slice(1)}index.html`).querySelector(".by-game table");
+      expect(table, player).not.toBeNull();
+      for (const entry of result.games) {
+        const href = paths.game(result.gpuGroup, result.console, result.player, entry.game);
+        expect(table?.querySelector(`a[href="${href}"]`), href).not.toBeNull();
       }
     }
   });
@@ -178,7 +194,20 @@ describe("the site built from the sample", () => {
     const { config: settings } = data.dataset;
     expect(text).toContain(`${String(settings.halfLifeDays)} days`);
     expect(text).toContain(percentText(settings.recommendMargin));
-    expect(text).toContain(`${String(settings.minDevices)} devices`);
+    expect(text).toContain(plural(settings.minDevices, "device"));
+  });
+
+  test("tags the data page's date as sample data", () => {
+    expect(page(outDir, "data/index.html").querySelector(".stamp .sample")?.text).toBe(
+      "Sample data",
+    );
+  });
+
+  test("marks no group as the current page on pages outside the groups", () => {
+    for (const file of ["method/index.html", "data/index.html", "404.html"]) {
+      const current = page(outDir, file).querySelectorAll('nav.switch a[aria-current="page"]');
+      expect(current, file).toHaveLength(0);
+    }
   });
 
   test("links each published file from the data page", () => {
@@ -188,6 +217,24 @@ describe("the site built from the sample", () => {
     for (const file of ["dataset.json", "runs.csv", "sessions.json", "catalog.json"]) {
       expect(links).toContain(`/data/${file}`);
     }
+  });
+
+  test("redirects the addresses that have no page", () => {
+    const lines = readFileSync(path.join(outDir, "_redirects"), "utf8").split("\n");
+    expect(lines).toContain("/adreno-740/ / 301");
+    for (const result of data.dataset.results) {
+      const games = paths.games(result.gpuGroup, result.console);
+      expect(lines).toContain(`/${result.gpuGroup}/${result.console}/ ${games} 301`);
+      expect(existsSync(path.join(outDir, games, "index.html")), games).toBe(true);
+    }
+  });
+
+  test("serves every page with headers that allow no script", () => {
+    const headers = readFileSync(path.join(outDir, "_headers"), "utf8");
+    expect(headers).toMatch(/^\/\*$/m);
+    expect(headers).toContain("script-src 'none'");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
+    expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
   });
 
   test("ships every page with both theme colors and no script", () => {

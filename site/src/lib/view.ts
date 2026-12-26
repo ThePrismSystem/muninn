@@ -1,9 +1,11 @@
 import {
   GPU_GROUPS,
+  driverIdParts,
   type DriverSummary,
   type GameDriverResult,
   type GpuGroupId,
   type PlayerResult,
+  type Standing,
 } from "@muninn/shared";
 
 import {
@@ -15,6 +17,7 @@ import {
   type Delta,
 } from "./format.js";
 import {
+  compareTitles,
   consoleName,
   driverName,
   driverSource,
@@ -77,9 +80,11 @@ interface SplitRow {
   readonly releaseUrl: string | null;
 }
 
-interface UnrankedNote {
+export interface UnrankedNote {
   readonly label: string;
-  readonly reason: string;
+  readonly caption: string;
+  /** Its glitch flag, as a ranked driver's row shows it. */
+  readonly flag: string | null;
 }
 
 interface Column {
@@ -206,11 +211,9 @@ function catalogOrder<T>(items: readonly T[], id: (item: T) => string, order: re
     .map(({ item }) => item);
 }
 
-/** Ranked with a lead over stock. Scoring ranks a driver only once it has one. */
-function isRanked<T extends { ranked: boolean; percent: number | null }>(
-  entry: T,
-): entry is T & { percent: number } {
-  return entry.ranked && entry.percent !== null;
+/** Ranked, and so with a lead over stock: the dataset's schema gives every ranked driver one. */
+function isRanked<T extends Standing>(entry: T): entry is T & { readonly percent: number } {
+  return entry.ranked;
 }
 
 /** The summary behind a recommendation, which scoring only ever makes for a ranked driver. */
@@ -246,17 +249,18 @@ function customDevices(result: PlayerResult): number {
   return Math.max(
     0,
     ...result.drivers
-      .filter((entry) => entry.driver !== "stock")
+      .filter((entry) => entry.driver !== "stock" && entry.forThisGpu)
       .map((entry) => gameDevices(result, entry.driver)),
   );
 }
 
 /** Ranked drivers with the recommendation first, then by lead, highest first. */
-function rankedOrder<T extends { driver: string; percent: number | null; ranked: boolean }>(
+function rankedOrder<T extends Standing & { readonly driver: string }>(
   drivers: readonly T[],
   first: string | null,
-): (T & { percent: number })[] {
-  const lead = (entry: T & { percent: number }) => (entry.driver === "stock" ? 0 : entry.percent);
+): (T & { readonly percent: number })[] {
+  const lead = (entry: T & { readonly percent: number }) =>
+    entry.driver === "stock" ? 0 : entry.percent;
   return drivers
     .filter((entry) => isRanked(entry))
     .sort((a, b) => {
@@ -270,17 +274,31 @@ function rankedOrder<T extends { driver: string; percent: number | null; ranked:
     });
 }
 
-function unrankedReason(
-  driver: { forThisGpu: boolean; devices: number },
-  minDevices: number,
+function familyName(id: string): string {
+  return id
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/** What an unranked driver still needs, or why it can't be ranked here. The app's
+ *  unrankedCaption in Ranking.kt words it the same. */
+export function unrankedCaption(
+  data: SiteData,
+  driver: { readonly driver: string; readonly forThisGpu: boolean; readonly devices: number },
 ): string {
+  const { minDevices } = data.dataset.config;
   if (!driver.forThisGpu) {
-    return "is built for a different GPU";
+    const sourceId = driverIdParts(driver.driver)?.source;
+    const families = data.catalog.driverSources
+      .find((source) => source.id === sourceId)
+      ?.gpuFamilies.map(familyName)
+      .join(" and ");
+    return `built for ${families ?? "a different GPU"}, not ranked here`;
   }
-  if (driver.devices < minDevices) {
-    return `needs ${plural(minDevices - driver.devices, "more device")}`;
-  }
-  return "isn't ranked yet";
+  return driver.devices < minDevices
+    ? `needs ${plural(minDevices - driver.devices, "more device")}`
+    : "not ranked yet";
 }
 
 function unrankedNotes(
@@ -291,8 +309,19 @@ function unrankedNotes(
     .filter((entry) => !isRanked(entry) && entry.driver !== "stock")
     .map((entry) => ({
       label: driverName(entry.driver, data.catalog).label,
-      reason: unrankedReason(entry, data.dataset.config.minDevices),
+      caption: unrankedCaption(data, entry),
+      flag: glitchFlag(entry),
     }));
+}
+
+/** A driver's glitch flag: the games it breaks across a player's games, or this game. */
+function glitchFlag(entry: DriverSummary | GameDriverResult): string | null {
+  if ("flagged" in entry) {
+    return entry.flagged ? "Crashes or breaks this game" : null;
+  }
+  return entry.flaggedGames.length > 0
+    ? `Crashes or breaks ${plural(entry.flaggedGames.length, "game")}`
+    : null;
 }
 
 function homeLine(
@@ -316,8 +345,13 @@ function homeLine(
       best: false,
     };
   }
+  const { minDevices } = data.dataset.config;
+  const devices = customDevices(result);
   return {
-    line: `Needs ${plural(data.dataset.config.minDevices, "device")} · ${String(customDevices(result))} so far`,
+    line:
+      devices < minDevices
+        ? `Needs ${plural(minDevices, "device")} · ${String(devices)} so far`
+        : `Not ranked yet · ${plural(devices, "device")}`,
     delta: null,
     best: false,
   };
@@ -389,6 +423,15 @@ export function groupLinks(data: SiteData, group: GpuGroupId, target: LinkTarget
   }));
 }
 
+/** The group switch on a page that belongs to no group: each group's front page, none current. */
+export function homeLinks(data: SiteData): Link[] {
+  return GPU_GROUPS.map((group) => ({
+    label: groupLabel(group, data.catalog),
+    href: paths.home(group),
+    current: false,
+  }));
+}
+
 function wins(result: PlayerResult, driver: string): number {
   return result.games.filter((game) => {
     const entry = game.drivers.find((candidate) => candidate.driver === driver);
@@ -431,8 +474,8 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
     won === games
       ? games === 1
         ? "its one game"
-        : `all ${String(games)} games`
-      : `${String(won)} of ${String(games)} games`;
+        : `all ${plural(games, "game")}`
+      : `${String(won)} of ${plural(games, "game")}`;
   return {
     title: `Use ${name.label}`,
     delta: formatDelta(summary.percent, ROW_DIGITS),
@@ -443,8 +486,8 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
   };
 }
 
-/** The best driver for one game: the ranked, unflagged lead that beats stock by the margin. */
-/** A driver id, "stock" when no driver beats it, or "none" when nothing is ranked. */
+/** The best driver for one game: the ranked, unflagged lead that beats stock by the margin. A
+ *  driver id, "stock" when no driver beats it, or "none" when nothing is ranked. */
 export function gameBest(data: SiteData, drivers: readonly GameDriverResult[]): string {
   const candidates = drivers
     .filter((entry) => isRanked(entry))
@@ -530,10 +573,7 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
       stock: entry.driver === "stock",
       maintainerTested: entry.maintainerTested,
       unverified: entry.unverified,
-      flag:
-        entry.flaggedGames.length > 0
-          ? `Crashes or breaks ${plural(entry.flaggedGames.length, "game")}`
-          : null,
+      flag: glitchFlag(entry),
       releaseUrl: name.releaseUrl,
     };
   });
@@ -545,14 +585,17 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
     short: named.filter((other) => other.short === short).length > 1 ? row.label : short,
   }));
   const sortedGames = [...result.games].sort((a, b) =>
-    gameTitle(a.game, data.catalog).localeCompare(gameTitle(b.game, data.catalog)),
+    compareTitles(
+      gameTitle(result.console, a.game, data.catalog),
+      gameTitle(result.console, b.game, data.catalog),
+    ),
   );
   const games: GameRow[] = sortedGames.map((entry, index) => {
     const best = gameBest(data, entry.drivers);
     return {
       number: index + 1,
       game: entry.game,
-      title: gameTitle(entry.game, data.catalog),
+      title: gameTitle(result.console, entry.game, data.catalog),
       href: paths.game(result.gpuGroup, result.console, result.player, entry.game),
       best: bestLabel(best, columns, data),
       cells: columns.map((column) => {
@@ -638,7 +681,7 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
     };
   });
   const { config } = data.dataset;
-  const title = gameTitle(game, data.catalog);
+  const title = gameTitle(result.console, game, data.catalog);
   const winner = rows.find((row) => row.best);
   const runner = rows.find((row) => !row.stock && !row.best);
   const runnerUp =

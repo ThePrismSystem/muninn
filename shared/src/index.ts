@@ -39,6 +39,7 @@ export {
   EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
+  driverIdParts,
   clockCapsSchema,
   driverRefSchema,
   requestedAppSchema,
@@ -121,13 +122,14 @@ export { sessionPairs } from "./scoring/pairs.js";
 export type { PairObservation } from "./scoring/pairs.js";
 export { scoringConfigSchema } from "./dataset/config.js";
 export type { ScoringConfig } from "./dataset/config.js";
-export { datasetSchema } from "./dataset/schema.js";
+export { datasetSchema, standing } from "./dataset/schema.js";
 export type {
   Dataset,
   DriverSummary,
   GameDriverResult,
   PlayerResult,
   Recommendation,
+  Standing,
   TopRun,
 } from "./dataset/schema.js";
 export { SESSION_ID_PATTERN, label, sessionId } from "./fields.js";

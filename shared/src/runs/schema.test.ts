@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import {
   MAX_RUNS,
   driverId,
+  driverIdParts,
   runExportSchema,
   sessionSchema,
   submissionSchema,
@@ -203,6 +204,18 @@ describe("driverId", () => {
     expect(driverId({ kind: "custom", source: "purple-turnip", release: "v25.1.0" })).toBe(
       "purple-turnip@v25.1.0",
     );
+  });
+});
+
+describe("driverIdParts", () => {
+  test("splits a custom id at its first @, and reads stock and a bare source id", () => {
+    expect(driverIdParts("stock")).toBeNull();
+    expect(driverIdParts("purple-turnip@v25.1.0")).toEqual({
+      source: "purple-turnip",
+      release: "v25.1.0",
+    });
+    expect(driverIdParts("k11mch1@v1@rc")).toEqual({ source: "k11mch1", release: "v1@rc" });
+    expect(driverIdParts("k11mch1")).toEqual({ source: "k11mch1", release: "" });
   });
 });
 

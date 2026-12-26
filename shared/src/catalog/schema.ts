@@ -61,10 +61,13 @@ export const driverSourceSchema = z.strictObject({
   packageRules: z.array(packageRuleSchema).default([]),
 });
 
+/** Pages and the app open these links, so only https ones are taken. */
+const httpsUrl = z.url({ protocol: /^https$/ });
+
 /** One driver zip in a release, as GitHub lists it. */
 export const driverPackageSchema = z.strictObject({
   name: text,
-  url: z.url(),
+  url: httpsUrl,
   sizeBytes: z.int().nonnegative(),
   /** GitHub's SHA-256 of the asset, when it gives one. */
   sha256: z
@@ -91,7 +94,7 @@ export const releaseSchema = z.strictObject({
   name: text,
   publishedAt: z.iso.datetime(),
   prerelease: z.boolean(),
-  url: z.url(),
+  url: httpsUrl,
   packages: z.array(driverPackageSchema).default([]),
 });
 export type Release = z.infer<typeof releaseSchema>;

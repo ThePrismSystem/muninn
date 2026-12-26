@@ -185,6 +185,7 @@ internal fun UnrankedItem(
                 style = MuninnType.caption,
                 color = if (focused) LocalSplitsColors.current.textOnFocus else muted,
             )
+            row.flag?.let { GlitchFlag(it) }
         }
         val delta = row.delta
         if (delta == null) {

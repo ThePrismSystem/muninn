@@ -1,0 +1,2425 @@
+{
+  "views": [
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "players": [
+          {
+            "name": "Asterwake",
+            "kind": "native-port",
+            "player": "asterwake",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": true,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.2",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "30.4",
+              "stuttersPerMinute": "0.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Max"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "High performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Custom · 80%"
+                },
+                {
+                  "label": "Clocks",
+                  "value": "Medium Underclock"
+                },
+                {
+                  "label": "CPU caps",
+                  "value": "1.79, 2.80, 2.59 GHz"
+                },
+                {
+                  "label": "GPU cap",
+                  "value": "550 MHz"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.0.13"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 10 Dec 2026"
+            }
+          },
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "34.6",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "27.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Max"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "High performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Sport"
+                },
+                {
+                  "label": "Clocks",
+                  "value": "Stock"
+                },
+                {
+                  "label": "CPU caps",
+                  "value": "2.02, 2.80, 3.19 GHz"
+                },
+                {
+                  "label": "GPU cap",
+                  "value": "680 MHz"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          },
+          {
+            "name": "Cherry Native",
+            "kind": "native-port",
+            "player": "cherry-native",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · needs 2 more devices · unverified",
+            "averageFps": "29.6",
+            "onePercentLowFps": "n/a",
+            "stuttersPerMinute": "n/a",
+            "ranked": false,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "29.6",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "n/a",
+              "stuttersPerMinute": "n/a",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Target",
+                  "value": "30 fps"
+                }
+              ],
+              "origin": "Typed in 8 Dec 2026 · unverified"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "super-mario-odyssey",
+      "view": {
+        "title": "Super Mario Odyssey",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.2",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          },
+          {
+            "name": "Asterwake",
+            "kind": "native-port",
+            "player": "asterwake",
+            "caption": "Mr. Purple Turnip T22 · 3 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.3",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "29.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.0.13"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          },
+          {
+            "name": "Peanuts Native",
+            "kind": "native-port",
+            "player": "peanuts-native",
+            "caption": "Stock · 4 devices",
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "31.4",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "24.9",
+              "stuttersPerMinute": "2.0",
+              "minorGlitches": true,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Standard"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Quiet"
+                },
+                {
+                  "label": "Player version",
+                  "value": "0.2.0"
+                },
+                {
+                  "label": "Target",
+                  "value": "30 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "xenoblade-chronicles-3",
+      "view": {
+        "title": "Xenoblade Chronicles 3",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.2",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "mario-kart-8-deluxe",
+      "view": {
+        "title": "Mario Kart 8 Deluxe",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.5",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "metroid-prime-remastered",
+      "view": {
+        "title": "Metroid Prime Remastered",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.9",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "pokemon-scarlet",
+      "view": {
+        "title": "Pokemon Scarlet",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.9",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "splatoon-3",
+      "view": {
+        "title": "Splatoon 3",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.6",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "fire-emblem-engage",
+      "view": {
+        "title": "Fire Emblem Engage",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.4",
+            "onePercentLowFps": "28.3",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.2",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "kirby-and-the-forgotten-land",
+      "view": {
+        "title": "Kirby and the Forgotten Land",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.3",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "bayonetta-3",
+      "view": {
+        "title": "Bayonetta 3",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.7",
+            "onePercentLowFps": "28.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.5",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "luigi-s-mansion-3",
+      "view": {
+        "title": "Luigi's Mansion 3",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.6",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "astral-chain",
+      "view": {
+        "title": "Astral Chain",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "36.0",
+            "onePercentLowFps": "28.8",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.8",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "30.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "animal-crossing-new-horizons",
+      "view": {
+        "title": "Animal Crossing New Horizons",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.9",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "smash-bros-ultimate",
+      "view": {
+        "title": "Smash Bros Ultimate",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.2",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "pikmin-4",
+      "view": {
+        "title": "Pikmin 4",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.2",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "octopath-traveler-ii",
+      "view": {
+        "title": "Octopath Traveler II",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.9",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "hades",
+      "view": {
+        "title": "Hades",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.5",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "hollow-knight",
+      "view": {
+        "title": "Hollow Knight",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.6",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "celeste",
+      "view": {
+        "title": "Celeste",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.9",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "dead-cells",
+      "view": {
+        "title": "Dead Cells",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.3",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "monster-hunter-rise",
+      "view": {
+        "title": "Monster Hunter Rise",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.4",
+            "onePercentLowFps": "28.3",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.2",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "triangle-strategy",
+      "view": {
+        "title": "Triangle Strategy",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.3",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "mario-wonder",
+      "view": {
+        "title": "Mario Wonder",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "35.7",
+            "onePercentLowFps": "28.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.5",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "link-s-awakening",
+      "view": {
+        "title": "Link's Awakening",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.6",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "paper-mario",
+      "view": {
+        "title": "Paper Mario",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "36.0",
+            "onePercentLowFps": "28.8",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "37.8",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "30.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "donkey-kong-returns",
+      "view": {
+        "title": "Donkey Kong Returns",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.9",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "sonic-frontiers",
+      "view": {
+        "title": "Sonic Frontiers",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.9",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "witcher-3",
+      "view": {
+        "title": "Witcher 3",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.2",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "28.7",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "doom-eternal",
+      "view": {
+        "title": "Doom Eternal",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 4 devices",
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "35.6",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "28.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "game": "persona-5-royal",
+      "view": {
+        "title": "Persona 5 Royal",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 5 devices",
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "36.5",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "29.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "3ds",
+      "game": "pokemon-x",
+      "view": {
+        "title": "Pokemon X",
+        "players": [
+          {
+            "name": "Azahar",
+            "kind": "emulator",
+            "player": "azahar",
+            "caption": "Stock · needs 1 more device",
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "ranked": false,
+            "leads": false,
+            "flagged": false,
+            "topRun": null
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "game": "wind-waker",
+      "view": {
+        "title": "Wind Waker",
+        "players": [
+          {
+            "name": "Dolphin",
+            "kind": "emulator",
+            "player": "dolphin",
+            "caption": "Mr. Purple Turnip T22 · 5 devices",
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "34.3",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "27.2",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "game": "metroid-prime",
+      "view": {
+        "title": "Metroid Prime",
+        "players": [
+          {
+            "name": "Dolphin",
+            "kind": "emulator",
+            "player": "dolphin",
+            "caption": "Mr. Purple Turnip T22 · 5 devices",
+            "averageFps": "31.7",
+            "onePercentLowFps": "25.4",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "33.3",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "26.4",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "wii",
+      "game": "mario-galaxy",
+      "view": {
+        "title": "Mario Galaxy",
+        "players": [
+          {
+            "name": "Dolphin",
+            "kind": "emulator",
+            "player": "dolphin",
+            "caption": "K11MCH1 AdrenoTools drivers v26.1.0 · 3 devices",
+            "averageFps": "31.2",
+            "onePercentLowFps": "24.9",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "32.7",
+              "unitAndDriver": "fps with K11MCH1 AdrenoTools drivers v26.1.0",
+              "source": {
+                "repository": "K11MCH1/AdrenoToolsDrivers",
+                "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+              },
+              "onePercentLowFps": "25.9",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Pro"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "switch",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "players": [
+          {
+            "name": "Eden Duo",
+            "kind": "emulator",
+            "player": "eden-duo",
+            "caption": "Mr. Purple Turnip T22 · 3 devices",
+            "averageFps": "31.8",
+            "onePercentLowFps": "25.5",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "33.4",
+              "unitAndDriver": "fps with Mr. Purple Turnip T22",
+              "source": {
+                "repository": "MrPurple666/purple-turnip",
+                "url": "https://github.com/MrPurple666/purple-turnip/releases"
+              },
+              "onePercentLowFps": "26.5",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Lite"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "gamecube",
+      "game": "wind-waker",
+      "view": {
+        "title": "Wind Waker",
+        "players": [
+          {
+            "name": "Dolphin",
+            "kind": "emulator",
+            "player": "dolphin",
+            "caption": "Stock · 3 devices",
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "ranked": true,
+            "leads": false,
+            "flagged": false,
+            "topRun": {
+              "averageFps": "31.5",
+              "unitAndDriver": "fps with the stock driver",
+              "source": null,
+              "onePercentLowFps": "25.0",
+              "stuttersPerMinute": "1.0",
+              "minorGlitches": false,
+              "facts": [
+                {
+                  "label": "Thor",
+                  "value": "Thor Lite"
+                },
+                {
+                  "label": "Performance mode",
+                  "value": "Performance"
+                },
+                {
+                  "label": "Fan",
+                  "value": "Smart"
+                },
+                {
+                  "label": "Player version",
+                  "value": "1.4.1"
+                },
+                {
+                  "label": "Target",
+                  "value": "60 fps"
+                }
+              ],
+              "origin": "Recorded 8 Dec 2026"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "choices": [
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "choices": {
+        "shared": [
+          {
+            "game": "super-mario-odyssey",
+            "title": "Super Mario Odyssey",
+            "line": "3 players · tied at 34.5 fps"
+          },
+          {
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "line": "3 players · Asterwake leads at 35.1 fps"
+          }
+        ],
+        "single": [
+          {
+            "game": "animal-crossing-new-horizons",
+            "title": "Animal Crossing New Horizons",
+            "line": "Eden Duo · 34.2 fps"
+          },
+          {
+            "game": "astral-chain",
+            "title": "Astral Chain",
+            "line": "Eden Duo · 36.0 fps"
+          },
+          {
+            "game": "bayonetta-3",
+            "title": "Bayonetta 3",
+            "line": "Eden Duo · 35.7 fps"
+          },
+          {
+            "game": "celeste",
+            "title": "Celeste",
+            "line": "Eden Duo · 35.1 fps"
+          },
+          {
+            "game": "dead-cells",
+            "title": "Dead Cells",
+            "line": "Eden Duo · 33.6 fps"
+          },
+          {
+            "game": "donkey-kong-returns",
+            "title": "Donkey Kong Returns",
+            "line": "Eden Duo · 34.2 fps"
+          },
+          {
+            "game": "doom-eternal",
+            "title": "Doom Eternal",
+            "line": "Eden Duo · 33.9 fps"
+          },
+          {
+            "game": "fire-emblem-engage",
+            "title": "Fire Emblem Engage",
+            "line": "Eden Duo · 35.4 fps"
+          },
+          {
+            "game": "hades",
+            "title": "Hades",
+            "line": "Eden Duo · 34.8 fps"
+          },
+          {
+            "game": "hollow-knight",
+            "title": "Hollow Knight",
+            "line": "Eden Duo · 33.9 fps"
+          },
+          {
+            "game": "kirby-and-the-forgotten-land",
+            "title": "Kirby and the Forgotten Land",
+            "line": "Eden Duo · 33.6 fps"
+          },
+          {
+            "game": "link-s-awakening",
+            "title": "Link's Awakening",
+            "line": "Eden Duo · 33.9 fps"
+          },
+          {
+            "game": "luigi-s-mansion-3",
+            "title": "Luigi's Mansion 3",
+            "line": "Eden Duo · 33.9 fps"
+          },
+          {
+            "game": "mario-kart-8-deluxe",
+            "title": "Mario Kart 8 Deluxe",
+            "line": "Eden Duo · 34.8 fps"
+          },
+          {
+            "game": "mario-wonder",
+            "title": "Mario Wonder",
+            "line": "Eden Duo · 35.7 fps"
+          },
+          {
+            "game": "metroid-prime-remastered",
+            "title": "Metroid Prime Remastered",
+            "line": "Eden Duo · 34.2 fps"
+          },
+          {
+            "game": "monster-hunter-rise",
+            "title": "Monster Hunter Rise",
+            "line": "Eden Duo · 35.4 fps"
+          },
+          {
+            "game": "octopath-traveler-ii",
+            "title": "Octopath Traveler II",
+            "line": "Eden Duo · 34.2 fps"
+          },
+          {
+            "game": "paper-mario",
+            "title": "Paper Mario",
+            "line": "Eden Duo · 36.0 fps"
+          },
+          {
+            "game": "persona-5-royal",
+            "title": "Persona 5 Royal",
+            "line": "Eden Duo · 34.8 fps"
+          },
+          {
+            "game": "pikmin-4",
+            "title": "Pikmin 4",
+            "line": "Eden Duo · 34.5 fps"
+          },
+          {
+            "game": "pokemon-scarlet",
+            "title": "Pokemon Scarlet",
+            "line": "Eden Duo · 35.1 fps"
+          },
+          {
+            "game": "smash-bros-ultimate",
+            "title": "Smash Bros Ultimate",
+            "line": "Eden Duo · 34.5 fps"
+          },
+          {
+            "game": "sonic-frontiers",
+            "title": "Sonic Frontiers",
+            "line": "Eden Duo · 34.2 fps"
+          },
+          {
+            "game": "splatoon-3",
+            "title": "Splatoon 3",
+            "line": "Eden Duo · 33.9 fps"
+          },
+          {
+            "game": "triangle-strategy",
+            "title": "Triangle Strategy",
+            "line": "Eden Duo · 33.6 fps"
+          },
+          {
+            "game": "witcher-3",
+            "title": "Witcher 3",
+            "line": "Eden Duo · 34.5 fps"
+          },
+          {
+            "game": "xenoblade-chronicles-3",
+            "title": "Xenoblade Chronicles 3",
+            "line": "Eden Duo · 34.5 fps"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "3ds",
+      "choices": {
+        "shared": [],
+        "single": [
+          {
+            "game": "pokemon-x",
+            "title": "Pokemon X",
+            "line": "Azahar · not ranked yet"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "choices": {
+        "shared": [],
+        "single": [
+          {
+            "game": "metroid-prime",
+            "title": "Metroid Prime",
+            "line": "Dolphin · 31.7 fps"
+          },
+          {
+            "game": "wind-waker",
+            "title": "Wind Waker",
+            "line": "Dolphin · 32.7 fps"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "wii",
+      "choices": {
+        "shared": [],
+        "single": [
+          {
+            "game": "mario-galaxy",
+            "title": "Mario Galaxy",
+            "line": "Dolphin · 31.2 fps"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "switch",
+      "choices": {
+        "shared": [],
+        "single": [
+          {
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "line": "Eden Duo · 31.8 fps"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "gamecube",
+      "choices": {
+        "shared": [],
+        "single": [
+          {
+            "game": "wind-waker",
+            "title": "Wind Waker",
+            "line": "Dolphin · 30.0 fps"
+          }
+        ]
+      }
+    }
+  ]
+}

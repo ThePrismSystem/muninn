@@ -77,7 +77,7 @@ fun CompareScreen(
             modifier = Modifier.padding(top = Space.titleGap).semantics { heading() },
         )
         Text(
-            stringResource(R.string.compare_meta),
+            view.meta,
             style = MuninnType.label,
             color = muted,
             modifier = Modifier.padding(top = Space.titleGap),
@@ -177,6 +177,7 @@ private fun PlayerHeader() {
     ) {
         Text(stringResource(R.string.column_player), style = style, modifier = Modifier.weight(1f))
         Measure(stringResource(R.string.column_low), style, Size.lowColumn)
+        Measure(stringResource(R.string.column_stutters), style, Size.stuttersColumn, maxLines = 2)
         Measure(stringResource(R.string.column_average), style, Size.averageColumn)
     }
 }
@@ -204,7 +205,14 @@ private fun PlayerItem(
             Text(player.caption, style = MuninnType.caption, color = quiet)
             if (player.flagged) GlitchFlag(stringResource(R.string.flag_breaks_game))
         }
-        Measure(player.onePercentLowFps, MuninnType.number.copy(color = measured), Size.lowColumn)
+        // As on the site, a player with no frame rate shows none of its numbers.
+        val rated = player.averageFps != null
+        Measure(if (rated) player.onePercentLowFps else "", MuninnType.number.copy(color = measured), Size.lowColumn)
+        Measure(
+            if (rated) player.stuttersPerMinute else "",
+            MuninnType.number.copy(color = measured),
+            Size.stuttersColumn,
+        )
         Measure(
             player.averageFps ?: stringResource(R.string.not_available),
             MuninnType.largeDelta.copy(color = if (player.leads) colors.best else measured),
@@ -218,8 +226,9 @@ private fun Measure(
     text: String,
     style: TextStyle,
     width: Dp,
+    maxLines: Int = 1,
 ) {
-    Text(text, style = style, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(width))
+    Text(text, style = style, textAlign = TextAlign.End, maxLines = maxLines, modifier = Modifier.width(width))
 }
 
 /** Left goes back to the player's row; it would otherwise reach the rail once the column has scrolled. */

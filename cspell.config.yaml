@@ -3,6 +3,7 @@ language: en
 words:
   # Muninn's own terms.
   - muninn
+  - nosniff
   - adreno
   - snapdragon
   - turnip
@@ -99,3 +100,5 @@ ignorePaths:
   - pnpm-lock.yaml
   - "*.min.js"
   - "*.min.css"
+  # The site's output for the sample, game titles included, written by its golden tests.
+  - "**/fixtures/golden/**"

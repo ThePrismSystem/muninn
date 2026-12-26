@@ -92,6 +92,7 @@ object Size {
 
     /** The comparison's two measures, and the labels beside a top run's settings. */
     val lowColumn = 64.dp
+    val stuttersColumn = 72.dp
     val averageColumn = 88.dp
     val factLabel = 112.dp
     val buttonIcon = 13.dp
