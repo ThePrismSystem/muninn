@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { SAMPLE_DATA_DIR, loadSiteData } from "./data.js";
 import {
+  compareTitles,
   consoleName,
   driverName,
   gameTitle,
@@ -68,6 +69,25 @@ describe("catalog names", () => {
     expect(playerOf("mupen", catalog)).toEqual({ name: "mupen", kind: null });
     expect(gameTitle("wii", "mario-galaxy", catalog)).toBe("Mario Galaxy");
     expect(gameTitle("wii", "mystery", catalog)).toBe("mystery");
+  });
+
+  test("order titles by their letters, ignoring accents and case, then as written", () => {
+    const titles = [
+      "Zelda",
+      "Café Rush",
+      "Metroid Prime: Remastered",
+      "cafe rush",
+      "Animal Crossing",
+      "Metroid Prime 2",
+    ];
+    expect(titles.sort(compareTitles)).toEqual([
+      "Animal Crossing",
+      "Café Rush",
+      "cafe rush",
+      "Metroid Prime 2",
+      "Metroid Prime: Remastered",
+      "Zelda",
+    ]);
   });
 
   test("take a game's title from its own console, since ids are unique only per console", () => {

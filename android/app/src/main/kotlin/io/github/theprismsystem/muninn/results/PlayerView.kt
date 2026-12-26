@@ -4,9 +4,7 @@ import io.github.theprismsystem.muninn.data.GameResult
 import io.github.theprismsystem.muninn.data.PlayerResult
 import io.github.theprismsystem.muninn.data.Recommendation
 import io.github.theprismsystem.muninn.data.ResultsData
-import java.text.Collator
 import java.time.ZoneId
-import java.util.Locale
 
 internal fun recommendedDriver(result: PlayerResult): String? =
     (result.recommendation as? Recommendation.UseDriver)?.driver
@@ -108,13 +106,11 @@ private fun graphOf(
 fun titleOrder(
     data: ResultsData,
     result: PlayerResult,
-): List<GameResult> {
-    val collator = Collator.getInstance(Locale.ROOT)
-    return result.games
+): List<GameResult> =
+    result.games
         .map { it to data.catalog.gameTitle(result.console, it.game) }
-        .sortedWith { a, b -> collator.compare(a.second, b.second) }
+        .sortedWith(compareBy(TITLE_ORDER) { it.second })
         .map { it.first }
-}
 
 /** One player's splits, game table and graphs for one GPU group and console. */
 fun playerView(
@@ -128,6 +124,7 @@ fun playerView(
     val rows = games.mapIndexed { index, entry -> gameRow(data, result.console, index + 1, entry, columns) }
     val player = data.catalog.playerOf(result.player)
     val devices = result.drivers.maxOfOrNull { it.devices } ?: 0
+    val updated = formatUpdated(data.dataset.generatedAt, zone)
     return PlayerView(
         console = result.console,
         consoleName = data.catalog.consoleName(result.console),
@@ -141,7 +138,7 @@ fun playerView(
                 val tab = data.catalog.playerOf(it.player)
                 Tab(it.player, tab.name, tab.kind, current = it.player == result.player)
             },
-        meta = "Splits against stock · $RENDERER · ${plural(result.games.size, "game")} · ${plural(devices, "device")}",
+        meta = "Splits against stock · $RENDERER · ${plural(devices, "device")} · $updated",
         splits = splits,
         unranked = unrankedRows(data, result.drivers) { gameDevices(result, it.driver) },
         readout = playerReadout(data, result, splits),
@@ -150,6 +147,6 @@ fun playerView(
         graphs = columns.map { graphOf(it, games, rows) },
         selected = columns.find { it.driver == recommendedDriver(result) }?.driver ?: columns.firstOrNull()?.driver,
         devices = devices,
-        updated = formatUpdated(data.dataset.generatedAt, zone),
+        updated = updated,
     )
 }

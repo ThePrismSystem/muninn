@@ -67,6 +67,23 @@ class NamesTest {
     }
 
     @Test
+    fun ordersTitlesByTheirLettersIgnoringAccentsAndCaseThenAsWritten() {
+        val titles =
+            listOf("Zelda", "Café Rush", "Metroid Prime: Remastered", "cafe rush", "Animal Crossing", "Metroid Prime 2")
+        assertEquals(
+            listOf(
+                "Animal Crossing",
+                "Café Rush",
+                "cafe rush",
+                "Metroid Prime 2",
+                "Metroid Prime: Remastered",
+                "Zelda",
+            ),
+            titles.sortedWith(TITLE_ORDER),
+        )
+    }
+
+    @Test
     fun takesAGamesTitleFromItsOwnConsoleSinceIdsAreUniqueOnlyPerConsole() {
         val shared =
             catalog.copy(

@@ -48,7 +48,6 @@
     <string name="compare_by_game">Compare players by game</string>
     <string name="compare_players">Compare players</string>
     <string name="one_player_games">Only one player so far</string>
-    <string name="compare_meta">Average fps with each player\'s best driver</string>
     <string name="compare_note">Muninn doesn\'t record resolution or in-game settings, and people aim for different frame rates. Part of a gap between two players can come from that.</string>
     <string name="column_player">Player</string>
     <string name="top_run_of">%1$s\'s top run</string>

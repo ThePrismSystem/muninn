@@ -35,6 +35,7 @@ import io.github.theprismsystem.muninn.app.statusMessage
 import io.github.theprismsystem.muninn.app.top
 import io.github.theprismsystem.muninn.app.topResult
 import io.github.theprismsystem.muninn.data.GpuGroup
+import io.github.theprismsystem.muninn.results.compareMeta
 import io.github.theprismsystem.muninn.results.compareView
 import io.github.theprismsystem.muninn.results.consoleName
 import io.github.theprismsystem.muninn.results.driverName
@@ -215,7 +216,7 @@ private fun ComparisonScreens(
     val top = state.top
     when {
         ready == null || statusMessage(state.data, state.group) != null -> ResultsScreen(state, act)
-        top is Screen.ConsoleGames -> ConsoleGames(ready, state.group, top, act)
+        top is Screen.ConsoleGames -> ConsoleGames(ready, state.group, top, act, zone)
         top is Screen.Compare -> Comparison(ready, state.group, top, act, zone)
     }
 }
@@ -226,12 +227,14 @@ private fun ConsoleGames(
     group: GpuGroup,
     screen: Screen.ConsoleGames,
     act: (Action) -> Unit,
+    zone: ZoneId,
 ) {
     val choices =
         remember(ready.data, group, screen.console) { gameChoices(ready.data, group, screen.console) }
     val catalog = ready.data.catalog
     ConsoleGamesScreen(
         "${catalog.consoleName(screen.console)} · ${catalog.gpuName(group)}",
+        remember(ready.data, zone) { compareMeta(ready.data, zone) },
         choices,
         screen.game,
         ready.sample,

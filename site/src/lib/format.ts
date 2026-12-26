@@ -48,8 +48,9 @@ export function formatUpdated(iso: string): string {
   return `updated ${formatDate(iso)}, ${time} UTC`;
 }
 
+/** A count and its noun, "6 devices", joined by a no-break space so a line never splits them. */
 export function plural(count: number, word: string): string {
-  return `${String(count)} ${word}${count === 1 ? "" : "s"}`;
+  return `${String(count)}${NBSP}${word}${count === 1 ? "" : "s"}`;
 }
 
 /** A fraction as a whole percent: 0.03 is 3%. */

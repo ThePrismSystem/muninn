@@ -311,7 +311,7 @@ class PlayerViewTest {
         )
         assertEquals(7, view.devices)
         assertEquals("updated 11 Dec 2026, 03:00", view.updated)
-        assertEquals("Splits against stock · Vulkan · 30\u00A0games · 7\u00A0devices", view.meta)
+        assertEquals("Splits against stock · Vulkan · 7\u00A0devices · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals("Switch", view.consoleName)
         assertEquals("Adreno 740", view.gpu)
         assertEquals("Thor Base, Pro, Max", view.groupLabel)
@@ -487,12 +487,7 @@ class GameViewTest {
     fun namesWhereTheGameSitsAndHowManyDevicesBackIt() {
         val view = gameView(sample, eden, "xenoblade-chronicles-3", UTC)
         assertEquals("Switch · Eden Duo · Adreno 740", view.breadcrumb)
-        val most =
-            eden.games
-                .single { it.game == "xenoblade-chronicles-3" }
-                .drivers
-                .maxOf { it.devices }
-        assertEquals("Vulkan · ${plural(most, "device")}", view.meta)
+        assertEquals("Splits against stock in this game · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals("updated 11 Dec 2026, 03:00", view.updated)
     }
 
@@ -550,7 +545,7 @@ class GameViewTest {
         val view = gameView(sample, eden, "missing-game", UTC)
         assertEquals("Not ranked yet", view.readout.title)
         assertEquals(emptyList(), view.rows)
-        assertEquals("Vulkan · 0\u00A0devices", view.meta)
+        assertEquals("Splits against stock in this game · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
     }
 
     @Test

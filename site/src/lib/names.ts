@@ -68,6 +68,21 @@ export function gameTitle(consoleId: string, id: string, catalog: PublishedCatal
   return titles.get(gameKey(consoleId, id)) ?? id;
 }
 
+/** A title's letters, without accents or case: "Café" reads as "cafe". */
+function titleKey(title: string): string {
+  return title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** Game titles by their letters, ignoring accents and case, then as written. The app's
+ *  TITLE_ORDER in Names.kt sorts the same way, so both list games in one order. */
+export function compareTitles(a: string, b: string): number {
+  const [keyA, keyB] = [titleKey(a), titleKey(b)];
+  if (keyA !== keyB) {
+    return keyA < keyB ? -1 : 1;
+  }
+  return a === b ? 0 : a < b ? -1 : 1;
+}
+
 /** Ids are slugs, so a slash can't occur in either part. */
 function gameKey(consoleId: string, id: string): string {
   return `${consoleId}/${id}`;

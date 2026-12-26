@@ -9,7 +9,9 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-// Ported from site/src/lib/format.ts, so the app and the site print the same numbers.
+// Ported from site/src/lib/format.ts, so the app and the site print the same numbers. Dates and
+// times are the one difference: a static page can't know its reader's zone, so the site prints
+// UTC, and the app prints the device's zone.
 
 enum class Trend { AHEAD, BEHIND, EVEN }
 

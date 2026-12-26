@@ -7,9 +7,7 @@ import io.github.theprismsystem.muninn.data.PlayerResult
 import io.github.theprismsystem.muninn.data.ResultsData
 import io.github.theprismsystem.muninn.data.TopRun
 import java.math.BigDecimal
-import java.text.Collator
 import java.time.ZoneId
-import java.util.Locale
 
 // The comparison of one console game's players. site/src/lib/compare.ts follows the same rules.
 
@@ -25,6 +23,7 @@ data class ComparedPlayer(
     /** Null when no driver has a frame rate. */
     val averageFps: String?,
     val onePercentLowFps: String,
+    val stuttersPerMinute: String,
     val ranked: Boolean,
     /** Ahead of every other ranked player, so its frame rate takes gold. */
     val leads: Boolean,
@@ -37,6 +36,8 @@ data class CompareView(
     val game: String,
     val title: String,
     val breadcrumb: String,
+    /** What the numbers are and when they were built, as on the site. */
+    val meta: String,
     val players: List<ComparedPlayer>,
 )
 
@@ -128,6 +129,7 @@ fun compareView(
         game = game,
         title = data.catalog.gameTitle(console, game),
         breadcrumb = "${data.catalog.consoleName(console)} · ${data.catalog.gpuName(group)}",
+        meta = compareMeta(data, zone),
         players =
             standings.map { standing ->
                 val player = data.catalog.playerOf(standing.result.player)
@@ -139,6 +141,7 @@ fun compareView(
                     caption = caption(data, standing),
                     averageFps = driver?.averageFps?.let { formatNumber(it, ROW_DIGITS) },
                     onePercentLowFps = formatNumber(driver?.onePercentLowFps, ROW_DIGITS),
+                    stuttersPerMinute = formatNumber(driver?.stuttersPerMinute, ROW_DIGITS),
                     ranked = standing.ranked,
                     leads = standing === leader,
                     flagged = driver?.flagged == true,
@@ -178,13 +181,12 @@ fun gameChoices(
     group: GpuGroup,
     console: String,
 ): GameChoices {
-    val collator = Collator.getInstance(Locale.ROOT)
     val games =
         playersOf(data, group, console)
             .flatMap { result -> result.games.map { it.game } }
             .distinct()
             .map { it to data.catalog.gameTitle(console, it) }
-            .sortedWith { a, b -> collator.compare(a.second, b.second) }
+            .sortedWith(compareBy(TITLE_ORDER) { it.second })
             .map { (game, title) -> Triple(game, title, standings(data, group, console, game)) }
     val (shared, single) = games.partition { (_, _, standings) -> standings.size > 1 }
 

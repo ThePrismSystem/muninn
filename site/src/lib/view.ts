@@ -15,6 +15,7 @@ import {
   type Delta,
 } from "./format.js";
 import {
+  compareTitles,
   consoleName,
   driverName,
   driverSource,
@@ -79,7 +80,7 @@ interface SplitRow {
 
 interface UnrankedNote {
   readonly label: string;
-  readonly reason: string;
+  readonly caption: string;
 }
 
 interface Column {
@@ -270,17 +271,31 @@ function rankedOrder<T extends { driver: string; percent: number | null; ranked:
     });
 }
 
-function unrankedReason(
-  driver: { forThisGpu: boolean; devices: number },
-  minDevices: number,
+function familyName(id: string): string {
+  return id
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/** What an unranked driver still needs, or why it can't be ranked here. The app's
+ *  unrankedCaption in Ranking.kt words it the same. */
+export function unrankedCaption(
+  data: SiteData,
+  driver: { readonly driver: string; readonly forThisGpu: boolean; readonly devices: number },
 ): string {
+  const { minDevices } = data.dataset.config;
   if (!driver.forThisGpu) {
-    return "is built for a different GPU";
+    const sourceId = driver.driver.split("@")[0];
+    const families = data.catalog.driverSources
+      .find((source) => source.id === sourceId)
+      ?.gpuFamilies.map(familyName)
+      .join(" and ");
+    return `built for ${families ?? "a different GPU"}, not ranked here`;
   }
-  if (driver.devices < minDevices) {
-    return `needs ${plural(minDevices - driver.devices, "more device")}`;
-  }
-  return "isn't ranked yet";
+  return driver.devices < minDevices
+    ? `needs ${plural(minDevices - driver.devices, "more device")}`
+    : "not ranked yet";
 }
 
 function unrankedNotes(
@@ -291,7 +306,7 @@ function unrankedNotes(
     .filter((entry) => !isRanked(entry) && entry.driver !== "stock")
     .map((entry) => ({
       label: driverName(entry.driver, data.catalog).label,
-      reason: unrankedReason(entry, data.dataset.config.minDevices),
+      caption: unrankedCaption(data, entry),
     }));
 }
 
@@ -545,7 +560,8 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
     short: named.filter((other) => other.short === short).length > 1 ? row.label : short,
   }));
   const sortedGames = [...result.games].sort((a, b) =>
-    gameTitle(result.console, a.game, data.catalog).localeCompare(
+    compareTitles(
+      gameTitle(result.console, a.game, data.catalog),
       gameTitle(result.console, b.game, data.catalog),
     ),
   );

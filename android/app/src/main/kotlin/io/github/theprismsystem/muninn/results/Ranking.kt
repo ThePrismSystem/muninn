@@ -5,6 +5,7 @@ import io.github.theprismsystem.muninn.data.DriverSummary
 import io.github.theprismsystem.muninn.data.GameDriverResult
 import io.github.theprismsystem.muninn.data.PlayerResult
 import io.github.theprismsystem.muninn.data.ResultsData
+import java.time.ZoneId
 
 // The ranking rules the player, game and home views share, ported from site/src/lib/view.ts.
 
@@ -13,6 +14,12 @@ internal const val CELL_DIGITS = 0
 
 /** Custom drivers only apply to Vulkan, so every result is a Vulkan result. */
 internal const val RENDERER = "Vulkan"
+
+/** The line under a comparison or a console's games: what the numbers are and when they were built. */
+fun compareMeta(
+    data: ResultsData,
+    zone: ZoneId,
+): String = "Average fps with each player's best driver · $RENDERER · ${formatUpdated(data.dataset.generatedAt, zone)}"
 
 /** The lead over stock of a ranked driver, or null. Scoring ranks a driver only once it has one. */
 internal val DriverStanding.rankedLead: Double?

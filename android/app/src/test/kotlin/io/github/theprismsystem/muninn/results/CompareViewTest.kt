@@ -54,6 +54,7 @@ class CompareViewTest {
         val view = compare(TEARS)
         assertEquals("Tears of the Kingdom", view.title)
         assertEquals("Switch · Adreno 740", view.breadcrumb)
+        assertEquals("Average fps with each player's best driver · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals(listOf("asterwake", "eden-duo", "cherry-native"), view.players.map { it.player })
         val first = view.players.first()
         assertEquals("Asterwake", first.name)
@@ -61,6 +62,7 @@ class CompareViewTest {
         assertEquals("Mr. Purple Turnip T22 · 4\u00A0devices", first.caption)
         assertEquals("35.1", first.averageFps)
         assertEquals("28.1", first.onePercentLowFps)
+        assertEquals("1.5", first.stuttersPerMinute)
         assertTrue(first.ranked)
         assertEquals(listOf(true, false, false), view.players.map { it.leads })
     }

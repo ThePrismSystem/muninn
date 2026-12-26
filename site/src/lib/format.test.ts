@@ -48,9 +48,9 @@ describe("formatDate", () => {
 
 describe("plural and percentText", () => {
   test("count words and fractions the way the copy reads", () => {
-    expect(plural(1, "device")).toBe("1 device");
-    expect(plural(7, "device")).toBe("7 devices");
-    expect(plural(2, "more device")).toBe("2 more devices");
+    expect(plural(1, "device")).toBe("1\u00A0device");
+    expect(plural(7, "device")).toBe("7\u00A0devices");
+    expect(plural(2, "more device")).toBe("2\u00A0more devices");
     expect(percentText(0.03)).toBe("3%");
   });
 });

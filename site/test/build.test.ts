@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import config from "../astro.config.js";
 import { SAMPLE_DATA_DIR, loadSiteData } from "../src/lib/data.js";
-import { percentText } from "../src/lib/format.js";
+import { percentText, plural } from "../src/lib/format.js";
 import { driverName, paths, playerOf } from "../src/lib/names.js";
 
 const BUILD_TIMEOUT = 180_000;
@@ -194,7 +194,7 @@ describe("the site built from the sample", () => {
     const { config: settings } = data.dataset;
     expect(text).toContain(`${String(settings.halfLifeDays)} days`);
     expect(text).toContain(percentText(settings.recommendMargin));
-    expect(text).toContain(`${String(settings.minDevices)} devices`);
+    expect(text).toContain(plural(settings.minDevices, "device"));
   });
 
   test("links each published file from the data page", () => {
