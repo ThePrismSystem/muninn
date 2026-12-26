@@ -219,6 +219,16 @@ describe("the site built from the sample", () => {
     }
   });
 
+  test("redirects the addresses that have no page", () => {
+    const lines = readFileSync(path.join(outDir, "_redirects"), "utf8").split("\n");
+    expect(lines).toContain("/adreno-740/ / 301");
+    for (const result of data.dataset.results) {
+      const games = paths.games(result.gpuGroup, result.console);
+      expect(lines).toContain(`/${result.gpuGroup}/${result.console}/ ${games} 301`);
+      expect(existsSync(path.join(outDir, games, "index.html")), games).toBe(true);
+    }
+  });
+
   test("serves every page with headers that allow no script", () => {
     const headers = readFileSync(path.join(outDir, "_headers"), "utf8");
     expect(headers).toMatch(/^\/\*$/m);
