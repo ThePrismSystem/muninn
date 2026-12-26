@@ -1,5 +1,8 @@
 package io.github.theprismsystem.muninn.session
 
+/** The slowest typed average a running run may have; a slower one is a crash, typed as 0. */
+private const val MIN_TYPED_FPS = 1.0
+
 /** Whole or decimal digits only, so "NaN", "1e2" and "30f" never pass as numbers. */
 private val FPS = Regex("""\d+([.,]\d+)?""")
 
@@ -17,6 +20,8 @@ sealed interface NumbersIssue {
 
     data object AverageTooHigh : NumbersIssue
 
+    data object AverageTooLow : NumbersIssue
+
     data object ZeroNotCrashed : NumbersIssue
 
     data object LowAboveAverage : NumbersIssue
@@ -33,6 +38,7 @@ private fun averageIssues(
     listOfNotNull(
         NumbersIssue.AverageMissing.takeIf { average == null },
         NumbersIssue.AverageTooHigh.takeIf { average != null && average > MAX_TARGET_FPS },
+        NumbersIssue.AverageTooLow.takeIf { average != null && average > 0.0 && average < MIN_TYPED_FPS },
         NumbersIssue.ZeroNotCrashed.takeIf { average == 0.0 && glitches != null && glitches != Glitches.CRASHED },
     )
 

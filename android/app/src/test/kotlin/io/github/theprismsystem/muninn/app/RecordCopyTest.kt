@@ -60,6 +60,10 @@ class RecordCopyTest {
             "An average of 0 means the game didn't run, so mark the run as crashed.",
             numbersIssueText(NumbersIssue.ZeroNotCrashed),
         )
+        assertEquals(
+            "An average under 1 FPS means the game didn't really run. Type 0 and mark the run as crashed.",
+            numbersIssueText(NumbersIssue.AverageTooLow),
+        )
         listOf(NumbersIssue.AverageTooHigh, NumbersIssue.LowInvalid, NumbersIssue.PickGlitches)
             .forEach { assertEquals(true, numbersIssueText(it).endsWith("."), it.toString()) }
     }

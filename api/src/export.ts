@@ -12,8 +12,17 @@ interface StoredRow {
   readonly record: string;
 }
 
-/** A stored session as JSON text: its record with submittedAt and status spliced in. */
+/** How a stored record starts: a JSON object with a first field to splice in front of. */
+const RECORD_START = /^\s*\{\s*"/;
+
+/**
+ * A stored session as JSON text: its record with submittedAt and status spliced in. A
+ * record of any other shape would splice into broken JSON, so it fails the page instead.
+ */
 function sessionText(row: StoredRow): string {
+  if (!RECORD_START.test(row.record)) {
+    throw new Error(`Session ${row.id}'s record isn't a JSON object with fields.`);
+  }
   const fields = `"submittedAt":${JSON.stringify(row.submitted_at)},"status":${JSON.stringify(row.status)},`;
   return `{${fields}${row.record.trimStart().slice(1)}`;
 }

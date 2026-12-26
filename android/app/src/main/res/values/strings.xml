@@ -43,7 +43,6 @@
     <string name="compare_by_game">Compare players by game</string>
     <string name="compare_players">Compare players</string>
     <string name="one_player_games">Only one player so far</string>
-    <string name="compare_meta">Average fps with each player\'s best driver</string>
     <string name="compare_note">Muninn doesn\'t record resolution or in-game settings, and people aim for different frame rates. Part of a gap between two players can come from that.</string>
     <string name="column_player">Player</string>
     <string name="top_run_of">%1$s\'s top run</string>
@@ -61,7 +60,10 @@
     <string name="start_typed">Start a typed session</string>
     <string name="your_sessions">Your sessions</string>
     <string name="no_sessions">Sessions you send show up here with their status.</string>
+    <string name="not_saved">The Thor\'s storage is full, so Muninn can\'t save this session. Free some space before you leave Muninn. It tries again at your next step.</string>
+    <string name="session_set_aside">Muninn couldn\'t read the session you had in progress, so it set it aside. Start a new one when you\'re ready.</string>
     <string name="send_now">Send now</string>
+    <string name="send_again">Send again</string>
     <string name="discard">Discard</string>
     <string name="new_session">New session</string>
     <string name="player">Player</string>
@@ -145,6 +147,7 @@
     <string name="record_again">Record it again</string>
     <string name="it_crashed">It crashed</string>
     <string name="check_again">Check again</string>
+    <string name="run_anyway">Run anyway</string>
     <string name="start_warm_up">Start warm-up</string>
     <string name="stop_run">Stop</string>
     <string name="runs_channel">Runs</string>

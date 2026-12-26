@@ -4,9 +4,7 @@ import io.github.theprismsystem.muninn.data.GameResult
 import io.github.theprismsystem.muninn.data.PlayerResult
 import io.github.theprismsystem.muninn.data.Recommendation
 import io.github.theprismsystem.muninn.data.ResultsData
-import java.text.Collator
 import java.time.ZoneId
-import java.util.Locale
 
 internal fun recommendedDriver(result: PlayerResult): String? =
     (result.recommendation as? Recommendation.UseDriver)?.driver
@@ -21,9 +19,6 @@ private fun bestLabel(
         NONE -> "Not ranked yet"
         else -> columns.find { it.driver == best }?.short ?: data.catalog.driverName(best).short
     }
-
-private fun flagFor(flaggedGames: Int): String? =
-    if (flaggedGames > 0) "Crashes or breaks ${plural(flaggedGames, "game")}" else null
 
 private fun splitRows(
     data: ResultsData,
@@ -41,7 +36,7 @@ private fun splitRows(
             stock = entry.isStock,
             maintainerTested = entry.maintainerTested,
             unverified = entry.unverified,
-            flag = flagFor(entry.flaggedGames.size),
+            flag = glitchFlag(entry),
             releaseUrl = name.releaseUrl,
         )
     }
@@ -60,6 +55,7 @@ private fun columnsOf(
 
 private fun gameRow(
     data: ResultsData,
+    console: String,
     number: Int,
     entry: GameResult,
     columns: List<Column>,
@@ -68,7 +64,7 @@ private fun gameRow(
     return GameRow(
         number = number,
         game = entry.game,
-        title = data.catalog.gameTitle(entry.game),
+        title = data.catalog.gameTitle(console, entry.game),
         best = bestLabel(data, best, columns),
         cells =
             columns.map { column ->
@@ -107,13 +103,11 @@ private fun graphOf(
 fun titleOrder(
     data: ResultsData,
     result: PlayerResult,
-): List<GameResult> {
-    val collator = Collator.getInstance(Locale.ROOT)
-    return result.games
-        .map { it to data.catalog.gameTitle(it.game) }
-        .sortedWith { a, b -> collator.compare(a.second, b.second) }
+): List<GameResult> =
+    result.games
+        .map { it to data.catalog.gameTitle(result.console, it.game) }
+        .sortedWith(compareBy(TITLE_ORDER) { it.second })
         .map { it.first }
-}
 
 /** One player's splits, game table and graphs for one GPU group and console. */
 fun playerView(
@@ -124,9 +118,10 @@ fun playerView(
     val splits = splitRows(data, result)
     val columns = columnsOf(data, splits)
     val games = titleOrder(data, result)
-    val rows = games.mapIndexed { index, entry -> gameRow(data, index + 1, entry, columns) }
+    val rows = games.mapIndexed { index, entry -> gameRow(data, result.console, index + 1, entry, columns) }
     val player = data.catalog.playerOf(result.player)
     val devices = result.drivers.maxOfOrNull { it.devices } ?: 0
+    val updated = formatUpdated(data.dataset.generatedAt, zone)
     return PlayerView(
         console = result.console,
         consoleName = data.catalog.consoleName(result.console),
@@ -140,7 +135,7 @@ fun playerView(
                 val tab = data.catalog.playerOf(it.player)
                 Tab(it.player, tab.name, tab.kind, current = it.player == result.player)
             },
-        meta = "Splits against stock · $RENDERER · ${plural(result.games.size, "game")} · ${plural(devices, "device")}",
+        meta = "Splits against stock · $RENDERER · ${plural(devices, "device")} · $updated",
         splits = splits,
         unranked = unrankedRows(data, result.drivers) { gameDevices(result, it.driver) },
         readout = playerReadout(data, result, splits),
@@ -149,6 +144,6 @@ fun playerView(
         graphs = columns.map { graphOf(it, games, rows) },
         selected = columns.find { it.driver == recommendedDriver(result) }?.driver ?: columns.firstOrNull()?.driver,
         devices = devices,
-        updated = formatUpdated(data.dataset.generatedAt, zone),
+        updated = updated,
     )
 }

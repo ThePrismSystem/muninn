@@ -2,6 +2,7 @@ package io.github.theprismsystem.muninn.submit
 
 import java.security.KeyStoreException
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -14,6 +15,14 @@ class FakeApi : Api {
     val registered = mutableListOf<SignedBody>()
     val uploaded = mutableListOf<Triple<String, String, SignedBody>>()
     val asked = mutableListOf<String>()
+
+    /** How far the server's clock is ahead of the phone's, as its last answer showed. */
+    var serverOffset: Duration? = Duration.ZERO
+
+    /** The offset a status answer shows, when it shows one. */
+    var offsetOnStatus: Duration? = null
+
+    override fun clockOffset(): Duration? = serverOffset
 
     override fun register(body: SignedBody): ApiResult<String> {
         registered += body
@@ -31,6 +40,7 @@ class FakeApi : Api {
 
     override fun status(id: String): ApiResult<Received> {
         asked += id
+        offsetOnStatus?.let { serverOffset = it }
         return statuses.removeFirstOrNull() ?: ApiResult.Unreachable("no answer queued")
     }
 }

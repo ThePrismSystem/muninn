@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { releaseBytes, reserveBytes, reserveOperation } from "./budget.js";
 import { verifySignature } from "./crypto.js";
+import { countFailure } from "./failures.js";
 import { apiError, json, readBytes, SIGNATURE_HEADER, STATUS } from "./http.js";
 
 import type { Env, Handler } from "./app.js";
@@ -31,7 +32,10 @@ export function noPlayerYet(): Response {
   return apiError("conflict", "This session's app isn't in the catalog yet.", STATUS.conflict);
 }
 
-/** The answer for a session id already stored: its status for its own device, else 409. */
+/**
+ * The answer for a session id already stored: its status for its own device, else 409, and
+ * whether it's this device's session still pending.
+ */
 async function storedAnswer(db: D1Database, id: string, deviceKey: string) {
   const stored = await db
     .prepare("SELECT device_key, status FROM sessions WHERE id = ?")
@@ -40,9 +44,24 @@ async function storedAnswer(db: D1Database, id: string, deviceKey: string) {
   if (stored === null) {
     return null;
   }
-  return stored.device_key === deviceKey
-    ? json({ id, status: stored.status })
-    : apiError("conflict", "Another device already sent a session with this id.", STATUS.conflict);
+  const own = stored.device_key === deviceKey;
+  return {
+    ownPending: own && stored.status === "pending",
+    response: own
+      ? json({ id, status: stored.status })
+      : apiError(
+          "conflict",
+          "Another device already sent a session with this id.",
+          STATUS.conflict,
+        ),
+  };
+}
+
+/** Whether a pending session's file never reached R2. Asking R2 is a read, within the budget. */
+async function fileMissing(env: Env, id: string, now: Date): Promise<boolean> {
+  return (
+    (await reserveOperation(env, "class-b", now)) && (await env.SESSIONS.head(rawKey(id))) === null
+  );
 }
 
 async function forget(env: Env, id: string): Promise<void> {
@@ -77,11 +96,15 @@ export const receiveSession: Handler = async (request, env, context, [id = ""]) 
       STATUS.unauthorized,
     );
   }
+  const now = context.now();
   const existing = await storedAnswer(env.DB, id, deviceKey);
   if (existing !== null) {
-    return existing;
+    if (!existing.ownPending || !(await fileMissing(env, id, now))) {
+      return existing.response;
+    }
+    // The first upload stopped after claiming the id and before storing the file.
+    await forget(env, id);
   }
-  const now = context.now();
   // Claims the id and checks the daily limit in one statement, so neither can race.
   const claimed = await env.DB.prepare(
     `INSERT INTO sessions (id, device_key, submitted_at, status, raw_bytes)
@@ -100,7 +123,7 @@ export const receiveSession: Handler = async (request, env, context, [id = ""]) 
     .run();
   if (claimed.meta.changes === 0) {
     return (
-      (await storedAnswer(env.DB, id, deviceKey)) ??
+      (await storedAnswer(env.DB, id, deviceKey))?.response ??
       apiError(
         "daily_limit",
         `This device has sent ${String(SESSIONS_PER_DAY)} sessions in the last 24 hours.`,
@@ -118,6 +141,7 @@ export const receiveSession: Handler = async (request, env, context, [id = ""]) 
       if (reserved) {
         await releaseBytes(env, bytes.byteLength);
       }
+      await countFailure(env.DB, "upload_refused", now);
       return overBudget();
     }
     await env.SESSIONS.put(rawKey(id), bytes, {

@@ -12,6 +12,7 @@ import {
   gzip,
   newIp,
   newKeyPair,
+  signBody,
   storeSession,
   testClient,
   typedSubmission,
@@ -34,7 +35,17 @@ const { newDevice, put, send } = testClient(app, () => now);
 afterEach(async () => {
   now = START;
   await env.DB.prepare("DELETE FROM r2_budget").run();
+  await env.DB.prepare("DELETE FROM failures").run();
 });
+
+async function refusedUploads(day: string): Promise<number> {
+  const row = await env.DB.prepare(
+    "SELECT count FROM failures WHERE kind = 'upload_refused' AND day = ?",
+  )
+    .bind(day)
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
 
 async function errorOf(response: Response) {
   return apiErrorSchema.parse(await response.json());
@@ -139,6 +150,50 @@ describe("PUT /v1/sessions/<id>", () => {
     }
   });
 
+  test("refuses an upload without its device or signature header", async () => {
+    const device = await newDevice();
+    const bytes = await gzip("{}");
+    const signature = await signBody(bytes, device.keys);
+    const cases: [Record<string, string>, string][] = [
+      [{ "Muninn-Signature": signature }, "unknown_device"],
+      [{ "Muninn-Device": device.deviceKey }, "bad_signature"],
+    ];
+    for (const [headers, code] of cases) {
+      const response = await app.fetch(
+        new Request(`${API}/v1/sessions/${crypto.randomUUID()}`, {
+          method: "PUT",
+          body: bytes,
+          headers: { ...headers, "CF-Connecting-IP": device.ip },
+        }),
+        env,
+      );
+      expect(response.status).toBe(401);
+      expect((await errorOf(response)).error).toBe(code);
+    }
+  });
+
+  test("refuses a Content-Length over the limit without reading the body", async () => {
+    let pulled = false;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulled = true;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const request = new Request(`${API}/v1/sessions/${crypto.randomUUID()}`, {
+      method: "PUT",
+      body,
+      headers: { "Content-Length": String(MAX_UPLOAD_BYTES + 1), "CF-Connecting-IP": newIp() },
+    });
+    const response = await app.fetch(request, env);
+    expect(response.status).toBe(413);
+    expect((await errorOf(response)).error).toBe("too_large");
+    expect(pulled).toBe(false);
+  });
+
   test("answers 503 without writing to R2 when the upload budget is used up", async () => {
     const device = await newDevice();
     await env.DB.prepare("INSERT INTO r2_budget (kind, day, used) VALUES ('class-a', ?, ?)")
@@ -159,13 +214,16 @@ describe("PUT /v1/sessions/<id>", () => {
     expect(noSpace.response.status).toBe(503);
     expect(await stored(noSpace.id)).toBeNull();
     expect(await budgetUsed("class-a")).toBe(0);
+    expect(await refusedUploads("2026-12-10")).toBe(2);
   });
 
   test("removes the row and frees the bytes when R2 fails", async () => {
     const device = await newDevice();
     vi.spyOn(env.SESSIONS, "put").mockRejectedValueOnce(new Error("R2 is down"));
     const session = typedSubmission();
-    await expect(send(device, session)).rejects.toThrow("R2 is down");
+    const { response } = await send(device, session);
+    expect(response.status).toBe(500);
+    expect((await errorOf(response)).error).toBe("internal");
     expect((await getStatus(session.id)).status).toBe(404);
     expect(await budgetUsed("storage")).toBe(0);
   });
@@ -182,11 +240,26 @@ describe("PUT /v1/sessions/<id>", () => {
       return calls - 1 === failing ? Promise.reject(new Error("D1 is down")) : batch(statements);
     });
     const session = typedSubmission();
-    await expect(send(device, session)).rejects.toThrow("D1 is down");
+    expect((await send(device, session)).response.status).toBe(500);
     vi.restoreAllMocks();
     expect((await getStatus(session.id)).status).toBe(404);
     expect(await budgetUsed("storage")).toBe(0);
     expect(await stored(session.id)).toBeNull();
+  });
+
+  test("stores the file again when a retry finds its pending row without one", async () => {
+    const device = await newDevice();
+    const session = typedSubmission();
+    const first = await send(device, session);
+    expect(first.response.status).toBe(202);
+    await env.SESSIONS.delete(rawKey(session.id));
+    const retry = await send(device, session);
+    expect(retry.response.status).toBe(202);
+    expect(receivedSchema.parse(await retry.response.json())).toEqual({
+      id: session.id,
+      status: "pending",
+    });
+    expect(await stored(session.id)).toEqual(new Uint8Array(retry.bytes));
   });
 
   test("takes two copies sent at once as an upload and a retry", async () => {

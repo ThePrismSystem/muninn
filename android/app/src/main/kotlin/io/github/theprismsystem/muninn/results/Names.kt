@@ -3,6 +3,8 @@ package io.github.theprismsystem.muninn.results
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.data.PlayerKind
+import java.text.Normalizer
+import java.util.Locale
 
 // Ported from site/src/lib/names.ts. Anything the catalog no longer has shows its id.
 
@@ -22,10 +24,25 @@ data class PlayerName(
 internal const val STOCK = "stock"
 private const val MODEL_PREFIX = "Thor "
 
+/** A driver id's source and release. */
+data class DriverIdParts(
+    val source: String,
+    val release: String,
+)
+
+/** Null for stock, and an empty release for a bare source id: driverIdParts in shared/src/runs/schema.ts. */
+fun driverIdParts(id: String): DriverIdParts? =
+    if (id ==
+        STOCK
+    ) {
+        null
+    } else {
+        DriverIdParts(id.substringBefore('@'), id.substringAfter('@', missingDelimiterValue = ""))
+    }
+
 /** "stock", or "<source>@<release>" named by its source and linked to its release. */
 fun Catalog.driverName(driver: String): DriverName {
-    val sourceId = driver.substringBefore('@')
-    val release = driver.substringAfter('@', missingDelimiterValue = "")
+    val (sourceId, release) = driverIdParts(driver) ?: DriverIdParts(driver, "")
     val source = driverSources.find { it.id == sourceId }
     return when {
         driver == STOCK -> DriverName("Stock", "Stock", null, null)
@@ -47,7 +64,10 @@ fun Catalog.consoleName(id: String): String = consoles.find { it.id == id }?.nam
 fun Catalog.playerOf(id: String): PlayerName =
     players.find { it.id == id }?.let { PlayerName(it.name, it.kind) } ?: PlayerName(id, null)
 
-fun Catalog.gameTitle(id: String): String = games.find { it.id == id }?.title ?: id
+fun Catalog.gameTitle(
+    console: String,
+    id: String,
+): String = gameTitles[console to id] ?: id
 
 /** The group's Thor models, such as "Thor Base, Pro, Max". */
 fun Catalog.groupLabel(group: GpuGroup): String {
@@ -73,3 +93,12 @@ fun Catalog.gpuName(group: GpuGroup): String = thorModels.find { it.gpuGroup == 
 /** A driver source's GPU family as people write it: "adreno-8xx" is "Adreno 8xx". */
 fun familyName(id: String): String =
     id.split('-').joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+
+private val MARKS = Regex("\\p{M}+")
+
+/** A title's letters, without accents or case: "Café" reads as "cafe". */
+private fun titleKey(title: String): String =
+    Normalizer.normalize(title, Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT)
+
+/** Game titles by their letters, ignoring accents and case, then as written: compareTitles in names.ts. */
+val TITLE_ORDER: Comparator<String> = compareBy<String> { titleKey(it) }.thenBy { it }

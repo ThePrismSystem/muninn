@@ -22,7 +22,7 @@ fun setupIssueText(issue: SetupIssue): String =
         SetupIssue.PickPlayer -> "Choose the player."
         SetupIssue.PickGame -> "Choose the game."
         SetupIssue.OpenGl -> "Custom drivers only change Vulkan. Switch the player to Vulkan to compare drivers."
-        is SetupIssue.NotInstalled -> "Install ${issue.player} on this Thor first."
+        is SetupIssue.NotInstalled -> "Install ${issue.playerName} on this Thor first."
         SetupIssue.TwoDrivers -> "Choose at least two different drivers."
         SetupIssue.TooManyDrivers -> "A session compares at most 12 drivers."
         SetupIssue.PickTarget -> "Choose the target frame rate."
@@ -37,6 +37,8 @@ fun numbersIssueText(issue: NumbersIssue): String =
         NumbersIssue.AverageMissing -> "Type the average FPS as a number, such as 27.8."
         NumbersIssue.AverageTooHigh -> "The average can't be above 120, the screen's top refresh rate."
         NumbersIssue.ZeroNotCrashed -> "An average of 0 means the game didn't run, so mark the run as crashed."
+        NumbersIssue.AverageTooLow ->
+            "An average under 1 FPS means the game didn't really run. Type 0 and mark the run as crashed."
         NumbersIssue.LowAboveAverage -> "The 1% low can't be above the average."
         NumbersIssue.LowInvalid -> "Type the 1% low as a number, or leave it empty."
         NumbersIssue.PickGlitches -> "Say how the run looked."

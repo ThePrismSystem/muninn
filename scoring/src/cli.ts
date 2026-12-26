@@ -10,11 +10,13 @@ import {
   runExportSchema,
   scoringConfigSchema,
   type HeldSession,
+  type Release,
+  type WorkerFailures,
 } from "@muninn/shared";
 import { loadCatalog } from "@muninn/shared/node";
 import { z } from "zod";
 
-import { exportRuns, heldSessions, moderate, type ApiAccess } from "./api.js";
+import { exportRuns, heldSessions, moderate, workerFailures, type ApiAccess } from "./api.js";
 import { gamesFile, gamesFileJson, oneGameOneRom, parseDat, switchTdbTitles } from "./games.js";
 import { igdbTitles, type IgdbCredentials } from "./igdb.js";
 import { runIntake } from "./intake.js";
@@ -26,12 +28,13 @@ import {
   runsCsv,
   withKnownReleases,
 } from "./publish.js";
-import { discoverReleases, type Fetcher } from "./releases.js";
+import { discoverReleases, keptReleases, type Fetcher } from "./releases.js";
 import { playerRequestSchema, playerRequests } from "./requests.js";
+import { droppedModels } from "./results.js";
 import { ruleCatalog } from "./rules.js";
 
 const USAGE = `Usage:
-  score releases --catalog <dir> --out <file>
+  score releases --catalog <dir> [--published <file>] --out <file>
   score build --export <file> --catalog <dir> --config <file> --releases <file> --out <dir>
   score games (--dat <file> | --gametdb <file> | --igdb <platform>) --source <text> --out <file>
                                      (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET for --igdb)
@@ -40,7 +43,7 @@ const USAGE = `Usage:
                                      (GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA,
                                       GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT)
   score export --api <url> --out <file>                 (MUNINN_EXPORT_TOKEN)
-  score intake --api <url> --catalog <dir> --config <file>
+  score intake --api <url> --catalog <dir> --config <file> --published <file>
                                      (MUNINN_EXPORT_TOKEN, MUNINN_INTAKE_TOKEN)
   score held --api <url>                                (MUNINN_ADMIN_TOKEN)
   score approve|hide-session --api <url> --session <id> (MUNINN_ADMIN_TOKEN)
@@ -56,6 +59,7 @@ const OPTIONS = {
   gametdb: { type: "string" },
   igdb: { type: "string" },
   out: { type: "string" },
+  published: { type: "string" },
   releases: { type: "string" },
   requests: { type: "string" },
   session: { type: "string" },
@@ -69,7 +73,7 @@ const REQUIRED = {
   requests: ["export", "catalog", "releases", "out"],
   propose: ["requests", "catalog"],
   export: ["api", "out"],
-  intake: ["api", "catalog", "config"],
+  intake: ["api", "catalog", "config", "published"],
   held: ["api"],
   approve: ["api", "session"],
   "hide-session": ["api", "session"],
@@ -90,8 +94,18 @@ type Options = Partial<Record<keyof typeof OPTIONS, string>>;
 
 const releasesFileSchema = z.record(z.string(), z.array(releaseSchema));
 
-/** Cloudflare serves no static file over 25 MiB. */
-const PAGES_FILE_LIMIT = 26_214_400;
+/** The releases of a catalog.json the site published. Its other fields, and any field a
+ *  release had then but has no longer, are ignored. */
+const publishedReleasesSchema = z.object({
+  releases: z.record(z.string(), z.array(z.object(releaseSchema.shape))),
+});
+
+function publishedReleases(file: string): Record<string, Release[]> {
+  return publishedReleasesSchema.parse(readJson(file)).releases;
+}
+
+/** Workers static assets serve no file over 25 MiB. */
+const ASSET_FILE_LIMIT = 26_214_400;
 
 /** Each file in dir over limit bytes, with its size. */
 export function filesOverLimit(dir: string, limit: number): string[] {
@@ -203,6 +217,19 @@ function ratio(logRatio: number | null): string {
   return logRatio === null ? "none yet" : `x${Math.exp(logRatio).toFixed(2)}`;
 }
 
+const DAY_MS = 86_400_000;
+
+function failureLine({ day, kind, count }: WorkerFailures["days"][number]): string {
+  const what = kind === "error" ? "Worker errors" : "Uploads refused for the R2 budget";
+  return `${what} on ${day}: ${String(count)}.`;
+}
+
+/** Whether the Worker turned uploads away for the budget today or yesterday (UTC). */
+function refusedUploadsLately(failures: WorkerFailures, now: Date): boolean {
+  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, "YYYY-MM-DD".length);
+  return failures.days.some((entry) => entry.kind === "upload_refused" && entry.day >= yesterday);
+}
+
 function heldLine(session: HeldSession): string {
   const pairs = session.pairs
     .map(
@@ -228,11 +255,20 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   }
   if (command === "releases") {
     const catalog = loadCatalog(required(options, "catalog"));
-    const releases = await discoverReleases(
+    const found = await discoverReleases(
       catalog.driverSources,
       deps.fetcher,
       deps.env.GITHUB_TOKEN,
+      (source, tag) => {
+        deps.stderr(
+          `Skipped ${source}'s release ${JSON.stringify(tag)}: a tag must be 1 to 100 characters with no control or invisible ones.`,
+        );
+      },
     );
+    const releases =
+      options.published === undefined
+        ? found
+        : keptReleases(found, publishedReleases(options.published));
     writeJson(required(options, "out"), releases, true);
     deps.stdout(`Wrote releases for ${String(catalog.driverSources.length)} driver sources.`);
     return;
@@ -265,7 +301,7 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     const summary = await runIntake(
       exportAccess,
       intakeAccess,
-      ruleCatalog(catalog, config),
+      ruleCatalog(catalog, config, publishedReleases(required(options, "published"))),
       deps.now(),
     );
     if (summary.moved > 0) {
@@ -281,11 +317,20 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
     for (const failure of summary.failed) {
       deps.stdout(`${failure.id} failed: ${failure.reason}`);
     }
+    const failures = await workerFailures(intakeAccess);
+    for (const entry of failures.days) {
+      deps.stdout(failureLine(entry));
+    }
     if (summary.outOfBudget) {
       throw new Error("Stopped: the R2 read budget is used up.");
     }
     if (summary.failed.length > 0) {
       throw new Error(`${String(summary.failed.length)} session(s) failed; they stay pending.`);
+    }
+    if (refusedUploadsLately(failures, deps.now())) {
+      throw new Error(
+        "The Worker refused uploads for the R2 budget in the last day. Free space or raise R2_BUDGET_PERCENT.",
+      );
     }
     return;
   }
@@ -320,9 +365,9 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   const config = scoringConfigSchema.parse(readJson(required(options, "config")));
   const releases = releasesFileSchema.parse(readJson(required(options, "releases")));
   const { runExport, leftOut } = withKnownReleases(exported, releases);
-  if (leftOut > 0) {
+  for (const { thorModel, sessions } of droppedModels(runExport, catalog)) {
     deps.stdout(
-      `Left out ${String(leftOut)} session${leftOut === 1 ? "" : "s"} naming releases missing from releases.json.`,
+      `Left ${String(sessions)} session${sessions === 1 ? "" : "s"} on ${thorModel} out of the scores: the catalog has no such Thor model.`,
     );
   }
   const generatedAt = deps.now();
@@ -334,13 +379,19 @@ async function run(command: Command, options: Options, deps: CliDeps): Promise<v
   writeJson(path.join(out, "catalog.json"), published, true);
   writeJson(path.join(out, "sessions.json"), publishedSessions(runExport), false);
   writeFileSync(path.join(out, "runs.csv"), runsCsv(runExport, catalog, config));
-  const oversized = filesOverLimit(out, PAGES_FILE_LIMIT);
+  const oversized = filesOverLimit(out, ASSET_FILE_LIMIT);
   if (oversized.length > 0) {
     throw new Error(
       `The site can't serve files over 25 MiB: ${oversized.join(", ")}. Split them before publishing.`,
     );
   }
   deps.stdout(`Wrote the dataset for ${String(dataset.results.length)} players to ${out}.`);
+  if (leftOut.length > 0) {
+    const runs = leftOut.map((run) => `${run.session} (${run.source})`).join(", ");
+    throw new Error(
+      `Left out ${String(leftOut.length)} run${leftOut.length === 1 ? "" : "s"}: ${runs}. Their releases are in neither GitHub's list nor the published catalog's, which the hourly check should have refused.`,
+    );
+  }
 }
 
 /** Runs one command. Returns 0 when done, 1 when it failed, 2 for a usage error. */

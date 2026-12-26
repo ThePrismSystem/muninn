@@ -1,9 +1,12 @@
 package io.github.theprismsystem.muninn.submit
 
+import io.github.theprismsystem.muninn.data.FillableFiles
 import io.github.theprismsystem.muninn.session.Submission
 import io.github.theprismsystem.muninn.session.fixtureSubmission
 import io.github.theprismsystem.muninn.session.recordedFixtureSubmission
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -11,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.Duration
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,7 +29,7 @@ class OutboxTest {
     private val clock = MovableClock()
     private val androidId = "3a5f00c2b1e4d697"
     private val key = "d".repeat(64)
-    private val draft = fixtureSubmission().copy(deviceKey = "", signedAt = "")
+    private val draft = fixtureSubmission()
 
     private fun outbox() = Outbox(folder.root, api, signer, Identity(folder.root), { androidId }, clock)
 
@@ -45,33 +49,45 @@ class OutboxTest {
     }
 
     @Test
-    fun listsTheRestWhenAFileCantBeRead() {
+    fun readsADraftAnEarlierVersionStampedEmpty() {
         val outbox = outbox()
         outbox.add(draft)
-        outbox.add(draft.copy(id = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"))
-        val locked = File(folder.root, "outbox/${draft.id}.json")
-        locked.setReadable(false)
-        try {
-            assertEquals(listOf("6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"), outbox.all().map { it.submission.id })
-        } finally {
-            locked.setReadable(true)
-        }
+        val file = File(folder.root, "outbox/${draft.id}.json")
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject
+        val old =
+            saved.getValue("submission").jsonObject +
+                mapOf("deviceKey" to JsonPrimitive(""), "signedAt" to JsonPrimitive(""))
+        file.writeText(JsonObject(saved + ("submission" to JsonObject(old))).toString())
+        assertEquals(draft, outbox.all().single().submission)
+    }
+
+    @Test
+    fun readsAFieldItDoesntKnowAndListsAFileItCantRead() {
+        val outbox = outbox()
+        val other = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        outbox.add(draft)
+        outbox.add(draft.copy(id = other))
+        // Another version of Muninn wrote a field this one lacks, and a file was cut short.
+        val file = File(folder.root, "outbox/${draft.id}.json")
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject
+        file.writeText(JsonObject(saved + ("note" to JsonPrimitive("from a later version"))).toString())
+        File(folder.root, "outbox/$other.json").writeText("""{"submission":""")
+        assertEquals(listOf(draft.id), outbox.all().map { it.submission.id })
+        assertEquals(listOf(other), outbox.unreadable())
+        outbox.discard(other)
+        assertEquals(emptyList(), outbox.unreadable())
     }
 
     @Test
     fun leavesASessionAsItWasWhenTheDiskRefusesTheWrite() {
         api.registrations += ApiResult.Ok(key)
         api.uploads += pending()
-        val outbox = outbox()
+        val disk = FillableFiles(File(folder.root, "outbox"))
+        val outbox = Outbox(disk, api, signer, Identity(folder.root), { androidId }, clock)
         outbox.add(draft)
-        val dir = File(folder.root, "outbox")
-        dir.setWritable(false)
-        try {
-            outbox.sendWaiting()
-            assertEquals(SentState.Waiting(), sentState(outbox))
-        } finally {
-            dir.setWritable(true)
-        }
+        disk.full = true
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(), sentState(outbox))
     }
 
     @Test
@@ -219,6 +235,98 @@ class OutboxTest {
     }
 
     @Test
+    fun waitsWithoutSigningWhenThePhonesClockIsFarFromTheServers() {
+        api.serverOffset = Duration.ofMinutes(20)
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.CLOCK), sentState(outbox))
+        assertTrue(api.registered.isEmpty() && api.uploaded.isEmpty())
+    }
+
+    @Test
+    fun asksTheServersTimeBeforeItsFirstSend() {
+        Identity(folder.root).save(key)
+        api.serverOffset = null
+        api.offsetOnStatus = Duration.ofMinutes(-15)
+        val outbox = outbox()
+        outbox.add(draft)
+        outbox.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.CLOCK), sentState(outbox))
+        assertEquals(listOf(draft.id), api.asked)
+        // Within the window, it sends; offline, the upload says so.
+        api.serverOffset = null
+        api.offsetOnStatus = Duration.ofMinutes(8)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        val offline = Outbox(File(folder.root, "other"), api, signer, Identity(folder.root), { androidId }, clock)
+        api.serverOffset = null
+        api.offsetOnStatus = null
+        offline.add(draft)
+        offline.sendWaiting()
+        assertEquals(SentState.Waiting(WaitReason.OFFLINE), sentState(offline))
+    }
+
+    @Test
+    fun keepsTheStatusWhenItCantBeChecked() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        outbox.add(draft)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Unreachable("offline")
+        api.statuses += ApiResult.Refused(500, "internal", "Something went wrong.")
+        repeat(2) { outbox.refreshStatuses() }
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        assertEquals(2, api.asked.size)
+    }
+
+    @Test
+    fun marksASessionLostWhenTheServerHasNoneOrLostItsFile() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        val lostFile = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        outbox.add(draft)
+        outbox.add(draft.copy(id = lostFile))
+        repeat(2) { api.uploads += pending() }
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        api.statuses += ApiResult.Ok(Received("refused", listOf(Issue(LOST_FILE_ISSUE_PATH, "was lost"))))
+        outbox.refreshStatuses()
+        assertEquals(listOf(SentState.Lost, SentState.Lost), outbox.all().map { it.state })
+        outbox.refreshStatuses()
+        assertEquals(2, api.asked.size)
+    }
+
+    @Test
+    fun sendsALostSessionAgainUnderANewId() {
+        Identity(folder.root).save(key)
+        val outbox = outbox()
+        val again = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+        outbox.add(draft)
+        api.uploads += pending()
+        outbox.sendWaiting()
+        outbox.resend(draft.id, again)
+        assertEquals(SentState.Received("pending"), sentState(outbox))
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        outbox.refreshStatuses()
+        clock.now = clock.now.plusSeconds(60)
+        outbox.resend(draft.id, again)
+        val sent = outbox.all().single()
+        assertEquals(again, sent.submission.id)
+        assertEquals(SentState.Waiting(), sent.state)
+        assertEquals(clock.millis(), sent.updatedAt)
+        // A new id that happens to match the old keeps the session.
+        api.uploads += pending()
+        outbox.sendWaiting()
+        api.statuses += ApiResult.Refused(404, "not_found", "There's no session with that id.")
+        outbox.refreshStatuses()
+        outbox.resend(again, again)
+        assertEquals(SentState.Waiting(), sentState(outbox))
+    }
+
+    @Test
     fun listsNewestFirstAndDiscards() {
         val outbox = outbox()
         outbox.add(draft)
@@ -269,7 +377,7 @@ class OutboxTest {
         api.registrations += ApiResult.Ok(key)
         api.uploads += pending()
         val outbox = outbox()
-        val recorded = recordedFixtureSubmission().stamped("", "")
+        val recorded = recordedFixtureSubmission()
         outbox.add(recorded)
         outbox.sendWaiting()
         val body =

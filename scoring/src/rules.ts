@@ -26,6 +26,8 @@ export interface RuleCatalog {
   /** Each console's game ids. */
   readonly games: Readonly<Record<string, readonly string[]>>;
   readonly driverSources: readonly string[];
+  /** Each driver source's published release tags. */
+  readonly releases: Readonly<Record<string, readonly string[]>>;
   readonly runScoreWeights: RunScoreWeights;
   readonly minDevices: number;
 }
@@ -38,7 +40,11 @@ export function lookup<T>(record: Readonly<Record<string, T>>, key: string): T |
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalog {
+export function ruleCatalog(
+  catalog: Catalog,
+  config: ScoringConfig,
+  releases: Readonly<Record<string, readonly { readonly tag: string }[]>>,
+): RuleCatalog {
   const games: Record<string, string[]> = {};
   for (const game of catalog.games) {
     (games[game.console] ??= []).push(game.id);
@@ -60,6 +66,12 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
     ),
     games,
     driverSources: catalog.driverSources.map((source) => source.id),
+    releases: Object.fromEntries(
+      Object.entries(releases).map(([source, list]) => [
+        source,
+        list.map((release) => release.tag),
+      ]),
+    ),
     runScoreWeights: config.runScoreWeights,
     minDevices: config.minDevices,
   };
@@ -67,6 +79,8 @@ export function ruleCatalog(catalog: Catalog, config: ScoringConfig): RuleCatalo
 
 /** The panel's top refresh rate. */
 const MAX_FPS = 120;
+/** The slowest typed average a running run may have; slower ones are crashes, typed as 0. */
+const MIN_TYPED_FPS = 1;
 /** Present times jitter around the refresh rate, so a recorded average may run this far over. */
 const RECORDED_FPS_TOLERANCE = 1.01;
 const NS_PER_SECOND = 1e9;
@@ -175,9 +189,14 @@ function catalogIssues(submission: Submission, rules: RuleCatalog): Issue[] {
   if (games !== undefined && !games.includes(submission.game)) {
     issue("game", "isn't one of this console's games");
   }
-  submission.runs.forEach((run, index) => {
-    if (run.driver.kind === "custom" && !rules.driverSources.includes(run.driver.source)) {
+  submission.runs.forEach(({ driver }, index) => {
+    if (driver.kind === "stock") {
+      return;
+    }
+    if (!rules.driverSources.includes(driver.source)) {
       issue(`runs.${String(index)}.driver.source`, "isn't a driver source in the catalog");
+    } else if (!(lookup(rules.releases, driver.source) ?? []).includes(driver.release)) {
+      issue(`runs.${String(index)}.driver.release`, "isn't a release this source has published");
     }
   });
   return [...issues, ...playerIssues(submission, rules)];
@@ -239,6 +258,11 @@ function speedIssues(submission: Submission): Issue[] {
       issues.push({
         path: `${path}.averageFps`,
         message: "is 0, so the run must be marked crashed",
+      });
+    } else if (run.averageFps > 0 && run.averageFps < MIN_TYPED_FPS) {
+      issues.push({
+        path: `${path}.averageFps`,
+        message: `is under ${String(MIN_TYPED_FPS)} FPS; mark a run that slow crashed, with 0`,
       });
     }
     if (run.onePercentLowFps !== null && run.onePercentLowFps > run.averageFps) {

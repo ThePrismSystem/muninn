@@ -10,7 +10,7 @@ private const val GROUP = "group"
 private const val CONSOLE = "lastConsole"
 private const val PLAYER = "lastPlayer"
 private const val SAMPLE = "useSample"
-private const val CLUSTERTUNE = "clusterTuneAllowed"
+private const val CLUSTERTUNE = "clusterTuneInstall"
 
 /** The settings in the app's private shared preferences. */
 @DeviceOnly
@@ -39,9 +39,9 @@ class SharedPrefsSettings(
         get() = if (prefs.contains(SAMPLE)) prefs.getBoolean(SAMPLE, true) else null
         set(value) = prefs.edit { if (value == null) remove(SAMPLE) else putBoolean(SAMPLE, value) }
 
-    override var clusterTuneAllowed: Boolean
-        get() = prefs.getBoolean(CLUSTERTUNE, false)
-        set(value) = prefs.edit { putBoolean(CLUSTERTUNE, value) }
+    override var clusterTuneInstall: Long?
+        get() = if (prefs.contains(CLUSTERTUNE)) prefs.getLong(CLUSTERTUNE, 0L) else null
+        set(value) = prefs.edit { if (value == null) remove(CLUSTERTUNE) else putLong(CLUSTERTUNE, value) }
 
     override fun barPlace(player: String): BarPlace? = barPlaceOf(prefs.getString(barPlaceKey(player), null))
 

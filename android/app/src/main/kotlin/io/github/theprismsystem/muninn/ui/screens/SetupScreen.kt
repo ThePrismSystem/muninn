@@ -39,6 +39,7 @@ import io.github.theprismsystem.muninn.app.setupIssueText
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.device.Reading
 import io.github.theprismsystem.muninn.results.driverName
+import io.github.theprismsystem.muninn.results.gameTitle
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.Entry
@@ -46,11 +47,11 @@ import io.github.theprismsystem.muninn.session.FAN_SETTINGS
 import io.github.theprismsystem.muninn.session.PERFORMANCE_MODES
 import io.github.theprismsystem.muninn.session.Renderer
 import io.github.theprismsystem.muninn.session.Setup
-import io.github.theprismsystem.muninn.session.StockDriver
-import io.github.theprismsystem.muninn.session.UNREAD_STOCK
+import io.github.theprismsystem.muninn.session.StockPick
 import io.github.theprismsystem.muninn.session.driverId
 import io.github.theprismsystem.muninn.session.estimateMinutes
 import io.github.theprismsystem.muninn.session.parseFps
+import io.github.theprismsystem.muninn.session.pickId
 import io.github.theprismsystem.muninn.session.toggle
 import io.github.theprismsystem.muninn.ui.components.AddChip
 import io.github.theprismsystem.muninn.ui.components.DriverChip
@@ -156,7 +157,7 @@ private fun SetupForm(
         )
         FormRow(
             stringResource(R.string.game),
-            catalog.games.find { it.id == setup.game }?.title,
+            setup.console?.let { console -> setup.game?.let { catalog.gameTitle(console, it) } },
             { onPick(if (setup.player == null) Picker.Player else Picker.Game) },
             Modifier.focusRequester(focus.game),
         )
@@ -335,9 +336,9 @@ private fun DriversLine(
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             DriverChip(
-                catalog.driverName(driverId(UNREAD_STOCK)).label,
-                chosen = setup.drivers.any { it is StockDriver },
-                onClick = { edit { it.toggle(UNREAD_STOCK) } },
+                catalog.driverName(pickId(StockPick)).label,
+                chosen = StockPick in setup.drivers,
+                onClick = { edit { it.toggle(StockPick) } },
             )
             setup.drivers.filterIsInstance<CustomDriver>().forEach { ref ->
                 DriverChip(catalog.driverName(driverId(ref)).label, chosen = true, onClick = {
@@ -402,7 +403,7 @@ private fun RunOrder(
                 modifier = Modifier.padding(top = Space.xs),
             )
             Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                drivers.forEach { Text(catalog.driverName(driverId(it)).label, style = MuninnType.body) }
+                drivers.forEach { Text(catalog.driverName(pickId(it)).label, style = MuninnType.body) }
             }
             if (drivers.isNotEmpty()) {
                 Text(

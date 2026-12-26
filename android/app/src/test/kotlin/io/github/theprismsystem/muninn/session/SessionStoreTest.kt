@@ -5,6 +5,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,17 +50,24 @@ class SessionStoreTest {
     }
 
     @Test
-    fun dropsAFileItCantRead() {
+    fun setsAsideAFileItCantRead() {
         val store = SessionStore(folder.root)
         store.save(session)
-        val file =
-            folder.root
-                .listFiles()
-                .orEmpty()
-                .single()
-        file.writeText(file.readText().take(40))
-        assertNull(store.load())
-        assertFalse(file.exists())
+        val file = File(folder.root, "session.json")
+        val text = file.readText().take(40)
+        file.writeText(text)
+        assertEquals(SavedSession(null, setAside = true), store.read())
+        assertFalse(store.saved())
+        assertEquals(text, File(folder.root, "session-unreadable.json").readText())
+        assertEquals(SavedSession(null, setAside = false), store.read())
+    }
+
+    @Test
+    fun readsAFieldItDoesntKnow() {
+        SessionStore(folder.root).save(session)
+        val file = File(folder.root, "session.json")
+        file.writeText(file.readText().replaceFirst("{", """{"note":"from a later version","""))
+        assertEquals(session, SessionStore(folder.root).load())
     }
 
     @Test
@@ -91,6 +99,20 @@ class SessionStoreTest {
         val recorded = session.copy(runs = listOf(run), entry = Entry.RECORDED, incompleteRuns = setOf(0))
         SessionStore(folder.root).save(recorded)
         assertEquals(recorded, SessionStore(folder.root).load())
+    }
+
+    @Test
+    fun refusesRunsOfTheOtherEntry() {
+        val recorded =
+            RecordedRun(CustomDriver("k11mch1", "v26.1.0"), 0, 33.8, 36.2, Glitches.MINOR, listOf(0L, 16_666_667L))
+        assertFailsWith<IllegalArgumentException> { session.copy(entry = Entry.RECORDED) }
+        assertFailsWith<IllegalArgumentException> { session.copy(runs = listOf(recorded)) }
+        // A file that mixes them is set aside like any other it can't read.
+        val store = SessionStore(folder.root)
+        store.save(session)
+        val file = File(folder.root, "session.json")
+        file.writeText(file.readText().replace("\"step\":", "\"entry\":\"recorded\",\"step\":"))
+        assertEquals(SavedSession(null, setAside = true), store.read())
     }
 
     @Test

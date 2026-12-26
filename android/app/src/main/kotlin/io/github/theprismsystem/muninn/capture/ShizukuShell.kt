@@ -42,6 +42,9 @@ class ShizukuShell(
             } catch (e: RemoteException) {
                 service = null
                 throw ShellUnavailable(e)
+            } catch (e: IllegalStateException) {
+                // ShellService ended a command that ran past its time.
+                throw ShellUnavailable(e)
             }
         }
     }
@@ -56,11 +59,11 @@ class ShizukuShell(
     /** Asks Shizuku to start the service: false when Shizuku isn't running or Muninn isn't allowed. */
     private fun requestService(connection: ServiceConnection): Boolean =
         try {
-            val ready = Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            if (ready) Shizuku.bindUserService(userService, connection)
-            ready
-        } catch (_: IllegalStateException) {
-            false
+            answered {
+                val ready = Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                if (ready) Shizuku.bindUserService(userService, connection)
+                ready
+            } ?: false
         } catch (_: SecurityException) {
             false
         }

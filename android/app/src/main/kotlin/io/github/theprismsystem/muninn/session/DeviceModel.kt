@@ -19,17 +19,28 @@ fun detectModel(
     return models.filter { it.gpuGroup == group }.minByOrNull { abs(it.ramGb - gb) }
 }
 
-private fun isInvisible(char: Char): Boolean =
-    Character.getType(char).let { it == Character.CONTROL.toInt() || it == Character.FORMAT.toInt() }
+/** The API's label rule works per code point, so emoji tag characters count as format characters. */
+private val UNSENDABLE = setOf(Character.CONTROL, Character.FORMAT, Character.SURROGATE).map { it.toInt() }
+
+/** [text] without control, format or unpaired surrogate code points. */
+private fun sendable(text: String): String =
+    buildString {
+        text.codePoints().filter { Character.getType(it) !in UNSENDABLE }.forEach { appendCodePoint(it) }
+    }
+
+/** The first [max] UTF-16 units, as the label rule counts them, without splitting a surrogate pair. */
+private fun takeUnits(
+    text: String,
+    max: Int,
+): String =
+    when {
+        text.length <= max -> text
+        Character.isHighSurrogate(text[max - 1]) -> text.substring(0, max - 1)
+        else -> text.substring(0, max)
+    }
 
 /** Text read from the device, made to pass the schema's label rule so the API keeps it. */
-fun publishable(text: String): String =
-    text
-        .filterNot(::isInvisible)
-        .trim()
-        .take(LABEL_MAX)
-        .trim()
-        .ifEmpty { "unknown" }
+fun publishable(text: String): String = takeUnits(sendable(text).trim(), LABEL_MAX).trim().ifEmpty { "unknown" }
 
 /**
  * The stock driver's version from GL_VERSION: Adreno's driver build, such as "V@0762.10",

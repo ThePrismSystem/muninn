@@ -36,7 +36,7 @@ import io.github.theprismsystem.muninn.app.yourGameRows
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.results.plural
 import io.github.theprismsystem.muninn.session.Setup
-import io.github.theprismsystem.muninn.session.driverId
+import io.github.theprismsystem.muninn.session.pickId
 import io.github.theprismsystem.muninn.session.playerChoices
 import io.github.theprismsystem.muninn.session.searchGames
 import io.github.theprismsystem.muninn.session.toggle
@@ -94,7 +94,7 @@ internal fun SetupPicker(
                         PickRow(
                             choice.label,
                             null,
-                            chosen = setup.drivers.any { driverId(it) == driverId(choice.ref) },
+                            chosen = setup.drivers.any { pickId(it) == pickId(choice.ref) },
                             onClick = { edit { it.toggle(choice.ref) } },
                             modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                         )

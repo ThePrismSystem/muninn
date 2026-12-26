@@ -4,13 +4,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
 
-private val neverAsked: () -> Boolean = { fail("asked for permission") }
+private val neverAsked: () -> Boolean? = { fail("asked for permission") }
 
 private fun status(
     installed: Boolean = true,
     running: Boolean = true,
     preV11: Boolean = false,
-    permitted: () -> Boolean = neverAsked,
+    permitted: () -> Boolean? = neverAsked,
 ): ShizukuStatus = shizukuStatus(installed, running, preV11, permitted)
 
 class ShizukuStatusTest {
@@ -32,6 +32,11 @@ class ShizukuStatusTest {
     @Test
     fun saysWhenMuninnIsNotAllowed() {
         assertEquals(ShizukuStatus.NO_PERMISSION, status(permitted = { false }))
+    }
+
+    @Test
+    fun saysShizukuIsNotRunningWhenItStopsAnsweringAfterThePing() {
+        assertEquals(ShizukuStatus.NOT_RUNNING, status(permitted = { null }))
     }
 
     @Test

@@ -9,13 +9,22 @@ import io.github.theprismsystem.muninn.session.Session
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.driverId
 import io.github.theprismsystem.muninn.session.numbers
-import kotlin.math.min
 
 private const val DIGITS = 1
 
+/** The lowest score a run that drew any frames keeps: MIN_RUN_SCORE in shared/src/scoring/score.ts. */
+private const val MIN_RUN_SCORE = 0.001
+
+/** A frame rate over the target, capped at 1 and, above 0, floored at MIN_RUN_SCORE. */
+private fun part(
+    fps: Double,
+    targetFps: Double,
+): Double = if (fps == 0.0) 0.0 else (fps / targetFps).coerceIn(MIN_RUN_SCORE, 1.0)
+
 /**
  * A run's score, ported from runScore in shared/src/scoring/score.ts: the weighted harmonic
- * mean of the average and the 1% low, each as a share of the target and capped at it.
+ * mean of the average and the 1% low, each as a share of the target, capped at it and, above
+ * 0, floored at MIN_RUN_SCORE.
  */
 fun runScore(
     averageFps: Double,
@@ -23,8 +32,8 @@ fun runScore(
     targetFps: Double,
     weights: RunScoreWeights,
 ): Double {
-    val average = min(averageFps / targetFps, 1.0)
-    val low = onePercentLowFps?.let { min(it / targetFps, 1.0) }
+    val average = part(averageFps, targetFps)
+    val low = onePercentLowFps?.let { part(it, targetFps) }
     return when {
         low == null -> average
         average == 0.0 || low == 0.0 -> 0.0

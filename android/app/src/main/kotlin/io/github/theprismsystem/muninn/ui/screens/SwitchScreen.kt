@@ -23,6 +23,7 @@ import io.github.theprismsystem.muninn.app.HELD_NOTE
 import io.github.theprismsystem.muninn.app.SET_THOR_BACK
 import io.github.theprismsystem.muninn.app.SessionAction
 import io.github.theprismsystem.muninn.app.SessionState
+import io.github.theprismsystem.muninn.app.canRunAnyway
 import io.github.theprismsystem.muninn.app.changeText
 import io.github.theprismsystem.muninn.app.coolingText
 import io.github.theprismsystem.muninn.app.currentIndex
@@ -227,6 +228,14 @@ internal fun HeldRun(
             modifier = Modifier.padding(top = Space.md).focusRequester(check),
             wide = true,
         )
+        // A setting Muninn can't read can't be set back, so the owner may vouch for it.
+        if (canRunAnyway(changes)) {
+            TextLink(
+                stringResource(R.string.run_anyway),
+                onClick = { act(SessionAction.RunAnyway) },
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.sm),
+            )
+        }
         DiscardLink(
             stringResource(R.string.discard_session),
             confirming,

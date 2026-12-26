@@ -40,11 +40,17 @@ check_header() {
 
 step_commits() {
   : "${PR_TITLE:?PR_TITLE must be set}" "${BASE_SHA:?BASE_SHA must be set}" "${HEAD_SHA:?HEAD_SHA must be set}"
-  local failed=0 subject
+  local failed=0 subjects subject
   check_header "$PR_TITLE" "PR title" || failed=1
+  # Read first: a failure inside process substitution would go unnoticed.
+  if ! subjects="$(git log --no-merges --format=%s "$BASE_SHA..$HEAD_SHA")"; then
+    echo "Couldn't list the commits from $BASE_SHA to $HEAD_SHA." >&2
+    return 1
+  fi
   while IFS= read -r subject; do
+    [[ -n "$subject" ]] || continue
     check_header "$subject" "Commit subject" || failed=1
-  done < <(git log --no-merges --format=%s "$BASE_SHA..$HEAD_SHA")
+  done <<<"$subjects"
   return "$failed"
 }
 

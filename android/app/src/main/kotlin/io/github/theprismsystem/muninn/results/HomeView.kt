@@ -54,12 +54,19 @@ private fun homeLine(
                 formatDelta(0.0, ROW_DIGITS),
                 best = false,
             )
-        Recommendation.NotRanked ->
+        Recommendation.NotRanked -> {
+            val minDevices = data.dataset.config.minDevices
+            val devices = customDevices(result)
             row(
-                "Needs ${plural(data.dataset.config.minDevices, "device")} · ${customDevices(result)} so far",
+                if (devices < minDevices) {
+                    "Needs ${plural(minDevices, "device")} · $devices so far"
+                } else {
+                    "Not ranked yet · ${plural(devices, "device")}"
+                },
                 null,
                 best = false,
             )
+        }
     }
 }
 

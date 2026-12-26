@@ -4,11 +4,15 @@ import io.github.theprismsystem.muninn.session.fixtureSubmission
 import org.junit.After
 import org.junit.Test
 import java.net.ServerSocket
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ApiClientTest {
     private val server = ApiServer()
@@ -22,6 +26,17 @@ class ApiClientTest {
     fun close() = server.close()
 
     private fun upload() = client.upload(id, key, signedUpload(fixtureSubmission(), key, signer, now))
+
+    @Test
+    fun learnsHowFarTheServersClockIsFromThePhones() {
+        val behind = ApiClient(server.baseUrl, Clock.offset(Clock.systemUTC(), Duration.ofMinutes(-30)))
+        assertNull(behind.clockOffset())
+        server.answer(Answer(404, """{"error":"not_found","message":"There's no session with that id."}"""))
+        behind.status(id)
+        // The server's Date header has whole seconds.
+        val offset = assertNotNull(behind.clockOffset())
+        assertTrue(offset > Duration.ofMinutes(30).minusSeconds(2) && offset < Duration.ofMinutes(30).plusSeconds(2))
+    }
 
     @Test
     fun registersAndReadsTheDeviceKey() {

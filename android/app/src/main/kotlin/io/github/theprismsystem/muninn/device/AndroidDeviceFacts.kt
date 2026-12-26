@@ -16,6 +16,10 @@ import java.io.File
 private const val TENTHS = 10.0
 private const val PERCENT = 100
 
+/** The battery's last broadcast, which Android keeps for anyone who asks. */
+private fun Context.battery(): Intent? =
+    registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+
 /**
  * The real device. Debug builds can be told the chip through the `debug.muninn.soc` system
  * property (`adb shell setprop debug.muninn.soc SM8550`), so an emulator can run a session
@@ -43,17 +47,22 @@ class AndroidDeviceFacts(
 
     override fun androidBuild(): String = Build.DISPLAY
 
-    private fun battery(): Intent? =
-        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-
-    override fun batteryTempC(): Double = (battery()?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / TENTHS
+    override fun batteryTempC(): Double =
+        (context.battery()?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / TENTHS
 
     override fun batteryPercent(): Int {
-        val intent = battery()
+        val intent = context.battery()
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
         val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, PERCENT) ?: PERCENT
         return level * PERCENT / scale.coerceAtLeast(1)
     }
+
+    override fun firstInstallTime(packageName: String): Long? =
+        try {
+            context.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).firstInstallTime
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
 
     override fun installedVersion(packages: List<String>): String? =
         packages.firstNotNullOfOrNull { name ->

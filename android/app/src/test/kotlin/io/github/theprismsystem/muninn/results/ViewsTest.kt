@@ -120,6 +120,45 @@ class HomeViewTest {
     }
 
     @Test
+    fun countsOnlyDriversBuiltForThisGpuAndSaysNotRankedYetOnceEnoughDevicesAreIn() {
+        fun line(
+            forThisGpu: Boolean = true,
+            devices: Int = 2,
+        ): String {
+            val changed =
+                azahar.copy(
+                    drivers =
+                        azahar.drivers.map {
+                            if (it.isStock) {
+                                it
+                            } else {
+                                it.copy(
+                                    forThisGpu = forThisGpu,
+                                    devices = devices,
+                                )
+                            }
+                        },
+                    games =
+                        azahar.games.map { game ->
+                            game.copy(
+                                drivers =
+                                    game.drivers.map {
+                                        if (it.isStock) it else it.copy(forThisGpu = forThisGpu, devices = devices)
+                                    },
+                            )
+                        },
+                )
+            return homeView(withResults(changed), GpuGroup.ADRENO_740)
+                .single()
+                .players
+                .single()
+                .line
+        }
+        assertEquals("Needs 3\u00A0devices · 0 so far", line(forThisGpu = false))
+        assertEquals("Not ranked yet · 3\u00A0devices", line(devices = 3))
+    }
+
+    @Test
     fun saysHowManyDevicesAPlayerStillNeedsCountingCustomDrivers() {
         val row = homeView(sample, GpuGroup.ADRENO_740).single { it.console == "3ds" }.players.single()
         assertEquals("Needs 3\u00A0devices · 2 so far", row.line)
@@ -219,16 +258,41 @@ class PlayerViewTest {
                     "whitebelyash Turnip CI v1",
                     "built for Adreno 8xx, not ranked here",
                     null,
+                    null,
                 ),
                 UnrankedRow(
                     "purple-turnip@T21",
                     "Mr. Purple Turnip T21",
                     "needs 1\u00A0more device",
                     Delta("+5.0%", Trend.AHEAD),
+                    null,
                 ),
             ),
             view.unranked,
         )
+    }
+
+    @Test
+    fun keepsTheFlagOfADriverThatIsntRankedButBreaksGames() {
+        val t21 = "purple-turnip@T21"
+        val flagged =
+            eden.copy(
+                drivers = eden.drivers.map { if (it.driver == t21) it.copy(flaggedGames = listOf("hades")) else it },
+                games =
+                    eden.games.map { game ->
+                        game.copy(
+                            drivers =
+                                game.drivers.map {
+                                    if (it.driver == t21 && game.game == "hades") it.copy(flagged = true) else it
+                                },
+                        )
+                    },
+            )
+        val only = withResults(flagged)
+
+        fun flag(rows: List<UnrankedRow>) = rows.single { it.driver == t21 }.flag
+        assertEquals("Crashes or breaks 1\u00A0game", flag(playerView(only, flagged, UTC).unranked))
+        assertEquals("Crashes or breaks this game", flag(gameView(only, flagged, "hades", UTC).unranked))
     }
 
     @Test
@@ -311,7 +375,7 @@ class PlayerViewTest {
         )
         assertEquals(7, view.devices)
         assertEquals("updated 11 Dec 2026, 03:00", view.updated)
-        assertEquals("Splits against stock · Vulkan · 30\u00A0games · 7\u00A0devices", view.meta)
+        assertEquals("Splits against stock · Vulkan · 7\u00A0devices · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals("Switch", view.consoleName)
         assertEquals("Adreno 740", view.gpu)
         assertEquals("Thor Base, Pro, Max", view.groupLabel)
@@ -487,12 +551,7 @@ class GameViewTest {
     fun namesWhereTheGameSitsAndHowManyDevicesBackIt() {
         val view = gameView(sample, eden, "xenoblade-chronicles-3", UTC)
         assertEquals("Switch · Eden Duo · Adreno 740", view.breadcrumb)
-        val most =
-            eden.games
-                .single { it.game == "xenoblade-chronicles-3" }
-                .drivers
-                .maxOf { it.devices }
-        assertEquals("Vulkan · ${plural(most, "device")}", view.meta)
+        assertEquals("Splits against stock in this game · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals("updated 11 Dec 2026, 03:00", view.updated)
     }
 
@@ -550,7 +609,7 @@ class GameViewTest {
         val view = gameView(sample, eden, "missing-game", UTC)
         assertEquals("Not ranked yet", view.readout.title)
         assertEquals(emptyList(), view.rows)
-        assertEquals("Vulkan · 0\u00A0devices", view.meta)
+        assertEquals("Splits against stock in this game · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
     }
 
     @Test

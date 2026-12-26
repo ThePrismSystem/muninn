@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { toRecord } from "@muninn/shared";
+import { driverIdParts, toRecord } from "@muninn/shared";
 
 import type {
   Catalog,
@@ -106,10 +106,10 @@ export interface SessionSpec {
 }
 
 function driverRef(driver: string): Session["runs"][number]["driver"] {
-  const at = driver.indexOf("@");
-  return at === -1
+  const parts = driverIdParts(driver);
+  return parts === null
     ? { kind: "stock", version: "744.12" }
-    : { kind: "custom", source: driver.slice(0, at), release: driver.slice(at + 1) };
+    : { kind: "custom", source: parts.source, release: parts.release };
 }
 
 function sessionFields(spec: SessionSpec) {
@@ -128,8 +128,8 @@ function sessionFields(spec: SessionSpec) {
     renderer: "vulkan",
     game: spec.game ?? "alpha-quest",
     targetFps: 60,
-    performanceMode: "performance",
-    fanSetting: "auto",
+    performanceMode: "Performance",
+    fanSetting: "Smart",
   } as const;
 }
 

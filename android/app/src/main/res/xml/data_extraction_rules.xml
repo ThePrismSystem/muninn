@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing is backed up or moved to a new device: the attested key belongs to this
-     device, and the results cache is downloaded again. -->
+<!-- Nothing is backed up or moved to a new device: the signing key stays in this
+     device's keystore, and the results cache is downloaded again. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

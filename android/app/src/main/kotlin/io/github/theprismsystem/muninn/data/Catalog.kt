@@ -17,7 +17,12 @@ data class Catalog(
     val games: List<CatalogGame>,
     /** Each driver source's releases, keyed by source id. */
     val releases: Map<String, List<Release>>,
-)
+) {
+    /** Titles by console and id, since a game id is unique only within its console. */
+    internal val gameTitles: Map<Pair<String, String>, String> by lazy {
+        games.associate { (it.console to it.id) to it.title }
+    }
+}
 
 @Serializable
 data class ConsoleEntry(

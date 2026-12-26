@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.results
 
+import io.github.theprismsystem.muninn.data.ResultsData
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -9,7 +10,9 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-// Ported from site/src/lib/format.ts, so the app and the site print the same numbers.
+// Ported from site/src/lib/format.ts, so the app and the site print the same numbers. Dates and
+// times are the one difference: a static page can't know its reader's zone, so the site prints
+// UTC, and the app prints the device's zone.
 
 enum class Trend { AHEAD, BEHIND, EVEN }
 
@@ -70,6 +73,12 @@ fun formatUpdated(
     generatedAt: String,
     zone: ZoneId,
 ): String = "updated ${formatTime(Instant.parse(generatedAt), zone)}"
+
+/** The line under a comparison or a console's games: what the numbers are and when they were built. */
+fun compareMeta(
+    data: ResultsData,
+    zone: ZoneId,
+): String = "Average fps with each player's best driver · $RENDERER · ${formatUpdated(data.dataset.generatedAt, zone)}"
 
 /** A count and its noun, "6 devices", joined by a no-break space so a line never splits them. */
 fun plural(

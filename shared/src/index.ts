@@ -35,6 +35,7 @@ export {
   EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
+  driverIdParts,
   clockCapsSchema,
   driverRefSchema,
   requestedAppSchema,
@@ -61,13 +62,20 @@ export {
   FAN_SETTINGS,
   PERFORMANCE_MODES,
   TUNER_PROFILES,
+  publishedBuild,
+  publishedGpu,
+  publishedStockVersion,
   publishedVersion,
 } from "./runs/settings.js";
 export {
   API_ERROR_CODES,
+  LOST_FILE_ISSUE_PATH,
   MAX_BODY_BYTES,
+  MAX_REGISTRATION_BYTES,
+  WORKER_FAILURE_KINDS,
   MAX_UPLOAD_BYTES,
   apiErrorSchema,
+  deviceVisibilitySchema,
   exportPageSchema,
   heldPairSchema,
   heldSessionSchema,
@@ -80,16 +88,27 @@ export {
   sessionStatusSchema,
   registeredSchema,
   registrationSchema,
+  workerFailuresSchema,
 } from "./api/schema.js";
 export type {
+  ApiAnswer,
+  ApiErrorAnswer,
   ApiErrorCode,
+  DeviceVisibility,
   ExportPage,
   HeldPair,
   HeldSession,
   IntakeResult,
+  HiddenDevices,
   Issue,
+  PendingPage,
   PendingSession,
+  Received,
+  Registered,
   Registration,
+  SessionStatusAnswer,
+  WorkerFailureKind,
+  WorkerFailures,
 } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
@@ -99,12 +118,14 @@ export { sessionPairs } from "./scoring/pairs.js";
 export type { PairObservation } from "./scoring/pairs.js";
 export { scoringConfigSchema } from "./dataset/config.js";
 export type { ScoringConfig } from "./dataset/config.js";
-export { datasetSchema } from "./dataset/schema.js";
+export { datasetSchema, standing } from "./dataset/schema.js";
 export type {
   Dataset,
   DriverSummary,
   GameDriverResult,
   PlayerResult,
   Recommendation,
+  Standing,
   TopRun,
 } from "./dataset/schema.js";
+export { SESSION_ID_PATTERN, label, sessionId } from "./fields.js";

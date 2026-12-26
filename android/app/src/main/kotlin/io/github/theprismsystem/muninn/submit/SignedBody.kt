@@ -47,7 +47,7 @@ fun signedUpload(
     signer: Signer,
     now: Instant,
 ): SignedBody {
-    val json = encodeSubmission(submission.stamped(deviceKey, timestamp(now)))
+    val json = encodeSubmission(submission, deviceKey, timestamp(now))
     val gzipped = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(json.toByteArray()) } }
     return signed(gzipped.toByteArray(), signer)
 }

@@ -37,6 +37,8 @@ export interface FakeOptions {
   readonly hiddenDevices?: readonly string[];
   /** Status codes to answer instead of a session's file. */
   readonly rawStatus?: Readonly<Record<string, number>>;
+  /** Ids whose file read fails as a network error would. */
+  readonly rawUnreachable?: ReadonlySet<string>;
   /** Ids whose result post fails with HTTP 500. */
   readonly failReport?: ReadonlySet<string>;
   /** Sessions on each page of the pending list. */
@@ -87,6 +89,9 @@ export function fakeApi(submissions: readonly Submission[], options: FakeOptions
     const raw = /^\/v1\/intake\/sessions\/([^/]+)\/raw$/.exec(pathname)?.[1];
     if (raw !== undefined) {
       rawReads.push(raw);
+      if (options.rawUnreachable?.has(raw) === true) {
+        return Promise.reject(new TypeError("fetch failed"));
+      }
       const status = options.rawStatus?.[raw];
       return status === undefined ? respond(HTTP.ok, null, files.get(raw)) : respond(status, {});
     }

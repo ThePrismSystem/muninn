@@ -25,6 +25,13 @@
       "platformAutomerge": true
     },
     {
+      "description": "wrangler deploys with the Cloudflare token and tsx runs the score CLI with the API and GitHub tokens, so a person reads their updates before they merge.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["wrangler", "tsx"],
+      "groupName": "tools that run with deploy tokens",
+      "automerge": false
+    },
+    {
       "description": "Tools CI installs by command line or from a requirements file, grouped with the rest of the development tools.",
       "matchManagers": ["pip_requirements", "custom.regex"],
       "matchUpdateTypes": ["minor", "patch"],

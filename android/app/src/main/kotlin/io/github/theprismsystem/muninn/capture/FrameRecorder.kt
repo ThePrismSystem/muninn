@@ -22,9 +22,10 @@ class FrameRecorder(
         val last = kept.lastOrNull()
         val oldest = latency.presentsNs.firstOrNull() ?: Long.MIN_VALUE
         if (latency.full && last != null && oldest > last) gaps += 1
-        latency.presentsNs
-            .filter { it > (last ?: startNs) && it <= startNs + durationNs }
-            .forEach(kept::add)
+        // Each frame goes after the last one kept, so a time repeated within one poll stays once.
+        for (present in latency.presentsNs) {
+            if (present > (kept.lastOrNull() ?: startNs) && present <= startNs + durationNs) kept += present
+        }
     }
 
     /** The frames kept, in nanoseconds from the start of the capture. */

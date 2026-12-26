@@ -31,7 +31,7 @@ export function deviceKeyFor(androidId: string, secret: string): Promise<string>
   return hmacHex(secret, androidId);
 }
 
-/** The keyed hash an IP address is counted under. */
+/** The keyed hash a network (an IPv4 address or an IPv6 /64) is counted under. */
 export function ipHash(ip: string, secret: string): Promise<string> {
   return hmacHex(secret, ip);
 }

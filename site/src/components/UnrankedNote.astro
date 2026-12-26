@@ -1,0 +1,30 @@
+---
+import GlitchFlag from "./GlitchFlag.astro";
+
+import type { UnrankedNote } from "../lib/view.js";
+
+interface Props {
+  notes: readonly UnrankedNote[];
+  /** Starts with "Not ranked yet:" when ranked drivers are listed above it. */
+  lead: boolean;
+}
+
+const { notes, lead } = Astro.props;
+const last = notes.length - 1;
+---
+
+<p class="unranked-note">
+  {lead && "Not ranked yet: "}
+  {notes.map((note, index) => (
+    <span>
+      {`${note.label}, ${note.caption}`}
+      {note.flag !== null && (
+        <>
+          {" "}
+          <GlitchFlag text={note.flag} compact />
+        </>
+      )}
+      {index === last ? "." : "; "}
+    </span>
+  ))}
+</p>

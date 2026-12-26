@@ -1,7 +1,23 @@
 import { formatNumber, formatUpdated, fpsText, plural } from "./format.js";
-import { consoleName, driverName, gameTitle, gpuName, paths, playerOf } from "./names.js";
+import {
+  compareTitles,
+  consoleName,
+  driverName,
+  gameTitle,
+  gpuName,
+  paths,
+  playerOf,
+} from "./names.js";
 import { topRunView, type TopRunView } from "./top-run.js";
-import { gameBest, groupLinks, playersOf, type Kind, type Link, type Preview } from "./view.js";
+import {
+  gameBest,
+  groupLinks,
+  playersOf,
+  unrankedCaption,
+  type Kind,
+  type Link,
+  type Preview,
+} from "./view.js";
 
 import type { SiteData } from "./data.js";
 import type { GameDriverResult, GpuGroupId, PlayerResult, TopRun } from "@muninn/shared";
@@ -128,29 +144,6 @@ function leaderOf(standings: readonly Standing[]): Standing | null {
     : null;
 }
 
-function familyName(id: string): string {
-  return id
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-/** What an unranked driver still needs, or why it can't be ranked here. */
-function unrankedCaption(data: SiteData, driver: GameDriverResult): string {
-  const { minDevices } = data.dataset.config;
-  if (!driver.forThisGpu) {
-    const sourceId = driver.driver.split("@")[0];
-    const families = data.catalog.driverSources
-      .find((source) => source.id === sourceId)
-      ?.gpuFamilies.map(familyName)
-      .join(" and ");
-    return `built for ${families ?? "a different GPU"}, not ranked here`;
-  }
-  return driver.devices < minDevices
-    ? `needs ${plural(minDevices - driver.devices, "more device")}`
-    : "not ranked yet";
-}
-
 function caption(data: SiteData, { driver, ranked }: Standing): string {
   if (driver === null) {
     return "No frame rate yet";
@@ -217,7 +210,7 @@ export function compareView(
   }
   const leader = leaderOf(standings);
   const gpu = gpuName(group, data.catalog);
-  const title = gameTitle(game, data.catalog);
+  const title = gameTitle(consoleId, game, data.catalog);
   const name = consoleName(consoleId, data.catalog);
   return {
     gpu,
@@ -255,8 +248,8 @@ export function gameChoices(data: SiteData, group: GpuGroupId, consoleId: string
     result.games.map((entry) => entry.game),
   );
   const games = [...new Set(ids)]
-    .map((game) => ({ game, title: gameTitle(game, data.catalog) }))
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .map((game) => ({ game, title: gameTitle(consoleId, game, data.catalog) }))
+    .sort((a, b) => compareTitles(a.title, b.title));
   for (const { game, title } of games) {
     const standings = standingsOf(data, group, consoleId, game);
     const [first, second] = standings;

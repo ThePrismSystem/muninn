@@ -163,6 +163,15 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun keepsTheContractsCoresAndClusterCountFromTheFiles() {
+        val caps = assertNotNull(sysfsCaps(listOf("1" to "2", "1" to "2"), listOf(0, 16), null, null))
+        assertEquals(listOf(0), caps.cpu.map { it.firstCore })
+        val nine = assertNotNull(sysfsCaps(List(9) { "1" to "2" }, (0..8).toList(), null, null))
+        assertEquals((0..7).toList(), nine.cpu.map { it.firstCore })
+        assertNull(sysfsCaps(listOf("1" to "2"), listOf(16), null, null))
+    }
+
+    @Test
     fun treatsACapAboveStockAsUnread() {
         val caps = assertNotNull(sysfsCaps(listOf("3000000" to "2016000"), listOf(0), null, null))
         assertEquals(CpuCap(0, null, 2_016_000), caps.cpu.single())
@@ -186,8 +195,35 @@ class DeviceSettingsTest {
             ),
             settingChanges(was, now),
         )
-        assertEquals(emptyList(), settingChanges(was, DeviceSettings()))
         assertEquals(emptyList(), settingChanges(DeviceSettings(), now))
+    }
+
+    @Test
+    fun namesASettingReadAtStartThatCantBeReadNow() {
+        val was = DeviceSettings("High performance", "Custom", 55, clusterTune(7, 2_592_000, 3_187_200))
+        assertEquals(
+            listOf(
+                SettingChange(Setting.PERFORMANCE, "High performance", null),
+                SettingChange(Setting.FAN, "Custom", null),
+                SettingChange(Setting.CPU, "Stock", null),
+            ),
+            settingChanges(was, DeviceSettings()),
+        )
+        // A fan moved off Custom has no speed to read, and the fan change says so already.
+        assertEquals(
+            listOf(SettingChange(Setting.FAN, "Custom", "Smart")),
+            settingChanges(
+                DeviceSettings(fanSetting = "Custom", fanSpeedPercent = 55),
+                DeviceSettings(fanSetting = "Smart"),
+            ),
+        )
+        assertEquals(
+            listOf(SettingChange(Setting.FAN_SPEED, "55", null)),
+            settingChanges(
+                DeviceSettings(fanSetting = "Custom", fanSpeedPercent = 55),
+                DeviceSettings(fanSetting = "Custom"),
+            ),
+        )
     }
 
     @Test
@@ -206,10 +242,14 @@ class DeviceSettingsTest {
     }
 
     @Test
-    fun ignoresCapsReadFromFiles() {
+    fun comparesCapsOnlyWhenClusterTuneGaveThemAtStart() {
         val tuned = clusterTune(7, 2_592_000, 3_187_200)
         val files = tuned.copy(tuner = null, cpu = listOf(CpuCap(7, 3_187_200, 3_187_200)))
-        assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = tuned), DeviceSettings(clocks = files)))
+        // Started with ClusterTune's caps, the session can't tell from Android's files whether they moved.
+        assertEquals(
+            listOf(SettingChange(Setting.CPU, "Stock", null)),
+            settingChanges(DeviceSettings(clocks = tuned), DeviceSettings(clocks = files)),
+        )
         assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = files), DeviceSettings(clocks = tuned)))
     }
 
@@ -244,7 +284,10 @@ class DeviceSettingsTest {
             settingChanges(DeviceSettings(clocks = was), DeviceSettings(clocks = moved)),
         )
         val gone = was.copy(cpu = was.cpu.take(1))
-        assertEquals(emptyList(), settingChanges(DeviceSettings(clocks = was), DeviceSettings(clocks = gone)))
+        assertEquals(
+            listOf(SettingChange(Setting.CPU, "3187200", null)),
+            settingChanges(DeviceSettings(clocks = was), DeviceSettings(clocks = gone)),
+        )
     }
 
     @Test

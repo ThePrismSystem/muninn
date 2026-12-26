@@ -32,7 +32,7 @@ private fun sourceLine(
     repository: String?,
     driver: String,
 ): String? {
-    val release = driver.substringAfter('@', missingDelimiterValue = "")
+    val release = driverIdParts(driver)?.release.orEmpty()
     return repository?.let { if (release.isEmpty()) it else "$it · release $release" }
 }
 

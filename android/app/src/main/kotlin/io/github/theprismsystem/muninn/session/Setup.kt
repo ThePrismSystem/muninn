@@ -15,13 +15,6 @@ import kotlin.random.Random
 const val MAX_TARGET_FPS = 120.0
 private const val MINUTES_PER_RUN = 3
 
-/** The Thor's performance modes and fan settings as its AYN menu names them. */
-val PERFORMANCE_MODES = listOf("Standard", "Performance", "High performance")
-val FAN_SETTINGS = listOf("Quiet", "Smart", "Sport", "Custom")
-
-/** The stock driver before Start reads its version. */
-val UNREAD_STOCK = StockDriver("")
-
 enum class Renderer { VULKAN, OPENGL }
 
 /** What the owner has chosen so far on the setup screen. */
@@ -33,7 +26,7 @@ data class Setup(
     val app: RequestedApp? = null,
     val game: String? = null,
     val renderer: Renderer = Renderer.VULKAN,
-    val drivers: List<DriverRef> = listOf(UNREAD_STOCK),
+    val drivers: List<PickedDriver> = listOf(StockPick),
     val targetFps: Double? = null,
     val performanceMode: String? = null,
     val fanSetting: String? = null,
@@ -55,7 +48,7 @@ sealed interface SetupIssue {
     data object OpenGl : SetupIssue
 
     data class NotInstalled(
-        val player: String,
+        val playerName: String,
     ) : SetupIssue
 
     data object TwoDrivers : SetupIssue
@@ -90,7 +83,7 @@ fun playerChoices(catalog: Catalog): List<PlayerChoice> {
 }
 
 data class DriverChoice(
-    val ref: DriverRef,
+    val ref: PickedDriver,
     val label: String,
 )
 
@@ -108,7 +101,7 @@ fun driverChoices(
                     .sortedByDescending { Instant.parse(it.publishedAt) }
                     .map { CustomDriver(source.id, it.tag) }
             }
-    return (listOf(UNREAD_STOCK) + custom).map { DriverChoice(it, catalog.driverName(driverId(it)).label) }
+    return (listOf(StockPick) + custom).map { DriverChoice(it, catalog.driverName(pickId(it)).label) }
 }
 
 private fun choiceIssues(
@@ -126,9 +119,9 @@ private fun choiceIssues(
     )
 }
 
-private fun driverIssues(drivers: List<DriverRef>): List<SetupIssue> =
+private fun driverIssues(drivers: List<PickedDriver>): List<SetupIssue> =
     listOfNotNull(
-        SetupIssue.TwoDrivers.takeIf { drivers.map(::driverId).toSet().size < 2 },
+        SetupIssue.TwoDrivers.takeIf { drivers.map(::pickId).toSet().size < 2 },
         SetupIssue.TooManyDrivers.takeIf { drivers.size > MAX_RUNS },
     )
 

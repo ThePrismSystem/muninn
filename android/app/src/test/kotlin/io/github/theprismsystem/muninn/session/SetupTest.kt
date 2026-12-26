@@ -6,7 +6,8 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SetupTest {
@@ -19,7 +20,7 @@ class SetupTest {
                 app = VITA_NEXT,
                 game = "witcher-3",
                 renderer = Renderer.OPENGL,
-                drivers = listOf(StockDriver("V@0762.10"), CustomDriver("k11mch1", "v26.0.0_R8")),
+                drivers = listOf(StockPick, CustomDriver("k11mch1", "v26.0.0_R8")),
                 targetFps = 45.0,
                 performanceMode = "Standard",
                 fanSetting = "Quiet",
@@ -41,7 +42,7 @@ class SetupTest {
             console = "switch",
             player = "eden-duo",
             game = "tears-of-the-kingdom",
-            drivers = listOf(StockDriver("V@0762.10"), k11),
+            drivers = listOf(StockPick, k11),
             targetFps = 30.0,
             performanceMode = PERFORMANCE_MODES.first(),
             fanSetting = FAN_SETTINGS.first(),
@@ -73,11 +74,14 @@ class SetupTest {
                 complete.copy(performanceMode = null),
                 complete.copy(fanSetting = null),
             )
-        for (setup in missing) {
-            assertFailsWith<IllegalStateException>(
-                "$setup",
-            ) { sessionInfo(setup, DeviceSettings(), model, "build", "1.4.1") }
-        }
+        for (setup in missing) assertNull(setup.ready(), "$setup")
+        val ready = assertNotNull(complete.ready())
+        val info = sessionInfo(ready, DeviceSettings(), model, "build", "1.4.1")
+        assertEquals(
+            listOf(complete.console, complete.player, complete.game, complete.performanceMode, complete.fanSetting),
+            listOf(info.console, info.player, info.game, info.performanceMode, info.fanSetting),
+        )
+        assertEquals(complete.targetFps, info.targetFps)
     }
 
     @Test
@@ -114,7 +118,7 @@ class SetupTest {
     @Test
     fun offersStockThenEachSourceBuiltForTheGroupNewestFirst() {
         val choices = driverChoices(catalog, GpuGroup.ADRENO_740)
-        assertEquals(StockDriver::class, choices.first().ref::class)
+        assertEquals(StockPick, choices.first().ref)
         assertEquals("Stock", choices.first().label)
         assertTrue(choices.none { (it.ref as? CustomDriver)?.source == "whitebelyash-turnip-ci" })
         val purple =
@@ -133,7 +137,7 @@ class SetupTest {
 
     @Test
     fun startsWithStockChosen() {
-        assertEquals(listOf<DriverRef>(UNREAD_STOCK), Setup().drivers)
+        assertEquals(listOf<PickedDriver>(StockPick), Setup().drivers)
     }
 
     @Test
@@ -211,8 +215,8 @@ class SetupTest {
     @Test
     fun togglesADriverInAndOut() {
         val added = complete.toggle(purple)
-        assertEquals(listOf(StockDriver("V@0762.10"), k11, purple), added.drivers)
-        assertEquals(listOf(StockDriver("V@0762.10"), purple), added.toggle(k11).drivers)
+        assertEquals(listOf(StockPick, k11, purple), added.drivers)
+        assertEquals(listOf(StockPick, purple), added.toggle(k11).drivers)
     }
 
     @Test

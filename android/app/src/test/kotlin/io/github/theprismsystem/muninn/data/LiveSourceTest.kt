@@ -41,11 +41,11 @@ class LiveSourceTest {
     fun stop() = server.close()
 
     private fun TestScope.source(
-        dir: File = folder.root,
+        files: AtomicFiles = AtomicFiles(folder.root),
         at: Instant = first,
     ) = LiveSource(
         fetcher = UrlConnectionFetcher(),
-        cacheDir = dir,
+        files = files,
         baseUrl = server.baseUrl,
         clock = Clock.fixed(at, ZoneOffset.UTC),
         io = StandardTestDispatcher(testScheduler),
@@ -76,32 +76,29 @@ class LiveSourceTest {
     @Test
     fun showsNewResultsWhenTheCacheCantBeWritten() =
         runTest {
-            val locked = folder.newFolder("locked").apply { setWritable(false) }
-            val updated = assertIs<RefreshResult.Updated>(source(locked).refresh())
+            val full = folder.newFolder("full")
+            val disk = FillableFiles(full).apply { this.full = true }
+            val updated = assertIs<RefreshResult.Updated>(source(disk).refresh())
             assertEquals(9, updated.data.dataset.results.size)
-            assertNull(source(locked).cached())
-            assertEquals(emptyList(), locked.list()?.toList())
+            assertNull(source(disk).cached())
+            assertEquals(emptyList(), full.list()?.toList())
         }
 
     @Test
     fun keepsTheCacheWhenTheCheckCantBeRecorded() =
         runTest {
             source().refresh()
-            folder.root.setWritable(false)
-            try {
-                assertIs<RefreshResult.Unchanged>(source(at = later).refresh())
-                assertEquals(first, source().lastChecked())
-                assertEquals(
-                    9,
-                    source()
-                        .cached()
-                        ?.dataset
-                        ?.results
-                        ?.size,
-                )
-            } finally {
-                folder.root.setWritable(true)
-            }
+            val disk = FillableFiles(folder.root).apply { full = true }
+            assertIs<RefreshResult.Unchanged>(source(disk, at = later).refresh())
+            assertEquals(first, source().lastChecked())
+            assertEquals(
+                9,
+                source()
+                    .cached()
+                    ?.dataset
+                    ?.results
+                    ?.size,
+            )
         }
 
     @Test

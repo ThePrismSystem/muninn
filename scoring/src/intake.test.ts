@@ -1,11 +1,10 @@
+import { LOST_FILE_ISSUE_PATH, type Session, type Submission } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
 import { runIntake } from "./intake.js";
 import { ARRIVED, fakeApi } from "./testing/fake-api.js";
 import { device, heldRequest, typedSession } from "./testing/fixtures.js";
 import { testRules, typedSubmission } from "./testing/submissions.js";
-
-import type { Session, Submission } from "@muninn/shared";
 
 const NOW = new Date("2026-12-10T12:41:00.000Z");
 
@@ -67,7 +66,9 @@ describe("runIntake", () => {
     await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
     const result = api.reported.get(lost.id);
     expect(result?.status).toBe("refused");
-    expect(result?.status === "refused" && result.issues[0]?.message).toMatch(/lost/);
+    expect(result?.status === "refused" && result.issues).toEqual([
+      { path: LOST_FILE_ISSUE_PATH, message: expect.stringMatching(/lost/) as string },
+    ]);
   });
 
   test("keeps going after a report fails, and lists the failure", async () => {
@@ -77,6 +78,35 @@ describe("runIntake", () => {
     const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
     expect(summary.failed).toEqual([{ id: first.id, reason: expect.stringMatching(/HTTP 500/) }]);
     expect(api.reported.get(second.id)?.status).toBe("accepted");
+  });
+
+  test("leaves a session pending when its file can't be read", async () => {
+    const sessions = [1, 2, 3].map((number) => sessionFrom(number));
+    const [broken = "", unreachable = "", fine = ""] = sessions.map((session) => session.id);
+    const api = fakeApi(sessions, {
+      rawStatus: { [broken]: 500 },
+      rawUnreachable: new Set([unreachable]),
+    });
+    const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
+    expect(summary.failed).toEqual([
+      { id: broken, reason: expect.stringMatching(/HTTP 500/) },
+      { id: unreachable, reason: expect.stringMatching(/fetch failed/) },
+    ]);
+    expect([...api.reported.keys()]).toEqual([fine]);
+  });
+
+  test("checks at most 1,000 sessions in one run", async () => {
+    // Refused at the first rule: each accepted session would join the medians the next one
+    // is checked against, and 1,000 of those take seconds.
+    const sessions = Array.from({ length: 1_001 }, (_, index) => ({
+      ...sessionFrom(index + 1),
+      game: "not-in-the-catalog",
+    }));
+    const api = fakeApi(sessions, { pageSize: 500 });
+    const summary = await runIntake(api.exportAccess, api.intakeAccess, testRules, NOW);
+    expect(api.reported.size).toBe(1_000);
+    expect(api.reported.has(sessions[1_000]?.id ?? "")).toBe(false);
+    expect(summary.outOfBudget).toBe(false);
   });
 
   test("stops reading files once the budget is used up", async () => {

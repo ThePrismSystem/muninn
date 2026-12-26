@@ -39,12 +39,15 @@ Each part has a check script with one step per CI job; `all` runs every step:
 The TypeScript steps live in `scripts/lib/typescript-steps.sh`. `api/` tests run in the
 Workers runtime through `@cloudflare/vitest-plugin`. The Android steps need JDK 17 and `ANDROID_HOME`;
 Gradle comes from the wrapper in `android/`. A new part adds its jobs to
-`.github/repo-standards.json` and a Codecov flag in `codecov.yml`.
+`.github/repo-standards.json`, and a Codecov flag in `codecov.yml` whose two `after_n_builds`
+counts go up by one, since Codecov waits for every part's upload.
 
 `scoring/` turns an export of stored sessions into the published dataset. Run it with
 `pnpm --filter @muninn/scoring score <command>`: `releases` lists driver releases on
-GitHub, `build` writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`,
-and `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
+GitHub, plus any release that
+`--published` (a catalog.json the site published) lists and GitHub no longer does. `build`
+writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`, leaving out any run
+whose release isn't in `--releases`, and then fails if it left one out. `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
 database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
 `IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
@@ -55,7 +58,9 @@ and `--catalog`, plus the variables GitHub Actions sets).
 
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
 rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
-`--catalog` and `--config`). `export` writes the run export the nightly job scores
+`--catalog`, `--config` and `--published`, whose releases are the only ones a custom run may
+name), then prints the Worker's errors and budget-refused uploads of
+the last week, and fails when an upload was refused in the last day. `export` writes the run export the nightly job scores
 (`MUNINN_EXPORT_TOKEN`). The moderation commands take `MUNINN_ADMIN_TOKEN`: `held` lists
 held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-device` and
 `show-device` take `--device <pseudonym>`. All of them take `--api <url>`.
@@ -65,7 +70,9 @@ held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-dev
 `MUNINN_DATA_DIR` (an absolute path), or from `site/fixtures/sample` when that isn't set,
 and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `pnpm
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
-the sample and from the empty dataset in `site/fixtures/empty`.
+the sample and from the empty dataset in `site/fixtures/empty`. `site/public/_headers` gives every page a
+Content-Security-Policy that allows no script, and the build writes `_redirects`, which sends
+`/adreno-740/` to `/` and each console's address to its games.
 
 `/<group>/<console>/games/` lists a console's games, and each game under it has a page that
 compares the players that have it. The app shows the same comparison: X on the consoles screen
@@ -73,8 +80,17 @@ or on a player's game. `site/src/lib/compare.ts` and the app's `results/CompareV
 same rules and wording, so change them together. Catalog validation refuses a player with the id
 `games`, since that address is taken. It also refuses the id `other`, which stands for an app
 the catalog lacks, and driver steps, or a version for them, that start with `TODO`. Each
-player's fastest run comes from `scoring/src/top-run.ts`, and `shared/src/runs/settings.ts`
-lists the setting names it may publish.
+player's fastest run comes from `scoring/src/top-run.ts`, among the drivers ranked for the game. Every published file shows a session
+through `scoring/src/public-session.ts`, which keeps only the phone text that
+`shared/src/runs/settings.ts` recognizes and publishes null for the rest.
+
+The site's tests write what its format, names, compare, view and graph modules make of the
+sample to `shared/fixtures/golden`, and shared's score tests write `run-score.json` there. The
+app's `GoldenTest` and `SessionSummaryTest` read them and fail when a port gives anything else.
+After changing one of those modules on purpose, run
+`pnpm --filter @muninn/site exec vitest run -u` (or the same in `shared`) to write the files
+again, then change the app to match. Prettier skips the folder, since the tests compare the
+files byte for byte.
 
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
@@ -127,21 +143,26 @@ window callback, so the controller keeps driving Muninn and never reaches the ap
 Record reads the Thor's performance mode, fan setting and custom fan speed (AYN's
 `performance_mode`, `fan_mode` and `fan_speed` system settings) and the CPU and GPU clock
 caps, and the session keeps what it read at Start. Before each run it reads them again and
-holds the run until anything that moved is set back. Settings the owner picked because
-Muninn couldn't read them never hold a run. Muninn reads the settings directly, else
-through the Shizuku shell. The caps come from ClusterTune's API
-(`content://com.aure.clustertune.api`) once the owner presses Use ClusterTune and allows
-Muninn in ClusterTune's prompt. Muninn never calls it before that, because a call without
-access opens the prompt over whatever is on screen. Without ClusterTune the caps come from
-the cpufreq and kgsl files the shell can read. Those move with heat, so only ClusterTune's
-caps count as an underclock or hold a run. On the Thor the shell can't read the first
-cluster's cap.
+holds the run until anything that moved is set back. A setting read at Start that Muninn
+can't read any more also holds the run, until the owner presses Run anyway; that lasts until
+the run is saved. `RunRecorder` reads them once more as the capture starts and ends, and a
+run where one moved has to be recorded again. Settings the owner picked because Muninn
+couldn't read them never hold a run. Muninn reads the settings directly, else through the
+Shizuku shell. The caps come from ClusterTune's API (`content://com.aure.clustertune.api`)
+once the owner presses Use ClusterTune and allows Muninn in ClusterTune's prompt. Muninn
+never calls it before that, or after ClusterTune is reinstalled, because a call without
+access opens the prompt over whatever is on screen. A call that fails keeps the grant; only
+ClusterTune's own answer changes it. Without ClusterTune the caps come from the cpufreq and
+kgsl files the shell can read. Those move with heat, so only ClusterTune's caps count as an
+underclock or hold a run. On the Thor the shell can't read the first cluster's cap.
 
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
-`dumpsys SurfaceFlinger --list`, `dumpsys SurfaceFlinger --latency <layer>`, `settings get
-system` for AYN's three settings, `cat` of the CPU and GPU clock cap files, and, for
-the four players with game lists, `ls -t` of their files folder under `/storage/self/primary/Android/data`
-and `cat` of a readiness report or Cemu's `title_list_cache.xml`. The code
+what `allowedCommand` in `capture/ShellCommand.kt` accepts: `dumpsys SurfaceFlinger --list`,
+`dumpsys SurfaceFlinger --latency <layer>`, `settings get system` for AYN's three settings, `ls`
+of the cpufreq folder, `cat` of each policy's `scaling_max_freq` and `cpuinfo_max_freq` and of
+kgsl's `max_gpuclk` and `gpu_available_frequencies` (the caps and their stock maxima), and, for the four players with game lists, `ls -t` of their files folder
+under `/storage/self/primary/Android/data` and `cat` of a readiness report or Cemu's
+`title_list_cache.xml`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
 output saved in `android/app/src/test/resources/surfaceflinger`. `RunRecorder` runs one
 recorded run: it finds the player's layer, waits out the 30-second warm-up and records the
@@ -198,14 +219,15 @@ real game, and the real bottom screen, still need the maintainer's Thor.
 `main`. `intake.yml` runs `score intake` hourly against each environment, and
 `nightly.yml` exports and scores the sessions, builds the site from the new dataset and
 publishes both to the `muninn-thor` Worker, which serves `site/dist` as static files
-(`site/wrangler.jsonc`). Each GitHub environment holds its `MUNINN_API_URL` and tokens,
+(`site/wrangler.jsonc`). Both read the site's live `catalog.json` first with
+`scripts/published-catalog.sh`. When the build leaves a run out, nightly still publishes and
+its `left-out` job fails. Each GitHub environment holds its `MUNINN_API_URL` and tokens,
 and every workflow skips until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set.
 
 Pushing a tag such as `v0.1.0-alpha.1` on a commit that's on main builds a release.
 `release.yml` reads the version with `scripts/release-version.sh`, checks that
-`android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn in a job that
-has no secrets. A second job signs the APK with the key from the
-repository secrets and never runs Gradle. It stops unless the APK's certificate matches that
+`android/release-certificate.sha256` holds 64 lowercase hex digits, and builds Muninn in a job that has no secrets. A second job, in the `release` environment that only `v*` tags
+can deploy to, signs the APK with the key from that environment's secrets and never runs Gradle. It stops unless the APK's certificate matches that
 file, then attaches the APK and its checksum to a GitHub Release, marked as a prerelease for
 alpha, beta and rc versions. The tag ruleset keeps a `v*` tag from being moved or deleted, so
 a release that needs a fix takes the next tag.
@@ -231,8 +253,8 @@ same commit as its work, and give each newly deferred finding its own bean in th
 - The repo follows `~/git/new-repo-templating` and its `docs/standards.md`: changes
   through pull requests only, signed commits, merge commits, required checks, actions
   pinned to SHAs, Renovate for every update, CodeQL and Scorecard.
-- Each part (`android`, `api`, `scoring`, `site`) has its own check script and CI job,
-  and each is a required check.
+- Each part (`android`, `api`, `scoring`, `shared`, `site`) has its own check script and CI
+  job, and each is a required check.
 - Coverage floor is 80% for each part, uploaded to Codecov under its own flag.
 - The template has no Android addon. Write the Android checks in the same style as the
   template's addons: one `scripts/check-android.sh` with a step per CI job.

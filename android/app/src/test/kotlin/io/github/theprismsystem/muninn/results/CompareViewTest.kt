@@ -54,6 +54,7 @@ class CompareViewTest {
         val view = compare(TEARS)
         assertEquals("Tears of the Kingdom", view.title)
         assertEquals("Switch · Adreno 740", view.breadcrumb)
+        assertEquals("Average fps with each player's best driver · Vulkan · updated 11 Dec 2026, 03:00", view.meta)
         assertEquals(listOf("asterwake", "eden-duo", "cherry-native"), view.players.map { it.player })
         val first = view.players.first()
         assertEquals("Asterwake", first.name)
@@ -61,6 +62,7 @@ class CompareViewTest {
         assertEquals("Mr. Purple Turnip T22 · 4\u00A0devices", first.caption)
         assertEquals("35.1", first.averageFps)
         assertEquals("28.1", first.onePercentLowFps)
+        assertEquals("1.5", first.stuttersPerMinute)
         assertTrue(first.ranked)
         assertEquals(listOf(true, false, false), view.players.map { it.leads })
     }
@@ -147,6 +149,26 @@ class CompareViewTest {
         val row = compare(TEARS, data).players.single { it.player == "asterwake" }
         assertEquals(false, row.ranked)
         assertEquals("30.0", row.averageFps)
+    }
+
+    @Test
+    fun saysWhenAnUnrankedDriverIsForAnotherGpuOrOnlyWaitingForItsRank() {
+        val other =
+            withDrivers("cherry-native", TEARS) { it.copy(driver = "whitebelyash-turnip-ci@v1", forThisGpu = false) }
+        val built = compare(TEARS, other).players.single { it.player == "cherry-native" }.caption
+        assertTrue("built for Adreno 8xx, not ranked here" in built, built)
+        val waiting = withDrivers("cherry-native", TEARS) { it.copy(devices = 3) }
+        val caption = compare(TEARS, waiting).players.single { it.player == "cherry-native" }.caption
+        assertTrue("not ranked yet" in caption, caption)
+    }
+
+    @Test
+    fun labelsAMaintainerTestedDriver() {
+        val tested = withDrivers("asterwake", TEARS) { it.copy(maintainerTested = true) }
+        assertEquals(
+            "Mr. Purple Turnip T22 · 4\u00A0devices · maintainer-tested",
+            compare(TEARS, tested).players.single { it.player == "asterwake" }.caption,
+        )
     }
 
     @Test

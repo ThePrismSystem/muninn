@@ -87,9 +87,10 @@ describe("compareView", () => {
       name: "Asterwake",
       kind: "native-port",
       href: "/adreno-740/switch/asterwake/tears-of-the-kingdom/",
-      caption: "Mr. Purple Turnip T22 · 4 devices",
+      caption: "Mr. Purple Turnip T22 · 4\u00A0devices",
       averageFps: "35.1",
       onePercentLowFps: "28.1",
+      stuttersPerMinute: "1.5",
       ranked: true,
     });
     expect(leaders(view)).toEqual(["asterwake"]);
@@ -103,7 +104,7 @@ describe("compareView", () => {
     expect(fast.players.at(-1)).toMatchObject({
       player: "cherry-native",
       ranked: false,
-      caption: "Stock · needs 2 more devices · unverified",
+      caption: "Stock · needs 2\u00A0more devices · unverified",
       averageFps: "59.0",
       onePercentLowFps: "n/a",
     });
@@ -112,7 +113,7 @@ describe("compareView", () => {
 
   test("uses stock when nothing beats it", () => {
     expect(player(compare(ODYSSEY), "peanuts-native")).toMatchObject({
-      caption: "Stock · 4 devices",
+      caption: "Stock · 4\u00A0devices",
       averageFps: "30.0",
       ranked: true,
     });
@@ -161,6 +162,7 @@ describe("compareView", () => {
         ...driver,
         averageFps: null,
         onePercentLowFps: null,
+        ranked: false,
         percent: null,
         flagged: true,
       })),
@@ -215,7 +217,7 @@ describe("compareView", () => {
       maintainerTested: true,
     }));
     expect(player(compare(TEARS, tested), "asterwake").caption).toBe(
-      "Mr. Purple Turnip T22 · 4 devices · maintainer-tested",
+      "Mr. Purple Turnip T22 · 4\u00A0devices · maintainer-tested",
     );
   });
 
@@ -278,15 +280,15 @@ describe("gameChoices", () => {
   });
 
   test("says who leads", () => {
-    expect(line(TEARS)).toBe("3 players · Asterwake leads at 35.1\u00A0fps");
-    expect(line(ODYSSEY)).toBe("3 players · tied at 34.5\u00A0fps");
+    expect(line(TEARS)).toBe("3\u00A0players · Asterwake leads at 35.1\u00A0fps");
+    expect(line(ODYSSEY)).toBe("3\u00A0players · tied at 34.5\u00A0fps");
   });
 
   test("says when only one player or nobody is ranked", () => {
     const one = withDrivers("asterwake", TEARS, (driver) => ({ ...driver, ranked: false }));
-    expect(line(TEARS, one)).toBe("3 players · only Eden Duo is ranked");
+    expect(line(TEARS, one)).toBe("3\u00A0players · only Eden Duo is ranked");
     const none = withDrivers(null, TEARS, (driver) => ({ ...driver, ranked: false }));
-    expect(line(TEARS, none)).toBe("3 players · not ranked yet");
+    expect(line(TEARS, none)).toBe("3\u00A0players · not ranked yet");
   });
 
   test("names the one player a game has", () => {

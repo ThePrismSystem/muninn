@@ -15,6 +15,7 @@ jobs:
     name: intake (staging)
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: staging
     permissions:
       contents: read
@@ -31,6 +32,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Read the published catalog
+        # A custom run must name a release the site listed, since those are the ones the app offers.
+        run: scripts/published-catalog.sh "$RUNNER_TEMP/published.json"
       - name: Check pending sessions
         env:
           MUNINN_API_URL: ${{ vars.MUNINN_API_URL }}
@@ -39,11 +43,13 @@ jobs:
         run: >-
           pnpm --filter @muninn/scoring score intake --api "$MUNINN_API_URL"
           --catalog "$GITHUB_WORKSPACE/catalog" --config "$GITHUB_WORKSPACE/scoring/config.json"
+          --published "$RUNNER_TEMP/published.json"
 
   intake-production:
     name: intake (production)
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
@@ -60,6 +66,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Read the published catalog
+        # A custom run must name a release the site listed, since those are the ones the app offers.
+        run: scripts/published-catalog.sh "$RUNNER_TEMP/published.json"
       - name: Check pending sessions
         env:
           MUNINN_API_URL: ${{ vars.MUNINN_API_URL }}
@@ -68,3 +77,4 @@ jobs:
         run: >-
           pnpm --filter @muninn/scoring score intake --api "$MUNINN_API_URL"
           --catalog "$GITHUB_WORKSPACE/catalog" --config "$GITHUB_WORKSPACE/scoring/config.json"
+          --published "$RUNNER_TEMP/published.json"

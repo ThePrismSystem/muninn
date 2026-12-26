@@ -87,6 +87,29 @@ describe("export", () => {
     expect(exported).toEqual({ ...record, submittedAt: now.toISOString(), status: "held" });
   });
 
+  test.each(["{}", "[]", " "])(
+    "answers 500 rather than splicing a stored record of %j",
+    async (stored) => {
+      const device = await newDevice();
+      const id = crypto.randomUUID();
+      await env.DB.prepare(
+        `INSERT INTO sessions (id, device_key, submitted_at, status, raw_bytes, record)
+         VALUES (?, ?, ?, 'accepted', 1, ?)`,
+      )
+        .bind(id, device.deviceKey, now.toISOString(), stored)
+        .run();
+      const previous = await env.DB.prepare("SELECT MAX(id) AS id FROM sessions WHERE id < ?")
+        .bind(id)
+        .first<{ id: string | null }>();
+      try {
+        const page = `/v1/export/sessions?after=${previous?.id ?? ""}`;
+        expect((await get(page, env.EXPORT_TOKEN)).status).toBe(500);
+      } finally {
+        await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+      }
+    },
+  );
+
   test("leaves out pending, refused and hidden sessions without a record", async () => {
     const device = await newDevice();
     const left = [
@@ -119,6 +142,20 @@ describe("export", () => {
 });
 
 describe("moderation", () => {
+  test("refuses to act on a session row whose columns don't fit its status", async () => {
+    const device = await newDevice();
+    const broken = [
+      { device, status: "held", submittedAt: now, record: null },
+      { device, status: "pending", submittedAt: now, issues: [{ path: "", message: "no" }] },
+    ] as const;
+    for (const stored of broken) {
+      const { id } = await storeSession(stored);
+      const response = await post(`/v1/admin/sessions/${id}/approve`, env.ADMIN_TOKEN);
+      expect(response.status).toBe(500);
+      expect(await statusOf(id)).toBe(stored.status);
+    }
+  });
+
   test("lists held sessions with each pair next to its median", async () => {
     const device = await newDevice();
     const pairs = [
@@ -184,6 +221,7 @@ describe("moderation", () => {
         status,
         submittedAt: now,
         ...(status === "accepted" ? {} : { record: null, id: crypto.randomUUID() }),
+        ...(status === "refused" ? { issues: [{ path: "game", message: "isn't there" }] } : {}),
       });
       const response = await post(`/v1/admin/sessions/${record.id}/approve`, env.ADMIN_TOKEN);
       expect(response.status).toBe(409);

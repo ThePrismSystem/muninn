@@ -103,6 +103,8 @@ interface Call {
 function fakeApi(
   routes: Readonly<Record<string, unknown>>,
   env: Readonly<Record<string, string>>,
+  /** Routes that answer with an error status, keyed like routes. */
+  errors: Readonly<Record<string, number>> = {},
 ): CliDeps & { readonly out: string[]; readonly errors: string[]; readonly calls: Call[] } {
   const base = deps();
   const calls: Call[] = [];
@@ -115,6 +117,10 @@ function fakeApi(
       calls.push({ method, url, authorization: init.headers.Authorization });
       const { pathname, search } = new URL(url);
       const key = `${method} ${pathname}${search}`;
+      const status = errors[key];
+      if (status !== undefined) {
+        return respond({ error: "over_budget", message: "R2's share is used up." }, status);
+      }
       return key in routes ? respond(routes[key]) : respond({ error: "not_found" }, 404);
     },
   };
@@ -128,7 +134,33 @@ const EMPTY_EXPORT = {
   "GET /v1/export/sessions?after=": { sessions: [], next: null },
   "GET /v1/export/hidden-devices": { hiddenDevices: [] },
 };
-const INTAKE_ARGS = ["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG];
+const NO_PENDING = {
+  "GET /v1/intake/pending?after=": { sessions: [], next: null },
+  "GET /v1/intake/failures": { days: [] },
+};
+/** The published catalog the checks read releases from: only its releases matter here. */
+function publishedCatalogFile(releases: Readonly<Record<string, readonly unknown[]>>): string {
+  const file = path.join(tempDir(), "catalog.json");
+  writeFileSync(file, JSON.stringify({ generatedAt: "2026-12-09T03:00:00.000Z", releases }));
+  return file;
+}
+
+function intakeArgs(): string[] {
+  const published = publishedCatalogFile({
+    "purple-turnip": [{ ...V1_RELEASE, tag: "v25.1.0" }],
+  });
+  return [
+    "intake",
+    "--api",
+    API,
+    "--catalog",
+    CATALOG,
+    "--config",
+    CONFIG,
+    "--published",
+    published,
+  ];
+}
 
 describe("filesOverLimit", () => {
   test("names each file in a folder over the size limit", () => {
@@ -143,16 +175,13 @@ describe("filesOverLimit", () => {
 describe("main", () => {
   test("intake needs the intake token", async () => {
     const api = fakeApi({}, EXPORT_ENV);
-    expect(await main(INTAKE_ARGS, api)).toBe(2);
+    expect(await main(intakeArgs(), api)).toBe(2);
     expect(api.errors.join("\n")).toContain("set MUNINN_INTAKE_TOKEN to call the API");
   });
 
   test("intake prints what it checked", async () => {
-    const api = fakeApi(
-      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [], next: null } },
-      INTAKE_ENV,
-    );
-    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    const api = fakeApi({ ...EMPTY_EXPORT, ...NO_PENDING }, INTAKE_ENV);
+    expect(await main(intakeArgs(), api)).toBe(0);
     expect(api.out).toEqual(["Checked 0 session(s): 0 accepted, 0 held, 0 refused."]);
     expect(api.calls.find((call) => call.url.includes("/intake/"))?.authorization).toBe(
       "Bearer intake-token",
@@ -166,12 +195,12 @@ describe("main", () => {
       {
         ...EMPTY_EXPORT,
         "GET /v1/export/sessions?after=": { sessions: [moved, waiting], next: null },
-        "GET /v1/intake/pending?after=": { sessions: [], next: null },
+        ...NO_PENDING,
         [`POST /v1/intake/sessions/${moved.id}`]: { id: moved.id, status: "accepted" },
       },
       INTAKE_ENV,
     );
-    expect(await main(INTAKE_ARGS, api)).toBe(0);
+    expect(await main(intakeArgs(), api)).toBe(0);
     expect(api.out).toEqual([
       "Moved 1 request(s) to a catalog player.",
       `${waiting.id} still waits: player doesn't run this console`,
@@ -179,15 +208,53 @@ describe("main", () => {
     ]);
   });
 
+  test("intake prints the Worker's failures and exits 1 when uploads were refused lately", async () => {
+    const failures = (days: unknown[]) =>
+      fakeApi({ ...EMPTY_EXPORT, ...NO_PENDING, "GET /v1/intake/failures": { days } }, INTAKE_ENV);
+    const older = failures([
+      { day: "2026-12-08", kind: "upload_refused", count: 4 },
+      { day: "2026-12-09", kind: "error", count: 2 },
+    ]);
+    expect(await main(intakeArgs(), older)).toBe(0);
+    expect(older.out).toEqual([
+      "Checked 0 session(s): 0 accepted, 0 held, 0 refused.",
+      "Uploads refused for the R2 budget on 2026-12-08: 4.",
+      "Worker errors on 2026-12-09: 2.",
+    ]);
+    const lately = failures([{ day: "2026-12-09", kind: "upload_refused", count: 1 }]);
+    expect(await main(intakeArgs(), lately)).toBe(1);
+    expect(lately.errors.join("\n")).toContain("refused uploads for the R2 budget");
+  });
+
   test("intake exits 1 when a session fails", async () => {
     const id = "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11";
     const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
     const api = fakeApi(
-      { ...EMPTY_EXPORT, "GET /v1/intake/pending?after=": { sessions: [pending], next: null } },
+      {
+        ...EMPTY_EXPORT,
+        ...NO_PENDING,
+        "GET /v1/intake/pending?after=": { sessions: [pending], next: null },
+      },
       INTAKE_ENV,
     );
-    expect(await main(INTAKE_ARGS, api)).toBe(1);
+    expect(await main(intakeArgs(), api)).toBe(1);
     expect(api.out.some((line) => line.startsWith(`${id} failed:`))).toBe(true);
+  });
+
+  test("intake exits 1 when the R2 read budget stops it", async () => {
+    const id = "00000000-0000-4000-8000-000000000002";
+    const pending = { id, deviceKey: "a".repeat(64), submittedAt: "2026-12-10T12:00:00.000Z" };
+    const api = fakeApi(
+      {
+        ...EMPTY_EXPORT,
+        ...NO_PENDING,
+        "GET /v1/intake/pending?after=": { sessions: [pending], next: null },
+      },
+      INTAKE_ENV,
+      { [`GET /v1/intake/sessions/${id}/raw`]: 503 },
+    );
+    expect(await main(intakeArgs(), api)).toBe(1);
+    expect(api.errors.join("\n")).toContain("the R2 read budget is used up");
   });
 
   test("build writes the dataset, sessions, runs and catalog", async () => {
@@ -201,7 +268,15 @@ describe("main", () => {
         ],
       }),
     );
-    writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport(sessions)));
+    const dropped = typedSession({
+      device: device(4),
+      thorModel: "thor-gone",
+      runs: [
+        { driver: "stock", fps: 40 },
+        { driver: PURPLE, fps: 44 },
+      ],
+    });
+    writeFileSync(path.join(dir, "export.json"), JSON.stringify(runExport([...sessions, dropped])));
     writeFileSync(
       path.join(dir, "releases.json"),
       JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
@@ -211,6 +286,9 @@ describe("main", () => {
     const code = await main(buildArgs(dir), io);
     expect(io.errors).toEqual([]);
     expect(code).toBe(0);
+    expect(io.out).toContain(
+      "Left 1 session on thor-gone out of the scores: the catalog has no such Thor model.",
+    );
     for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
       expect(existsSync(path.join(out, file))).toBe(true);
     }
@@ -219,10 +297,15 @@ describe("main", () => {
     expect(dataset.results[0]?.recommendation).toEqual({ kind: "driver", driver: PURPLE });
     const catalog = publishedCatalogSchema.parse(readJson(path.join(out, "catalog.json")));
     expect(catalog.releases).toEqual({ "purple-turnip": [V1_RELEASE] });
-    expect(readFileSync(path.join(out, "sessions.json"), "utf8")).not.toContain(device(1));
+    for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
+      const text = readFileSync(path.join(out, file), "utf8");
+      for (const number of [1, 2, 3, 4]) {
+        expect(text, file).not.toContain(device(number));
+      }
+    }
   });
 
-  test("build leaves out sessions naming a release the driver source never published", async () => {
+  test("build publishes, then fails, when a run names a release nobody published", async () => {
     const dir = tempDir();
     const known = [1, 2, 3].map((number) =>
       typedSession({
@@ -246,15 +329,19 @@ describe("main", () => {
       JSON.stringify({ "purple-turnip": [V1_RELEASE] }),
     );
     const io = deps();
-    expect(await main(buildArgs(dir), io)).toBe(0);
-    const published = readJson(path.join(dir, "out", "sessions.json")) as { id: string }[];
+    expect(await main(buildArgs(dir), io)).toBe(1);
+    const published = readJson(path.join(dir, "out", "sessions.json")) as {
+      id: string;
+      runs: unknown[];
+    }[];
     expect(published.map((session) => session.id).sort()).toEqual(
-      known.map((session) => session.id).sort(),
+      [...known, madeUp].map((session) => session.id).sort(),
     );
-    expect(readFileSync(path.join(dir, "out", "dataset.json"), "utf8")).not.toContain(
-      "totally-real",
-    );
-    expect(io.out.join("\n")).toContain("Left out 1 session");
+    expect(published.find((session) => session.id === madeUp.id)?.runs).toHaveLength(1);
+    for (const name of ["dataset.json", "sessions.json", "runs.csv"]) {
+      expect(readFileSync(path.join(dir, "out", name), "utf8")).not.toContain("totally-real");
+    }
+    expect(io.errors.join("\n")).toContain(`Left out 1 run: ${madeUp.id} (purple-turnip)`);
   });
 
   test("export pages through the API and writes a run export", async () => {
@@ -391,9 +478,14 @@ describe("main", () => {
     const file = (name: string) => path.join(dir, name);
     const known = heldRequest(1, "org.example.vita.next");
     const unknown = heldRequest(2, "org.example.vita.next", {
-      runs: known.runs.map((run) =>
-        run.driver.kind === "custom" ? { ...run, driver: { ...run.driver, release: "v0" } } : run,
-      ),
+      runs: known.runs.map((run, order) => ({
+        ...run,
+        driver: {
+          kind: "custom",
+          source: order === 0 ? "k11mch1" : "purple-turnip",
+          release: "v0",
+        },
+      })),
     });
     writeFileSync(file("export.json"), JSON.stringify(runExport([known, unknown])));
     writeFileSync(
@@ -441,6 +533,45 @@ describe("main", () => {
     expect(io.errors.join("\n")).toContain("MUNINN_ADMIN_TOKEN");
     expect(await main(["approve", "--session", "x"], { ...io, env: ADMIN_ENV })).toBe(2);
     expect(io.errors.join("\n")).toContain("--api is required");
+  });
+
+  test("releases keeps each release the published catalog lists that GitHub no longer does", async () => {
+    const dir = tempDir();
+    const out = path.join(dir, "releases.json");
+    const published = publishedCatalogFile({ "purple-turnip": [V1_RELEASE], gone: [V1_RELEASE] });
+    const args = ["releases", "--catalog", CATALOG, "--published", published, "--out", out];
+    expect(await main(args, deps())).toBe(0);
+    const releases = readJson(out) as Record<string, unknown[]>;
+    expect(releases["purple-turnip"]).toEqual([V1_RELEASE]);
+    expect(Object.keys(releases)).not.toContain("gone");
+  });
+
+  test("releases names each release it skipped for its tag", async () => {
+    const out = path.join(tempDir(), "releases.json");
+    const bad = {
+      tag_name: "v2\u0007",
+      name: null,
+      published_at: "2026-11-01T00:00:00Z",
+      draft: false,
+      prerelease: false,
+      html_url: "https://github.com/MrPurple666/purple-turnip/releases/tag/v2",
+    };
+    const io = {
+      ...deps(),
+      fetcher: (url: string) => respond(url.includes("/MrPurple666/purple-turnip/") ? [bad] : []),
+    };
+    expect(await main(["releases", "--catalog", CATALOG, "--out", out], io)).toBe(0);
+    expect(io.errors).toEqual([
+      'Skipped purple-turnip\'s release "v2\\u0007": a tag must be 1 to 100 characters with no control or invisible ones.',
+    ]);
+  });
+
+  test("intake needs the published catalog", async () => {
+    const io = deps();
+    expect(await main(["intake", "--api", API, "--catalog", CATALOG, "--config", CONFIG], io)).toBe(
+      2,
+    );
+    expect(io.errors.join("\n")).toContain("--published is required");
   });
 
   test("releases writes what discovery finds", async () => {

@@ -1,6 +1,7 @@
+import { releaseSchema } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
-import { discoverReleases, type Fetcher, type HttpResponse } from "./releases.js";
+import { discoverReleases, keptReleases, type Fetcher, type HttpResponse } from "./releases.js";
 
 import type { DriverSource } from "@muninn/shared";
 
@@ -124,6 +125,22 @@ describe("discoverReleases", () => {
     expect(calls[0]?.headers.Authorization).toBeUndefined();
   });
 
+  test("skips a release whose tag no session could name, and says which", async () => {
+    const { fetcher } = fakeFetcher({
+      "MrPurple666/purple-turnip": respond(200, [
+        release("v1", "2026-10-01T00:00:00Z"),
+        release("v2\u0007", "2026-11-01T00:00:00Z"),
+        release("v".repeat(101), "2026-11-02T00:00:00Z"),
+      ]),
+    });
+    const skipped: string[] = [];
+    const releases = await discoverReleases([purple], fetcher, undefined, (source, tag) =>
+      skipped.push(`${source} ${tag}`),
+    );
+    expect(releases["purple-turnip"]?.map((found) => found.tag)).toEqual(["v1"]);
+    expect(skipped).toEqual(["purple-turnip v2\u0007", `purple-turnip ${"v".repeat(101)}`]);
+  });
+
   test("sends the token when given", async () => {
     const { fetcher, calls } = fakeFetcher({ "MrPurple666/purple-turnip": respond(200, []) });
     await discoverReleases([purple], fetcher, "secret-token");
@@ -172,5 +189,28 @@ describe("discoverReleases", () => {
       "K11MCH1/AdrenoToolsDrivers": respond(200, { message: "moved" }),
     });
     await expect(discoverReleases([k11], fetcher)).rejects.toThrow(/K11MCH1\/AdrenoToolsDrivers/);
+  });
+});
+
+describe("keptReleases", () => {
+  const seen = (tag: string, publishedAt: string, name = tag) =>
+    releaseSchema.parse({
+      tag,
+      name,
+      publishedAt,
+      prerelease: false,
+      url: `https://github.com/example/releases/tag/${tag}`,
+    });
+
+  test("keeps a release GitHub stopped listing, newest first, for the sources it lists", () => {
+    const v1 = seen("v1", "2026-10-01T00:00:00Z");
+    const v2 = seen("v2", "2026-11-01T00:00:00Z", "v2 renamed");
+    const v3 = seen("v3", "2026-12-01T00:00:00Z");
+    expect(
+      keptReleases(
+        { "purple-turnip": [v3, v2], k11mch1: [] },
+        { "purple-turnip": [seen("v2", "2026-11-01T00:00:00Z"), v1], dropped: [v1] },
+      ),
+    ).toEqual({ "purple-turnip": [v3, v2, v1], k11mch1: [] });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { scoringConfigSchema } from "./config.js";
 import { datasetSchema } from "./schema.js";
 
 const config = {
@@ -154,8 +155,11 @@ describe("datasetSchema", () => {
   });
 
   test("rejects a device key where a pseudonym belongs", () => {
-    const withKey = { ...dataset, config: { ...config, maintainerDevices: ["c".repeat(64)] } };
-    expect(datasetSchema.safeParse(withKey).success).toBe(false);
+    const withKey = { ...config, maintainerDevices: ["c".repeat(64)] };
+    expect(datasetSchema.safeParse({ ...dataset, config: withKey }).success).toBe(false);
+    // The config sits in the public repository, so it names devices as the dataset does.
+    expect(scoringConfigSchema.safeParse(withKey).success).toBe(false);
+    expect(scoringConfigSchema.safeParse(config).success).toBe(true);
   });
 
   test("rejects another license or format version", () => {

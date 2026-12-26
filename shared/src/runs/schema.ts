@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { androidPackage, deviceKey, label, slug } from "../fields.js";
+import { androidPackage, deviceKey, label, sessionId, slug } from "../fields.js";
 
 /** The panel's top refresh rate. No target can be faster. */
 const MAX_TARGET_FPS = 120;
@@ -130,7 +130,7 @@ export type RequestedApp = z.infer<typeof requestedAppSchema>;
 /** The fields the app sends and signs. */
 const submissionFields = {
   /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
-  id: z.uuid().regex(/^[0-9a-f-]+$/, "must be lowercase"),
+  id: sessionId,
   deviceKey,
   signedAt: z.iso.datetime(),
   thorModel: slug,
@@ -203,4 +203,18 @@ export type RunExport = z.infer<typeof runExportSchema>;
 /** "stock", or "<source>@<release>" for a custom driver. */
 export function driverId(ref: DriverRef): string {
   return ref.kind === "stock" ? "stock" : `${ref.source}@${ref.release}`;
+}
+
+/** A driver id's source and release: null for stock, and an empty release for a bare source id.
+ *  The app's driverIdParts in Names.kt reads ids the same way. */
+export function driverIdParts(
+  id: string,
+): { readonly source: string; readonly release: string } | null {
+  if (id === "stock") {
+    return null;
+  }
+  const at = id.indexOf("@");
+  return at === -1
+    ? { source: id, release: "" }
+    : { source: id.slice(0, at), release: id.slice(at + 1) };
 }

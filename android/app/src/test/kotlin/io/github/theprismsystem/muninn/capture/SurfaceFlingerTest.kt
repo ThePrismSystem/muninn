@@ -87,16 +87,38 @@ class SurfaceFlingerTest {
     @Test
     fun picksTheLayerThatDrewMostInTheLastSecond() {
         val now = 10 * NS_PER_SECOND
-        assertEquals("busy", busiestLayer(mapOf("idle" to drawing(10, now), "busy" to drawing(120, now)), now))
+        val polls = mapOf("idle" to LayerPoll(drawing(10, now), now), "busy" to LayerPoll(drawing(120, now), now))
+        assertEquals("busy", busiestLayer(polls))
         val stale = Latency(16_666_666, (0L until 127L).map { now - 5 * NS_PER_SECOND - it }.sorted(), full = true)
-        assertEquals("live", busiestLayer(mapOf("stale" to stale, "live" to drawing(10, now)), now))
+        assertEquals(
+            "live",
+            busiestLayer(
+                mapOf(
+                    "stale" to LayerPoll(stale, now),
+                    "live" to LayerPoll(drawing(10, now), now),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun countsEachLayerOverTheSecondBeforeItsOwnPoll() {
+        // The shell took two seconds to answer between the two polls.
+        val first = 10 * NS_PER_SECOND
+        val second = first + 2 * NS_PER_SECOND
+        val polls =
+            mapOf(
+                "game" to LayerPoll(drawing(120, first), first),
+                "menu" to LayerPoll(drawing(30, second), second),
+            )
+        assertEquals("game", busiestLayer(polls))
     }
 
     @Test
     fun picksNoLayerWhenNoneDrewInTheLastSecond() {
         val now = 10 * NS_PER_SECOND
-        assertNull(busiestLayer(mapOf("old" to drawing(60, now - 2 * NS_PER_SECOND)), now))
-        assertNull(busiestLayer(mapOf("empty" to Latency(16_666_666, emptyList(), full = false)), now))
-        assertNull(busiestLayer(emptyMap(), now))
+        assertNull(busiestLayer(mapOf("old" to LayerPoll(drawing(60, now - 2 * NS_PER_SECOND), now))))
+        assertNull(busiestLayer(mapOf("empty" to LayerPoll(Latency(16_666_666, emptyList(), full = false), now))))
+        assertNull(busiestLayer(emptyMap()))
     }
 }

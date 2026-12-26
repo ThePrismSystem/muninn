@@ -85,7 +85,7 @@ sealed interface Recommendation {
 }
 
 /** What a driver's standing against stock carries, across a player's games or in one game. */
-interface DriverStanding {
+sealed interface DriverStanding {
     /** "stock" or "<source>@<release>". */
     val driver: String
 
@@ -123,9 +123,30 @@ data class GameResult(
     val topRun: TopRun? = null,
 )
 
+/** How a top run looked. Scoring never picks one with major glitches or a crash. */
+@Serializable
+enum class TopRunGlitches {
+    @SerialName("none")
+    NONE,
+
+    @SerialName("minor")
+    MINOR,
+}
+
+/** Whether Muninn recorded a run or the owner typed it in. */
+@Serializable
+enum class RunEntry {
+    @SerialName("recorded")
+    RECORDED,
+
+    @SerialName("typed")
+    TYPED,
+}
+
 /**
  * A player's fastest run of one game and the settings its session used. The settings are text,
- * so one added later still shows; scoring publishes only the ones it knows.
+ * so one added later still shows; scoring publishes only the ones it knows. A glitch or entry
+ * value added later leaves the top run out, as KnownTopRun does for anything it can't read.
  */
 @Serializable
 data class TopRun(
@@ -133,10 +154,8 @@ data class TopRun(
     val averageFps: Double,
     val onePercentLowFps: Double?,
     val stuttersPerMinute: Double?,
-    /** "none" or "minor". */
-    val glitches: String,
-    /** "recorded" or "typed". */
-    val entry: String,
+    val glitches: TopRunGlitches,
+    val entry: RunEntry,
     val submittedAt: String,
     val thorModel: String,
     val targetFps: Double,

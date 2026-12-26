@@ -1,13 +1,15 @@
+import { SESSION_ID_PATTERN } from "@muninn/shared";
+
 import { approveSession, hideDevice, hideSession, listHeld, showDevice } from "./admin.js";
 import { networkHash, registerDevice } from "./devices.js";
 import { exportHiddenDevices, exportSessions } from "./export.js";
+import { countFailure } from "./failures.js";
 import { apiError, STATUS } from "./http.js";
-import { listPending, rawSession, reportResult } from "./intake.js";
+import { listFailures, listPending, rawSession, reportResult } from "./intake.js";
 import { receiveSession, sessionStatus } from "./sessions.js";
 
 export interface Env {
   readonly DB: D1Database;
-  readonly REGISTRATIONS: KVNamespace;
   readonly SESSIONS: R2Bucket;
   /** Counts requests to the public routes per network. */
   readonly PUBLIC_LIMITER: RateLimit;
@@ -64,38 +66,69 @@ function rateLimited(): Response {
   return response;
 }
 
+/**
+ * The answer to anything that throws: JSON the app reads as busy, in place of Cloudflare's
+ * HTML page, which it would read as no connection. The error is counted for the day with
+ * nothing about the request, so the hourly check can report it.
+ */
+async function internalError(env: Env, now: Date): Promise<Response> {
+  try {
+    await countFailure(env.DB, "error", now);
+  } catch {
+    // D1 may be what failed; the caller still gets its answer.
+  }
+  return apiError(
+    "internal",
+    "Something went wrong on Muninn's side. Try again later.",
+    STATUS.internal,
+  );
+}
+
 export function createRouter(routes: readonly Route[], context: Context): App {
   return {
     async fetch(request, env) {
-      const { pathname } = new URL(request.url);
-      const onPath = routes.flatMap((route) => {
-        const match = route.path.exec(pathname);
-        return match === null ? [] : [{ route, params: match.slice(1) }];
-      });
-      const found = onPath.find(({ route }) => route.method === request.method);
-      if (found !== undefined) {
-        if (found.route.limited === true && (await overLimit(request, env))) {
-          return rateLimited();
-        }
-        return found.route.handler(request, env, context, found.params);
+      try {
+        return await route(routes, context, request, env);
+      } catch {
+        return internalError(env, context.now());
       }
-      if (onPath.length === 0) {
-        return apiError("not_found", "There's nothing at this path.", STATUS.notFound);
-      }
-      const allowed = onPath.map(({ route }) => route.method).join(", ");
-      const response = apiError(
-        "method_not_allowed",
-        `This path takes ${allowed}.`,
-        STATUS.methodNotAllowed,
-      );
-      response.headers.set("Allow", allowed);
-      return response;
     },
   };
 }
 
-/** A lowercase UUID, as Android's UUID.toString() gives it. */
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+async function route(
+  routes: readonly Route[],
+  context: Context,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  const onPath = routes.flatMap((candidate) => {
+    const match = candidate.path.exec(pathname);
+    return match === null ? [] : [{ route: candidate, params: match.slice(1) }];
+  });
+  const found = onPath.find((entry) => entry.route.method === request.method);
+  if (found !== undefined) {
+    if (found.route.limited === true && (await overLimit(request, env))) {
+      return rateLimited();
+    }
+    return found.route.handler(request, env, context, found.params);
+  }
+  if (onPath.length === 0) {
+    return apiError("not_found", "There's nothing at this path.", STATUS.notFound);
+  }
+  const allowed = onPath.map((entry) => entry.route.method).join(", ");
+  const response = apiError(
+    "method_not_allowed",
+    `This path takes ${allowed}.`,
+    STATUS.methodNotAllowed,
+  );
+  response.headers.set("Allow", allowed);
+  return response;
+}
+
+/** A session id, exactly as the shared schemas accept it. */
+const UUID = SESSION_ID_PATTERN;
 const SESSION_PATH = new RegExp(`^/v1/sessions/(${UUID})$`);
 
 const ROUTES: readonly Route[] = [
@@ -105,6 +138,7 @@ const ROUTES: readonly Route[] = [
   { method: "GET", path: /^\/v1\/export\/sessions$/, handler: exportSessions },
   { method: "GET", path: /^\/v1\/export\/hidden-devices$/, handler: exportHiddenDevices },
   { method: "GET", path: /^\/v1\/intake\/pending$/, handler: listPending },
+  { method: "GET", path: /^\/v1\/intake\/failures$/, handler: listFailures },
   { method: "GET", path: new RegExp(`^/v1/intake/sessions/(${UUID})/raw$`), handler: rawSession },
   { method: "POST", path: new RegExp(`^/v1/intake/sessions/(${UUID})$`), handler: reportResult },
   { method: "GET", path: /^\/v1\/admin\/held$/, handler: listHeld },

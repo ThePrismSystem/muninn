@@ -1,6 +1,8 @@
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, test } from "vitest";
 
-import { runScore, scoreRuns, toRecord } from "./score.js";
+import { MIN_RUN_SCORE, runScore, scoreRuns, toRecord } from "./score.js";
 
 import type { Submission } from "../runs/schema.js";
 
@@ -8,6 +10,25 @@ const HALF = { average: 0.5, onePercentLow: 0.5 };
 const FRAME_NS = 16_666_667;
 
 describe("runScore", () => {
+  test("gives the scores the app's port in SessionSummary.kt reads from the golden file", async () => {
+    const weights = [HALF, { average: 0.7, onePercentLow: 0.3 }];
+    const cases = [60, 45, 30, 27.8, 120, 0.12, 0, 1e-310].flatMap((averageFps) =>
+      [null, 65, 30, 20.1, 0, 1e-310].flatMap((onePercentLowFps) =>
+        [60, 30].flatMap((targetFps) =>
+          weights.map((weight) => ({
+            averageFps,
+            onePercentLowFps,
+            targetFps,
+            weights: weight,
+            score: runScore(averageFps, onePercentLowFps, targetFps, weight),
+          })),
+        ),
+      ),
+    );
+    const file = fileURLToPath(new URL("../../fixtures/golden/run-score.json", import.meta.url));
+    await expect(`${JSON.stringify(cases, null, 2)}\n`).toMatchFileSnapshot(file);
+  });
+
   test("combines the two parts with a weighted harmonic mean", () => {
     expect(runScore(60, 30, 60, HALF)).toBeCloseTo(2 / 3, 4);
   });
@@ -18,6 +39,13 @@ describe("runScore", () => {
 
   test("uses the average alone without a 1% low", () => {
     expect(runScore(45, null, 60, HALF)).toBe(0.75);
+  });
+
+  test("never scores a running run below MIN_RUN_SCORE, so ratios stay finite", () => {
+    expect(runScore(1e-310, null, 60, HALF)).toBe(MIN_RUN_SCORE);
+    expect(runScore(1e-310, 1e-310, 60, HALF)).toBeCloseTo(MIN_RUN_SCORE, 12);
+    expect(runScore(60, 1e-310, 60, HALF)).toBeCloseTo(2 / 1001, 12);
+    expect(runScore(0.12, null, 60, HALF)).toBeCloseTo(0.002, 12);
   });
 
   test("is 0 when either part is 0", () => {
@@ -186,6 +214,17 @@ describe("toRecord", () => {
   test("measures a run with fewer than two frames as nulls", () => {
     expect(toRecord(recorded).runs[1]).toMatchObject({
       glitches: "crashed",
+      averageFps: null,
+      onePercentLowFps: null,
+      stuttersPerMinute: null,
+    });
+  });
+
+  test("measures a crashed run as nulls, whatever frame times it carries", () => {
+    const crashed = recorded.runs.map((run) =>
+      run.glitches === "crashed" ? { ...run, frameTimesNs: [0, 1] } : run,
+    );
+    expect(toRecord({ ...recorded, runs: crashed }).runs[1]).toMatchObject({
       averageFps: null,
       onePercentLowFps: null,
       stuttersPerMinute: null,
