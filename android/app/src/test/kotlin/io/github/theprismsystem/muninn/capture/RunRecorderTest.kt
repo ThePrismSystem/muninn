@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.capture
 
+import io.github.theprismsystem.muninn.session.DeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -18,15 +19,25 @@ private const val LAYER = "SurfaceView[$PACKAGE/$PACKAGE.Main](BLAST)#3"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RunRecorderTest {
-    private val request = RunRequest(listOf(PACKAGE), 30.0)
+    private val atStart = DeviceSettings("High performance", "Smart")
+    private val request = RunRequest(listOf(PACKAGE), 30.0, atStart)
     private val drawing = FakeLayer(LAYER, fps = 30.0)
     private var finished = 0
+
+    /** What each read of the Thor's settings gives, in turn; the last one repeats. */
+    private var readings = ArrayDeque(listOf<DeviceSettings?>(atStart))
+    private var reads = 0
 
     private fun TestScope.clock(): () -> Long = { testScheduler.currentTime * NS_PER_MS }
 
     private fun TestScope.recorder(game: FakeGame): RunRecorder {
         val temps = ArrayDeque(listOf(33.0, 35.5))
-        return RunRecorder(FrameCapture(game, clock()), clock(), { temps.removeFirst() }, backgroundScope) {
+        val settings =
+            suspend {
+                reads += 1
+                if (readings.size > 1) readings.removeFirst() else readings.first()
+            }
+        return RunRecorder(FrameCapture(game, clock()), clock(), { temps.removeFirst() }, backgroundScope, settings) {
             finished += 1
         }
     }
@@ -74,6 +85,36 @@ class RunRecorderTest {
             assertEquals(33.0, capture.startTempC)
             assertEquals(35.5, capture.endTempC)
             assertEquals(1, finished)
+        }
+
+    @Test
+    fun readsTheSettingsAsTheCaptureStartsAndEnds() =
+        runTest {
+            val recorder = started()
+            after(90_000)
+            val capture = assertIs<RunPhase.Finished>(recorder.phase.value).capture
+            assertEquals(2, reads)
+            assertFalse(capture.settingsMoved)
+        }
+
+    @Test
+    fun marksARunWhoseSettingsMovedDuringTheCapture() =
+        runTest {
+            readings = ArrayDeque(listOf(atStart, atStart.copy(fanSetting = "Sport")))
+            val recorder = started()
+            after(90_000)
+            val capture = assertIs<RunPhase.Finished>(recorder.phase.value).capture
+            assertTrue(capture.settingsMoved)
+            assertFalse(capture.complete())
+        }
+
+    @Test
+    fun leavesARunUnmarkedWhenTheSettingsCantBeRead() =
+        runTest {
+            readings = ArrayDeque(listOf(null, DeviceSettings()))
+            val recorder = started()
+            after(90_000)
+            assertFalse(assertIs<RunPhase.Finished>(recorder.phase.value).capture.settingsMoved)
         }
 
     @Test

@@ -78,27 +78,34 @@ class DeviceSettingsReader(
         ask: Boolean,
         raw: MutableList<RawValue>,
     ): Pair<ClusterTuneAccess, ClockCaps?> {
-        val installed = withContext(io) { facts.installedVersion(listOf(CLUSTERTUNE_PACKAGE)) } != null
+        val install = withContext(io) { facts.firstInstallTime(CLUSTERTUNE_PACKAGE) }
         return when {
-            !installed -> ClusterTuneAccess.NOT_INSTALLED to null
-            !ask && !grant.clusterTuneAllowed -> ClusterTuneAccess.NOT_ASKED to null
-            else -> callClusterTune(raw)
+            install == null -> ClusterTuneAccess.NOT_INSTALLED to null
+            !ask && grant.clusterTuneInstall != install -> ClusterTuneAccess.NOT_ASKED to null
+            else -> callClusterTune(raw, install)
         }
     }
 
-    private suspend fun callClusterTune(raw: MutableList<RawValue>): Pair<ClusterTuneAccess, ClockCaps?> {
+    private suspend fun callClusterTune(
+        raw: MutableList<RawValue>,
+        install: Long,
+    ): Pair<ClusterTuneAccess, ClockCaps?> {
+        val allowed = grant.clusterTuneInstall == install
         val tuning = withContext(io) { call(TUNING) }
         val device = if (tuning?.ok == true) withContext(io) { call(DEVICE) } else null
         raw += RawValue(TUNING, tuning?.code, Source.CLUSTERTUNE)
         val access =
             when {
-                tuning == null -> ClusterTuneAccess.NOT_INSTALLED
+                // No answer: a ClusterTune without the API, or a call that failed this once.
+                tuning == null ->
+                    if (allowed) ClusterTuneAccess.ALLOWED else ClusterTuneAccess.NOT_INSTALLED
                 tuning.code == ACCESS_PENDING -> ClusterTuneAccess.PENDING
                 tuning.code == ACCESS_DENIED -> ClusterTuneAccess.DENIED
                 // ClusterTune answered; another error only means it couldn't read its tuning.
                 else -> ClusterTuneAccess.ALLOWED
             }
-        grant.clusterTuneAllowed = access == ClusterTuneAccess.ALLOWED
+        // Only ClusterTune's own answer changes the grant.
+        if (tuning != null) grant.clusterTuneInstall = install.takeIf { access == ClusterTuneAccess.ALLOWED }
         // Muninn asks for device.get only after tuning.get answered ok.
         val caps = if (device?.ok == true) clusterTuneCaps(tuning?.data.orEmpty(), device.data.orEmpty()) else null
         return access to caps

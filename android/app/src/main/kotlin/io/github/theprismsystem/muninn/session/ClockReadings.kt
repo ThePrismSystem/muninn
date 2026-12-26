@@ -97,6 +97,21 @@ private fun profileName(profile: Profile): String =
         else -> CUSTOM
     }
 
+/**
+ * Caps as the contract takes them: clusters whose first core is a real core, at most
+ * [MAX_CLUSTERS] of them, or null when none is left.
+ */
+private fun clockCaps(
+    tuner: Tuner?,
+    cpu: List<CpuCap>,
+    gpu: GpuCap?,
+): ClockCaps? =
+    cpu
+        .filter { it.firstCore in CORES }
+        .take(MAX_CLUSTERS)
+        .takeIf { it.isNotEmpty() }
+        ?.let { ClockCaps(tuner, it, gpu) }
+
 private fun clusterTuneCaps(
     tuned: TuningReply,
     device: DeviceReply,
@@ -104,20 +119,17 @@ private fun clusterTuneCaps(
     // The Stock profile caps nothing, so its caps are the stock maxima however the clocks read now.
     val stock = tuned.profile.id == STOCK_PROFILE_ID
     val cpu =
-        tuned.cpu
-            .filter { it.id in CORES }
-            .mapNotNull { cluster ->
-                device.cpu.find { it.id == cluster.id && it.stockMaxKhz > 0 }?.let {
-                    val max = if (stock) it.stockMaxKhz else cluster.maxKhz
-                    CpuCap(cluster.id, cap(max, it.stockMaxKhz), it.stockMaxKhz)
-                }
-            }.take(MAX_CLUSTERS)
+        tuned.cpu.mapNotNull { cluster ->
+            device.cpu.find { it.id == cluster.id && it.stockMaxKhz > 0 }?.let {
+                val max = if (stock) it.stockMaxKhz else cluster.maxKhz
+                CpuCap(cluster.id, cap(max, it.stockMaxKhz), it.stockMaxKhz)
+            }
+        }
     val gpu =
         device.gpu?.takeIf { it.stockMaxHz > 0 }?.let {
             GpuCap(cap(if (stock) it.stockMaxHz else tuned.gpu?.maxHz, it.stockMaxHz), it.stockMaxHz)
         }
-    val usable = device.available && cpu.isNotEmpty()
-    return if (usable) ClockCaps(Tuner(CLUSTERTUNE, profileName(tuned.profile)), cpu, gpu) else null
+    return if (device.available) clockCaps(Tuner(CLUSTERTUNE, profileName(tuned.profile)), cpu, gpu) else null
 }
 
 private fun number(text: String?): Long? = text?.trim()?.toLongOrNull()?.takeIf { it > 0 }
@@ -140,7 +152,7 @@ fun sysfsCaps(
         }
     val gpuStock = gpuFrequencies?.split(Regex("\\s+"))?.mapNotNull(::number)?.maxOrNull()
     val gpu = gpuStock?.let { GpuCap(cap(number(gpuMax), it), it) }
-    return if (clusters.isEmpty()) null else ClockCaps(null, clusters, gpu)
+    return clockCaps(null, clusters, gpu)
 }
 
 /** The first core of each cpufreq policy in an `ls` of the cpufreq folder. */

@@ -1,6 +1,23 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
-import { publishedVersion } from "./settings.js";
+import { CUSTOM_FAN, FAN_SETTINGS, PERFORMANCE_MODES, publishedVersion } from "./settings.js";
+
+describe("AYN's menu names", () => {
+  test("match the app's, through the fixture both check", () => {
+    const fixture = JSON.parse(
+      readFileSync(new URL("../../fixtures/ayn-settings.json", import.meta.url), "utf8"),
+    ) as {
+      performanceModes: Record<string, string>;
+      fanSettings: Record<string, string>;
+      customFan: string;
+    };
+    expect(Object.values(fixture.performanceModes)).toEqual(PERFORMANCE_MODES);
+    expect(Object.values(fixture.fanSettings)).toEqual(FAN_SETTINGS);
+    expect(fixture.customFan).toBe(CUSTOM_FAN);
+  });
+});
 
 describe("publishedVersion", () => {
   test.each([

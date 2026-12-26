@@ -11,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,8 +65,11 @@ private class FakeClusterTune(
 }
 
 private class Grant(
-    override var clusterTuneAllowed: Boolean = false,
+    override var clusterTuneInstall: Long? = null,
 ) : ClusterTuneGrant
+
+/** When the fake facts say ClusterTune was installed. */
+private const val INSTALLED_AT = 1_765_000_000_000L
 
 private fun refused(code: String) = mapOf("tuning.get" to ClusterTuneReply(false, code, null))
 
@@ -85,6 +87,7 @@ class SettingsReaderTest {
 
     private fun withClusterTune() {
         facts.installed += CLUSTERTUNE_PACKAGE to "1.5.0"
+        facts.installTimes[CLUSTERTUNE_PACKAGE] = INSTALLED_AT
     }
 
     @Test
@@ -120,7 +123,7 @@ class SettingsReaderTest {
     fun readsCapsFromClusterTuneOnceAllowed() =
         runTest {
             withClusterTune()
-            grant.clusterTuneAllowed = true
+            grant.clusterTuneInstall = INSTALLED_AT
             val reading = reader().read(askClusterTune = false)
             assertEquals(ClusterTuneAccess.ALLOWED, reading.clusterTune)
             assertEquals(Tuner("clustertune", "Stock"), reading.settings.clocks?.tuner)
@@ -146,7 +149,7 @@ class SettingsReaderTest {
             assertEquals(listOf("tuning.get"), clusterTune.calls)
             assertEquals(ClusterTuneAccess.PENDING, reading.clusterTune)
             assertNotNull(reading.settings.clocks)
-            assertFalse(grant.clusterTuneAllowed)
+            assertNull(grant.clusterTuneInstall)
             reader().read(askClusterTune = false)
             assertEquals(listOf("tuning.get"), clusterTune.calls)
         }
@@ -156,7 +159,7 @@ class SettingsReaderTest {
         runTest {
             withClusterTune()
             reader().read(askClusterTune = true)
-            assertTrue(grant.clusterTuneAllowed)
+            assertEquals(INSTALLED_AT, grant.clusterTuneInstall)
             reader().read(askClusterTune = false)
             assertEquals(listOf("tuning.get", "device.get", "tuning.get", "device.get"), clusterTune.calls)
         }
@@ -165,11 +168,11 @@ class SettingsReaderTest {
     fun stopsCallingWhenClusterTuneRefuses() =
         runTest {
             withClusterTune()
-            grant.clusterTuneAllowed = true
+            grant.clusterTuneInstall = INSTALLED_AT
             clusterTune.replies = refused("access_denied")
             val reading = reader().read(askClusterTune = false)
             assertEquals(ClusterTuneAccess.DENIED, reading.clusterTune)
-            assertFalse(grant.clusterTuneAllowed)
+            assertNull(grant.clusterTuneInstall)
             assertNull(reading.settings.clocks?.tuner)
         }
 
@@ -177,11 +180,11 @@ class SettingsReaderTest {
     fun keepsTheGrantThroughOtherErrors() =
         runTest {
             withClusterTune()
-            grant.clusterTuneAllowed = true
+            grant.clusterTuneInstall = INSTALLED_AT
             clusterTune.replies = refused("host_unavailable")
             val reading = reader().read(askClusterTune = false)
             assertEquals(ClusterTuneAccess.ALLOWED, reading.clusterTune)
-            assertTrue(grant.clusterTuneAllowed)
+            assertEquals(INSTALLED_AT, grant.clusterTuneInstall)
             assertNull(reading.settings.clocks?.tuner)
         }
 
@@ -197,20 +200,47 @@ class SettingsReaderTest {
     fun fallsBackWhenClusterTuneThrows() =
         runTest {
             withClusterTune()
-            grant.clusterTuneAllowed = true
+            grant.clusterTuneInstall = INSTALLED_AT
             val reader =
                 DeviceSettingsReader(facts, { system[it] }, shell, ThrowingClusterTune(), grant, Dispatchers.Unconfined)
             val reading = reader.read(askClusterTune = false)
-            assertEquals(ClusterTuneAccess.NOT_INSTALLED, reading.clusterTune)
+            // A call that fails isn't ClusterTune's answer, so the grant stands.
+            assertEquals(ClusterTuneAccess.ALLOWED, reading.clusterTune)
+            assertEquals(INSTALLED_AT, grant.clusterTuneInstall)
             assertNull(reading.settings.clocks?.tuner)
             assertNotNull(reading.settings.clocks)
+        }
+
+    @Test
+    fun asksAgainAfterClusterTuneIsReinstalled() =
+        runTest {
+            withClusterTune()
+            grant.clusterTuneInstall = INSTALLED_AT
+            facts.installTimes[CLUSTERTUNE_PACKAGE] = INSTALLED_AT + 1
+            assertEquals(ClusterTuneAccess.NOT_ASKED, reader().read(askClusterTune = false).clusterTune)
+            assertEquals(emptyList(), clusterTune.calls)
+            assertEquals(ClusterTuneAccess.ALLOWED, reader().read(askClusterTune = true).clusterTune)
+            assertEquals(INSTALLED_AT + 1, grant.clusterTuneInstall)
+        }
+
+    @Test
+    fun takesBackTheGrantOnlyWhenClusterTuneSaysSo() =
+        runTest {
+            withClusterTune()
+            grant.clusterTuneInstall = INSTALLED_AT
+            clusterTune.replies = emptyMap()
+            assertEquals(ClusterTuneAccess.ALLOWED, reader().read(askClusterTune = false).clusterTune)
+            assertEquals(INSTALLED_AT, grant.clusterTuneInstall)
+            clusterTune.replies = refused("access_pending")
+            assertEquals(ClusterTuneAccess.PENDING, reader().read(askClusterTune = false).clusterTune)
+            assertNull(grant.clusterTuneInstall)
         }
 
     @Test
     fun readsTheFilesWhenClusterTunesSecondAnswerFails() =
         runTest {
             withClusterTune()
-            grant.clusterTuneAllowed = true
+            grant.clusterTuneInstall = INSTALLED_AT
             val tuningOk = ClusterTuneReply(true, "ok", fixture("clustertune/tuning-get.json"))
             for (device in listOf(
                 ClusterTuneReply(false, "gpu_busy", null),

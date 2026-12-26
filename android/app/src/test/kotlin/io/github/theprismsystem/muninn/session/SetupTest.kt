@@ -6,7 +6,8 @@ import io.github.theprismsystem.muninn.data.GpuGroup
 import org.junit.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SetupTest {
@@ -73,11 +74,14 @@ class SetupTest {
                 complete.copy(performanceMode = null),
                 complete.copy(fanSetting = null),
             )
-        for (setup in missing) {
-            assertFailsWith<IllegalStateException>(
-                "$setup",
-            ) { sessionInfo(setup, DeviceSettings(), model, "build", "1.4.1") }
-        }
+        for (setup in missing) assertNull(setup.ready(), "$setup")
+        val ready = assertNotNull(complete.ready())
+        val info = sessionInfo(ready, DeviceSettings(), model, "build", "1.4.1")
+        assertEquals(
+            listOf(complete.console, complete.player, complete.game, complete.performanceMode, complete.fanSetting),
+            listOf(info.console, info.player, info.game, info.performanceMode, info.fanSetting),
+        )
+        assertEquals(complete.targetFps, info.targetFps)
     }
 
     @Test

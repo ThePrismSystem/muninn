@@ -11,7 +11,7 @@ internal val LIST_LAYERS = listOf("dumpsys", "SurfaceFlinger", "--list")
 
 internal fun latencyCommand(layer: String): List<String> = listOf("dumpsys", "SurfaceFlinger", "--latency", layer)
 
-/** Runs a command as the shell user. Throws [ShellUnavailable] when it can't reach Shizuku. */
+/** Runs a command as the shell user. Throws [ShellUnavailable] when it can't reach Shizuku or the command hangs. */
 fun interface Shell {
     suspend fun run(args: List<String>): String
 }
@@ -46,8 +46,8 @@ class FrameCapture(
     suspend fun findLayer(packages: List<String>): String? {
         val candidates = candidateLayers(shell.run(LIST_LAYERS), packages)
         if (candidates.isEmpty()) return null
-        val latencies = candidates.associateWith { latency(it) }
-        return busiestLayer(latencies, nanoTime())
+        val polls = candidates.associateWith { layer -> latency(layer).let { LayerPoll(it, nanoTime()) } }
+        return busiestLayer(polls)
     }
 
     /**

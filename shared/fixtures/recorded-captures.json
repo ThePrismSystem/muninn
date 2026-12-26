@@ -1,0 +1,158 @@
+{
+  "captures": [
+    {
+      "name": "30 fps across the minute",
+      "accepted": true,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 33333333,
+          "count": 1801
+        }
+      ]
+    },
+    {
+      "name": "first and last frames a second inside the ends",
+      "accepted": true,
+      "frameTimesNs": [
+        {
+          "fromNs": 900000000,
+          "stepNs": 50000000,
+          "count": 1165
+        }
+      ]
+    },
+    {
+      "name": "last frame a second past the end",
+      "accepted": true,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 50000000,
+          "count": 1221
+        }
+      ]
+    },
+    {
+      "name": "first frame more than a second late",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 1500000000,
+          "stepNs": 50000000,
+          "count": 1171
+        }
+      ]
+    },
+    {
+      "name": "last frame more than a second early",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 50000000,
+          "count": 1171
+        }
+      ]
+    },
+    {
+      "name": "last frame more than a second past the end",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 50000000,
+          "count": 1231
+        }
+      ]
+    },
+    {
+      "name": "a present time repeated",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 50000000,
+          "count": 601
+        },
+        30000000000,
+        {
+          "fromNs": 30050000000,
+          "stepNs": 50000000,
+          "count": 600
+        }
+      ]
+    },
+    {
+      "name": "a present time that goes back",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 50000000,
+          "count": 601
+        },
+        29975000000,
+        {
+          "fromNs": 30050000000,
+          "stepNs": 50000000,
+          "count": 600
+        }
+      ]
+    },
+    {
+      "name": "120.4 fps from present time jitter",
+      "accepted": true,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 8305648,
+          "count": 7225
+        }
+      ]
+    },
+    {
+      "name": "121.1 fps, just under the cap",
+      "accepted": true,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 8257639,
+          "count": 7267
+        }
+      ]
+    },
+    {
+      "name": "121.5 fps, just over the cap",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 8230453,
+          "count": 7291
+        }
+      ]
+    },
+    {
+      "name": "125 fps",
+      "accepted": false,
+      "frameTimesNs": [
+        {
+          "fromNs": 0,
+          "stepNs": 8000000,
+          "count": 7501
+        }
+      ]
+    },
+    {
+      "name": "one frame",
+      "accepted": false,
+      "frameTimesNs": [0]
+    },
+    {
+      "name": "no frames",
+      "accepted": false,
+      "frameTimesNs": []
+    }
+  ]
+}

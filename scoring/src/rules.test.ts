@@ -16,6 +16,13 @@ import {
   type TypedSubmission,
 } from "./testing/submissions.js";
 
+/** A case in shared/fixtures/recorded-captures.json: frame times, some as evenly spaced runs. */
+interface Capture {
+  readonly name: string;
+  readonly accepted: boolean;
+  readonly frameTimesNs: readonly (number | { fromNs: number; stepNs: number; count: number })[];
+}
+
 function paths(submission: RecordedSubmission | TypedSubmission): string[] {
   return sessionIssues(submission, testRules).map((issue) => issue.path);
 }
@@ -191,6 +198,25 @@ describe("recorded runs", () => {
     const frames = frameTimes(30);
     frames[10] = frames[9] ?? 0;
     expect(paths(withFrames(frames))).toEqual(["runs.1.frameTimesNs"]);
+  });
+
+  test("give the shared captures the verdict the app gives them", () => {
+    const { captures } = JSON.parse(
+      readFileSync(
+        new URL("../../shared/fixtures/recorded-captures.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { captures: Capture[] };
+    for (const capture of captures) {
+      const frames = capture.frameTimesNs.flatMap((piece) =>
+        typeof piece === "number"
+          ? [piece]
+          : Array.from({ length: piece.count }, (_, index) => piece.fromNs + index * piece.stepNs),
+      );
+      expect(paths(withFrames(frames)), capture.name).toEqual(
+        capture.accepted ? [] : ["runs.1.frameTimesNs"],
+      );
+    }
   });
 
   test("refuse no frames unless the run crashed", () => {

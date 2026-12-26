@@ -2,6 +2,7 @@ package io.github.theprismsystem.muninn.capture
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.RemoteException
 import io.github.theprismsystem.muninn.DeviceOnly
 import rikka.shizuku.Shizuku
 import java.util.concurrent.CountDownLatch
@@ -21,11 +22,12 @@ class AndroidShizuku(
             installed = installed(),
             running = binderArrived(),
             preV11 = Shizuku.isPreV11(),
-            permitted = { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED },
+            permitted = { answered { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } },
         )
 
+    /** Asks nothing when Shizuku has gone away since [status]; the next status says it isn't running. */
     fun requestPermission() {
-        Shizuku.requestPermission(PERMISSION_REQUEST)
+        answered { Shizuku.requestPermission(PERMISSION_REQUEST) }
     }
 
     private fun installed(): Boolean =
@@ -45,4 +47,16 @@ class AndroidShizuku(
         Shizuku.removeBinderReceivedListener(listener)
         return Shizuku.pingBinder()
     }
+}
+
+/**
+ * Runs a call to Shizuku's server, or gives null when the server went away after the ping:
+ * Shizuku then throws IllegalStateException for a binder it no longer has, or wraps the
+ * RemoteException of a call that failed.
+ */
+internal fun <T> answered(call: () -> T): T? {
+    val result = runCatching(call)
+    val error = result.exceptionOrNull()
+    if (error != null && error !is IllegalStateException && error.cause !is RemoteException) throw error
+    return result.getOrNull()
 }

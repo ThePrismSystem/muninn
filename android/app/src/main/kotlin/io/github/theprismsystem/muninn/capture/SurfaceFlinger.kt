@@ -67,13 +67,20 @@ fun candidateLayers(
         }
 }
 
-/** The layer with the most frames presented in the second up to [nowNs], or null when none drew. */
-fun busiestLayer(
-    latencies: Map<String, Latency>,
-    nowNs: Long,
-): String? =
-    latencies
-        .mapValues { (_, latency) -> latency.presentsNs.count { it > nowNs - NS_PER_SECOND } }
+/** One layer's `--latency` answer and when it came, on the clock SurfaceFlinger stamps frames with. */
+data class LayerPoll(
+    val latency: Latency,
+    val atNs: Long,
+)
+
+/**
+ * The layer with the most frames presented in the second before its own poll, or null when
+ * none drew. Each layer is polled in turn, so a slow shell would otherwise shorten the window
+ * of the layers polled first.
+ */
+fun busiestLayer(polls: Map<String, LayerPoll>): String? =
+    polls
+        .mapValues { (_, poll) -> poll.latency.presentsNs.count { it > poll.atNs - NS_PER_SECOND } }
         .filterValues { it > 0 }
         .maxByOrNull { it.value }
         ?.key

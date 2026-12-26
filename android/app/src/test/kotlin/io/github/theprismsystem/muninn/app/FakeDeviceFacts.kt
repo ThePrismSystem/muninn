@@ -13,6 +13,12 @@ class FakeDeviceFacts(
     var glReads = 0
         private set
 
+    /** When each package was first installed; any other installed package has 1. */
+    val installTimes = mutableMapOf<String, Long>()
+
+    override fun firstInstallTime(packageName: String): Long? =
+        installTimes[packageName] ?: installed[packageName]?.let { 1L }
+
     override fun androidId(): String = "3a5f00c2b1e4d697"
 
     override fun socModel(): String = soc

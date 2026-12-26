@@ -73,7 +73,7 @@ class OtherAppTest {
         val withApp = catalog.withApp(VITA_NEXT)
         assertTrue(setupIssues(setup, withApp, model, "0.9.2").isEmpty())
         assertEquals(listOf(SetupIssue.NotInstalled("Vita Next")), setupIssues(setup, withApp, model, null))
-        val info = sessionInfo(setup, DeviceSettings(), model, "AYN", "0.9.2")
+        val info = sessionInfo(checkNotNull(setup.ready()), DeviceSettings(), model, "AYN", "0.9.2")
         assertEquals(OTHER_PLAYER to VITA_NEXT, info.player to info.app)
     }
 }

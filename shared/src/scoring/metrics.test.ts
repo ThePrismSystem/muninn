@@ -37,6 +37,12 @@ describe("recordedMetrics", () => {
     expect(recordedMetrics([0, 10 * MS, 10 * MS, 20 * MS], 60)?.averageFps).toBe(100);
   });
 
+  it("skips a time that goes backwards and measures the next frame from it", () => {
+    const metrics = recordedMetrics([0, 10 * MS, 5 * MS, 20 * MS], 60);
+    expect(metrics?.durationS).toBeCloseTo(0.025, 12);
+    expect(metrics?.averageFps).toBeCloseTo(80, 9);
+  });
+
   it("returnsNullForTooFewFrames", () => {
     expect(recordedMetrics([], 60)).toBeNull();
     expect(recordedMetrics([5], 60)).toBeNull();

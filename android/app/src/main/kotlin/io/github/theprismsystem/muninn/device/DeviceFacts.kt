@@ -18,6 +18,9 @@ interface DeviceFacts {
     /** The version of the first of [packages] that is installed, or null when none is. */
     fun installedVersion(packages: List<String>): String?
 
+    /** When [packageName] was first installed, in epoch milliseconds; null when it isn't. */
+    fun firstInstallTime(packageName: String): Long?
+
     /** GL_VERSION, which names the stock driver's build. */
     fun glVersion(): String
 }

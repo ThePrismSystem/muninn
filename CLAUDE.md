@@ -203,22 +203,28 @@ window callback, so the controller keeps driving Muninn and never reaches the ap
 Record reads the Thor's performance mode, fan setting and custom fan speed (AYN's
 `performance_mode`, `fan_mode` and `fan_speed` system settings) and the CPU and GPU clock
 caps, and the session keeps what it read at Start. Before each run it reads them again and
-holds the run until anything that moved is set back. Settings the owner picked because
-Muninn couldn't read them never hold a run. Muninn reads the settings directly, else
-through the Shizuku shell. The caps come from ClusterTune's API
-(`content://com.aure.clustertune.api`) once the owner presses Use ClusterTune and allows
-Muninn in ClusterTune's prompt. Muninn never calls it before that, because a call without
-access opens the prompt over whatever is on screen. Without ClusterTune the caps come from
-the cpufreq and kgsl files the shell can read. Those move with heat, so only ClusterTune's
-caps count as an underclock or hold a run. On the Thor the shell can't read the first
-cluster's cap.
+holds the run until anything that moved is set back. A setting read at Start that Muninn
+can't read any more also holds the run, until the owner presses Run anyway; that lasts until
+the run is saved. `RunRecorder` reads them once more as the capture starts and ends, and a
+run where one moved has to be recorded again. Settings the owner picked because Muninn
+couldn't read them never hold a run. Muninn reads the settings directly, else through the
+Shizuku shell. The caps come from ClusterTune's API (`content://com.aure.clustertune.api`)
+once the owner presses Use ClusterTune and allows Muninn in ClusterTune's prompt. Muninn
+never calls it before that, or after ClusterTune is reinstalled, because a call without
+access opens the prompt over whatever is on screen. A call that fails keeps the grant; only
+ClusterTune's own answer changes it. Without ClusterTune the caps come from the cpufreq and
+kgsl files the shell can read. Those move with heat, so only ClusterTune's caps count as an
+underclock or hold a run. On the Thor the shell can't read the first cluster's cap.
 
 Frame capture is in `capture/`. A Shizuku user service runs as the shell user and runs only
-`dumpsys SurfaceFlinger --list`, `dumpsys SurfaceFlinger --latency <layer>`, `settings get
-system` for AYN's three settings, `cat` of the CPU and GPU clock cap files, `cat` of the GPU's
-clock, temperature and thermal level (kgsl's `gpuclk`, `temp` and `thermal_pwrlevel`), and, for
-the four players with game lists, `ls -t` of their files folder under `/storage/self/primary/Android/data`
-and `cat` of a readiness report or Cemu's `title_list_cache.xml`. The code
+what `allowedCommand` in `capture/ShellCommand.kt` accepts: `dumpsys SurfaceFlinger --list`,
+`dumpsys SurfaceFlinger --latency <layer>`, `settings get system` for AYN's three settings, `ls`
+of the cpufreq folder, `cat` of each policy's `scaling_max_freq` and `cpuinfo_max_freq` and of
+kgsl's `max_gpuclk` and `gpu_available_frequencies` (the caps and their stock maxima), `cat` of
+the GPU's clock, temperature and thermal level (kgsl's `gpuclk`, `temp` and
+`thermal_pwrlevel`), and, for the four players with game lists, `ls -t` of their files folder
+under `/storage/self/primary/Android/data` and `cat` of a readiness report or Cemu's
+`title_list_cache.xml`. The code
 that reads their output is plain Kotlin, tested with a fake shell and with real emulator
 output saved in `android/app/src/test/resources/surfaceflinger`. `RunRecorder` runs one
 recorded run: it finds the player's layer, waits out the 30-second warm-up and records the

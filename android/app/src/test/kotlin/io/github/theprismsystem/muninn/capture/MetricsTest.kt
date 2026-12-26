@@ -41,6 +41,13 @@ class MetricsTest {
     }
 
     @Test
+    fun skipsATimeThatGoesBackwardsAndMeasuresTheNextFrameFromIt() {
+        val metrics = assertNotNull(recordedMetrics(listOf(0L, 10_000_000L, 5_000_000L, 20_000_000L), 60.0))
+        assertEquals(0.025, metrics.durationS, TOLERANCE)
+        assertEquals(80.0, metrics.averageFps, TOLERANCE)
+    }
+
+    @Test
     fun countsAStutterWhenAFrameTakesTwiceTheTargetInterval() {
         val frames = listOf(0L, 16_666_667L, 56_666_667L)
         assertEquals(1, recordedMetrics(frames, 60.0)?.stutters)

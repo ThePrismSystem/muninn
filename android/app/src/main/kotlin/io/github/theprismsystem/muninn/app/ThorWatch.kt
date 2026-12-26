@@ -15,9 +15,20 @@ internal class ThorWatch(
 ) {
     suspend fun read(ask: Boolean = false): Reading = reader.read(ask)
 
-    /** Compares only what Start read, so the owner's own picks never hold a run. */
+    /**
+     * Compares only what Start read, so the owner's own picks never hold a run. With
+     * [allowUnread], a setting that can't be read now doesn't hold it.
+     */
     fun changes(
         session: Session?,
         reading: Reading,
-    ): List<SettingChange> = session?.let { settingChanges(it.info.read, reading.settings) }.orEmpty()
+        allowUnread: Boolean = false,
+    ): List<SettingChange> =
+        session
+            ?.let { settingChanges(it.info.read, reading.settings) }
+            .orEmpty()
+            .filterNot { allowUnread && it.now == null }
 }
+
+/** Run anyway is offered only when nothing that holds the run could be set back: each can't be read now. */
+fun canRunAnyway(changes: List<SettingChange>): Boolean = changes.isNotEmpty() && changes.all { it.now == null }
