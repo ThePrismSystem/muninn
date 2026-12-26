@@ -290,6 +290,7 @@ describe("the app's fixture for an app the catalog lacks", () => {
     ["a name with invisible characters", { name: "Vita\u202ENext" }],
     ["no libraries", { libraries: [] }],
     ["a library that isn't one of libadrenotools' hooks", { libraries: ["libadrenotools.so"] }],
+    ["a library twice", { libraries: ["libhook_impl.so", "libhook_impl.so"] }],
     ["a field it doesn't know", { label: "Vita Next" }],
   ])("is refused with %s", (_name, change) => {
     expect(submissionSchema.safeParse(withApp(change)).success).toBe(false);
@@ -343,6 +344,12 @@ describe("settings the app read", () => {
   test("accepts caps read from files", () => {
     const clocks = { tuner: null, cpu: clusterTuneCaps.cpu, gpu: null };
     expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(true);
+  });
+
+  test("refuses a cluster named twice", () => {
+    const [first] = clusterTuneCaps.cpu;
+    const clocks = { ...clusterTuneCaps, cpu: [first, { ...first, maxKhz: null }] };
+    expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(false);
   });
 
   test("refuses clock caps missing a key", () => {

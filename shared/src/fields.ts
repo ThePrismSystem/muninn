@@ -53,3 +53,11 @@ export const SESSION_ID_PATTERN =
 export const sessionId = z
   .string()
   .regex(new RegExp(`^${SESSION_ID_PATTERN}$`), "must be a lowercase UUID");
+
+/** Whether no two of `items` share a key, the item itself unless `key` says otherwise. */
+export function distinct<T>(
+  items: readonly T[],
+  key: (item: T) => unknown = (item) => item,
+): boolean {
+  return new Set(items.map(key)).size === items.length;
+}

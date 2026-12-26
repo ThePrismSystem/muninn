@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { androidPackage, deviceKey, label, sessionId, slug } from "../fields.js";
+import { androidPackage, deviceKey, distinct, label, sessionId, slug } from "../fields.js";
 
 /** The panel's top refresh rate. No target can be faster. */
 const MAX_TARGET_FPS = 120;
@@ -87,7 +87,13 @@ const gpuCapSchema = z
  */
 export const clockCapsSchema = z.strictObject({
   tuner: z.strictObject({ app: slug, profile: label }).nullable(),
-  cpu: z.array(cpuCapSchema).min(1).max(MAX_CLUSTERS),
+  cpu: z
+    .array(cpuCapSchema)
+    .min(1)
+    .max(MAX_CLUSTERS)
+    .refine((caps) => distinct(caps, (cap) => cap.firstCore), {
+      error: "must name each cluster once",
+    }),
   gpu: gpuCapSchema.nullable(),
 });
 export type ClockCaps = z.infer<typeof clockCapsSchema>;
@@ -121,7 +127,11 @@ export const requestedAppSchema = z.strictObject({
   package: androidPackage,
   name: label,
   /** The hook libraries Muninn found in its APKs. */
-  libraries: z.array(z.enum(DRIVER_LIBRARIES)).min(1).max(DRIVER_LIBRARIES.length),
+  libraries: z
+    .array(z.enum(DRIVER_LIBRARIES))
+    .min(1)
+    .max(DRIVER_LIBRARIES.length)
+    .refine((libraries) => distinct(libraries), { error: "must not repeat" }),
 });
 export type RequestedApp = z.infer<typeof requestedAppSchema>;
 

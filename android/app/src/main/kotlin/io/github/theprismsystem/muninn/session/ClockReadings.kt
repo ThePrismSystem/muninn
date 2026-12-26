@@ -98,8 +98,8 @@ private fun profileName(profile: Profile): String =
     }
 
 /**
- * Caps as the contract takes them: clusters whose first core is a real core, at most
- * [MAX_CLUSTERS] of them, or null when none is left.
+ * Caps as the contract takes them: clusters whose first core is a real core, each once and at
+ * most [MAX_CLUSTERS] of them, or null when none is left.
  */
 private fun clockCaps(
     tuner: Tuner?,
@@ -108,6 +108,7 @@ private fun clockCaps(
 ): ClockCaps? =
     cpu
         .filter { it.firstCore in CORES }
+        .distinctBy { it.firstCore }
         .take(MAX_CLUSTERS)
         .takeIf { it.isNotEmpty() }
         ?.let { ClockCaps(tuner, it, gpu) }
