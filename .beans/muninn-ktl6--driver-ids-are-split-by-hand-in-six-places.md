@@ -13,4 +13,4 @@ parent: muninn-eedx
 
 ## Summary of Changes
 
-shared exports driverIdParts, which reads "stock" as null and "<source>@<release>" as its two parts (a bare source id has an empty release); the site's names and unranked caption, scoring's forThisGpu and its test fixtures use it. The app's driverIdParts in Names.kt reads ids the same way for driverName, unrankedCaption and the driver panel. Both sides test stock, a release with an @ in it and a bare source id.
+shared exports driverIdParts, which reads "stock" as null and `<source>@<release>` as its two parts (a bare source id has an empty release); the site's names and unranked caption, scoring's forThisGpu and its test fixtures use it. The app's driverIdParts in Names.kt reads ids the same way for driverName, unrankedCaption and the driver panel. Both sides test stock, a release with an @ in it and a bare source id.

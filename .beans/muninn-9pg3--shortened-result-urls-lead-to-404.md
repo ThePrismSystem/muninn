@@ -13,4 +13,4 @@ parent: muninn-eedx
 
 ## Summary of Changes
 
-The build writes dist/_redirects from an Astro integration: /adreno-740 and /adreno-740/ go to the front page, and each scored console's address goes to its games list, each with and without its trailing slash. Unit tests cover the file and a build test checks every target page exists. wrangler dev parsed the 14 rules and answered each with a 301, and served the _headers.
+The build writes `dist/_redirects` from an Astro integration: /adreno-740 and /adreno-740/ go to the front page, and each scored console's address goes to its games list, each with and without its trailing slash. Unit tests cover the file and a build test checks every target page exists. wrangler dev parsed the 14 rules and answered each with a 301, and served the `_headers`.
