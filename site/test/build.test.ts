@@ -206,6 +206,14 @@ describe("the site built from the sample", () => {
     }
   });
 
+  test("serves every page with headers that allow no script", () => {
+    const headers = readFileSync(path.join(outDir, "_headers"), "utf8");
+    expect(headers).toMatch(/^\/\*$/m);
+    expect(headers).toContain("script-src 'none'");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
+    expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
+  });
+
   test("ships every page with both theme colors and no script", () => {
     const files = htmlFiles(outDir);
     expect(files.length).toBeGreaterThan(data.dataset.results.length);

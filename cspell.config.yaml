@@ -3,6 +3,7 @@ language: en
 words:
   # Muninn's own terms.
   - muninn
+  - nosniff
   - adreno
   - snapdragon
   - turnip
