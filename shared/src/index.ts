@@ -132,4 +132,5 @@ export type {
   Standing,
   TopRun,
 } from "./dataset/schema.js";
-export { SESSION_ID_PATTERN, label, sessionId } from "./fields.js";
+export { SESSION_ID_PATTERN, deviceKey, devicePseudonym, label, sessionId } from "./fields.js";
+export type { DeviceKey, DevicePseudonym } from "./fields.js";

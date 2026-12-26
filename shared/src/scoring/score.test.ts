@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
+import { deviceKey } from "../fields.js";
+
 import { MIN_RUN_SCORE, runScore, scoreRuns, toRecord } from "./score.js";
 
 import type { Submission } from "../runs/schema.js";
@@ -56,7 +58,7 @@ describe("runScore", () => {
 
 const sessionBase = {
   id: "0b6f3f2e-4f7a-4c5e-9a39-0f2b8e1d7c11",
-  deviceKey: "a".repeat(64),
+  deviceKey: deviceKey.parse("a".repeat(64)),
   signedAt: "2026-12-01T09:59:58Z",
   thorModel: "thor-pro",
   gpu: "Adreno (TM) 740",

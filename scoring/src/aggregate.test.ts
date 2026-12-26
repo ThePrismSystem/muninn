@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { scoringConfigSchema, type ScoringConfig } from "@muninn/shared";
+import { scoringConfigSchema, type DeviceKey, type ScoringConfig } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -10,6 +10,7 @@ import {
   sessionWeight,
   weightedMedian,
 } from "./aggregate.js";
+import { device } from "./testing/fixtures.js";
 
 const DAY_MS = 86_400_000;
 const config: ScoringConfig = scoringConfigSchema.parse(
@@ -79,7 +80,7 @@ describe("aggregatePairs", () => {
     b: "stock",
   } as const;
   const observe = (
-    device: string,
+    device: DeviceKey,
     logRatio: number,
     game: string = combo.game,
   ): DeviceObservation => ({
@@ -91,19 +92,15 @@ describe("aggregatePairs", () => {
   });
 
   test("oneDeviceOneVote", () => {
-    const busy = Array.from({ length: 20 }, () => observe("device-a", 0.5));
-    const [result] = aggregatePairs([
-      ...busy,
-      observe("device-b", -0.1),
-      observe("device-c", -0.1),
-    ]);
+    const busy = Array.from({ length: 20 }, () => observe(device(1), 0.5));
+    const [result] = aggregatePairs([...busy, observe(device(2), -0.1), observe(device(3), -0.1)]);
     expect(result).toMatchObject({ ...combo, logRatio: -0.1, devices: 3, weight: 3 });
   });
 
   test("weights each device by the mean weight of its sessions", () => {
     const [result] = aggregatePairs([
-      { ...observe("device-a", 0.2), weight: 1 },
-      { ...observe("device-a", 0.4), weight: 0.5 },
+      { ...observe(device(1), 0.2), weight: 1 },
+      { ...observe(device(1), 0.4), weight: 0.5 },
     ]);
     expect(result?.logRatio).toBeCloseTo(0.3, 10);
     expect(result?.weight).toBeCloseTo(0.75, 10);
@@ -111,8 +108,8 @@ describe("aggregatePairs", () => {
 
   test("keeps each game apart", () => {
     const results = aggregatePairs([
-      observe("device-a", 0.1),
-      observe("device-a", 0.2, "beta-racer"),
+      observe(device(1), 0.1),
+      observe(device(1), 0.2, "beta-racer"),
     ]);
     expect(results.map((result) => result.game).sort()).toEqual(["alpha-quest", "beta-racer"]);
   });

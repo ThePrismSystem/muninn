@@ -1,4 +1,4 @@
-import { OTHER_PLAYER, intakeResultSchema } from "@muninn/shared";
+import { OTHER_PLAYER, deviceKey, intakeResultSchema } from "@muninn/shared";
 
 import { releaseSessionBytes, reserveOperation } from "./budget.js";
 import { recentFailures } from "./failures.js";
@@ -60,7 +60,7 @@ export const listPending: Handler = intakeOnly(async (request, env, context) => 
   return json({
     sessions: page.map((row) => ({
       id: row.id,
-      deviceKey: row.device_key,
+      deviceKey: deviceKey.parse(row.device_key),
       submittedAt: row.submitted_at,
     })),
     next: results.length > PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,

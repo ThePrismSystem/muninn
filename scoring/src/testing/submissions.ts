@@ -1,4 +1,4 @@
-import { validateCatalog, type Submission } from "@muninn/shared";
+import { deviceKey, validateCatalog, type Submission } from "@muninn/shared";
 
 import { ruleCatalog } from "../rules.js";
 
@@ -124,7 +124,7 @@ const DEFAULT_FPS = 30;
 
 const runBase = { startTempC: 38, endTempC: 41, glitches: "none" } as const;
 const sessionBase = {
-  deviceKey: "a".repeat(DEVICE_KEY_HEX_LENGTH),
+  deviceKey: deviceKey.parse("a".repeat(DEVICE_KEY_HEX_LENGTH)),
   thorModel: "thor-pro",
   gpu: "Adreno (TM) 740",
   androidBuild: "AYN-Thor-13-20240101",

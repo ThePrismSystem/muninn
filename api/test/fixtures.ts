@@ -1,6 +1,8 @@
 import {
+  deviceKey,
   registeredSchema,
   toRecord,
+  type DeviceKey,
   type HeldPair,
   type SessionRecord,
   type SessionStatus,
@@ -93,7 +95,7 @@ export function typedSubmission(
   fps: readonly [number, number] = [DEFAULT_FPS, DEFAULT_FPS],
 ): TypedSubmission {
   return {
-    deviceKey: "a".repeat(DEVICE_KEY_HEX_LENGTH),
+    deviceKey: deviceKey.parse("a".repeat(DEVICE_KEY_HEX_LENGTH)),
     thorModel: "thor-pro",
     gpu: "Adreno (TM) 740",
     androidBuild: "AYN-Thor-13-20240101",
@@ -177,7 +179,7 @@ export function registrationBody(keys: TestKeyPair, androidId: string, signedAt:
 
 interface Device {
   readonly keys: TestKeyPair;
-  readonly deviceKey: string;
+  readonly deviceKey: DeviceKey;
   readonly androidId: string;
   /** The address the device registered and uploads from. */
   readonly ip: string;

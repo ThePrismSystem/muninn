@@ -2,6 +2,7 @@ import { gzipSync } from "node:zlib";
 
 import {
   intakeResultSchema,
+  type DeviceKey,
   type IntakeResult,
   type PendingSession,
   type Session,
@@ -34,7 +35,7 @@ async function respond(
 export interface FakeOptions {
   /** The sessions the export sends. */
   readonly pool?: readonly Session[];
-  readonly hiddenDevices?: readonly string[];
+  readonly hiddenDevices?: readonly DeviceKey[];
   /** Status codes to answer instead of a session's file. */
   readonly rawStatus?: Readonly<Record<string, number>>;
   /** Ids whose file read fails as a network error would. */

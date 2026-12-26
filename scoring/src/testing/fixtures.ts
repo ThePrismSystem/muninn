@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { driverIdParts, toRecord } from "@muninn/shared";
+import { deviceKey, driverIdParts, toRecord, type DeviceKey } from "@muninn/shared";
 
 import type {
   Catalog,
@@ -19,8 +19,8 @@ export const EXPORTED_AT = "2026-12-10T03:00:00.000Z";
 const SUBMITTED_AT = "2026-12-01T10:00:00.000Z";
 
 /** A distinct, valid device key for each number. */
-export function device(number: number): string {
-  return number.toString(HEX).padStart(DEVICE_KEY_LENGTH, "0");
+export function device(number: number): DeviceKey {
+  return deviceKey.parse(number.toString(HEX).padStart(DEVICE_KEY_LENGTH, "0"));
 }
 
 export const testConfig: ScoringConfig = {
@@ -101,7 +101,7 @@ export interface RunSpec {
 }
 
 export interface SessionSpec {
-  readonly device: string;
+  readonly device: DeviceKey;
   readonly runs: readonly RunSpec[];
   readonly game?: string;
   readonly status?: Session["status"];
@@ -180,7 +180,7 @@ export function recordedSession(spec: SessionSpec): Session {
 
 export function runExport(
   sessions: readonly Session[],
-  hiddenDevices: readonly string[] = [],
+  hiddenDevices: readonly DeviceKey[] = [],
 ): RunExport {
   return { exportedAt: EXPORTED_AT, sessions: [...sessions], hiddenDevices: [...hiddenDevices] };
 }

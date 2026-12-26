@@ -1,6 +1,7 @@
 import {
   MAX_UPLOAD_BYTES,
   apiErrorSchema,
+  deviceKey,
   receivedSchema,
   sessionStatusSchema,
 } from "@muninn/shared";
@@ -136,7 +137,7 @@ describe("PUT /v1/sessions/<id>", () => {
     const bytes = await gzip("{}");
     const cases: [Promise<Response>, number, string][] = [
       [
-        put({ ...device, deviceKey: "b".repeat(64) }, crypto.randomUUID(), bytes),
+        put({ ...device, deviceKey: deviceKey.parse("b".repeat(64)) }, crypto.randomUUID(), bytes),
         401,
         "unknown_device",
       ],
