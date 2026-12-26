@@ -67,6 +67,14 @@ class NamesTest {
     }
 
     @Test
+    fun splitsACustomIdAtItsFirstAtAndReadsStockAndABareSourceId() {
+        assertEquals(null, driverIdParts("stock"))
+        assertEquals(DriverIdParts("purple-turnip", "v25.1.0"), driverIdParts("purple-turnip@v25.1.0"))
+        assertEquals(DriverIdParts("k11mch1", "v1@rc"), driverIdParts("k11mch1@v1@rc"))
+        assertEquals(DriverIdParts("k11mch1", ""), driverIdParts("k11mch1"))
+    }
+
+    @Test
     fun ordersTitlesByTheirLettersIgnoringAccentsAndCaseThenAsWritten() {
         val titles =
             listOf("Zelda", "Café Rush", "Metroid Prime: Remastered", "cafe rush", "Animal Crossing", "Metroid Prime 2")

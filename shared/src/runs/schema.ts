@@ -204,3 +204,17 @@ export type RunExport = z.infer<typeof runExportSchema>;
 export function driverId(ref: DriverRef): string {
   return ref.kind === "stock" ? "stock" : `${ref.source}@${ref.release}`;
 }
+
+/** A driver id's source and release: null for stock, and an empty release for a bare source id.
+ *  The app's driverIdParts in Names.kt reads ids the same way. */
+export function driverIdParts(
+  id: string,
+): { readonly source: string; readonly release: string } | null {
+  if (id === "stock") {
+    return null;
+  }
+  const at = id.indexOf("@");
+  return at === -1
+    ? { source: id, release: "" }
+    : { source: id.slice(0, at), release: id.slice(at + 1) };
+}

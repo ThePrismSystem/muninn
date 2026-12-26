@@ -1,4 +1,4 @@
-import type { GpuGroupId, PublishedCatalog } from "@muninn/shared";
+import { driverIdParts, type GpuGroupId, type PublishedCatalog } from "@muninn/shared";
 
 export interface DriverName {
   readonly label: string;
@@ -25,9 +25,7 @@ export function driverName(driver: string, catalog: PublishedCatalog): DriverNam
   if (driver === "stock") {
     return { label: "Stock", short: "Stock", releaseUrl: null, repository: null };
   }
-  const at = driver.indexOf("@");
-  const sourceId = at === -1 ? driver : driver.slice(0, at);
-  const release = at === -1 ? "" : driver.slice(at + 1);
+  const { source: sourceId, release } = driverIdParts(driver) ?? { source: driver, release: "" };
   const source = catalog.driverSources.find((entry) => entry.id === sourceId);
   if (source === undefined) {
     return { label: driver, short: sourceId, releaseUrl: null, repository: null };

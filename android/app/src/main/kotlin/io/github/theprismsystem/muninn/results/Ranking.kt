@@ -76,7 +76,7 @@ internal fun unrankedCaption(
     val minDevices = data.dataset.config.minDevices
     val families =
         data.catalog.driverSources
-            .find { it.id == driver.driver.substringBefore('@') }
+            .find { it.id == driverIdParts(driver.driver)?.source }
             ?.gpuFamilies
             ?.joinToString(" and ") { familyName(it) }
     return when {

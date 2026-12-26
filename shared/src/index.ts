@@ -39,6 +39,7 @@ export {
   EXPORTED_STATUSES,
   SESSION_STATUSES,
   driverId,
+  driverIdParts,
   clockCapsSchema,
   driverRefSchema,
   requestedAppSchema,

@@ -1,4 +1,4 @@
-import { GPU_GROUP_FAMILY, scoreRuns, sessionPairs } from "@muninn/shared";
+import { GPU_GROUP_FAMILY, driverIdParts, scoreRuns, sessionPairs } from "@muninn/shared";
 
 import { aggregatePairs, median, sessionWeight, type DeviceObservation } from "./aggregate.js";
 import { fitAgainstStock } from "./fit.js";
@@ -118,11 +118,11 @@ class PlayerScorer {
   }
 
   forThisGpu(driver: string): boolean {
-    if (driver === STOCK) {
+    const parts = driverIdParts(driver);
+    if (parts === null) {
       return true;
     }
-    const source = driver.slice(0, driver.indexOf("@"));
-    const entry = this.catalog.driverSources.find((candidate) => candidate.id === source);
+    const entry = this.catalog.driverSources.find((candidate) => candidate.id === parts.source);
     return entry?.gpuFamilies.includes(GPU_GROUP_FAMILY[this.gpuGroup]) ?? false;
   }
 

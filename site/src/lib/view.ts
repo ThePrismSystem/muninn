@@ -1,5 +1,6 @@
 import {
   GPU_GROUPS,
+  driverIdParts,
   type DriverSummary,
   type GameDriverResult,
   type GpuGroupId,
@@ -288,7 +289,7 @@ export function unrankedCaption(
 ): string {
   const { minDevices } = data.dataset.config;
   if (!driver.forThisGpu) {
-    const sourceId = driver.driver.split("@")[0];
+    const sourceId = driverIdParts(driver.driver)?.source;
     const families = data.catalog.driverSources
       .find((source) => source.id === sourceId)
       ?.gpuFamilies.map(familyName)

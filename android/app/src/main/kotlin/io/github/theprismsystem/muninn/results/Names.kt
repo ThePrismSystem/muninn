@@ -24,10 +24,25 @@ data class PlayerName(
 internal const val STOCK = "stock"
 private const val MODEL_PREFIX = "Thor "
 
+/** A driver id's source and release. */
+data class DriverIdParts(
+    val source: String,
+    val release: String,
+)
+
+/** Null for stock, and an empty release for a bare source id: driverIdParts in shared/src/runs/schema.ts. */
+fun driverIdParts(id: String): DriverIdParts? =
+    if (id ==
+        STOCK
+    ) {
+        null
+    } else {
+        DriverIdParts(id.substringBefore('@'), id.substringAfter('@', missingDelimiterValue = ""))
+    }
+
 /** "stock", or "<source>@<release>" named by its source and linked to its release. */
 fun Catalog.driverName(driver: String): DriverName {
-    val sourceId = driver.substringBefore('@')
-    val release = driver.substringAfter('@', missingDelimiterValue = "")
+    val (sourceId, release) = driverIdParts(driver) ?: DriverIdParts(driver, "")
     val source = driverSources.find { it.id == sourceId }
     return when {
         driver == STOCK -> DriverName("Stock", "Stock", null, null)
