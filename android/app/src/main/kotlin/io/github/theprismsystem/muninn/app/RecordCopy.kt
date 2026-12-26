@@ -22,7 +22,7 @@ fun setupIssueText(issue: SetupIssue): String =
         SetupIssue.PickPlayer -> "Choose the player."
         SetupIssue.PickGame -> "Choose the game."
         SetupIssue.OpenGl -> "Custom drivers only change Vulkan. Switch the player to Vulkan to compare drivers."
-        is SetupIssue.NotInstalled -> "Install ${issue.player} on this Thor first."
+        is SetupIssue.NotInstalled -> "Install ${issue.playerName} on this Thor first."
         SetupIssue.TwoDrivers -> "Choose at least two different drivers."
         SetupIssue.TooManyDrivers -> "A session compares at most 12 drivers."
         SetupIssue.PickTarget -> "Choose the target frame rate."

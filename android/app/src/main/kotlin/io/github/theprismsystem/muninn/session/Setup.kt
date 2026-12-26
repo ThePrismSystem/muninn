@@ -48,7 +48,7 @@ sealed interface SetupIssue {
     data object OpenGl : SetupIssue
 
     data class NotInstalled(
-        val player: String,
+        val playerName: String,
     ) : SetupIssue
 
     data object TwoDrivers : SetupIssue
