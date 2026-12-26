@@ -66,16 +66,6 @@ data class DriverSource(
     val name: String,
     val repository: String,
     val gpuFamilies: List<String>,
-    /** How scoring sorted the source's release assets into packages; the app only reads the packages. */
-    val packageRules: List<PackageRule> = emptyList(),
-)
-
-/** Leaves an asset out (skip), or narrows the GPU families it's built for. */
-@Serializable
-data class PackageRule(
-    val match: String,
-    val skip: Boolean = false,
-    val gpuFamilies: List<String> = emptyList(),
 )
 
 @Serializable
@@ -104,17 +94,4 @@ data class Release(
     val publishedAt: String,
     val prerelease: Boolean,
     val url: String,
-    /** Empty in a catalog published before packages were listed. */
-    val packages: List<DriverPackage> = emptyList(),
-)
-
-/** One driver zip in a release, as GitHub lists it. */
-@Serializable
-data class DriverPackage(
-    val name: String,
-    val url: String,
-    val sizeBytes: Long,
-    /** GitHub's SHA-256 of the zip, when it gives one. */
-    val sha256: String?,
-    val gpuFamilies: List<String>,
 )

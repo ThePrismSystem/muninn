@@ -1,14 +1,7 @@
 import { releaseSchema } from "@muninn/shared";
 import { describe, expect, test } from "vitest";
 
-import {
-  discoverReleases,
-  keptReleases,
-  type Fetcher,
-  type GithubAsset,
-  type HttpResponse,
-  packagesOf,
-} from "./releases.js";
+import { discoverReleases, keptReleases, type Fetcher, type HttpResponse } from "./releases.js";
 
 import type { DriverSource } from "@muninn/shared";
 
@@ -17,38 +10,13 @@ const purple: DriverSource = {
   name: "Mr. Purple Turnip",
   repository: "MrPurple666/purple-turnip",
   gpuFamilies: ["adreno-7xx"],
-  packageRules: [],
 };
 const k11: DriverSource = {
   id: "k11mch1",
   name: "K11MCH1",
   repository: "K11MCH1/AdrenoToolsDrivers",
   gpuFamilies: ["adreno-7xx"],
-  packageRules: [],
 };
-const sixAndSeven: DriverSource = {
-  id: "stevenmxz-turnip",
-  name: "StevenMXZ Turnip",
-  repository: "StevenMXZ/Adreno-Tools-Drivers",
-  gpuFamilies: ["adreno-6xx", "adreno-7xx"],
-  packageRules: [],
-};
-
-const DIGEST = "ab".repeat(32);
-
-function asset(name: string, changes: Partial<GithubAsset> = {}): GithubAsset {
-  return {
-    name,
-    size: 1000,
-    browser_download_url: `https://github.com/example/releases/download/v1/${name}`,
-    digest: `sha256:${DIGEST}`,
-    ...changes,
-  };
-}
-
-function names(source: DriverSource, assets: GithubAsset[]): string[] {
-  return packagesOf(source, assets).map((found) => found.name);
-}
 
 function release(tag: string, publishedAt: string | null, changes: Record<string, unknown> = {}) {
   return {
@@ -58,7 +26,6 @@ function release(tag: string, publishedAt: string | null, changes: Record<string
     draft: false,
     prerelease: false,
     html_url: `https://github.com/example/releases/tag/${tag}`,
-    assets: [asset(`turnip-${tag}.zip`)],
     ...changes,
   };
 }
@@ -137,15 +104,6 @@ describe("discoverReleases", () => {
         publishedAt: "2026-11-01T00:00:00Z",
         prerelease: true,
         url: "https://github.com/example/releases/tag/v2",
-        packages: [
-          {
-            name: "turnip-v2.zip",
-            url: "https://github.com/example/releases/download/v1/turnip-v2.zip",
-            sizeBytes: 1000,
-            sha256: DIGEST,
-            gpuFamilies: ["adreno-7xx"],
-          },
-        ],
       },
       {
         tag: "v1",
@@ -153,15 +111,6 @@ describe("discoverReleases", () => {
         publishedAt: "2026-10-01T00:00:00Z",
         prerelease: false,
         url: "https://github.com/example/releases/tag/v1",
-        packages: [
-          {
-            name: "turnip-v1.zip",
-            url: "https://github.com/example/releases/download/v1/turnip-v1.zip",
-            sizeBytes: 1000,
-            sha256: DIGEST,
-            gpuFamilies: ["adreno-7xx"],
-          },
-        ],
       },
     ]);
     expect(releases.k11mch1?.map((entry) => entry.tag)).toEqual(["k1"]);
@@ -240,73 +189,6 @@ describe("discoverReleases", () => {
       "K11MCH1/AdrenoToolsDrivers": respond(200, { message: "moved" }),
     });
     await expect(discoverReleases([k11], fetcher)).rejects.toThrow(/K11MCH1\/AdrenoToolsDrivers/);
-  });
-});
-
-describe("packagesOf", () => {
-  test("only zip assets are packages", () => {
-    const assets = [
-      asset("vulkan.turnip.so"),
-      asset("notes.txt"),
-      asset("Turnip-26.3.1-EMULATOR.ZIP"),
-    ];
-    expect(names(sixAndSeven, assets)).toEqual(["Turnip-26.3.1-EMULATOR.ZIP"]);
-  });
-
-  test("a skip rule leaves an asset out", () => {
-    const source = { ...sixAndSeven, packageRules: [{ match: "MAGISK", skip: true as const }] };
-    const assets = [asset("Turnip-26.3.1-MAGISK-KSU.zip"), asset("Turnip-26.3.1-EMULATOR.zip")];
-    expect(names(source, assets)).toEqual(["Turnip-26.3.1-EMULATOR.zip"]);
-  });
-
-  test("a family rule narrows the families", () => {
-    const source: DriverSource = {
-      ...sixAndSeven,
-      packageRules: [{ match: "_a6xx\\.zip$", gpuFamilies: ["adreno-6xx"] }],
-    };
-    const found = packagesOf(source, [asset("v849_a6xx.zip"), asset("v849.zip")]);
-    expect(found.map((entry) => [entry.name, entry.gpuFamilies])).toEqual([
-      ["v849_a6xx.zip", ["adreno-6xx"]],
-      ["v849.zip", ["adreno-6xx", "adreno-7xx"]],
-    ]);
-  });
-
-  test("the first matching rule wins", () => {
-    const source: DriverSource = {
-      ...sixAndSeven,
-      packageRules: [
-        { match: "a6xx", skip: true },
-        { match: "a6xx", gpuFamilies: ["adreno-6xx"] },
-      ],
-    };
-    expect(names(source, [asset("v849_a6xx.zip")])).toEqual([]);
-  });
-
-  test("reads GitHub's digest", () => {
-    const digests = [
-      asset("a.zip"),
-      asset("b.zip", { digest: null }),
-      asset("c.zip", { digest: undefined }),
-      asset("d.zip", { digest: `sha512:${"cd".repeat(64)}` }),
-    ];
-    expect(packagesOf(sixAndSeven, digests).map((entry) => entry.sha256)).toEqual([
-      DIGEST,
-      null,
-      null,
-      null,
-    ]);
-  });
-
-  test("maps the fields", () => {
-    expect(packagesOf(sixAndSeven, [asset("Turnip_v27.0.0-R4.zip", { size: 4242 })])).toEqual([
-      {
-        name: "Turnip_v27.0.0-R4.zip",
-        url: "https://github.com/example/releases/download/v1/Turnip_v27.0.0-R4.zip",
-        sizeBytes: 4242,
-        sha256: DIGEST,
-        gpuFamilies: ["adreno-6xx", "adreno-7xx"],
-      },
-    ]);
   });
 });
 

@@ -88,29 +88,25 @@
       "id": "k11mch1",
       "name": "K11MCH1 AdrenoTools drivers",
       "repository": "K11MCH1/AdrenoToolsDrivers",
-      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-      "packageRules": []
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
     },
     {
       "id": "purple-turnip",
       "name": "Mr. Purple Turnip",
       "repository": "MrPurple666/purple-turnip",
-      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-      "packageRules": []
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
     },
     {
       "id": "weab-chan-turnip-ci",
       "name": "Weab-chan Turnip CI",
       "repository": "Weab-chan/freedreno_turnip-CI",
-      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"],
-      "packageRules": []
+      "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
     },
     {
       "id": "whitebelyash-turnip-ci",
       "name": "whitebelyash Turnip CI",
       "repository": "whitebelyash/AdrenoToolsDrivers",
-      "gpuFamilies": ["adreno-8xx"],
-      "packageRules": []
+      "gpuFamilies": ["adreno-8xx"]
     }
   ],
   "thorModels": [
@@ -336,23 +332,7 @@
         "name": "KIMCHI Turnip v26.1.0",
         "publishedAt": "2026-11-20T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
-        "packages": [
-          {
-            "name": "Turnip_v26.1.0_R1.zip",
-            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/download/v26.1.0/Turnip_v26.1.0_R1.zip",
-            "sizeBytes": 11534336,
-            "sha256": "1717171717171717171717171717171717171717171717171717171717171717",
-            "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
-          },
-          {
-            "name": "Turnip_v26.1.0_R1_Gmem.zip",
-            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/download/v26.1.0/Turnip_v26.1.0_R1_Gmem.zip",
-            "sizeBytes": 11530240,
-            "sha256": "2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e",
-            "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
-          }
-        ]
+        "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
       }
     ],
     "purple-turnip": [
@@ -361,32 +341,14 @@
         "name": "T22",
         "publishedAt": "2026-11-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/MrPurple666/purple-turnip/releases",
-        "packages": [
-          {
-            "name": "turnip_mrpurple_T22-toasted.adpkg.zip",
-            "url": "https://github.com/MrPurple666/purple-turnip/releases/download/T22/turnip_mrpurple_T22-toasted.adpkg.zip",
-            "sizeBytes": 9437184,
-            "sha256": "3535353535353535353535353535353535353535353535353535353535353535",
-            "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
-          }
-        ]
+        "url": "https://github.com/MrPurple666/purple-turnip/releases"
       },
       {
         "tag": "T21",
         "name": "T21",
         "publishedAt": "2026-10-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/MrPurple666/purple-turnip/releases",
-        "packages": [
-          {
-            "name": "turnip_mrpurple_T21-toasted.adpkg.zip",
-            "url": "https://github.com/MrPurple666/purple-turnip/releases/download/T21/turnip_mrpurple_T21-toasted.adpkg.zip",
-            "sizeBytes": 9420800,
-            "sha256": "4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
-            "gpuFamilies": ["adreno-6xx", "adreno-7xx", "adreno-8xx"]
-          }
-        ]
+        "url": "https://github.com/MrPurple666/purple-turnip/releases"
       }
     ],
     "weab-chan-turnip-ci": [],
@@ -396,16 +358,7 @@
         "name": "v1",
         "publishedAt": "2026-09-01T00:00:00Z",
         "prerelease": false,
-        "url": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases",
-        "packages": [
-          {
-            "name": "mainline-turnip-V1.zip",
-            "url": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases/download/v1/mainline-turnip-V1.zip",
-            "sizeBytes": 10485760,
-            "sha256": "5353535353535353535353535353535353535353535353535353535353535353",
-            "gpuFamilies": ["adreno-8xx"]
-          }
-        ]
+        "url": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases"
       }
     ]
   }

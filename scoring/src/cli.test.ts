@@ -296,8 +296,7 @@ describe("main", () => {
     expect(dataset.generatedAt).toBe("2026-12-10T04:00:00.000Z");
     expect(dataset.results[0]?.recommendation).toEqual({ kind: "driver", driver: PURPLE });
     const catalog = publishedCatalogSchema.parse(readJson(path.join(out, "catalog.json")));
-    // A releases file from before packages were listed reads as releases with none.
-    expect(catalog.releases).toEqual({ "purple-turnip": [{ ...V1_RELEASE, packages: [] }] });
+    expect(catalog.releases).toEqual({ "purple-turnip": [V1_RELEASE] });
     for (const file of ["dataset.json", "sessions.json", "runs.csv", "catalog.json"]) {
       const text = readFileSync(path.join(out, file), "utf8");
       for (const number of [1, 2, 3, 4]) {
@@ -540,7 +539,7 @@ describe("main", () => {
     const args = ["releases", "--catalog", CATALOG, "--published", published, "--out", out];
     expect(await main(args, deps())).toBe(0);
     const releases = readJson(out) as Record<string, unknown[]>;
-    expect(releases["purple-turnip"]).toEqual([{ ...V1_RELEASE, packages: [] }]);
+    expect(releases["purple-turnip"]).toEqual([V1_RELEASE]);
     expect(Object.keys(releases)).not.toContain("gone");
   });
 

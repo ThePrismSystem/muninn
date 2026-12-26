@@ -24,7 +24,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.theprismsystem.muninn.app.Action
@@ -42,10 +41,6 @@ import io.github.theprismsystem.muninn.app.detectGroup
 import io.github.theprismsystem.muninn.app.probeCapture
 import io.github.theprismsystem.muninn.app.routeSessionKey
 import io.github.theprismsystem.muninn.app.top
-import io.github.theprismsystem.muninn.benchmark.BenchConnection
-import io.github.theprismsystem.muninn.benchmark.BenchStatus
-import io.github.theprismsystem.muninn.benchmark.WORK_OVERRIDE_FILE
-import io.github.theprismsystem.muninn.benchmark.benchmarkVisits
 import io.github.theprismsystem.muninn.capture.AndroidShizuku
 import io.github.theprismsystem.muninn.capture.ShizukuStatus
 import io.github.theprismsystem.muninn.data.DATA_URL
@@ -61,14 +56,12 @@ import io.github.theprismsystem.muninn.device.DebugProperty
 import io.github.theprismsystem.muninn.device.DeviceSettingsReader
 import io.github.theprismsystem.muninn.device.ShellGameLibrary
 import io.github.theprismsystem.muninn.recording.AndroidRunControl
-import io.github.theprismsystem.muninn.recording.BenchmarkService
 import io.github.theprismsystem.muninn.recording.Recorders
 import io.github.theprismsystem.muninn.session.SessionStore
 import io.github.theprismsystem.muninn.submit.ApiClient
 import io.github.theprismsystem.muninn.submit.Identity
 import io.github.theprismsystem.muninn.submit.KeystoreSigner
 import io.github.theprismsystem.muninn.submit.Outbox
-import io.github.theprismsystem.muninn.ui.screens.BenchTools
 import io.github.theprismsystem.muninn.ui.screens.BottomScreen
 import io.github.theprismsystem.muninn.ui.screens.CaptureTools
 import io.github.theprismsystem.muninn.ui.screens.DebugTools
@@ -160,8 +153,6 @@ class MainActivity : ComponentActivity() {
     private val displays by lazy { getSystemService(DisplayManager::class.java) }
     private var bottom: BottomScreenPresentation? = null
 
-    /** Debug builds' binding to Muninn Bench, kept for the activity's life so a check runs on. */
-    private var bench: BenchConnection? = null
     private val keys = KeyGate()
 
     /** Shows the bottom screen on the second display, or takes it down when that display goes. */
@@ -244,7 +235,6 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG) return null
         val shizuku = AndroidShizuku(applicationContext)
         val capture = Recorders.get(applicationContext).capture
-        val connection = BenchConnection(this, BuildConfig.BENCH_PACKAGE).also { bench = it }
         return DebugTools(
             build =
                 BuildReport(
@@ -269,32 +259,7 @@ class MainActivity : ComponentActivity() {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                 startActivity(Intent.createChooser(send, null))
             },
-            bench =
-                BenchTools(
-                    connection.status,
-                    connection::check,
-                    BenchmarkService.state,
-                    startBenchmark = { plan ->
-                        val report = (connection.status.value as? BenchStatus.Connected)?.report
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            // Debug builds only: `adb push` a bench-work.json here to change every visit's work.
-                            val override =
-                                File(getExternalFilesDir(null), WORK_OVERRIDE_FILE)
-                                    .takeIf { BuildConfig.DEBUG && it.isFile }
-                                    ?.readText()
-                            val visits = benchmarkVisits(report, plan, override)
-                            BenchmarkService.start(this@MainActivity, visits, workOverride = !override.isNullOrBlank())
-                        }
-                    },
-                    stopBenchmark = { BenchmarkService.stop(this) },
-                    canDrawOverApps = { Settings.canDrawOverlays(this) },
-                ),
         )
-    }
-
-    override fun onDestroy() {
-        bench?.close()
-        super.onDestroy()
     }
 
     override fun onStart() {

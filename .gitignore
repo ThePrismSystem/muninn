@@ -42,8 +42,6 @@ out/
 .gradle/
 .kotlin/
 android/**/build/
-# CMake's working folder for Muninn Bench's native code.
-android/**/.cxx/
 local.properties
 *.jks
 *.keystore
@@ -52,6 +50,3 @@ local.properties
 .dev.vars*
 .astro/
 .superpowers/
-
-# The Vulkan validation layer scripts/validation-layer.sh fetches for debug builds.
-android/bench/src/debug/jniLibs/

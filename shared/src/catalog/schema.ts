@@ -47,40 +47,15 @@ export const playerSchema = z.strictObject({
     .nullable(),
 });
 
-/**
- * Sorts a release's assets: the first rule whose pattern matches an asset's name leaves it
- * out, or narrows the GPU families it's built for.
- */
-export const packageRuleSchema = z.union([
-  z.strictObject({ match: text, skip: z.literal(true) }),
-  z.strictObject({ match: text, gpuFamilies: z.array(z.enum(GPU_FAMILIES)).min(1) }),
-]);
-export type PackageRule = z.infer<typeof packageRuleSchema>;
-
 export const driverSourceSchema = z.strictObject({
   id: slug,
   name: text,
   repository,
   gpuFamilies: z.array(z.enum(GPU_FAMILIES)).min(1),
-  packageRules: z.array(packageRuleSchema).default([]),
 });
 
 /** Pages and the app open these links, so only https ones are taken. */
 const httpsUrl = z.url({ protocol: /^https$/ });
-
-/** One driver zip in a release, as GitHub lists it. */
-export const driverPackageSchema = z.strictObject({
-  name: text,
-  url: httpsUrl,
-  sizeBytes: z.int().nonnegative(),
-  /** GitHub's SHA-256 of the asset, when it gives one. */
-  sha256: z
-    .string()
-    .regex(/^[0-9a-f]{64}$/, "must be 64 lowercase hex digits")
-    .nullable(),
-  gpuFamilies: z.array(z.enum(GPU_FAMILIES)).min(1),
-});
-export type DriverPackage = z.infer<typeof driverPackageSchema>;
 
 export const thorModelSchema = z.strictObject({
   id: slug,
@@ -99,7 +74,6 @@ export const releaseSchema = z.strictObject({
   publishedAt: z.iso.datetime(),
   prerelease: z.boolean(),
   url: httpsUrl,
-  packages: z.array(driverPackageSchema).default([]),
 });
 export type Release = z.infer<typeof releaseSchema>;
 

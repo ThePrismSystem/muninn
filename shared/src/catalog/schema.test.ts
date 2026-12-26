@@ -18,19 +18,9 @@ describe("releaseSchema", () => {
     }
   });
 
-  test("takes only https links, for the release and each of its packages", () => {
-    const zip = {
-      name: "turnip.zip",
-      url: "https://github.com/example/turnip.zip",
-      sizeBytes: 1,
-      sha256: null,
-      gpuFamilies: ["adreno-7xx"],
-    };
-    expect(releaseSchema.safeParse({ ...release, packages: [zip] }).success).toBe(true);
+  test("takes only an https link", () => {
     for (const url of ["http://github.com/example", "javascript:alert(1)", "ftp://example.com/a"]) {
       expect(releaseSchema.safeParse({ ...release, url }).success, url).toBe(false);
-      const packages = [{ ...zip, url }];
-      expect(releaseSchema.safeParse({ ...release, packages }).success, url).toBe(false);
     }
   });
 });

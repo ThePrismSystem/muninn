@@ -1,13 +1,13 @@
 ---
 # muninn-mh1a
 title: Thor run of the scene benchmark and the Peanuts profile check
-status: todo
+status: scrapped
 type: task
 priority: normal
 tags:
   - bench
 created_at: 2026-12-21T15:37:06Z
-updated_at: 2026-12-21T15:37:06Z
+updated_at: 2026-12-25T20:26:25Z
 parent: muninn-oaxe
 ---
 
@@ -20,3 +20,7 @@ parent: muninn-oaxe
       present copy, the host-signalled timeline, Home during a first pass with background
       pipelines off, and a screenshot with dynamic state on
 - [ ] The owner's Sonic x Shadow Generations run, compared with the spec's mark
+
+## Reasons for Scrapping
+
+The owner dropped the built-in benchmark on 2026-12-25. Muninn Bench, the scene renderer, the player profiles and Muninn's benchmark code were removed in the audit remediation (epic muninn-glqt), so this has nothing left to apply to.
