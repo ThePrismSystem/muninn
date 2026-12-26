@@ -83,7 +83,7 @@ fun gameView(
     val catalog = data.catalog
     return GameView(
         game = game,
-        title = catalog.gameTitle(game),
+        title = catalog.gameTitle(result.console, game),
         breadcrumb =
             listOf(
                 catalog.consoleName(result.console),

@@ -126,7 +126,7 @@ fun compareView(
     return CompareView(
         console = console,
         game = game,
-        title = data.catalog.gameTitle(game),
+        title = data.catalog.gameTitle(console, game),
         breadcrumb = "${data.catalog.consoleName(console)} · ${data.catalog.gpuName(group)}",
         players =
             standings.map { standing ->
@@ -183,7 +183,7 @@ fun gameChoices(
         playersOf(data, group, console)
             .flatMap { result -> result.games.map { it.game } }
             .distinct()
-            .map { it to data.catalog.gameTitle(it) }
+            .map { it to data.catalog.gameTitle(console, it) }
             .sortedWith { a, b -> collator.compare(a.second, b.second) }
             .map { (game, title) -> Triple(game, title, standings(data, group, console, game)) }
     val (shared, single) = games.partition { (_, _, standings) -> standings.size > 1 }

@@ -66,8 +66,21 @@ describe("catalog names", () => {
       kind: "native-port",
     });
     expect(playerOf("mupen", catalog)).toEqual({ name: "mupen", kind: null });
-    expect(gameTitle("mario-galaxy", catalog)).toBe("Mario Galaxy");
-    expect(gameTitle("mystery", catalog)).toBe("mystery");
+    expect(gameTitle("wii", "mario-galaxy", catalog)).toBe("Mario Galaxy");
+    expect(gameTitle("wii", "mystery", catalog)).toBe("mystery");
+  });
+
+  test("take a game's title from its own console, since ids are unique only per console", () => {
+    const shared = {
+      ...catalog,
+      games: [
+        { id: "sonic", title: "Sonic the Hedgehog (Genesis)", console: "genesis" },
+        { id: "sonic", title: "Sonic the Hedgehog (Master System)", console: "sms" },
+      ],
+    };
+    expect(gameTitle("genesis", "sonic", shared)).toBe("Sonic the Hedgehog (Genesis)");
+    expect(gameTitle("sms", "sonic", shared)).toBe("Sonic the Hedgehog (Master System)");
+    expect(gameTitle("gamecube", "sonic", shared)).toBe("sonic");
   });
 
   test("name each GPU group by its Thor models and GPU", () => {

@@ -545,14 +545,16 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
     short: named.filter((other) => other.short === short).length > 1 ? row.label : short,
   }));
   const sortedGames = [...result.games].sort((a, b) =>
-    gameTitle(a.game, data.catalog).localeCompare(gameTitle(b.game, data.catalog)),
+    gameTitle(result.console, a.game, data.catalog).localeCompare(
+      gameTitle(result.console, b.game, data.catalog),
+    ),
   );
   const games: GameRow[] = sortedGames.map((entry, index) => {
     const best = gameBest(data, entry.drivers);
     return {
       number: index + 1,
       game: entry.game,
-      title: gameTitle(entry.game, data.catalog),
+      title: gameTitle(result.console, entry.game, data.catalog),
       href: paths.game(result.gpuGroup, result.console, result.player, entry.game),
       best: bestLabel(best, columns, data),
       cells: columns.map((column) => {
@@ -638,7 +640,7 @@ export function gameView(data: SiteData, result: PlayerResult, game: string): Ga
     };
   });
   const { config } = data.dataset;
-  const title = gameTitle(game, data.catalog);
+  const title = gameTitle(result.console, game, data.catalog);
   const winner = rows.find((row) => row.best);
   const runner = rows.find((row) => !row.stock && !row.best);
   const runnerUp =

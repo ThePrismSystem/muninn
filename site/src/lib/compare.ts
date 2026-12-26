@@ -217,7 +217,7 @@ export function compareView(
   }
   const leader = leaderOf(standings);
   const gpu = gpuName(group, data.catalog);
-  const title = gameTitle(game, data.catalog);
+  const title = gameTitle(consoleId, game, data.catalog);
   const name = consoleName(consoleId, data.catalog);
   return {
     gpu,
@@ -255,7 +255,7 @@ export function gameChoices(data: SiteData, group: GpuGroupId, consoleId: string
     result.games.map((entry) => entry.game),
   );
   const games = [...new Set(ids)]
-    .map((game) => ({ game, title: gameTitle(game, data.catalog) }))
+    .map((game) => ({ game, title: gameTitle(consoleId, game, data.catalog) }))
     .sort((a, b) => a.title.localeCompare(b.title));
   for (const { game, title } of games) {
     const standings = standingsOf(data, group, consoleId, game);

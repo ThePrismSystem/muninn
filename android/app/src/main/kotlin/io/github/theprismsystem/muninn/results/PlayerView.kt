@@ -60,6 +60,7 @@ private fun columnsOf(
 
 private fun gameRow(
     data: ResultsData,
+    console: String,
     number: Int,
     entry: GameResult,
     columns: List<Column>,
@@ -68,7 +69,7 @@ private fun gameRow(
     return GameRow(
         number = number,
         game = entry.game,
-        title = data.catalog.gameTitle(entry.game),
+        title = data.catalog.gameTitle(console, entry.game),
         best = bestLabel(data, best, columns),
         cells =
             columns.map { column ->
@@ -110,7 +111,7 @@ fun titleOrder(
 ): List<GameResult> {
     val collator = Collator.getInstance(Locale.ROOT)
     return result.games
-        .map { it to data.catalog.gameTitle(it.game) }
+        .map { it to data.catalog.gameTitle(result.console, it.game) }
         .sortedWith { a, b -> collator.compare(a.second, b.second) }
         .map { it.first }
 }
@@ -124,7 +125,7 @@ fun playerView(
     val splits = splitRows(data, result)
     val columns = columnsOf(data, splits)
     val games = titleOrder(data, result)
-    val rows = games.mapIndexed { index, entry -> gameRow(data, index + 1, entry, columns) }
+    val rows = games.mapIndexed { index, entry -> gameRow(data, result.console, index + 1, entry, columns) }
     val player = data.catalog.playerOf(result.player)
     val devices = result.drivers.maxOfOrNull { it.devices } ?: 0
     return PlayerView(

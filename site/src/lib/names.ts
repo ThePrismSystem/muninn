@@ -58,13 +58,19 @@ export function playerOf(
   return player === undefined ? { name: id, kind: null } : { name: player.name, kind: player.kind };
 }
 
-export function gameTitle(id: string, catalog: PublishedCatalog): string {
+/** A game id is unique only within its console, so the title is looked up by both. */
+export function gameTitle(consoleId: string, id: string, catalog: PublishedCatalog): string {
   let titles = gameTitles.get(catalog);
   if (titles === undefined) {
-    titles = new Map(catalog.games.map((game) => [game.id, game.title]));
+    titles = new Map(catalog.games.map((game) => [gameKey(game.console, game.id), game.title]));
     gameTitles.set(catalog, titles);
   }
-  return titles.get(id) ?? id;
+  return titles.get(gameKey(consoleId, id)) ?? id;
+}
+
+/** Ids are slugs, so a slash can't occur in either part. */
+function gameKey(consoleId: string, id: string): string {
+  return `${consoleId}/${id}`;
 }
 
 /** The group's Thor models, such as "Thor Base, Pro, Max". */

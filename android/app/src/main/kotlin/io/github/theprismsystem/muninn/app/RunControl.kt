@@ -4,6 +4,7 @@ import io.github.theprismsystem.muninn.capture.RunCapture
 import io.github.theprismsystem.muninn.capture.RunPhase
 import io.github.theprismsystem.muninn.capture.RunRequest
 import io.github.theprismsystem.muninn.data.Catalog
+import io.github.theprismsystem.muninn.results.gameTitle
 import io.github.theprismsystem.muninn.session.Entry
 import io.github.theprismsystem.muninn.session.FlowAction
 import io.github.theprismsystem.muninn.session.Session
@@ -65,7 +66,7 @@ fun runView(
         player = catalog.players.find { it.id == session.info.player }?.name ?: session.info.player,
         playerId = session.info.app?.packageName ?: session.info.player,
         driver = session.driverLabel(session.currentIndex(), catalog),
-        game = catalog.games.find { it.id == session.info.game }?.title ?: session.info.game,
+        game = catalog.gameTitle(session.info.console, session.info.game),
         targetFps = session.info.targetFps,
         lines = runLines(session, catalog),
         count = driverCount(session),

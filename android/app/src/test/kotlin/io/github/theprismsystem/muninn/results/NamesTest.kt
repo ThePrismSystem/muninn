@@ -1,5 +1,6 @@
 package io.github.theprismsystem.muninn.results
 
+import io.github.theprismsystem.muninn.data.CatalogGame
 import io.github.theprismsystem.muninn.data.DataFormat
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.data.PlayerKind
@@ -61,8 +62,23 @@ class NamesTest {
         assertEquals("n64", catalog.consoleName("n64"))
         assertEquals(PlayerName("Peanuts Native", PlayerKind.NATIVE_PORT), catalog.playerOf("peanuts-native"))
         assertEquals(PlayerName("mupen", null), catalog.playerOf("mupen"))
-        assertEquals("Mario Galaxy", catalog.gameTitle("mario-galaxy"))
-        assertEquals("mystery", catalog.gameTitle("mystery"))
+        assertEquals("Mario Galaxy", catalog.gameTitle("wii", "mario-galaxy"))
+        assertEquals("mystery", catalog.gameTitle("wii", "mystery"))
+    }
+
+    @Test
+    fun takesAGamesTitleFromItsOwnConsoleSinceIdsAreUniqueOnlyPerConsole() {
+        val shared =
+            catalog.copy(
+                games =
+                    listOf(
+                        CatalogGame("sonic", "Sonic the Hedgehog (Genesis)", "genesis"),
+                        CatalogGame("sonic", "Sonic the Hedgehog (Master System)", "sms"),
+                    ),
+            )
+        assertEquals("Sonic the Hedgehog (Genesis)", shared.gameTitle("genesis", "sonic"))
+        assertEquals("Sonic the Hedgehog (Master System)", shared.gameTitle("sms", "sonic"))
+        assertEquals("sonic", shared.gameTitle("gamecube", "sonic"))
     }
 
     @Test

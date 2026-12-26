@@ -3,6 +3,7 @@ package io.github.theprismsystem.muninn.app
 import io.github.theprismsystem.muninn.data.Catalog
 import io.github.theprismsystem.muninn.data.GpuGroup
 import io.github.theprismsystem.muninn.results.formatNumber
+import io.github.theprismsystem.muninn.results.gameTitle
 import io.github.theprismsystem.muninn.results.playerOf
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.DriverChoice
@@ -98,7 +99,7 @@ fun doneContext(
     session: Session,
     catalog: Catalog,
 ): String {
-    val game = catalog.games.find { it.id == session.info.game }?.title ?: session.info.game
+    val game = catalog.gameTitle(session.info.console, session.info.game)
     val player = catalog.playerOf(session.info.player).name
     return "$game · $player · target ${plainNumber(session.info.targetFps)} fps"
 }

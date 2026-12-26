@@ -47,7 +47,10 @@ fun Catalog.consoleName(id: String): String = consoles.find { it.id == id }?.nam
 fun Catalog.playerOf(id: String): PlayerName =
     players.find { it.id == id }?.let { PlayerName(it.name, it.kind) } ?: PlayerName(id, null)
 
-fun Catalog.gameTitle(id: String): String = games.find { it.id == id }?.title ?: id
+fun Catalog.gameTitle(
+    console: String,
+    id: String,
+): String = gameTitles[console to id] ?: id
 
 /** The group's Thor models, such as "Thor Base, Pro, Max". */
 fun Catalog.groupLabel(group: GpuGroup): String {
