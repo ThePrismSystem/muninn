@@ -1,3 +1,10 @@
+import {
+  deviceKey as deviceKeySchema,
+  devicePseudonym,
+  type DeviceKey,
+  type DevicePseudonym,
+} from "@muninn/shared";
+
 const encoder = new TextEncoder();
 
 /** A P-256 coordinate, and so each half of a raw r‖s signature, is 32 bytes. */
@@ -27,8 +34,8 @@ async function hmacHex(secret: string, message: string): Promise<string> {
 }
 
 /** The device key: the keyed hash stored in place of the Android ID. */
-export function deviceKeyFor(androidId: string, secret: string): Promise<string> {
-  return hmacHex(secret, androidId);
+export async function deviceKeyFor(androidId: string, secret: string): Promise<DeviceKey> {
+  return deviceKeySchema.parse(await hmacHex(secret, androidId));
 }
 
 /** The keyed hash a network (an IPv4 address or an IPv6 /64) is counted under. */
@@ -37,11 +44,9 @@ export function ipHash(ip: string, secret: string): Promise<string> {
 }
 
 /** A device's published name: the first 16 hex characters of the SHA-256 of its key. */
-export async function pseudonymFor(deviceKey: string): Promise<string> {
-  return hex(await crypto.subtle.digest("SHA-256", encoder.encode(deviceKey))).slice(
-    0,
-    PSEUDONYM_LENGTH,
-  );
+export async function pseudonymFor(deviceKey: DeviceKey): Promise<DevicePseudonym> {
+  const digest = hex(await crypto.subtle.digest("SHA-256", encoder.encode(deviceKey)));
+  return devicePseudonym.parse(digest.slice(0, PSEUDONYM_LENGTH));
 }
 
 function fromBase64(text: string): Uint8Array | null {

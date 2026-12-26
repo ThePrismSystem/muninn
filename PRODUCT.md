@@ -66,9 +66,10 @@ and the full dataset is published every night, so anyone can check the math.
   where it applies, and glitch flags.
 - A combination shows results once three devices report it, or right away if the
   maintainer has tested it.
-- Recording: pick emulator, game, renderer, drivers, target frame rate, and performance
-  mode, then for each driver a 30-second warm-up, a 60-second capture, a glitch question,
-  and a cooldown wait.
+- Recording: pick the player, game, renderer, drivers and target frame rate. Muninn reads
+  the performance mode, fan setting and clock caps from the Thor and asks only for what it
+  can't read. Then each driver gets a 30-second warm-up, a 60-second capture, a glitch
+  question, and a cooldown wait.
 - Typed entry follows the same steps, with numbers typed instead of captured.
 - No sign-in. Each device is identified by a hashed Android ID and a signing key that
   stays in the Thor's hardware keystore.

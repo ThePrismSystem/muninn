@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { androidPackage, label, slug, text } from "../fields.js";
+import { androidPackage, distinct, label, slug, text } from "../fields.js";
 
 /** The Thor GPU groups results are pooled by. */
 export const GPU_GROUPS = ["adreno-740", "adreno-650"] as const;
@@ -27,14 +27,18 @@ export const playerSchema = z.strictObject({
   id: slug,
   name: text,
   kind: z.enum(["emulator", "native-port"]),
-  consoles: z.array(slug).min(1),
-  packages: z.array(androidPackage).min(1),
+  consoles: z
+    .array(slug)
+    .min(1)
+    .refine((consoles) => distinct(consoles), { error: "must not repeat" }),
+  packages: z
+    .array(androidPackage)
+    .min(1)
+    .refine((packages) => distinct(packages), { error: "must not repeat" }),
   renderers: z
     .array(z.enum(["vulkan", "opengl"]))
     .min(1)
-    .refine((renderers) => new Set(renderers).size === renderers.length, {
-      error: "renderers must not repeat",
-    }),
+    .refine((renderers) => distinct(renderers), { error: "renderers must not repeat" }),
   customDrivers: z
     .strictObject({
       steps: z.array(text).min(1),
@@ -93,14 +97,14 @@ export const rawCatalogSchema = z.strictObject({
   games: z.record(slug, gamesFileSchema).default({}),
 });
 
-/** The catalog as the nightly job publishes it, with each source's releases. */
-export const publishedCatalogSchema = z.strictObject({
+/** A game on one console. */
+const catalogGameSchema = gameSchema.extend({ console: slug });
+
+/** The catalog as the nightly job publishes it: the raw catalog with its games in one list,
+ *  and each source's releases. */
+export const publishedCatalogSchema = rawCatalogSchema.omit({ games: true }).extend({
   generatedAt: z.iso.datetime(),
-  consoles: z.array(consoleSchema),
-  players: z.array(playerSchema),
-  driverSources: z.array(driverSourceSchema),
-  thorModels: z.array(thorModelSchema),
-  games: z.array(z.strictObject({ id: slug, title: text, console: slug })),
+  games: z.array(catalogGameSchema),
   releases: z.record(slug, z.array(releaseSchema)),
 });
 
@@ -112,12 +116,7 @@ export type Game = z.infer<typeof gameSchema>;
 export type GamesFile = z.infer<typeof gamesFileSchema>;
 export type RawCatalog = z.infer<typeof rawCatalogSchema>;
 
-/** A game on one console. */
-export interface CatalogGame {
-  readonly id: string;
-  readonly title: string;
-  readonly console: string;
-}
+export type CatalogGame = z.infer<typeof catalogGameSchema>;
 
 export type Catalog = Omit<RawCatalog, "games"> & { readonly games: CatalogGame[] };
 export type PublishedCatalog = z.infer<typeof publishedCatalogSchema>;

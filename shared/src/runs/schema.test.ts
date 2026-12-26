@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
+import { toRecord } from "../scoring/score.js";
+
 import {
   MAX_RUNS,
   driverId,
   driverIdParts,
   runExportSchema,
+  sessionRecordSchema,
   sessionSchema,
   submissionSchema,
   underclocked,
@@ -102,6 +105,28 @@ describe("sessionSchema", () => {
     ],
   ])("rejects %s", (_name, session) => {
     expect(sessionSchema.safeParse(session).success).toBe(false);
+  });
+
+  test.each([
+    [
+      "a typed run with stutters",
+      { ...storedTyped, runs: storedTyped.runs.map((run) => ({ ...run, stuttersPerMinute: 2 })) },
+    ],
+    [
+      "a typed run without an average",
+      { ...storedTyped, runs: storedTyped.runs.map((run) => ({ ...run, averageFps: null })) },
+    ],
+    ["recorded runs in a typed session", { ...storedRecorded, entry: "typed" }],
+  ])("rejects %s, stored or as a record", (_name, session) => {
+    expect(sessionSchema.safeParse(session).success).toBe(false);
+    expect(sessionRecordSchema.safeParse(submissionOf(session)).success).toBe(false);
+  });
+
+  test("keeps a recorded run that couldn't be measured", () => {
+    const unmeasured = { averageFps: null, onePercentLowFps: null, stuttersPerMinute: null };
+    const crashed = { ...storedRecorded.runs[1], glitches: "crashed", ...unmeasured };
+    const session = { ...storedRecorded, runs: [storedRecorded.runs[0], crashed] };
+    expect(sessionSchema.safeParse(session).success).toBe(true);
   });
 
   test("an export holds sessions and hidden devices", () => {
@@ -265,9 +290,28 @@ describe("the app's fixture for an app the catalog lacks", () => {
     ["a name with invisible characters", { name: "Vita\u202ENext" }],
     ["no libraries", { libraries: [] }],
     ["a library that isn't one of libadrenotools' hooks", { libraries: ["libadrenotools.so"] }],
+    ["a library twice", { libraries: ["libhook_impl.so", "libhook_impl.so"] }],
     ["a field it doesn't know", { label: "Vita Next" }],
   ])("is refused with %s", (_name, change) => {
     expect(submissionSchema.safeParse(withApp(change)).success).toBe(false);
+  });
+
+  test("names an app only for the player other, and always for it", () => {
+    const { app, ...withoutApp } = { ...fixture, app: fixture.app };
+    const noApp = [{ ...withoutApp }, { ...withoutApp, app: null }];
+    for (const session of noApp) {
+      expect(submissionSchema.safeParse(session).success).toBe(false);
+    }
+    const catalogPlayer = { ...fixture, player: "eden-duo" };
+    expect(submissionSchema.safeParse(catalogPlayer).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...withoutApp, player: "eden-duo" }).success).toBe(true);
+    const stored = { submittedAt: "2026-12-01T10:00:00Z", status: "held" };
+    const record = toRecord(submissionSchema.parse(fixture));
+    expect(sessionRecordSchema.safeParse(record).success).toBe(true);
+    expect(sessionRecordSchema.safeParse({ ...record, app }).success).toBe(true);
+    expect(sessionRecordSchema.safeParse({ ...record, player: "eden-duo" }).success).toBe(false);
+    expect(sessionSchema.safeParse({ ...record, ...stored }).success).toBe(true);
+    expect(sessionSchema.safeParse({ ...record, ...stored, app: null }).success).toBe(false);
   });
 });
 
@@ -300,6 +344,12 @@ describe("settings the app read", () => {
   test("accepts caps read from files", () => {
     const clocks = { tuner: null, cpu: clusterTuneCaps.cpu, gpu: null };
     expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(true);
+  });
+
+  test("refuses a cluster named twice", () => {
+    const [first] = clusterTuneCaps.cpu;
+    const clocks = { ...clusterTuneCaps, cpu: [first, { ...first, maxKhz: null }] };
+    expect(submissionSchema.safeParse(withSettings({ clocks })).success).toBe(false);
   });
 
   test("refuses clock caps missing a key", () => {

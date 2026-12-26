@@ -12,7 +12,7 @@ import {
 import { afterEach, describe, expect, test } from "vitest";
 
 import { type CliDeps, filesOverLimit, main } from "./cli.js";
-import { device, heldRequest, runExport, typedSession } from "./testing/fixtures.js";
+import { changeRuns, device, heldRequest, runExport, typedSession } from "./testing/fixtures.js";
 
 import type { HttpResponse } from "./releases.js";
 
@@ -477,16 +477,13 @@ describe("main", () => {
     const dir = tempDir();
     const file = (name: string) => path.join(dir, name);
     const known = heldRequest(1, "org.example.vita.next");
-    const unknown = heldRequest(2, "org.example.vita.next", {
-      runs: known.runs.map((run, order) => ({
-        ...run,
-        driver: {
-          kind: "custom",
-          source: order === 0 ? "k11mch1" : "purple-turnip",
-          release: "v0",
-        },
-      })),
-    });
+    const unknown = changeRuns(heldRequest(2, "org.example.vita.next"), (run) => ({
+      driver: {
+        kind: "custom",
+        source: run.order === 0 ? "k11mch1" : "purple-turnip",
+        release: "v0",
+      },
+    }));
     writeFileSync(file("export.json"), JSON.stringify(runExport([known, unknown])));
     writeFileSync(
       file("releases.json"),

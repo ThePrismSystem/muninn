@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { device, recordedSession, typedSession, type RunSpec } from "./testing/fixtures.js";
+import {
+  changeRuns,
+  device,
+  recordedSession,
+  typedSession,
+  type RunSpec,
+  type SessionChanges,
+} from "./testing/fixtures.js";
 import { topRun } from "./top-run.js";
 
 import type { Session } from "@muninn/shared";
@@ -19,17 +26,17 @@ const CAPS = {
   gpu: { maxHz: 550000000, stockMaxHz: 680000000 },
 };
 
-function recorded(runs: readonly RunSpec[], changes: Partial<Session> = {}): Session {
+function recorded(runs: readonly RunSpec[], changes: SessionChanges = {}): Session {
   return { ...recordedSession({ device: device(1), runs }), ...changes };
 }
 
-function typed(runs: readonly RunSpec[], changes: Partial<Session> = {}): Session {
+function typed(runs: readonly RunSpec[], changes: SessionChanges = {}): Session {
   return { ...typedSession({ device: device(2), runs }), ...changes };
 }
 
 /** The session with every run's 1% low set to [low]. */
 function withLow(session: Session, low: number): Session {
-  return { ...session, runs: session.runs.map((run) => ({ ...run, onePercentLowFps: low })) };
+  return changeRuns(session, () => ({ onePercentLowFps: low }));
 }
 
 describe("topRun", () => {

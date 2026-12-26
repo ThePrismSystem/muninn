@@ -6,6 +6,7 @@ import { buildResults } from "./results.js";
 import type {
   Catalog,
   Dataset,
+  MeasuredRun,
   PublishedCatalog,
   Release,
   RunExport,
@@ -136,8 +137,7 @@ export function withKnownReleases(
 ): { runExport: RunExport; leftOut: LeftOutRun[] } {
   const leftOut: LeftOutRun[] = [];
   const sessions = runExport.sessions.flatMap((session) => {
-    const runs = session.runs.filter((run) => {
-      const { driver } = run;
+    const known = ({ driver }: MeasuredRun): boolean => {
       if (
         driver.kind === "stock" ||
         (releases[driver.source] ?? []).some((release) => release.tag === driver.release)
@@ -146,8 +146,13 @@ export function withKnownReleases(
       }
       leftOut.push({ session: session.id, source: driver.source });
       return false;
-    });
-    return runs.length === 0 ? [] : [{ ...session, runs }];
+    };
+    // The branches match, but each keeps its own kind of run, so a typed session stays typed.
+    const kept: Session =
+      session.entry === "typed"
+        ? { ...session, runs: session.runs.filter(known) }
+        : { ...session, runs: session.runs.filter(known) };
+    return kept.runs.length === 0 ? [] : [kept];
   });
   return { runExport: { ...runExport, sessions }, leftOut };
 }

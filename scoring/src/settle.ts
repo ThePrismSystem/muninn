@@ -5,7 +5,6 @@ import { holdCheck } from "./hold.js";
 import { claimed, type RuleCatalog } from "./rules.js";
 
 /** Drops the fields the export adds, which the Worker refuses in a record. */
-const storedRecord = sessionRecordSchema.strip();
 
 interface Settled {
   /** The sessions that got a catalog player, with the status each has now. */
@@ -47,7 +46,10 @@ export async function settleRequests(
       continue;
     }
     const { submittedAt } = claim.session;
-    const record = storedRecord.parse(claim.session);
+    const claimedRecord: Partial<Session> = { ...claim.session };
+    delete claimedRecord.submittedAt;
+    delete claimedRecord.status;
+    const record = sessionRecordSchema.parse(claimedRecord);
     const { hold, pairs } = holdCheck(record, [...exported.sessions, ...moved], hidden, rules);
     try {
       await reportResult(

@@ -1,5 +1,6 @@
 import {
   OTHER_PLAYER,
+  devicePseudonym,
   heldPairSchema,
   sessionRecordSchema,
   type SessionStatus,
@@ -46,7 +47,7 @@ export const listHeld: Handler = adminOnly(async (_request, env) => {
       const record = sessionRecordSchema.parse(JSON.parse(row.record));
       return {
         id: row.id,
-        device: row.pseudonym,
+        device: devicePseudonym.parse(row.pseudonym),
         submittedAt: row.submitted_at,
         console: record.console,
         player: record.player,
@@ -102,7 +103,9 @@ function setDeviceHidden(hidden: boolean): Handler {
     const result = await env.DB.prepare("UPDATE devices SET hidden = ? WHERE pseudonym = ?")
       .bind(hidden ? 1 : 0, pseudonym)
       .run();
-    return result.meta.changes === 0 ? notFound("device") : json({ device: pseudonym, hidden });
+    return result.meta.changes === 0
+      ? notFound("device")
+      : json({ device: devicePseudonym.parse(pseudonym), hidden });
   });
 }
 

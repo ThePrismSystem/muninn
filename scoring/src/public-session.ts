@@ -8,7 +8,10 @@ import {
   publishedBuild,
   publishedGpu,
   publishedStockVersion,
+  devicePseudonym as pseudonymSchema,
   publishedVersion,
+  type DeviceKey,
+  type DevicePseudonym,
   type Session,
 } from "@muninn/shared";
 
@@ -17,8 +20,10 @@ import type { z } from "zod";
 const PSEUDONYM_LENGTH = 16;
 
 /** The published name for a device: the start of the SHA-256 of its device key. */
-export function devicePseudonym(deviceKey: string): string {
-  return createHash("sha256").update(deviceKey).digest("hex").slice(0, PSEUDONYM_LENGTH);
+export function devicePseudonym(deviceKey: DeviceKey): DevicePseudonym {
+  return pseudonymSchema.parse(
+    createHash("sha256").update(deviceKey).digest("hex").slice(0, PSEUDONYM_LENGTH),
+  );
 }
 
 type Run = Session["runs"][number];
@@ -40,7 +45,7 @@ export type PublicClocks = Omit<Clocks, "tuner"> & {
 /** A session as every published file shows it. */
 export interface PublicSession {
   readonly id: string;
-  readonly device: string;
+  readonly device: DevicePseudonym;
   readonly submittedAt: string;
   readonly status: Session["status"];
   readonly entry: Session["entry"];

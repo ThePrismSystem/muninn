@@ -247,8 +247,9 @@ pending until it has.
 ## Scoring
 
 The hourly check computes each run's metrics (step 1) from its frame timestamps and
-stores them. If step 1 changes, a script recomputes the stored metrics from the raw files
-in R2. The nightly job recalculates everything after step 1 from the stored metrics.
+stores them. A script that recomputes the stored metrics from the raw files in R2 when
+step 1 changes isn't built yet (muninn-mebt). The nightly job recalculates everything after
+step 1 from the stored metrics.
 
 1. **Run metrics.** From the frame timestamps, compute average FPS and the 1% low.
    Compute the 1% low over fixed slices of time, not over raw frames, so fast stretches
@@ -356,10 +357,9 @@ shared/    Submission and dataset schemas used by api, scoring and site
   it for offline use. Only the Worker reads D1 and the private bucket; the Actions go
   through its token-protected endpoints.
 - **Raw data:** the published dataset carries each run's metrics but no frame
-  timestamps. The website offers a session's raw data through a one-time download link
-  that the API issues, so the maintainer controls how often raw files are served. How
-  the site stops one visitor from asking for thousands of links is decided with the
-  site.
+  timestamps, which stay in the private bucket. A one-time download link for a session's
+  raw data, issued by the API so the maintainer controls how often raw files are served,
+  isn't built (muninn-ymmn). Until it is, frame timestamps are never published.
 - **R2 budget:** R2 bills past its free tier of 10 GB-month of storage, 1 million Class A
   operations (uploads) and 10 million Class B operations (reads) a month. The Worker is
   the only thing that touches R2. Before each upload it reserves the operation and the
@@ -395,7 +395,8 @@ shared/    Submission and dataset schemas used by api, scoring and site
   the most frames in the last second, polls its latency every 250 ms and keeps each
   actual present time once. Each poll returns the last 127 frames, so a poll that comes
   too late misses frames; the app counts that as a gap so the missing time isn't read as
-  one slow frame. A run whose capture has a gap is recorded again instead of being sent.
+  one slow frame. When a capture has a gap, the owner records the run again or marks it
+  crashed. A crashed run has no metrics and counts toward the driver's glitch flag.
 - **Releases:** tagged `v*` releases build a signed APK in CI and attach it to a GitHub
   Release. The signing key lives in the secrets of a `release` environment that only `v*`
   tags can deploy to.

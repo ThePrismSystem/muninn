@@ -1,7 +1,6 @@
 import {
   driverId,
   type GlitchAnswer,
-  type MeasuredRun,
   type SessionRecord,
   type Submission,
 } from "../runs/schema.js";
@@ -68,14 +67,18 @@ function usableScore(glitches: GlitchAnswer, score: number): number | null {
 }
 
 /**
- * Each run's metrics, from its frame times or as typed. Frame times aren't kept. A crashed
- * recorded run's frames stop early and pass no frame time rule, so it has none.
+ * The record stored for a checked submission: each run's metrics, from its frame times or as
+ * typed. Frame times aren't kept. A crashed recorded run's frames stop early and pass no frame
+ * time rule, so it has none.
  */
-export function measureRuns(submission: Submission): MeasuredRun[] {
+export function toRecord(submission: Submission): SessionRecord {
   if (submission.entry === "typed") {
-    return submission.runs.map((run) => ({ ...run, stuttersPerMinute: null }));
+    return {
+      ...submission,
+      runs: submission.runs.map((run) => ({ ...run, stuttersPerMinute: null })),
+    };
   }
-  return submission.runs.map(({ frameTimesNs, ...run }) => {
+  const runs = submission.runs.map(({ frameTimesNs, ...run }) => {
     const metrics =
       run.glitches === "crashed" ? null : recordedMetrics(frameTimesNs, submission.targetFps);
     return metrics === null
@@ -87,11 +90,7 @@ export function measureRuns(submission: Submission): MeasuredRun[] {
           stuttersPerMinute: (metrics.stutters / metrics.durationS) * SECONDS_PER_MINUTE,
         };
   });
-}
-
-/** The record stored for a checked submission. */
-export function toRecord(submission: Submission): SessionRecord {
-  return { ...submission, runs: measureRuns(submission) };
+  return { ...submission, runs };
 }
 
 /** The parts of a stored session that its scores come from. */
