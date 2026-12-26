@@ -2,6 +2,7 @@ package io.github.theprismsystem.muninn.results
 
 import io.github.theprismsystem.muninn.capture.recordedMetrics
 import io.github.theprismsystem.muninn.data.RunScoreWeights
+import io.github.theprismsystem.muninn.data.fixture
 import io.github.theprismsystem.muninn.session.CustomDriver
 import io.github.theprismsystem.muninn.session.DriverRef
 import io.github.theprismsystem.muninn.session.Entry
@@ -13,6 +14,12 @@ import io.github.theprismsystem.muninn.session.Step
 import io.github.theprismsystem.muninn.session.StockDriver
 import io.github.theprismsystem.muninn.session.TypedRun
 import io.github.theprismsystem.muninn.session.sampleCatalog
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,6 +67,28 @@ class SessionSummaryTest {
         assertEquals(27.8 / 30, runScore(27.8, null, 30.0, weights), 1e-9)
         assertEquals(1.0, runScore(70.0, 65.0, 60.0, weights), 1e-9)
         assertEquals(0.0, runScore(30.0, 0.0, 30.0, weights))
+    }
+
+    @Test
+    fun scoresEveryCaseOfTheGoldenFileAsSharedDoes() {
+        Json.parseToJsonElement(fixture("golden/run-score.json")).jsonArray.map { it.jsonObject }.forEach {
+            val average = it.getValue("averageFps").jsonPrimitive.double
+            val low = it.getValue("onePercentLowFps").jsonPrimitive.doubleOrNull
+            val target = it.getValue("targetFps").jsonPrimitive.double
+            val split = it.getValue("weights").jsonObject
+            val weights =
+                RunScoreWeights(
+                    split.getValue("average").jsonPrimitive.double,
+                    split.getValue("onePercentLow").jsonPrimitive.double,
+                )
+            val expected = it.getValue("score").jsonPrimitive.double
+            assertEquals(
+                expected,
+                runScore(average, low, target, weights),
+                1e-12,
+                "runScore($average, $low, $target, $weights)",
+            )
+        }
     }
 
     @Test

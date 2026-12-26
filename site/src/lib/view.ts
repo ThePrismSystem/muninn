@@ -446,8 +446,8 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
     won === games
       ? games === 1
         ? "its one game"
-        : `all ${String(games)} games`
-      : `${String(won)} of ${String(games)} games`;
+        : `all ${plural(games, "game")}`
+      : `${String(won)} of ${plural(games, "game")}`;
   return {
     title: `Use ${name.label}`,
     delta: formatDelta(summary.percent, ROW_DIGITS),

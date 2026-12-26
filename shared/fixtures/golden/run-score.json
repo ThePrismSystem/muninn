@@ -1,0 +1,1922 @@
+[
+  {
+    "averageFps": 60,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.6666666666666666
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.7692307692307694
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.50187265917603
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.626753975678204
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.8023952095808383
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.8712613784135241
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 60,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.75
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.75
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.8571428571428572
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.810810810810811
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.6000000000000001
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.6521739130434783
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.46313364055299544
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.5467899891186073
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.8023952095808383
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.8712613784135241
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0019973368841544607
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.003322995126273815
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 45,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.5
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.5
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.6666666666666666
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.5882352941176471
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.5
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.5
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.40119760479041916
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.43563068920676207
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.8023952095808383
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.8712613784135241
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001996007984031936
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033178500331785005
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 30,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.4633333333333333
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.4633333333333333
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.9266666666666666
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.9266666666666666
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.6332574031890661
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.5522447357965833
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.9619377162629758
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.9475119291070211
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.4809688581314879
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.47375596455351054
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.9619377162629758
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.9475119291070211
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.3888517745302714
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.41557340473003124
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.7777035490605428
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.8311468094600625
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0019956927494615938
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.003316630875685994
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0019978440531800215
+  },
+  {
+    "averageFps": 27.8,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.003324961129051549
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.6666666666666666
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.7692307692307694
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 1
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.50187265917603
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.626753975678204
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.8023952095808383
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.8712613784135241
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 120,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0033255736614566014
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.002
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.002
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.004
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.004
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.003992015968063872
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0028546959748786756
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.00796812749003984
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.005704506560182545
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.00398406374501992
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0028522532800912726
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.00796812749003984
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.005704506560182545
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.003976261127596439
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0028498511271799237
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.007952522255192877
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0056997022543598475
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0013333333333333333
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0015384615384615385
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0016
+  },
+  {
+    "averageFps": 0.12,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.002105263157894737
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 0,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": null,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": null,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 65,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0014279594459517353
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 65,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0014279594459517353
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001996007984031936
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 30,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0014273479874393378
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001998001998001998
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 30,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0014279594459517353
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0019940476190476192
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 20.1,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.0014267461669505966
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.0019970193740685544
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 20.1,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.001427658214361816
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 0,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 0,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 60,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.5,
+      "onePercentLow": 0.5
+    },
+    "score": 0.001
+  },
+  {
+    "averageFps": 1e-310,
+    "onePercentLowFps": 1e-310,
+    "targetFps": 30,
+    "weights": {
+      "average": 0.7,
+      "onePercentLow": 0.3
+    },
+    "score": 0.001
+  }
+]

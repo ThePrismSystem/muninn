@@ -152,6 +152,26 @@ class CompareViewTest {
     }
 
     @Test
+    fun saysWhenAnUnrankedDriverIsForAnotherGpuOrOnlyWaitingForItsRank() {
+        val other =
+            withDrivers("cherry-native", TEARS) { it.copy(driver = "whitebelyash-turnip-ci@v1", forThisGpu = false) }
+        val built = compare(TEARS, other).players.single { it.player == "cherry-native" }.caption
+        assertTrue("built for Adreno 8xx, not ranked here" in built, built)
+        val waiting = withDrivers("cherry-native", TEARS) { it.copy(devices = 3) }
+        val caption = compare(TEARS, waiting).players.single { it.player == "cherry-native" }.caption
+        assertTrue("not ranked yet" in caption, caption)
+    }
+
+    @Test
+    fun labelsAMaintainerTestedDriver() {
+        val tested = withDrivers("asterwake", TEARS) { it.copy(maintainerTested = true) }
+        assertEquals(
+            "Mr. Purple Turnip T22 · 4\u00A0devices · maintainer-tested",
+            compare(TEARS, tested).players.single { it.player == "asterwake" }.caption,
+        )
+    }
+
+    @Test
     fun carriesEachPlayersTopRun() {
         val players = compare(TEARS).players
         assertEquals("37.2", assertNotNull(players.first().topRun).averageFps)

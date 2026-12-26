@@ -84,6 +84,14 @@ player's fastest run comes from `scoring/src/top-run.ts`, among the drivers rank
 through `scoring/src/public-session.ts`, which keeps only the phone text that
 `shared/src/runs/settings.ts` recognizes and publishes null for the rest.
 
+The site's tests write what its format, names, compare, view and graph modules make of the
+sample to `shared/fixtures/golden`, and shared's score tests write `run-score.json` there. The
+app's `GoldenTest` and `SessionSummaryTest` read them and fail when a port gives anything else.
+After changing one of those modules on purpose, run
+`pnpm --filter @muninn/site exec vitest run -u` (or the same in `shared`) to write the files
+again, then change the app to match. Prettier skips the folder, since the tests compare the
+files byte for byte.
+
 `android/` is the app. It downloads `dataset.json` and `catalog.json` from the site's
 `/data/` path, keeps them in `noBackupFilesDir/results` and shows them from there, so the
 results work offline; it asks again on launch and from Data > Check now. Debug builds

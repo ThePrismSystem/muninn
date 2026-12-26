@@ -159,7 +159,7 @@ describe("playerView", () => {
       title: "Use K11MCH1 AdrenoTools drivers v26.1.0",
       delta: { text: "+14.2%", trend: "ahead" },
       best: true,
-      sentence: "Faster than stock in all 30 games, backed by 6\u00A0devices.",
+      sentence: "Faster than stock in all 30\u00A0games, backed by 6\u00A0devices.",
       source: {
         repository: "K11MCH1/AdrenoToolsDrivers",
         url: "https://github.com/K11MCH1/AdrenoToolsDrivers/releases",
@@ -234,7 +234,7 @@ describe("playerView", () => {
     expect(view.updated).toBe("updated 11 Dec 2026, 03:00 UTC");
     expect(view.preview).toEqual({
       title: "Eden Duo (Switch) on Adreno 740: use K11MCH1 AdrenoTools drivers v26.1.0 (+14.2%)",
-      description: "Faster than stock in all 30 games, backed by 6\u00A0devices.",
+      description: "Faster than stock in all 30\u00A0games, backed by 6\u00A0devices.",
     });
     expect(view.consoleHref).toBe("/#switch");
   });
@@ -313,7 +313,7 @@ describe("playerView", () => {
       ],
     };
     expect(playerView(data, lost).readout.sentence).toBe(
-      "Faster than stock in 29 of 30 games, backed by 6\u00A0devices.",
+      "Faster than stock in 29 of 30\u00A0games, backed by 6\u00A0devices.",
     );
   });
 

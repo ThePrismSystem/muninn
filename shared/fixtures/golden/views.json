@@ -1,0 +1,6450 @@
+{
+  "homes": [
+    {
+      "group": "adreno-740",
+      "sections": [
+        {
+          "console": "switch",
+          "name": "Switch",
+          "players": [
+            {
+              "name": "Eden Duo",
+              "kind": "emulator",
+              "line": "Use K11MCH1 AdrenoTools drivers v26.1.0 · 6 devices",
+              "delta": {
+                "text": "+14.2%",
+                "trend": "ahead"
+              },
+              "best": true
+            },
+            {
+              "name": "Peanuts Native",
+              "kind": "native-port",
+              "line": "Stock is fine here · 4 devices",
+              "delta": {
+                "text": "0.0%",
+                "trend": "even"
+              },
+              "best": false
+            },
+            {
+              "name": "Asterwake",
+              "kind": "native-port",
+              "line": "Use Mr. Purple Turnip T22 · 4 devices",
+              "delta": {
+                "text": "+16.0%",
+                "trend": "ahead"
+              },
+              "best": true
+            },
+            {
+              "name": "Cherry Native",
+              "kind": "native-port",
+              "line": "Needs 3 devices · 1 so far",
+              "delta": null,
+              "best": false
+            }
+          ]
+        },
+        {
+          "console": "3ds",
+          "name": "3DS",
+          "players": [
+            {
+              "name": "Azahar",
+              "kind": "emulator",
+              "line": "Needs 3 devices · 2 so far",
+              "delta": null,
+              "best": false
+            }
+          ]
+        },
+        {
+          "console": "gamecube",
+          "name": "GameCube",
+          "players": [
+            {
+              "name": "Dolphin",
+              "kind": "emulator",
+              "line": "Use Mr. Purple Turnip T22 · 5 devices",
+              "delta": {
+                "text": "+7.4%",
+                "trend": "ahead"
+              },
+              "best": true
+            }
+          ]
+        },
+        {
+          "console": "wii",
+          "name": "Wii",
+          "players": [
+            {
+              "name": "Dolphin",
+              "kind": "emulator",
+              "line": "Use K11MCH1 AdrenoTools drivers v26.1.0 · 3 devices",
+              "delta": {
+                "text": "+3.9%",
+                "trend": "ahead"
+              },
+              "best": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "adreno-650",
+      "sections": [
+        {
+          "console": "switch",
+          "name": "Switch",
+          "players": [
+            {
+              "name": "Eden Duo",
+              "kind": "emulator",
+              "line": "Use Mr. Purple Turnip T22 · 3 devices",
+              "delta": {
+                "text": "+6.1%",
+                "trend": "ahead"
+              },
+              "best": true
+            }
+          ]
+        },
+        {
+          "console": "gamecube",
+          "name": "GameCube",
+          "players": [
+            {
+              "name": "Dolphin",
+              "kind": "emulator",
+              "line": "Stock is fine here · 3 devices",
+              "delta": {
+                "text": "0.0%",
+                "trend": "even"
+              },
+              "best": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "view": {
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+14.2%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in all 30 games, backed by 6 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+15.2%",
+              "trend": "ahead"
+            },
+            "flag": "Crashes or breaks 1 game"
+          }
+        },
+        "splits": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 6,
+            "delta": {
+              "text": "+14.2%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+15.2%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "maintainerTested": true,
+            "unverified": false,
+            "flag": "Crashes or breaks 1 game",
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 7,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.8%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": true,
+            "flag": null,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          },
+          {
+            "label": "Mr. Purple Turnip T21",
+            "caption": "needs 1 more device"
+          }
+        ],
+        "columns": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "short": "Weab-chan Turnip CI"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "animal-crossing-new-horizons",
+            "title": "Animal Crossing New Horizons",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+14%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+10%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−3%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "game": "astral-chain",
+            "title": "Astral Chain",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+20%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+5%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+1%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "game": "bayonetta-3",
+            "title": "Bayonetta 3",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+19%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+6%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+2%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 4,
+            "game": "celeste",
+            "title": "Celeste",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+17%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+7%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+1%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 5,
+            "game": "dead-cells",
+            "title": "Dead Cells",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+11%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+12%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−3%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 6,
+            "game": "donkey-kong-returns",
+            "title": "Donkey Kong Returns",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+14%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+1%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 7,
+            "game": "doom-eternal",
+            "title": "Doom Eternal",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+13%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−4%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 8,
+            "game": "fire-emblem-engage",
+            "title": "Fire Emblem Engage",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+18%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+7%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−4%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 9,
+            "game": "hades",
+            "title": "Hades",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+16%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+2%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 10,
+            "game": "hollow-knight",
+            "title": "Hollow Knight",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+10%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+13%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−2%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 11,
+            "game": "kirby-and-the-forgotten-land",
+            "title": "Kirby and the Forgotten Land",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+12%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+12%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−1%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 12,
+            "game": "link-s-awakening",
+            "title": "Link's Awakening",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+13%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+10%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+2%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 13,
+            "game": "luigi-s-mansion-3",
+            "title": "Luigi's Mansion 3",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+13%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+11%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−2%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 14,
+            "game": "mario-kart-8-deluxe",
+            "title": "Mario Kart 8 Deluxe",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+16%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−2%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 15,
+            "game": "mario-wonder",
+            "title": "Mario Wonder",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+19%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+5%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−1%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 16,
+            "game": "metroid-prime-remastered",
+            "title": "Metroid Prime Remastered",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+10%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+14%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": null,
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 17,
+            "game": "monster-hunter-rise",
+            "title": "Monster Hunter Rise",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+18%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+6%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "0%",
+                  "trend": "even"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 18,
+            "game": "octopath-traveler-ii",
+            "title": "Octopath Traveler II",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+14%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−1%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 19,
+            "game": "paper-mario",
+            "title": "Paper Mario",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+20%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−2%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 20,
+            "game": "persona-5-royal",
+            "title": "Persona 5 Royal",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+16%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+7%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−1%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 21,
+            "game": "pikmin-4",
+            "title": "Pikmin 4",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−4%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 22,
+            "game": "pokemon-scarlet",
+            "title": "Pokemon Scarlet",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+17%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−3%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 23,
+            "game": "smash-bros-ultimate",
+            "title": "Smash Bros Ultimate",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "0%",
+                  "trend": "even"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 24,
+            "game": "sonic-frontiers",
+            "title": "Sonic Frontiers",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+14%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−3%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 25,
+            "game": "splatoon-3",
+            "title": "Splatoon 3",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+11%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+13%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "0%",
+                  "trend": "even"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 26,
+            "game": "super-mario-odyssey",
+            "title": "Super Mario Odyssey",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+10%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−1%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 27,
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+5%",
+                  "trend": "ahead"
+                },
+                "flagged": true,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−4%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 28,
+            "game": "triangle-strategy",
+            "title": "Triangle Strategy",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+12%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+11%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "−4%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 29,
+            "game": "witcher-3",
+            "title": "Witcher 3",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+8%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "0%",
+                  "trend": "even"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          },
+          {
+            "number": 30,
+            "game": "xenoblade-chronicles-3",
+            "title": "Xenoblade Chronicles 3",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              },
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              },
+              {
+                "driver": "weab-chan-turnip-ci@r5",
+                "delta": {
+                  "text": "+2%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.14,
+                "best": true
+              },
+              {
+                "number": 2,
+                "percent": 0.2,
+                "best": true
+              },
+              {
+                "number": 3,
+                "percent": 0.19,
+                "best": true
+              },
+              {
+                "number": 4,
+                "percent": 0.16999999999999998,
+                "best": true
+              },
+              {
+                "number": 5,
+                "percent": 0.11,
+                "best": false
+              },
+              {
+                "number": 6,
+                "percent": 0.14,
+                "best": true
+              },
+              {
+                "number": 7,
+                "percent": 0.09,
+                "best": false
+              },
+              {
+                "number": 8,
+                "percent": 0.18,
+                "best": true
+              },
+              {
+                "number": 9,
+                "percent": 0.16,
+                "best": true
+              },
+              {
+                "number": 10,
+                "percent": 0.1,
+                "best": false
+              },
+              {
+                "number": 11,
+                "percent": 0.12,
+                "best": false
+              },
+              {
+                "number": 12,
+                "percent": 0.13,
+                "best": true
+              },
+              {
+                "number": 13,
+                "percent": 0.13,
+                "best": true
+              },
+              {
+                "number": 14,
+                "percent": 0.16,
+                "best": true
+              },
+              {
+                "number": 15,
+                "percent": 0.19,
+                "best": true
+              },
+              {
+                "number": 16,
+                "percent": 0.1,
+                "best": false
+              },
+              {
+                "number": 17,
+                "percent": 0.18,
+                "best": true
+              },
+              {
+                "number": 18,
+                "percent": 0.09,
+                "best": false
+              },
+              {
+                "number": 19,
+                "percent": 0.2,
+                "best": true
+              },
+              {
+                "number": 20,
+                "percent": 0.16,
+                "best": true
+              },
+              {
+                "number": 21,
+                "percent": 0.15000000000000002,
+                "best": true
+              },
+              {
+                "number": 22,
+                "percent": 0.16999999999999998,
+                "best": true
+              },
+              {
+                "number": 23,
+                "percent": 0.08,
+                "best": false
+              },
+              {
+                "number": 24,
+                "percent": 0.08,
+                "best": false
+              },
+              {
+                "number": 25,
+                "percent": 0.11,
+                "best": false
+              },
+              {
+                "number": 26,
+                "percent": 0.15000000000000002,
+                "best": true
+              },
+              {
+                "number": 27,
+                "percent": 0.08,
+                "best": true
+              },
+              {
+                "number": 28,
+                "percent": 0.12,
+                "best": true
+              },
+              {
+                "number": 29,
+                "percent": 0.15000000000000002,
+                "best": true
+              },
+              {
+                "number": 30,
+                "percent": 0.09,
+                "best": false
+              }
+            ]
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.1,
+                "best": false
+              },
+              {
+                "number": 2,
+                "percent": 0.05,
+                "best": false
+              },
+              {
+                "number": 3,
+                "percent": 0.060000000000000005,
+                "best": false
+              },
+              {
+                "number": 4,
+                "percent": 0.07,
+                "best": false
+              },
+              {
+                "number": 5,
+                "percent": 0.12000000000000001,
+                "best": true
+              },
+              {
+                "number": 6,
+                "percent": 0.09,
+                "best": false
+              },
+              {
+                "number": 7,
+                "percent": 0.13,
+                "best": true
+              },
+              {
+                "number": 8,
+                "percent": 0.07,
+                "best": false
+              },
+              {
+                "number": 9,
+                "percent": 0.08,
+                "best": false
+              },
+              {
+                "number": 10,
+                "percent": 0.13,
+                "best": true
+              },
+              {
+                "number": 11,
+                "percent": 0.12000000000000001,
+                "best": true
+              },
+              {
+                "number": 12,
+                "percent": 0.1,
+                "best": false
+              },
+              {
+                "number": 13,
+                "percent": 0.11,
+                "best": false
+              },
+              {
+                "number": 14,
+                "percent": 0.09,
+                "best": false
+              },
+              {
+                "number": 15,
+                "percent": 0.05,
+                "best": false
+              },
+              {
+                "number": 16,
+                "percent": 0.14,
+                "best": true
+              },
+              {
+                "number": 17,
+                "percent": 0.060000000000000005,
+                "best": false
+              },
+              {
+                "number": 18,
+                "percent": 0.14,
+                "best": true
+              },
+              {
+                "number": 19,
+                "percent": 0.15000000000000002,
+                "best": false
+              },
+              {
+                "number": 20,
+                "percent": 0.07,
+                "best": false
+              },
+              {
+                "number": 21,
+                "percent": 0.09,
+                "best": false
+              },
+              {
+                "number": 22,
+                "percent": 0.08,
+                "best": false
+              },
+              {
+                "number": 23,
+                "percent": 0.15000000000000002,
+                "best": true
+              },
+              {
+                "number": 24,
+                "percent": 0.14,
+                "best": true
+              },
+              {
+                "number": 25,
+                "percent": 0.13,
+                "best": true
+              },
+              {
+                "number": 26,
+                "percent": 0.1,
+                "best": false
+              },
+              {
+                "number": 27,
+                "percent": null,
+                "best": false
+              },
+              {
+                "number": 28,
+                "percent": 0.11,
+                "best": false
+              },
+              {
+                "number": 29,
+                "percent": 0.08,
+                "best": false
+              },
+              {
+                "number": 30,
+                "percent": 0.15000000000000002,
+                "best": true
+              }
+            ]
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "short": "Weab-chan Turnip CI",
+            "points": [
+              {
+                "number": 1,
+                "percent": -0.03,
+                "best": false
+              },
+              {
+                "number": 2,
+                "percent": 0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 3,
+                "percent": 0.019999999999999997,
+                "best": false
+              },
+              {
+                "number": 4,
+                "percent": 0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 5,
+                "percent": -0.03,
+                "best": false
+              },
+              {
+                "number": 6,
+                "percent": 0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 7,
+                "percent": -0.04,
+                "best": false
+              },
+              {
+                "number": 8,
+                "percent": -0.04,
+                "best": false
+              },
+              {
+                "number": 9,
+                "percent": 0.019999999999999997,
+                "best": false
+              },
+              {
+                "number": 10,
+                "percent": -0.02,
+                "best": false
+              },
+              {
+                "number": 11,
+                "percent": -0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 12,
+                "percent": 0.019999999999999997,
+                "best": false
+              },
+              {
+                "number": 13,
+                "percent": -0.02,
+                "best": false
+              },
+              {
+                "number": 14,
+                "percent": -0.02,
+                "best": false
+              },
+              {
+                "number": 15,
+                "percent": -0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 16,
+                "percent": null,
+                "best": false
+              },
+              {
+                "number": 17,
+                "percent": 0,
+                "best": false
+              },
+              {
+                "number": 18,
+                "percent": -0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 19,
+                "percent": -0.02,
+                "best": false
+              },
+              {
+                "number": 20,
+                "percent": -0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 21,
+                "percent": -0.04,
+                "best": false
+              },
+              {
+                "number": 22,
+                "percent": -0.03,
+                "best": false
+              },
+              {
+                "number": 23,
+                "percent": 0,
+                "best": false
+              },
+              {
+                "number": 24,
+                "percent": -0.03,
+                "best": false
+              },
+              {
+                "number": 25,
+                "percent": 0,
+                "best": false
+              },
+              {
+                "number": 26,
+                "percent": -0.010000000000000002,
+                "best": false
+              },
+              {
+                "number": 27,
+                "percent": -0.04,
+                "best": false
+              },
+              {
+                "number": 28,
+                "percent": -0.04,
+                "best": false
+              },
+              {
+                "number": 29,
+                "percent": 0,
+                "best": false
+              },
+              {
+                "number": 30,
+                "percent": 0.019999999999999997,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "selected": "k11mch1@v26.1.0",
+        "devices": 7
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "peanuts-native",
+      "view": {
+        "readout": {
+          "title": "Stock is fine here",
+          "delta": {
+            "text": "0.0%",
+            "trend": "even"
+          },
+          "best": false,
+          "sentence": "No driver beats stock by 3% or more yet.",
+          "source": null,
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "splits": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 3,
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "maintainerTested": true,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 4,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "super-mario-odyssey",
+            "title": "Super Mario Odyssey",
+            "best": "Stock",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+1%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.01,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "selected": "purple-turnip@T22",
+        "devices": 4
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "asterwake",
+      "view": {
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+16.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in all 2 games, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "splits": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+16.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 4,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "super-mario-odyssey",
+            "title": "Super Mario Odyssey",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+15%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+17%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.15,
+                "best": true
+              },
+              {
+                "number": 2,
+                "percent": 0.17,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "selected": "purple-turnip@T22",
+        "devices": 4
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "cherry-native",
+      "view": {
+        "readout": {
+          "title": "Not ranked yet",
+          "delta": null,
+          "best": false,
+          "sentence": "Each driver needs 3 devices before it's ranked.",
+          "source": null,
+          "runnerUp": null
+        },
+        "splits": [],
+        "unranked": [
+          {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "caption": "needs 2 more devices"
+          }
+        ],
+        "columns": [],
+        "games": [
+          {
+            "number": 1,
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "best": "Not ranked yet",
+            "cells": []
+          }
+        ],
+        "graphs": [],
+        "selected": null,
+        "devices": 1
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "3ds",
+      "player": "azahar",
+      "view": {
+        "readout": {
+          "title": "Not ranked yet",
+          "delta": null,
+          "best": false,
+          "sentence": "Each driver needs 3 devices before it's ranked.",
+          "source": null,
+          "runnerUp": null
+        },
+        "splits": [],
+        "unranked": [
+          {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "caption": "needs 1 more device"
+          }
+        ],
+        "columns": [],
+        "games": [
+          {
+            "number": 1,
+            "game": "pokemon-x",
+            "title": "Pokemon X",
+            "best": "Not ranked yet",
+            "cells": []
+          }
+        ],
+        "graphs": [],
+        "selected": null,
+        "devices": 2
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "player": "dolphin",
+      "view": {
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+7.4%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in all 2 games, backed by 5 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "splits": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 5,
+            "delta": {
+              "text": "+7.4%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 5,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "metroid-prime",
+            "title": "Metroid Prime",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+6%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "game": "wind-waker",
+            "title": "Wind Waker",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+9%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.058,
+                "best": true
+              },
+              {
+                "number": 2,
+                "percent": 0.09,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "selected": "purple-turnip@T22",
+        "devices": 5
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "wii",
+      "player": "dolphin",
+      "view": {
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+3.9%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in its one game, backed by 3 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": null
+        },
+        "splits": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 3,
+            "delta": {
+              "text": "+3.9%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "mario-galaxy",
+            "title": "Mario Galaxy",
+            "best": "K11MCH1 AdrenoTools drivers",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "+4%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.039,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "selected": "k11mch1@v26.1.0",
+        "devices": 3
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "switch",
+      "player": "eden-duo",
+      "view": {
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+6.1%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in its one game, backed by 3 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "splits": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 3,
+            "delta": {
+              "text": "+6.1%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "tears-of-the-kingdom",
+            "title": "Tears of the Kingdom",
+            "best": "Mr. Purple Turnip",
+            "cells": [
+              {
+                "driver": "purple-turnip@T22",
+                "delta": {
+                  "text": "+6%",
+                  "trend": "ahead"
+                },
+                "flagged": false,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "short": "Mr. Purple Turnip",
+            "points": [
+              {
+                "number": 1,
+                "percent": 0.061,
+                "best": true
+              }
+            ]
+          }
+        ],
+        "selected": "purple-turnip@T22",
+        "devices": 3
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "gamecube",
+      "player": "dolphin",
+      "view": {
+        "readout": {
+          "title": "Stock is fine here",
+          "delta": {
+            "text": "0.0%",
+            "trend": "even"
+          },
+          "best": false,
+          "sentence": "No driver beats stock by 3% or more yet.",
+          "source": null,
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "flag": null
+          }
+        },
+        "splits": [
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": null
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "maintainerTested": false,
+            "unverified": false,
+            "flag": null,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          }
+        ],
+        "unranked": [],
+        "columns": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers"
+          }
+        ],
+        "games": [
+          {
+            "number": 1,
+            "game": "wind-waker",
+            "title": "Wind Waker",
+            "best": "Stock",
+            "cells": [
+              {
+                "driver": "k11mch1@v26.1.0",
+                "delta": {
+                  "text": "−2%",
+                  "trend": "behind"
+                },
+                "flagged": false,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "short": "K11MCH1 AdrenoTools drivers",
+            "points": [
+              {
+                "number": 1,
+                "percent": -0.02,
+                "best": false
+              }
+            ]
+          }
+        ],
+        "selected": "k11mch1@v26.1.0",
+        "devices": 3
+      }
+    }
+  ],
+  "games": [
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+8.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "flag": "Crashes or breaks this game"
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": true,
+            "minorGlitches": null,
+            "averageFps": "31.5",
+            "onePercentLowFps": "25.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−4.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "28.8",
+            "onePercentLowFps": "23.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "super-mario-odyssey",
+      "view": {
+        "title": "Super Mario Odyssey",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": "minor glitches on 1 device",
+            "averageFps": "33.0",
+            "onePercentLowFps": "26.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.7",
+            "onePercentLowFps": "23.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "xenoblade-chronicles-3",
+      "view": {
+        "title": "Xenoblade Chronicles 3",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+2.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "n/a",
+            "onePercentLowFps": "n/a",
+            "stuttersPerMinute": "n/a",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "mario-kart-8-deluxe",
+      "view": {
+        "title": "Mario Kart 8 Deluxe",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+16.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+16.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.4",
+            "onePercentLowFps": "23.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "metroid-prime-remastered",
+      "view": {
+        "title": "Metroid Prime Remastered",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+14.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+14.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.0",
+            "onePercentLowFps": "26.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "pokemon-scarlet",
+      "view": {
+        "title": "Pokemon Scarlet",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+17.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+17.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−3.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.1",
+            "onePercentLowFps": "23.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "splatoon-3",
+      "view": {
+        "title": "Splatoon 3",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+13.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+13.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.3",
+            "onePercentLowFps": "26.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "fire-emblem-engage",
+      "view": {
+        "title": "Fire Emblem Engage",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+18.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+18.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.4",
+            "onePercentLowFps": "28.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.1",
+            "onePercentLowFps": "25.7",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−4.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "28.8",
+            "onePercentLowFps": "23.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "kirby-and-the-forgotten-land",
+      "view": {
+        "title": "Kirby and the Forgotten Land",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+12.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+12.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+12.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+12.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.7",
+            "onePercentLowFps": "23.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "bayonetta-3",
+      "view": {
+        "title": "Bayonetta 3",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+19.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+6.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+19.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.7",
+            "onePercentLowFps": "28.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+6.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.8",
+            "onePercentLowFps": "25.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+2.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.6",
+            "onePercentLowFps": "24.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "luigi-s-mansion-3",
+      "view": {
+        "title": "Luigi's Mansion 3",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+13.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+13.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.3",
+            "onePercentLowFps": "26.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.4",
+            "onePercentLowFps": "23.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "astral-chain",
+      "view": {
+        "title": "Astral Chain",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+20.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+20.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "36.0",
+            "onePercentLowFps": "28.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.5",
+            "onePercentLowFps": "25.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.3",
+            "onePercentLowFps": "24.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "animal-crossing-new-horizons",
+      "view": {
+        "title": "Animal Crossing New Horizons",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+14.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+14.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.0",
+            "onePercentLowFps": "26.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−3.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.1",
+            "onePercentLowFps": "23.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "smash-bros-ultimate",
+      "view": {
+        "title": "Smash Bros Ultimate",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "pikmin-4",
+      "view": {
+        "title": "Pikmin 4",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−4.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "28.8",
+            "onePercentLowFps": "23.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "octopath-traveler-ii",
+      "view": {
+        "title": "Octopath Traveler II",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+14.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+14.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.7",
+            "onePercentLowFps": "23.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "hades",
+      "view": {
+        "title": "Hades",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+16.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+16.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+2.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.6",
+            "onePercentLowFps": "24.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          },
+          {
+            "label": "Mr. Purple Turnip T21",
+            "caption": "needs 1 more device"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "hollow-knight",
+      "view": {
+        "title": "Hollow Knight",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+13.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+13.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.0",
+            "onePercentLowFps": "26.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.4",
+            "onePercentLowFps": "23.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "celeste",
+      "view": {
+        "title": "Celeste",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+17.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+17.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.1",
+            "onePercentLowFps": "25.7",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.3",
+            "onePercentLowFps": "24.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "dead-cells",
+      "view": {
+        "title": "Dead Cells",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+12.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+12.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.3",
+            "onePercentLowFps": "26.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−3.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.1",
+            "onePercentLowFps": "23.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "monster-hunter-rise",
+      "view": {
+        "title": "Monster Hunter Rise",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+18.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+6.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+18.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.4",
+            "onePercentLowFps": "28.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+6.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.8",
+            "onePercentLowFps": "25.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "triangle-strategy",
+      "view": {
+        "title": "Triangle Strategy",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+12.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+12.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.6",
+            "onePercentLowFps": "26.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+11.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.3",
+            "onePercentLowFps": "26.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−4.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "28.8",
+            "onePercentLowFps": "23.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "mario-wonder",
+      "view": {
+        "title": "Mario Wonder",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+19.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+19.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.7",
+            "onePercentLowFps": "28.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+5.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.5",
+            "onePercentLowFps": "25.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.7",
+            "onePercentLowFps": "23.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "link-s-awakening",
+      "view": {
+        "title": "Link's Awakening",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+13.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+13.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+10.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.0",
+            "onePercentLowFps": "26.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+2.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.6",
+            "onePercentLowFps": "24.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "paper-mario",
+      "view": {
+        "title": "Paper Mario",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+20.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+20.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "36.0",
+            "onePercentLowFps": "28.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.4",
+            "onePercentLowFps": "23.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "donkey-kong-returns",
+      "view": {
+        "title": "Donkey Kong Returns",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+14.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+14.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.3",
+            "onePercentLowFps": "24.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "sonic-frontiers",
+      "view": {
+        "title": "Sonic Frontiers",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+14.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+14.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.2",
+            "onePercentLowFps": "27.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−3.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.1",
+            "onePercentLowFps": "23.3",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "witcher-3",
+      "view": {
+        "title": "Witcher 3",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+8.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.4",
+            "onePercentLowFps": "25.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "doom-eternal",
+      "view": {
+        "title": "Doom Eternal",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+13.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+13.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "33.9",
+            "onePercentLowFps": "27.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−4.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "28.8",
+            "onePercentLowFps": "23.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "persona-5-royal",
+      "view": {
+        "title": "Persona 5 Royal",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+16.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 5,
+            "delta": {
+              "text": "+16.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.8",
+            "onePercentLowFps": "27.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+7.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.1",
+            "onePercentLowFps": "25.7",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 6,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "weab-chan-turnip-ci@r5",
+            "label": "Weab-chan Turnip CI r5",
+            "devices": 3,
+            "delta": {
+              "text": "−1.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.7",
+            "onePercentLowFps": "23.8",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": true,
+            "releaseUrl": "https://github.com/Weab-chan/freedreno_turnip-CI/releases"
+          }
+        ],
+        "unranked": [
+          {
+            "label": "whitebelyash Turnip CI v1",
+            "caption": "built for Adreno 8xx, not ranked here"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "peanuts-native",
+      "game": "super-mario-odyssey",
+      "view": {
+        "title": "Super Mario Odyssey",
+        "readout": {
+          "title": "Stock is fine here",
+          "delta": {
+            "text": "0.0%",
+            "trend": "even"
+          },
+          "best": false,
+          "sentence": "No driver beats stock by 3% or more in this game yet.",
+          "source": null,
+          "runnerUp": {
+            "label": "Mr. Purple Turnip T22",
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 3,
+            "delta": {
+              "text": "+1.0%",
+              "trend": "ahead"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.3",
+            "onePercentLowFps": "24.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 4,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "asterwake",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+17.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 4 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 4,
+            "delta": {
+              "text": "+17.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "35.1",
+            "onePercentLowFps": "28.1",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 4,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "asterwake",
+      "game": "super-mario-odyssey",
+      "view": {
+        "title": "Super Mario Odyssey",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+15.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 3 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 3,
+            "delta": {
+              "text": "+15.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "34.5",
+            "onePercentLowFps": "27.6",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "switch",
+      "player": "cherry-native",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "readout": {
+          "title": "Not ranked yet",
+          "delta": null,
+          "best": false,
+          "sentence": "Each driver needs 3 devices before it's ranked.",
+          "source": null,
+          "runnerUp": null
+        },
+        "rows": [],
+        "unranked": [
+          {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "caption": "needs 2 more devices"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "3ds",
+      "player": "azahar",
+      "game": "pokemon-x",
+      "view": {
+        "title": "Pokemon X",
+        "readout": {
+          "title": "Not ranked yet",
+          "delta": null,
+          "best": false,
+          "sentence": "Each driver needs 3 devices before it's ranked.",
+          "source": null,
+          "runnerUp": null
+        },
+        "rows": [],
+        "unranked": [
+          {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "caption": "needs 1 more device"
+          }
+        ]
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "player": "dolphin",
+      "game": "wind-waker",
+      "view": {
+        "title": "Wind Waker",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+9.0%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 5,
+            "delta": {
+              "text": "+9.0%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "32.7",
+            "onePercentLowFps": "26.2",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 5,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "gamecube",
+      "player": "dolphin",
+      "game": "metroid-prime",
+      "view": {
+        "title": "Metroid Prime",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+5.8%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 5 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 5,
+            "delta": {
+              "text": "+5.8%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.7",
+            "onePercentLowFps": "25.4",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 5,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-740",
+      "console": "wii",
+      "player": "dolphin",
+      "game": "mario-galaxy",
+      "view": {
+        "title": "Mario Galaxy",
+        "readout": {
+          "title": "Use K11MCH1 AdrenoTools drivers v26.1.0",
+          "delta": {
+            "text": "+3.9%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 3 devices.",
+          "source": {
+            "repository": "K11MCH1/AdrenoToolsDrivers",
+            "url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 3,
+            "delta": {
+              "text": "+3.9%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.2",
+            "onePercentLowFps": "24.9",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "switch",
+      "player": "eden-duo",
+      "game": "tears-of-the-kingdom",
+      "view": {
+        "title": "Tears of the Kingdom",
+        "readout": {
+          "title": "Use Mr. Purple Turnip T22",
+          "delta": {
+            "text": "+6.1%",
+            "trend": "ahead"
+          },
+          "best": true,
+          "sentence": "Faster than stock in this game, backed by 3 devices.",
+          "source": {
+            "repository": "MrPurple666/purple-turnip",
+            "url": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          "runnerUp": null
+        },
+        "rows": [
+          {
+            "driver": "purple-turnip@T22",
+            "label": "Mr. Purple Turnip T22",
+            "devices": 3,
+            "delta": {
+              "text": "+6.1%",
+              "trend": "ahead"
+            },
+            "best": true,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "31.8",
+            "onePercentLowFps": "25.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/MrPurple666/purple-turnip/releases"
+          },
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          }
+        ],
+        "unranked": []
+      }
+    },
+    {
+      "group": "adreno-650",
+      "console": "gamecube",
+      "player": "dolphin",
+      "game": "wind-waker",
+      "view": {
+        "title": "Wind Waker",
+        "readout": {
+          "title": "Stock is fine here",
+          "delta": {
+            "text": "0.0%",
+            "trend": "even"
+          },
+          "best": false,
+          "sentence": "No driver beats stock by 3% or more in this game yet.",
+          "source": null,
+          "runnerUp": {
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "flag": null
+          }
+        },
+        "rows": [
+          {
+            "driver": "stock",
+            "label": "Stock",
+            "devices": 3,
+            "delta": {
+              "text": "0.0%",
+              "trend": "even"
+            },
+            "best": false,
+            "stock": true,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "30.0",
+            "onePercentLowFps": "24.0",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": null
+          },
+          {
+            "driver": "k11mch1@v26.1.0",
+            "label": "K11MCH1 AdrenoTools drivers v26.1.0",
+            "devices": 3,
+            "delta": {
+              "text": "−2.0%",
+              "trend": "behind"
+            },
+            "best": false,
+            "stock": false,
+            "flagged": false,
+            "minorGlitches": null,
+            "averageFps": "29.4",
+            "onePercentLowFps": "23.5",
+            "stuttersPerMinute": "1.5",
+            "maintainerTested": false,
+            "unverified": false,
+            "releaseUrl": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases"
+          }
+        ],
+        "unranked": []
+      }
+    }
+  ]
+}
