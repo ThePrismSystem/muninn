@@ -72,7 +72,9 @@ held sessions, `approve` and `hide-session` take `--session <id>`, and `hide-dev
 `MUNINN_DATA_DIR` (an absolute path), or from `site/fixtures/sample` when that isn't set,
 and writes `site/dist`. Pages built from the sample carry a "Sample data" tag. `pnpm
 --filter @muninn/site dev` serves it while you edit. Its test step builds the site from
-the sample and from the empty dataset in `site/fixtures/empty`.
+the sample and from the empty dataset in `site/fixtures/empty`. `site/public/_headers` gives every page a
+Content-Security-Policy that allows no script, and the build writes `_redirects`, which sends
+`/adreno-740/` to `/` and each console's address to its games.
 
 `/<group>/<console>/games/` lists a console's games, and each game under it has a page that
 compares the players that have it. The app shows the same comparison: X on the consoles screen

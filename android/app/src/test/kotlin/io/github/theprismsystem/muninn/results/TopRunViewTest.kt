@@ -1,6 +1,8 @@
 package io.github.theprismsystem.muninn.results
 
+import io.github.theprismsystem.muninn.data.RunEntry
 import io.github.theprismsystem.muninn.data.TopRun
+import io.github.theprismsystem.muninn.data.TopRunGlitches
 import io.github.theprismsystem.muninn.data.Tuning
 import org.junit.Test
 import java.time.ZoneOffset
@@ -80,7 +82,7 @@ class TopRunViewTest {
 
     @Test
     fun marksATypedRunUnverified() {
-        assertEquals("Typed in 10 Dec 2026 · unverified", view { it.copy(entry = "typed") }.origin)
+        assertEquals("Typed in 10 Dec 2026 · unverified", view { it.copy(entry = RunEntry.TYPED) }.origin)
     }
 
     @Test
@@ -90,7 +92,7 @@ class TopRunViewTest {
 
     @Test
     fun saysWhenTheRunHadMinorGlitches() {
-        assertTrue(view { it.copy(glitches = "minor") }.minorGlitches)
+        assertTrue(view { it.copy(glitches = TopRunGlitches.MINOR) }.minorGlitches)
     }
 
     @Test

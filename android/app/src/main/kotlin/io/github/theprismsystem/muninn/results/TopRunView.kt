@@ -1,7 +1,9 @@
 package io.github.theprismsystem.muninn.results
 
 import io.github.theprismsystem.muninn.data.ResultsData
+import io.github.theprismsystem.muninn.data.RunEntry
 import io.github.theprismsystem.muninn.data.TopRun
+import io.github.theprismsystem.muninn.data.TopRunGlitches
 import io.github.theprismsystem.muninn.data.Tuning
 import java.math.BigDecimal
 import java.time.Instant
@@ -57,7 +59,7 @@ fun topRunView(
         source = sourceOf(driver),
         onePercentLowFps = formatNumber(run.onePercentLowFps, ROW_DIGITS),
         stuttersPerMinute = formatNumber(run.stuttersPerMinute, ROW_DIGITS),
-        minorGlitches = run.glitches == "minor",
+        minorGlitches = run.glitches == TopRunGlitches.MINOR,
         facts =
             listOfNotNull(
                 Fact("Thor", thor),
@@ -68,6 +70,6 @@ fun topRunView(
                     run.playerVersion?.let { Fact("Player version", it) },
                     Fact("Target", "${plain(run.targetFps)}${NBSP}fps"),
                 ),
-        origin = if (run.entry == "recorded") "Recorded $date" else "Typed in $date · unverified",
+        origin = if (run.entry == RunEntry.RECORDED) "Recorded $date" else "Typed in $date · unverified",
     )
 }
