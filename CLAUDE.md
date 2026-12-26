@@ -51,12 +51,14 @@ GitHub, each with the driver packages the catalog's package rules keep, plus any
 writes `dataset.json`, `sessions.json`, `runs.csv` and `catalog.json`, leaving out any run
 whose release isn't in `--releases`, and then fails if it left one out. `games` builds a games list from a No-Intro or Redump DAT (`--dat`), a GameTDB
 database (`--gametdb`) or IGDB (`--igdb <platform id>`, which reads `IGDB_CLIENT_ID` and
-`IGDB_CLIENT_SECRET` from the environment). Paths are relative to `scoring/`, so pass absolute ones. The scoring
+`IGDB_CLIENT_SECRET` from the environment). It also needs `--source`, which the games file
+records as where its titles came from, and `--out`. Paths are relative to `scoring/`, so pass absolute ones. The scoring
 settings are in `scoring/config.json`.
 
 `requests` counts the held sessions in apps the catalog lacks (`--export`, `--catalog`,
 `--releases` and `--out`), and `propose` opens the pull request that asks for them (`--requests`
-and `--catalog`, plus the variables GitHub Actions sets).
+and `--catalog`, plus `GITHUB_TOKEN`, which `nightly.yml` passes in, and the variables GitHub
+Actions sets). It opens nothing while one of its earlier pull requests is still open.
 
 The same CLI talks to the API. `intake` checks the sessions waiting in R2 against the
 rules and the hold check (`MUNINN_EXPORT_TOKEN` and `MUNINN_INTAKE_TOKEN`, plus
