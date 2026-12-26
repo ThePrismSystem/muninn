@@ -65,6 +65,8 @@ data class UnrankedRow(
     val label: String,
     val caption: String,
     val delta: Delta?,
+    /** Its glitch flag, as a ranked driver's row shows it. */
+    val flag: String?,
 )
 
 data class Column(

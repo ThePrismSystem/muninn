@@ -258,16 +258,41 @@ class PlayerViewTest {
                     "whitebelyash Turnip CI v1",
                     "built for Adreno 8xx, not ranked here",
                     null,
+                    null,
                 ),
                 UnrankedRow(
                     "purple-turnip@T21",
                     "Mr. Purple Turnip T21",
                     "needs 1\u00A0more device",
                     Delta("+5.0%", Trend.AHEAD),
+                    null,
                 ),
             ),
             view.unranked,
         )
+    }
+
+    @Test
+    fun keepsTheFlagOfADriverThatIsntRankedButBreaksGames() {
+        val t21 = "purple-turnip@T21"
+        val flagged =
+            eden.copy(
+                drivers = eden.drivers.map { if (it.driver == t21) it.copy(flaggedGames = listOf("hades")) else it },
+                games =
+                    eden.games.map { game ->
+                        game.copy(
+                            drivers =
+                                game.drivers.map {
+                                    if (it.driver == t21 && game.game == "hades") it.copy(flagged = true) else it
+                                },
+                        )
+                    },
+            )
+        val only = withResults(flagged)
+
+        fun flag(rows: List<UnrankedRow>) = rows.single { it.driver == t21 }.flag
+        assertEquals("Crashes or breaks 1\u00A0game", flag(playerView(only, flagged, UTC).unranked))
+        assertEquals("Crashes or breaks this game", flag(gameView(only, flagged, "hades", UTC).unranked))
     }
 
     @Test

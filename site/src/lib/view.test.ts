@@ -188,9 +188,34 @@ describe("playerView", () => {
 
   test("lists drivers that aren't ranked, with the reason", () => {
     expect(view.unranked).toEqual([
-      { label: "whitebelyash Turnip CI v1", caption: "built for Adreno 8xx, not ranked here" },
-      { label: "Mr. Purple Turnip T21", caption: "needs 1\u00A0more device" },
+      {
+        label: "whitebelyash Turnip CI v1",
+        caption: "built for Adreno 8xx, not ranked here",
+        flag: null,
+      },
+      { label: "Mr. Purple Turnip T21", caption: "needs 1\u00A0more device", flag: null },
     ]);
+  });
+
+  test("keeps the flag of a driver that isn't ranked but breaks games", () => {
+    const T21 = "purple-turnip@T21";
+    const flagged: PlayerResult = {
+      ...eden,
+      drivers: eden.drivers.map((entry) =>
+        entry.driver === T21 ? { ...entry, flaggedGames: ["hades"] } : entry,
+      ),
+      games: eden.games.map((game) => ({
+        ...game,
+        drivers: game.drivers.map((entry) =>
+          entry.driver === T21 && game.game === "hades" ? { ...entry, flagged: true } : entry,
+        ),
+      })),
+    };
+    const only: SiteData = { ...data, dataset: { ...data.dataset, results: [flagged] } };
+    const note = (notes: readonly { label: string; flag: string | null }[]) =>
+      notes.find((entry) => entry.label === "Mr. Purple Turnip T21")?.flag;
+    expect(note(playerView(only, flagged).unranked)).toBe("Crashes or breaks 1\u00A0game");
+    expect(note(gameView(only, flagged, "hades").unranked)).toBe("Crashes or breaks this game");
   });
 
   test("numbers games by title and marks each game's best driver", () => {
@@ -272,7 +297,11 @@ describe("playerView", () => {
     expect(none.selected).toBeNull();
     expect(none.games[0]?.best).toBe("Not ranked yet");
     expect(none.unranked).toEqual([
-      { label: "K11MCH1 AdrenoTools drivers v26.1.0", caption: "needs 1\u00A0more device" },
+      {
+        label: "K11MCH1 AdrenoTools drivers v26.1.0",
+        caption: "needs 1\u00A0more device",
+        flag: null,
+      },
     ]);
   });
 
@@ -307,7 +336,11 @@ describe("playerView", () => {
       "Needs 3\u00A0devices · 2 so far",
     );
     expect(playerView(only, sparse).unranked).toEqual([
-      { label: "K11MCH1 AdrenoTools drivers v26.1.0", caption: "needs 1\u00A0more device" },
+      {
+        label: "K11MCH1 AdrenoTools drivers v26.1.0",
+        caption: "needs 1\u00A0more device",
+        flag: null,
+      },
     ]);
   });
 
@@ -354,6 +387,7 @@ describe("playerView", () => {
     expect(view.unranked).toContainEqual({
       label: "Weab-chan Turnip CI r5",
       caption: "not ranked yet",
+      flag: null,
     });
   });
 

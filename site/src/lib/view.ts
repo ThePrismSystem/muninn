@@ -78,9 +78,11 @@ interface SplitRow {
   readonly releaseUrl: string | null;
 }
 
-interface UnrankedNote {
+export interface UnrankedNote {
   readonly label: string;
   readonly caption: string;
+  /** Its glitch flag, as a ranked driver's row shows it. */
+  readonly flag: string | null;
 }
 
 interface Column {
@@ -307,7 +309,18 @@ function unrankedNotes(
     .map((entry) => ({
       label: driverName(entry.driver, data.catalog).label,
       caption: unrankedCaption(data, entry),
+      flag: glitchFlag(entry),
     }));
+}
+
+/** A driver's glitch flag: the games it breaks across a player's games, or this game. */
+function glitchFlag(entry: DriverSummary | GameDriverResult): string | null {
+  if ("flagged" in entry) {
+    return entry.flagged ? "Crashes or breaks this game" : null;
+  }
+  return entry.flaggedGames.length > 0
+    ? `Crashes or breaks ${plural(entry.flaggedGames.length, "game")}`
+    : null;
 }
 
 function homeLine(
@@ -550,10 +563,7 @@ export function playerView(data: SiteData, result: PlayerResult): PlayerView {
       stock: entry.driver === "stock",
       maintainerTested: entry.maintainerTested,
       unverified: entry.unverified,
-      flag:
-        entry.flaggedGames.length > 0
-          ? `Crashes or breaks ${plural(entry.flaggedGames.length, "game")}`
-          : null,
+      flag: glitchFlag(entry),
       releaseUrl: name.releaseUrl,
     };
   });

@@ -5,7 +5,6 @@ import io.github.theprismsystem.muninn.data.DriverSummary
 import io.github.theprismsystem.muninn.data.GameDriverResult
 import io.github.theprismsystem.muninn.data.PlayerResult
 import io.github.theprismsystem.muninn.data.ResultsData
-import java.time.ZoneId
 
 // The ranking rules the player, game and home views share, ported from site/src/lib/view.ts.
 
@@ -14,12 +13,6 @@ internal const val CELL_DIGITS = 0
 
 /** Custom drivers only apply to Vulkan, so every result is a Vulkan result. */
 internal const val RENDERER = "Vulkan"
-
-/** The line under a comparison or a console's games: what the numbers are and when they were built. */
-fun compareMeta(
-    data: ResultsData,
-    zone: ZoneId,
-): String = "Average fps with each player's best driver · $RENDERER · ${formatUpdated(data.dataset.generatedAt, zone)}"
 
 /** The lead over stock of a ranked driver, or null. Scoring ranks a driver only once it has one. */
 internal val DriverStanding.rankedLead: Double?
@@ -106,6 +99,7 @@ internal fun unrankedRows(
                 label = data.catalog.driverName(entry.driver).label,
                 caption = unrankedCaption(data, entry, devicesOf(entry)),
                 delta = entry.percent?.let { formatDelta(it, ROW_DIGITS) },
+                flag = glitchFlag(entry),
             )
         }
 
@@ -143,3 +137,16 @@ internal fun notRankedReadout(data: ResultsData): Readout =
 
 internal fun sourceOf(name: DriverName): Source? =
     if (name.repository != null && name.releaseUrl != null) Source(name.repository, name.releaseUrl) else null
+
+/** A driver's glitch flag: the games it breaks across a player's games, or this game. glitchFlag in view.ts. */
+internal fun glitchFlag(driver: DriverStanding): String? =
+    when (driver) {
+        is GameDriverResult -> "Crashes or breaks this game".takeIf { driver.flagged }
+        is DriverSummary ->
+            driver.flaggedGames.size.takeIf { it > 0 }?.let {
+                "Crashes or breaks ${plural(
+                    it,
+                    "game",
+                )}"
+            }
+    }

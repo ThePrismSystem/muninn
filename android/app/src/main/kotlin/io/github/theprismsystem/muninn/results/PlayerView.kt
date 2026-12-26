@@ -20,9 +20,6 @@ private fun bestLabel(
         else -> columns.find { it.driver == best }?.short ?: data.catalog.driverName(best).short
     }
 
-private fun flagFor(flaggedGames: Int): String? =
-    if (flaggedGames > 0) "Crashes or breaks ${plural(flaggedGames, "game")}" else null
-
 private fun splitRows(
     data: ResultsData,
     result: PlayerResult,
@@ -39,7 +36,7 @@ private fun splitRows(
             stock = entry.isStock,
             maintainerTested = entry.maintainerTested,
             unverified = entry.unverified,
-            flag = flagFor(entry.flaggedGames.size),
+            flag = glitchFlag(entry),
             releaseUrl = name.releaseUrl,
         )
     }

@@ -6,6 +6,7 @@ import MethodNote from "../../../../../components/MethodNote.astro";
 import Readout from "../../../../../components/Readout.astro";
 import SampleTag from "../../../../../components/SampleTag.astro";
 import SplitRow from "../../../../../components/SplitRow.astro";
+import UnrankedNote from "../../../../../components/UnrankedNote.astro";
 import Base from "../../../../../layouts/Base.astro";
 import { loadSiteData } from "../../../../../lib/data.js";
 import { plural } from "../../../../../lib/format.js";
@@ -103,10 +104,7 @@ function details(row: (typeof view.rows)[number]): string[] {
           </ul>
         )}
         {view.unranked.length > 0 && (
-          <p class="unranked-note">
-            {view.rows.length > 0 ? "Not ranked yet: " : ""}
-            {`${view.unranked.map((note) => `${note.label}, ${note.caption}`).join("; ")}.`}
-          </p>
+          <UnrankedNote notes={view.unranked} lead={view.rows.length > 0} />
         )}
       </section>
     </div>

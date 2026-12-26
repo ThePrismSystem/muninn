@@ -85,7 +85,7 @@ sealed interface Recommendation {
 }
 
 /** What a driver's standing against stock carries, across a player's games or in one game. */
-interface DriverStanding {
+sealed interface DriverStanding {
     /** "stock" or "<source>@<release>". */
     val driver: String
 

@@ -223,11 +223,13 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           },
           {
             "label": "Mr. Purple Turnip T21",
-            "caption": "needs 1 more device"
+            "caption": "needs 1 more device",
+            "flag": null
           }
         ],
         "columns": [
@@ -2008,7 +2010,8 @@
         "unranked": [
           {
             "label": "K11MCH1 AdrenoTools drivers v26.1.0",
-            "caption": "needs 2 more devices"
+            "caption": "needs 2 more devices",
+            "flag": null
           }
         ],
         "columns": [],
@@ -2043,7 +2046,8 @@
         "unranked": [
           {
             "label": "K11MCH1 AdrenoTools drivers v26.1.0",
-            "caption": "needs 1 more device"
+            "caption": "needs 1 more device",
+            "flag": null
           }
         ],
         "columns": [],
@@ -2582,7 +2586,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -2696,7 +2701,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -2810,7 +2816,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -2924,7 +2931,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3019,7 +3027,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3133,7 +3142,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3247,7 +3257,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3361,7 +3372,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3475,7 +3487,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3589,7 +3602,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3703,7 +3717,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3817,7 +3832,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -3931,7 +3947,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4045,7 +4062,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4159,7 +4177,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4273,7 +4292,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4387,11 +4407,13 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           },
           {
             "label": "Mr. Purple Turnip T21",
-            "caption": "needs 1 more device"
+            "caption": "needs 1 more device",
+            "flag": null
           }
         ]
       }
@@ -4505,7 +4527,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4619,7 +4642,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4733,7 +4757,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4847,7 +4872,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -4961,7 +4987,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5075,7 +5102,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5189,7 +5217,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5303,7 +5332,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5417,7 +5447,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5531,7 +5562,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5645,7 +5677,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5759,7 +5792,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -5873,7 +5907,8 @@
         "unranked": [
           {
             "label": "whitebelyash Turnip CI v1",
-            "caption": "built for Adreno 8xx, not ranked here"
+            "caption": "built for Adreno 8xx, not ranked here",
+            "flag": null
           }
         ]
       }
@@ -6093,7 +6128,8 @@
         "unranked": [
           {
             "label": "K11MCH1 AdrenoTools drivers v26.1.0",
-            "caption": "needs 2 more devices"
+            "caption": "needs 2 more devices",
+            "flag": null
           }
         ]
       }
@@ -6117,7 +6153,8 @@
         "unranked": [
           {
             "label": "K11MCH1 AdrenoTools drivers v26.1.0",
-            "caption": "needs 1 more device"
+            "caption": "needs 1 more device",
+            "flag": null
           }
         ]
       }
