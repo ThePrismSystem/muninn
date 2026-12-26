@@ -70,7 +70,7 @@ internal fun gameDevices(
 
 internal fun customDevices(result: PlayerResult): Int =
     result.drivers
-        .filter { !it.isStock }
+        .filter { !it.isStock && it.forThisGpu }
         .maxOfOrNull { gameDevices(result, it.driver) } ?: 0
 
 /** Where a listed driver stands when it isn't ranked: the families it is built for, the

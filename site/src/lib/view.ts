@@ -247,7 +247,7 @@ function customDevices(result: PlayerResult): number {
   return Math.max(
     0,
     ...result.drivers
-      .filter((entry) => entry.driver !== "stock")
+      .filter((entry) => entry.driver !== "stock" && entry.forThisGpu)
       .map((entry) => gameDevices(result, entry.driver)),
   );
 }
@@ -331,8 +331,13 @@ function homeLine(
       best: false,
     };
   }
+  const { minDevices } = data.dataset.config;
+  const devices = customDevices(result);
   return {
-    line: `Needs ${plural(data.dataset.config.minDevices, "device")} · ${String(customDevices(result))} so far`,
+    line:
+      devices < minDevices
+        ? `Needs ${plural(minDevices, "device")} · ${String(devices)} so far`
+        : `Not ranked yet · ${plural(devices, "device")}`,
     delta: null,
     best: false,
   };

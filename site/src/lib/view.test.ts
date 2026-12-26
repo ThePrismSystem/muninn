@@ -276,6 +276,22 @@ describe("playerView", () => {
     ]);
   });
 
+  test("counts only drivers built for this GPU, and says not ranked yet once enough devices are in", () => {
+    const line = (patch: { readonly forThisGpu?: boolean; readonly devices?: number }) => {
+      const custom = <T extends { readonly driver: string }>(entry: T): T =>
+        entry.driver === "stock" ? entry : { ...entry, ...patch };
+      const changed: PlayerResult = {
+        ...azahar,
+        drivers: azahar.drivers.map(custom),
+        games: azahar.games.map((game) => ({ ...game, drivers: game.drivers.map(custom) })),
+      };
+      const only: SiteData = { ...data, dataset: { ...data.dataset, results: [changed] } };
+      return homeView(only, "adreno-740")[0]?.players[0]?.line;
+    };
+    expect(line({ forThisGpu: false })).toBe("Needs 3\u00A0devices · 0 so far");
+    expect(line({ devices: 3 })).toBe("Not ranked yet · 3\u00A0devices");
+  });
+
   test("counts devices within one game, since a driver is ranked game by game", () => {
     const [game] = azahar.games;
     if (game === undefined) {

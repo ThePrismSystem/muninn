@@ -120,6 +120,45 @@ class HomeViewTest {
     }
 
     @Test
+    fun countsOnlyDriversBuiltForThisGpuAndSaysNotRankedYetOnceEnoughDevicesAreIn() {
+        fun line(
+            forThisGpu: Boolean = true,
+            devices: Int = 2,
+        ): String {
+            val changed =
+                azahar.copy(
+                    drivers =
+                        azahar.drivers.map {
+                            if (it.isStock) {
+                                it
+                            } else {
+                                it.copy(
+                                    forThisGpu = forThisGpu,
+                                    devices = devices,
+                                )
+                            }
+                        },
+                    games =
+                        azahar.games.map { game ->
+                            game.copy(
+                                drivers =
+                                    game.drivers.map {
+                                        if (it.isStock) it else it.copy(forThisGpu = forThisGpu, devices = devices)
+                                    },
+                            )
+                        },
+                )
+            return homeView(withResults(changed), GpuGroup.ADRENO_740)
+                .single()
+                .players
+                .single()
+                .line
+        }
+        assertEquals("Needs 3\u00A0devices · 0 so far", line(forThisGpu = false))
+        assertEquals("Not ranked yet · 3\u00A0devices", line(devices = 3))
+    }
+
+    @Test
     fun saysHowManyDevicesAPlayerStillNeedsCountingCustomDrivers() {
         val row = homeView(sample, GpuGroup.ADRENO_740).single { it.console == "3ds" }.players.single()
         assertEquals("Needs 3\u00A0devices · 2 so far", row.line)
