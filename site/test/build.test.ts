@@ -197,6 +197,19 @@ describe("the site built from the sample", () => {
     expect(text).toContain(plural(settings.minDevices, "device"));
   });
 
+  test("tags the data page's date as sample data", () => {
+    expect(page(outDir, "data/index.html").querySelector(".stamp .sample")?.text).toBe(
+      "Sample data",
+    );
+  });
+
+  test("marks no group as the current page on pages outside the groups", () => {
+    for (const file of ["method/index.html", "data/index.html", "404.html"]) {
+      const current = page(outDir, file).querySelectorAll('nav.switch a[aria-current="page"]');
+      expect(current, file).toHaveLength(0);
+    }
+  });
+
   test("links each published file from the data page", () => {
     const links = page(outDir, "data/index.html")
       .querySelectorAll("a")

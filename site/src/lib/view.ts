@@ -423,6 +423,15 @@ export function groupLinks(data: SiteData, group: GpuGroupId, target: LinkTarget
   }));
 }
 
+/** The group switch on a page that belongs to no group: each group's front page, none current. */
+export function homeLinks(data: SiteData): Link[] {
+  return GPU_GROUPS.map((group) => ({
+    label: groupLabel(group, data.catalog),
+    href: paths.home(group),
+    current: false,
+  }));
+}
+
 function wins(result: PlayerResult, driver: string): number {
   return result.games.filter((game) => {
     const entry = game.drivers.find((candidate) => candidate.driver === driver);
@@ -477,8 +486,8 @@ function playerReadout(data: SiteData, result: PlayerResult, splits: readonly Sp
   };
 }
 
-/** The best driver for one game: the ranked, unflagged lead that beats stock by the margin. */
-/** A driver id, "stock" when no driver beats it, or "none" when nothing is ranked. */
+/** The best driver for one game: the ranked, unflagged lead that beats stock by the margin. A
+ *  driver id, "stock" when no driver beats it, or "none" when nothing is ranked. */
 export function gameBest(data: SiteData, drivers: readonly GameDriverResult[]): string {
   const candidates = drivers
     .filter((entry) => isRanked(entry))

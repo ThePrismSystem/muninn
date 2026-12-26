@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { loadSiteData } from "../lib/data.js";
 import { DEFAULT_GPU_GROUP, paths } from "../lib/names.js";
-import { groupLinks } from "../lib/view.js";
+import { homeLinks } from "../lib/view.js";
 
 const data = loadSiteData();
 const home = paths.home(DEFAULT_GPU_GROUP);
@@ -13,7 +13,7 @@ const home = paths.home(DEFAULT_GPU_GROUP);
   description="This page doesn't exist."
   path={null}
   home={home}
-  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+  groupLinks={homeLinks(data)}
 >
   <main class="wrap prose">
     <h1>No page here</h1>

@@ -5,7 +5,7 @@ import Base from "../layouts/Base.astro";
 import { loadSiteData } from "../lib/data.js";
 import { percentText, plural } from "../lib/format.js";
 import { DEFAULT_GPU_GROUP, gpuName, groupLabel, paths } from "../lib/names.js";
-import { groupLinks } from "../lib/view.js";
+import { homeLinks } from "../lib/view.js";
 
 const data = loadSiteData();
 const settings = data.dataset.config;
@@ -34,7 +34,7 @@ const description =
   description={description}
   path={paths.method}
   home={paths.home(DEFAULT_GPU_GROUP)}
-  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+  groupLinks={homeLinks(data)}
 >
   <main class="wrap prose">
     <h1>How scores work</h1>

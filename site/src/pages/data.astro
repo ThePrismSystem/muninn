@@ -1,8 +1,9 @@
 ---
+import SampleTag from "../components/SampleTag.astro";
 import Base from "../layouts/Base.astro";
 import { loadSiteData } from "../lib/data.js";
 import { DEFAULT_GPU_GROUP, REPOSITORY_URL, paths } from "../lib/names.js";
-import { groupLinks } from "../lib/view.js";
+import { homeLinks } from "../lib/view.js";
 
 const data = loadSiteData();
 /* "YYYY-MM-DD HH:MM" from the ISO timestamp. */
@@ -38,7 +39,7 @@ const description = "Download the data behind every score: published every night
   description={description}
   path={paths.data}
   home={paths.home(DEFAULT_GPU_GROUP)}
-  groupLinks={groupLinks(data, DEFAULT_GPU_GROUP, { kind: "home" })}
+  groupLinks={homeLinks(data)}
 >
   <main class="wrap prose">
     <h1>Download the data</h1>
@@ -49,6 +50,7 @@ const description = "Download the data behind every score: published every night
     </p>
     <p class="stamp">
       Last published <span class="mono">{stamp}</span> UTC
+      {data.sample && <SampleTag />}
     </p>
     <ul class="files" role="list">
       {files.map((file) => (
