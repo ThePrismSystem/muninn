@@ -94,7 +94,7 @@ function details(row: (typeof view.splits)[number]): string[] {
         )}
       </section>
     </div>
-    {view.columns.length > 0 && <GameTable view={view} />}
+    {view.games.length > 0 && <GameTable view={view} />}
     {view.graphs.length > 0 && view.games.length > 1 && (
       <DeltaGraph graphs={view.graphs} selected={view.selected} />
     )}

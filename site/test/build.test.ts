@@ -90,6 +90,22 @@ describe("the site built from the sample", () => {
     }
   });
 
+  test("lists a player's games even when no custom driver is ranked", () => {
+    const unranked = data.dataset.results.filter(
+      (result) => !result.drivers.some((entry) => entry.driver !== "stock" && entry.ranked),
+    );
+    expect(unranked.length).toBeGreaterThan(0);
+    for (const result of unranked) {
+      const player = paths.player(result.gpuGroup, result.console, result.player);
+      const table = page(outDir, `${player.slice(1)}index.html`).querySelector(".by-game table");
+      expect(table, player).not.toBeNull();
+      for (const entry of result.games) {
+        const href = paths.game(result.gpuGroup, result.console, result.player, entry.game);
+        expect(table?.querySelector(`a[href="${href}"]`), href).not.toBeNull();
+      }
+    }
+  });
+
   test("gives each game in a result its own page", () => {
     for (const result of data.dataset.results) {
       for (const entry of result.games) {
