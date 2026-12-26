@@ -1,3 +1,5 @@
+import { deviceKey } from "@muninn/shared";
+
 import { json, unauthorized } from "./http.js";
 
 import type { Handler } from "./app.js";
@@ -61,5 +63,5 @@ export const exportHiddenDevices: Handler = async (request, env) => {
   const { results } = await env.DB.prepare(
     "SELECT device_key FROM devices WHERE hidden = 1 ORDER BY device_key",
   ).all<{ device_key: string }>();
-  return json({ hiddenDevices: results.map((row) => row.device_key) });
+  return json({ hiddenDevices: results.map((row) => deviceKey.parse(row.device_key)) });
 };

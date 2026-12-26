@@ -63,6 +63,14 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun keepsTheFirstOfAClusterClusterTuneRepeats() {
+        val repeated = tuning.replaceFirst(Regex("\"id\":\\s*3,"), "\"id\": 0,")
+        assertTrue(repeated != tuning)
+        val caps = assertNotNull(clusterTuneCaps(repeated, device))
+        assertEquals(listOf(0, 7), caps.cpu.map { it.firstCore })
+    }
+
+    @Test
     fun readsTheStockProfileAsStockCaps() {
         // ClusterTune's Stock profile caps nothing, whatever the clocks read at the moment.
         val warm = tuning.replace(Regex("\"max_khz\":\\s*3187200"), "\"max_khz\": 2592000")

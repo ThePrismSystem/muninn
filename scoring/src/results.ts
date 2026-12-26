@@ -4,6 +4,7 @@ import {
   scoreRuns,
   sessionPairs,
   standing,
+  type DeviceKey,
   type Standing,
 } from "@muninn/shared";
 
@@ -40,7 +41,7 @@ interface GameResult {
   readonly game: string;
   readonly result: GameDriverResult;
   readonly logScore: number | null;
-  readonly devices: ReadonlySet<string>;
+  readonly devices: ReadonlySet<DeviceKey>;
   readonly models: ReadonlySet<string>;
 }
 
@@ -118,7 +119,7 @@ class PlayerScorer {
   }
 
   /** The config names the maintainer's devices by pseudonym, since it's public. */
-  private isMaintainer(deviceKey: string): boolean {
+  private isMaintainer(deviceKey: DeviceKey): boolean {
     return this.maintainers.has(devicePseudonym(deviceKey));
   }
 
@@ -177,7 +178,7 @@ class PlayerScorer {
     );
     const devices = new Set(withDriver.map((counted) => counted.session.deviceKey));
     const models = new Set(withDriver.map((counted) => counted.session.thorModel));
-    const reporting = (answers: readonly string[]): Set<string> =>
+    const reporting = (answers: readonly string[]): Set<DeviceKey> =>
       new Set(
         withDriver
           .filter((counted) =>

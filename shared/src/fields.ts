@@ -27,13 +27,20 @@ export const androidPackage = z
   .max(PACKAGE_MAX)
   .regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, "must be an Android package name");
 
-/** A device key: the keyed hash the Worker stores in place of the Android ID. */
-export const deviceKey = z.string().regex(/^[0-9a-f]{64}$/, "must be 64 lowercase hex characters");
+/** A device key: the keyed hash the Worker stores in place of the Android ID. Never published;
+ *  the brand keeps it from standing in for a pseudonym. */
+export const deviceKey = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/, "must be 64 lowercase hex characters")
+  .brand<"DeviceKey">();
+export type DeviceKey = z.infer<typeof deviceKey>;
 
 /** A device's published name: the first 16 hex characters of the SHA-256 of its key. */
 export const devicePseudonym = z
   .string()
-  .regex(/^[0-9a-f]{16}$/, "must be 16 lowercase hex characters");
+  .regex(/^[0-9a-f]{16}$/, "must be 16 lowercase hex characters")
+  .brand<"DevicePseudonym">();
+export type DevicePseudonym = z.infer<typeof devicePseudonym>;
 
 /**
  * A session id: a lowercase RFC 9562 UUID with its version and variant digits set, as
@@ -46,3 +53,11 @@ export const SESSION_ID_PATTERN =
 export const sessionId = z
   .string()
   .regex(new RegExp(`^${SESSION_ID_PATTERN}$`), "must be a lowercase UUID");
+
+/** Whether no two of `items` share a key, the item itself unless `key` says otherwise. */
+export function distinct<T>(
+  items: readonly T[],
+  key: (item: T) => unknown = (item) => item,
+): boolean {
+  return new Set(items.map(key)).size === items.length;
+}

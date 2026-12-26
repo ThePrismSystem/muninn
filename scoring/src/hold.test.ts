@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { holdCheck } from "./hold.js";
-import { device, typedSession } from "./testing/fixtures.js";
+import { device, typedSession, type SessionChanges } from "./testing/fixtures.js";
 import { testRules } from "./testing/submissions.js";
 
 import type { Session } from "@muninn/shared";
@@ -9,7 +9,7 @@ import type { Session } from "@muninn/shared";
 const NONE = new Set<string>();
 
 /** A typed session from a device where purple-turnip ran at `ratio` times stock's speed. */
-function compared(deviceNumber: number, ratio: number, changes: Partial<Session> = {}): Session {
+function compared(deviceNumber: number, ratio: number, changes: SessionChanges = {}): Session {
   const stockFps = 10;
   return {
     ...typedSession({

@@ -1,5 +1,5 @@
 import type { PairObservation } from "@muninn/shared";
-import type { GpuGroupId, ScoringConfig } from "@muninn/shared";
+import type { DeviceKey, GpuGroupId, ScoringConfig } from "@muninn/shared";
 
 const DAY_MS = 86_400_000;
 /** A weight halves once per half-life. */
@@ -60,7 +60,7 @@ interface ComboKey {
 }
 
 export interface DeviceObservation extends ComboKey, PairObservation {
-  readonly device: string;
+  readonly device: DeviceKey;
   readonly weight: number;
 }
 
@@ -68,7 +68,7 @@ export interface PairMedian extends ComboKey, PairObservation {
   /** The sum of the device weights. */
   readonly weight: number;
   readonly devices: number;
-  readonly deviceKeys: readonly string[];
+  readonly deviceKeys: readonly DeviceKey[];
 }
 
 /**
@@ -78,7 +78,7 @@ export interface PairMedian extends ComboKey, PairObservation {
 export function aggregatePairs(observations: readonly DeviceObservation[]): PairMedian[] {
   const groups = new Map<
     string,
-    { first: DeviceObservation; byDevice: Map<string, DeviceObservation[]> }
+    { first: DeviceObservation; byDevice: Map<DeviceKey, DeviceObservation[]> }
   >();
   for (const observation of observations) {
     const key = JSON.stringify([
@@ -91,7 +91,7 @@ export function aggregatePairs(observations: readonly DeviceObservation[]): Pair
     ]);
     const group = groups.get(key) ?? {
       first: observation,
-      byDevice: new Map<string, DeviceObservation[]>(),
+      byDevice: new Map<DeviceKey, DeviceObservation[]>(),
     };
     group.byDevice.set(observation.device, [
       ...(group.byDevice.get(observation.device) ?? []),

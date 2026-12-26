@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import { driverIdParts, toRecord } from "@muninn/shared";
+import { deviceKey, driverIdParts, toRecord, type DeviceKey } from "@muninn/shared";
 
 import type {
   Catalog,
   GlitchAnswer,
+  MeasuredRun,
   RunExport,
   ScoringConfig,
   Session,
@@ -19,8 +20,8 @@ export const EXPORTED_AT = "2026-12-10T03:00:00.000Z";
 const SUBMITTED_AT = "2026-12-01T10:00:00.000Z";
 
 /** A distinct, valid device key for each number. */
-export function device(number: number): string {
-  return number.toString(HEX).padStart(DEVICE_KEY_LENGTH, "0");
+export function device(number: number): DeviceKey {
+  return deviceKey.parse(number.toString(HEX).padStart(DEVICE_KEY_LENGTH, "0"));
 }
 
 export const testConfig: ScoringConfig = {
@@ -101,7 +102,7 @@ export interface RunSpec {
 }
 
 export interface SessionSpec {
-  readonly device: string;
+  readonly device: DeviceKey;
   readonly runs: readonly RunSpec[];
   readonly game?: string;
   readonly status?: Session["status"];
@@ -178,9 +179,23 @@ export function recordedSession(spec: SessionSpec): Session {
   return { ...toRecord(submission), submittedAt, status };
 }
 
+/** What a test may change in a session built here: anything but its entry and runs. */
+export type SessionChanges = Partial<Omit<Session, "entry" | "runs">>;
+
+/** The session with `change` applied to each run, kept typed or recorded as it was. */
+export function changeRuns(
+  session: Session,
+  change: (run: MeasuredRun) => Partial<Pick<MeasuredRun, "driver" | "onePercentLowFps">>,
+): Session {
+  // The branches match, but each keeps its own kind of run.
+  return session.entry === "typed"
+    ? { ...session, runs: session.runs.map((run) => ({ ...run, ...change(run) })) }
+    : { ...session, runs: session.runs.map((run) => ({ ...run, ...change(run) })) };
+}
+
 export function runExport(
   sessions: readonly Session[],
-  hiddenDevices: readonly string[] = [],
+  hiddenDevices: readonly DeviceKey[] = [],
 ): RunExport {
   return { exportedAt: EXPORTED_AT, sessions: [...sessions], hiddenDevices: [...hiddenDevices] };
 }
@@ -191,7 +206,7 @@ const REQUEST_FPS = 10;
 export function heldRequest(
   number: number,
   packageName: string,
-  change: Partial<Session> = {},
+  change: SessionChanges = {},
   fps = REQUEST_FPS,
 ): Session {
   return {
