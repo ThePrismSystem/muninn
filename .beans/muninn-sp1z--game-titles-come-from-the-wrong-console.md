@@ -1,11 +1,11 @@
 ---
 # muninn-sp1z
 title: Game titles come from the wrong console
-status: todo
+status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-25T19:39:24Z
-updated_at: 2026-12-25T19:39:24Z
+updated_at: 2026-12-26T01:45:15Z
 parent: muninn-eedx
 ---
 
