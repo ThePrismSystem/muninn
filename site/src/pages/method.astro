@@ -4,22 +4,13 @@ import { GPU_GROUPS } from "@muninn/shared";
 import Base from "../layouts/Base.astro";
 import { loadSiteData } from "../lib/data.js";
 import { percentText, plural } from "../lib/format.js";
+import { weightText } from "../lib/method.js";
 import { DEFAULT_GPU_GROUP, gpuName, groupLabel, paths } from "../lib/names.js";
 import { homeLinks } from "../lib/view.js";
 
 const data = loadSiteData();
 const settings = data.dataset.config;
-const HALF = 0.5;
-
-function asMuch(weight: number): string {
-  return weight === HALF ? "half as much as" : `${percentText(weight)} as much as`;
-}
-
-const weights = settings.runScoreWeights;
-const blend =
-  weights.average === weights.onePercentLow
-    ? "with equal weight"
-    : `weighting the average ${percentText(weights.average)} and the 1% low ${percentText(weights.onePercentLow)}`;
+const { typed, blend } = weightText(settings);
 const combined = `The two are combined ${blend} in a harmonic mean, so a driver with a high average and bad lows scores below a smooth one.`;
 const devices = plural(settings.minDevices, "device");
 const models = GPU_GROUPS.map(
@@ -52,9 +43,8 @@ const description =
       same, so the driver is the only thing that changes.
     </p>
     <p>
-      Owners can also type in results they measured another way. Typed runs count{" "}
-      {asMuch(settings.typedWeight)} recorded runs, and a result built only from typed runs is
-      labeled unverified.
+      Owners can also type in results they measured another way. Typed runs count {typed} recorded
+      runs, and a result built only from typed runs is labeled unverified.
     </p>
 
     <h2>Scoring a run</h2>
@@ -83,8 +73,8 @@ const description =
     <p>
       Each Thor gets one vote for each game and pair of drivers, so one busy device can't outvote
       several quiet ones. A device's vote is weighted by its runs: recorded runs count fully, typed
-      runs count {asMuch(settings.typedWeight)} recorded ones, and a run's weight halves every{" "}
-      {settings.halfLifeDays} days, so recent runs count most.
+      runs count {typed} recorded ones, and a run's weight halves every {settings.halfLifeDays}{" "}
+      days, so recent runs count most.
     </p>
 
     <h2>When a driver is ranked</h2>
