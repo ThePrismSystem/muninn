@@ -21,42 +21,61 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import io.github.theprismsystem.muninn.DeviceOnly
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.SecureRandom
 
 /**
- * Debug builds only. Runs the attestation probe, writes files/attestation-probe.txt and
- * shows the report with buttons to copy or share it.
+ * Debug builds only. Runs the attestation probe off the main thread, since StrongBox can take
+ * seconds to make a key, writes files/attestation-probe.txt and shows the report with buttons
+ * to copy or share it.
  */
 @DeviceOnly
 class ProbeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val challenge = ByteArray(CHALLENGE_BYTES).also { SecureRandom().nextBytes(it) }
-        val report = AttestationProbe(AndroidKeyStoreAttester(PROBE_ALIAS)).run(challenge).toText()
-        val text = deviceLines().joinToString("\n", postfix = "\n\n") + report
-        File(filesDir, "attestation-probe.txt").writeText(text)
+        var report by mutableStateOf<String?>(null)
+        lifecycleScope.launch { report = withContext(Dispatchers.Default) { probe() } }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = { copy(text) }) { Text("Copy report") }
-                            OutlinedButton(onClick = { share(text) }) { Text("Share") }
+                        val text = report
+                        if (text == null) {
+                            Text("Making the probe's keys. StrongBox can take a few seconds.")
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Button(onClick = { copy(text) }) { Text("Copy report") }
+                                OutlinedButton(onClick = { share(text) }) { Text("Share") }
+                            }
+                            Text(
+                                text = text,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
                         }
-                        Text(
-                            text = text,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
                     }
                 }
             }
         }
+    }
+
+    private fun probe(): String {
+        val challenge = ByteArray(CHALLENGE_BYTES).also { SecureRandom().nextBytes(it) }
+        val report = AttestationProbe(AndroidKeyStoreAttester(PROBE_ALIAS)).run(challenge).toText()
+        val text = deviceLines().joinToString("\n", postfix = "\n\n") + report
+        File(filesDir, "attestation-probe.txt").writeText(text)
+        return text
     }
 
     private fun deviceLines(): List<String> {
