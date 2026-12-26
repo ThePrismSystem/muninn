@@ -42,6 +42,9 @@ class ShizukuShell(
             } catch (e: RemoteException) {
                 service = null
                 throw ShellUnavailable(e)
+            } catch (e: IllegalStateException) {
+                // ShellService ended a command that ran past its time.
+                throw ShellUnavailable(e)
             }
         }
     }
