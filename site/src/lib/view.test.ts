@@ -375,28 +375,12 @@ describe("playerView", () => {
     });
   });
 
-  test("treats a ranked driver with no lead over stock as not ranked", () => {
-    const unlinked: PlayerResult = {
-      ...eden,
-      drivers: eden.drivers.map((driver) =>
-        driver.driver === W ? { ...driver, percent: null } : driver,
-      ),
-    };
-    const view = playerView(data, unlinked);
-    expect(view.splits.map((row) => row.driver)).not.toContain(W);
-    expect(view.unranked).toContainEqual({
-      label: "Weab-chan Turnip CI r5",
-      caption: "not ranked yet",
-      flag: null,
-    });
-  });
-
   test("names a game's best driver even when it isn't one of the player's columns", () => {
     const unlinked: PlayerResult = {
       ...eden,
       recommendation: { kind: "stock" },
       drivers: eden.drivers.map((driver) =>
-        driver.driver === K ? { ...driver, percent: null } : driver,
+        driver.driver === K ? { ...driver, ranked: false, percent: null } : driver,
       ),
     };
     const view = playerView(data, unlinked);

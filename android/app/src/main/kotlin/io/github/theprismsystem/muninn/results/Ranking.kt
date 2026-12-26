@@ -14,7 +14,8 @@ internal const val CELL_DIGITS = 0
 /** Custom drivers only apply to Vulkan, so every result is a Vulkan result. */
 internal const val RENDERER = "Vulkan"
 
-/** The lead over stock of a ranked driver, or null. Scoring ranks a driver only once it has one. */
+/** The lead over stock of a ranked driver, or null. The dataset's schema gives every ranked driver one; the
+ *  app reads the file without that schema, so this is where its ranked drivers get their lead. */
 internal val DriverStanding.rankedLead: Double?
     get() = percent?.takeIf { ranked }
 

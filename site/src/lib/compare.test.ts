@@ -162,6 +162,7 @@ describe("compareView", () => {
         ...driver,
         averageFps: null,
         onePercentLowFps: null,
+        ranked: false,
         percent: null,
         flagged: true,
       })),

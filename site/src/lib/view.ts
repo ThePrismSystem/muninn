@@ -5,6 +5,7 @@ import {
   type GameDriverResult,
   type GpuGroupId,
   type PlayerResult,
+  type Standing,
 } from "@muninn/shared";
 
 import {
@@ -210,11 +211,9 @@ function catalogOrder<T>(items: readonly T[], id: (item: T) => string, order: re
     .map(({ item }) => item);
 }
 
-/** Ranked with a lead over stock. Scoring ranks a driver only once it has one. */
-function isRanked<T extends { ranked: boolean; percent: number | null }>(
-  entry: T,
-): entry is T & { percent: number } {
-  return entry.ranked && entry.percent !== null;
+/** Ranked, and so with a lead over stock: the dataset's schema gives every ranked driver one. */
+function isRanked<T extends Standing>(entry: T): entry is T & { readonly percent: number } {
+  return entry.ranked;
 }
 
 /** The summary behind a recommendation, which scoring only ever makes for a ranked driver. */
@@ -256,11 +255,12 @@ function customDevices(result: PlayerResult): number {
 }
 
 /** Ranked drivers with the recommendation first, then by lead, highest first. */
-function rankedOrder<T extends { driver: string; percent: number | null; ranked: boolean }>(
+function rankedOrder<T extends Standing & { readonly driver: string }>(
   drivers: readonly T[],
   first: string | null,
-): (T & { percent: number })[] {
-  const lead = (entry: T & { percent: number }) => (entry.driver === "stock" ? 0 : entry.percent);
+): (T & { readonly percent: number })[] {
+  const lead = (entry: T & { readonly percent: number }) =>
+    entry.driver === "stock" ? 0 : entry.percent;
   return drivers
     .filter((entry) => isRanked(entry))
     .sort((a, b) => {
