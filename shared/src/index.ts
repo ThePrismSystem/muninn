@@ -116,7 +116,7 @@ export type {
 } from "./api/schema.js";
 export { recordedMetrics } from "./scoring/metrics.js";
 export type { RecordedMetrics } from "./scoring/metrics.js";
-export { measureRuns, runScore, scoreRuns, toRecord } from "./scoring/score.js";
+export { runScore, scoreRuns, toRecord } from "./scoring/score.js";
 export type { RunScoreWeights, ScoringInput, ScoredRun } from "./scoring/score.js";
 export { sessionPairs } from "./scoring/pairs.js";
 export type { PairObservation } from "./scoring/pairs.js";

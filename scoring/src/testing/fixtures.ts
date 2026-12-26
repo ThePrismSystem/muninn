@@ -5,6 +5,7 @@ import { deviceKey, driverIdParts, toRecord, type DeviceKey } from "@muninn/shar
 import type {
   Catalog,
   GlitchAnswer,
+  MeasuredRun,
   RunExport,
   ScoringConfig,
   Session,
@@ -178,6 +179,20 @@ export function recordedSession(spec: SessionSpec): Session {
   return { ...toRecord(submission), submittedAt, status };
 }
 
+/** What a test may change in a session built here: anything but its entry and runs. */
+export type SessionChanges = Partial<Omit<Session, "entry" | "runs">>;
+
+/** The session with `change` applied to each run, kept typed or recorded as it was. */
+export function changeRuns(
+  session: Session,
+  change: (run: MeasuredRun) => Partial<Pick<MeasuredRun, "driver" | "onePercentLowFps">>,
+): Session {
+  // The branches match, but each keeps its own kind of run.
+  return session.entry === "typed"
+    ? { ...session, runs: session.runs.map((run) => ({ ...run, ...change(run) })) }
+    : { ...session, runs: session.runs.map((run) => ({ ...run, ...change(run) })) };
+}
+
 export function runExport(
   sessions: readonly Session[],
   hiddenDevices: readonly DeviceKey[] = [],
@@ -191,7 +206,7 @@ const REQUEST_FPS = 10;
 export function heldRequest(
   number: number,
   packageName: string,
-  change: Partial<Session> = {},
+  change: SessionChanges = {},
   fps = REQUEST_FPS,
 ): Session {
   return {

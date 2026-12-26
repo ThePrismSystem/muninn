@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { devicePseudonym, publicSession } from "./public-session.js";
-import { device, typedSession } from "./testing/fixtures.js";
+import { changeRuns, device, typedSession } from "./testing/fixtures.js";
 
 import type { Session } from "@muninn/shared";
 
@@ -11,12 +11,9 @@ const runs = [
 ];
 
 function withStock(session: Session, version: string): Session {
-  return {
-    ...session,
-    runs: session.runs.map((run) =>
-      run.driver.kind === "stock" ? { ...run, driver: { kind: "stock", version } } : run,
-    ),
-  };
+  return changeRuns(session, (run) =>
+    run.driver.kind === "stock" ? { driver: { kind: "stock", version } } : {},
+  );
 }
 
 const tuned = {

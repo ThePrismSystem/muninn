@@ -20,8 +20,6 @@ export type SessionStatus = (typeof SESSION_STATUSES)[number];
 /** The statuses of a checked session the export sends. */
 export const EXPORTED_STATUSES = ["accepted", "held", "hidden"] as const;
 
-const ENTRY_MODES = ["recorded", "typed"] as const;
-
 export const driverRefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("stock"), version: label }),
   z.strictObject({ kind: z.literal("custom"), source: slug, release: label }),
@@ -127,6 +125,15 @@ export const requestedAppSchema = z.strictObject({
 });
 export type RequestedApp = z.infer<typeof requestedAppSchema>;
 
+/** A session names an app when its player is OTHER_PLAYER, and only then. */
+function appMatchesPlayer(session: { player: string; app?: RequestedApp | null }): boolean {
+  return (session.player === OTHER_PLAYER) === ((session.app ?? null) !== null);
+}
+const APP_RULE = {
+  error: "must be set for an app the catalog lacks, and only then",
+  path: ["app"],
+};
+
 /** The fields the app sends and signs. */
 const submissionFields = {
   /** Lowercase, as Android's UUID.toString() gives it, so one session has one id. */
@@ -151,15 +158,22 @@ const submissionFields = {
   clocks: clockCapsSchema.nullable().optional(),
 };
 
-/** A run as stored: its metrics, never its frame times. */
-const measuredRunSchema = z.strictObject({
+/** A recorded run as stored: its metrics, never its frame times. A run that couldn't be
+ *  measured has none. */
+const recordedMeasuredRunSchema = z.strictObject({
   ...runFields,
   averageFps: z.number().nonnegative().nullable(),
   onePercentLowFps: z.number().nonnegative().nullable(),
-  /** Recorded runs only. */
   stuttersPerMinute: z.number().nonnegative().nullable(),
 });
-export type MeasuredRun = z.infer<typeof measuredRunSchema>;
+
+/** A typed run as stored: what the owner typed. Only a recording counts stutters. */
+const typedMeasuredRunSchema = z.strictObject({
+  ...typedRunSchema.shape,
+  stuttersPerMinute: z.null(),
+});
+export type MeasuredRun =
+  z.infer<typeof recordedMeasuredRunSchema> | z.infer<typeof typedMeasuredRunSchema>;
 
 /** The fields the Worker adds when it stores a submission. */
 const storedFields = {
@@ -172,25 +186,42 @@ const typedRuns = z.array(typedRunSchema).min(2).max(MAX_RUNS);
 
 /** A session as the app sends it. Typed entry is its own flow, so the entry mode
  *  belongs to the whole session. */
-export const submissionSchema = z.discriminatedUnion("entry", [
-  z.strictObject({ ...submissionFields, entry: z.literal("recorded"), runs: recordedRuns }),
-  z.strictObject({ ...submissionFields, entry: z.literal("typed"), runs: typedRuns }),
-]);
+export const submissionSchema = z
+  .discriminatedUnion("entry", [
+    z.strictObject({ ...submissionFields, entry: z.literal("recorded"), runs: recordedRuns }),
+    z.strictObject({ ...submissionFields, entry: z.literal("typed"), runs: typedRuns }),
+  ])
+  .refine(appMatchesPlayer, APP_RULE);
 export type Submission = z.infer<typeof submissionSchema>;
 
-const recordFields = {
+const recordedRecordFields = {
   ...submissionFields,
-  entry: z.enum(ENTRY_MODES),
-  runs: z.array(measuredRunSchema).min(2).max(MAX_RUNS),
+  entry: z.literal("recorded"),
+  runs: z.array(recordedMeasuredRunSchema).min(2).max(MAX_RUNS),
+};
+const typedRecordFields = {
+  ...submissionFields,
+  entry: z.literal("typed"),
+  runs: z.array(typedMeasuredRunSchema).min(2).max(MAX_RUNS),
 };
 
 /** A checked session as stored: the submission with each run's metrics in place of its
  *  frame times, which stay in R2. */
-export const sessionRecordSchema = z.strictObject(recordFields);
+export const sessionRecordSchema = z
+  .discriminatedUnion("entry", [
+    z.strictObject(recordedRecordFields),
+    z.strictObject(typedRecordFields),
+  ])
+  .refine(appMatchesPlayer, APP_RULE);
 export type SessionRecord = z.infer<typeof sessionRecordSchema>;
 
 /** A stored session, as the Worker exports it. */
-export const sessionSchema = z.strictObject({ ...recordFields, ...storedFields });
+export const sessionSchema = z
+  .discriminatedUnion("entry", [
+    z.strictObject({ ...recordedRecordFields, ...storedFields }),
+    z.strictObject({ ...typedRecordFields, ...storedFields }),
+  ])
+  .refine(appMatchesPlayer, APP_RULE);
 export type Session = z.infer<typeof sessionSchema>;
 
 export const runExportSchema = z.strictObject({
